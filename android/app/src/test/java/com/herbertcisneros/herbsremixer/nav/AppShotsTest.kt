@@ -63,15 +63,17 @@ class AppShotsTest {
             val role = c.getOrNull(SemanticsProperties.Role)?.toString()
             val acts = c.contains(SemanticsActions.OnClick)
             if (label != null || text != null || role != null || acts) {
-                val b = n.boundsInRoot
+                // On the screen, not in its own window: a tooltip is a popup window of its own.
+                val at = n.positionOnScreen
+                val size = n.size
                 out.put(JSONObject().apply {
                     put("role", role ?: if (acts) "Clickable" else "Text")
                     label?.let { put("label", it) }
                     text?.let { put("text", it) }
                     c.getOrNull(SemanticsProperties.Selected)?.let { put("selected", it) }
                     c.getOrNull(SemanticsActions.OnLongClick)?.let { put("longPress", true) }
-                    put("x", Math.round(b.left / density)); put("y", Math.round(b.top / density))
-                    put("w", Math.round(b.width / density)); put("h", Math.round(b.height / density))
+                    put("x", Math.round(at.x / density)); put("y", Math.round(at.y / density))
+                    put("w", Math.round(size.width / density)); put("h", Math.round(size.height / density))
                 })
             }
             n.children.forEach { walk(it) }

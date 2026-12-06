@@ -46,16 +46,16 @@
  {
   "role": "Text",
   "text": "Queue",
-  "x": 8,
-  "y": 6,
+  "x": 61,
+  "y": 792,
   "w": 36,
   "h": 16
  },
  {
   "role": "Text",
   "text": "The jobs at work and those waiting for you",
-  "x": 8,
-  "y": 22,
+  "x": 61,
+  "y": 808,
   "w": 184,
   "h": 32
  }
