@@ -115,7 +115,7 @@ open(os.path.join(OUT, "_masks.html"), "w").write(html)
 
 # Plain pages for the icon PNGs: one image at its true size, so Edge draws the SVG at that size (no downscaling).
 for name, svg, size in (("icon-1024", "icon.svg", 1024), ("icon-192", "icon.svg", 192),
-                        ("icon-48", "icon-small.svg", 48), ("icon-32", "icon-small.svg", 32)):
+                        ("icon-48", "icon-small.svg", 48), ("icon-32", "icon-small.svg", 32), ("icon-16", "icon-small.svg", 16)):
     open(os.path.join(OUT, f"_{name}.html"), "w").write(
         f'<html><body style="margin:0;background:transparent"><img src="{url(os.path.join(HERE, svg))}" '
         f'width="{size}" height="{size}" style="display:block"></body></html>')

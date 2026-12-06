@@ -31,12 +31,12 @@ VERSION = "0.1.98"   # what scripts/version.sh gives on 2026-12-05 (VERSION 0.1,
 # photographs it; references.md lists each value and whether it was measured there or derived from those measured.
 LIGHT = dict(name="light", bg="#ffffff", hdr="#ffffff", surf="#f1f3f4", sheet="#ffffff", text="#1a1b21",
              dim="#5f6368", faint="#9aa0a6", off="#bdc1c6", line="#e0e0e0", chip="#ffffff", chipsel="#e3f2fd", pressed="#e3f2fd",
-             btn="#eceef0", acc="#1e88e5", onacc="#ffffff", ok="#34a853", red="#c0392b", scrim="#00000066",
+             btn="#eceef0", acc="#1e88e5", accfill="#1a73e8", onacc="#ffffff", ok="#34a853", red="#c0392b", scrim="#00000066",
              field="#ffffff", frame="#bdc1c6", badge="#e07b00", page="#f0f0f0", tip="#2f2f2f", tiptext="#f2f2f2",
              kbd="#dcdcdc", key="#ffffff", test="#fbe3c4", testfg="#7a4300", card="#ffffff")
 DARK = dict(name="dark", bg="#202124", hdr="#202124", surf="#303134", sheet="#3c4043", text="#e3e2e9",
             dim="#bdbdbe", faint="#80868b", off="#5f6368", line="#5e6267", chip="#202124", chipsel="#394456", pressed="#394456",
-            btn="#3c4043", acc="#8ab4f8", onacc="#202124", ok="#81c995", red="#e0705f", scrim="#00000099",
+            btn="#3c4043", acc="#8ab4f8", accfill="#8ab4f8", onacc="#202124", ok="#81c995", red="#e0705f", scrim="#00000099",
             field="#202124", frame="#5f6368", badge="#ff9a1f", page="#2f2f2f", tip="#e3e2e9", tiptext="#1a1b21",
             kbd="#262626", key="#3c4043", test="#4a3517", testfg="#ffd29a", card="#202124")
 
@@ -371,7 +371,7 @@ def button_row(p, X, Y, mid="month", tabs=TABS_N, back=True, fwd=False, tabs_on=
     p.g("back", cx[0], cy, c["text"] if back else c["off"], 0.9)
     p.g("fwd", cx[1], cy, c["text"] if fwd else c["off"], 0.9)
     if mid == "add":
-        p.r(cx[2] - 22, cy - 15, 44, 30, c["acc"], rx=15)
+        p.r(cx[2] - 22, cy - 15, 44, 30, c["accfill"], rx=15)
         p.g("plus", cx[2], cy, c["onacc"], 0.9)
     else:
         p.g("cal", cx[2], cy, c["text"], 0.95)
@@ -458,7 +458,7 @@ def note_bar(p, X, y_bottom, text, action=None):
     p.r(x, y, w, h, c["tip"], rx=8)
     p.t(x + 16, y + 30, text, 14, c["tiptext"], maxw=w - (90 if action else 32))
     if action:
-        p.t(x + w - 16, y + 30, action, 14, LIGHT["acc"] if c["name"] == "dark" else DARK["acc"], "end", bold=True)   # the other theme's accent (inverse primary)
+        p.t(x + w - 16, y + 30, action, 14, "#0b57d0" if c["name"] == "dark" else DARK["acc"], "end", bold=True)   # Material's inverse primary
     return y
 
 
@@ -501,7 +501,7 @@ def button(p, x, y, label, kind="tonal", w=None, h=40, dim=False):
     w = w or tw(label, 14) + 36
     col = c["off"] if dim else c["text"]
     if kind == "filled":
-        p.r(x, y, w, h, c["off"] if dim else c["acc"], rx=h / 2)
+        p.r(x, y, w, h, c["off"] if dim else c["accfill"], rx=h / 2)
         p.t(x + w / 2, y + h / 2 + 5, label, 14, c["onacc"], "middle", bold=True)
     elif kind == "outlined":
         p.r(x, y, w, h, stroke=c["line"], rx=h / 2, sw=1.2)
@@ -565,10 +565,10 @@ def tick(p, cx, cy, state, s=1.0):
     c = p.c
     h = 10 * s
     if state is True:
-        p.r(cx - h, cy - h, 2 * h, 2 * h, c["acc"], rx=4)
+        p.r(cx - h, cy - h, 2 * h, 2 * h, c["accfill"], rx=4)
         p.g("check", cx, cy, c["onacc"], 0.8 * s)
     elif state == "some":
-        p.r(cx - h, cy - h, 2 * h, 2 * h, c["acc"], rx=4)
+        p.r(cx - h, cy - h, 2 * h, 2 * h, c["accfill"], rx=4)
         p.l(cx - 5 * s, cy, cx + 5 * s, cy, c["onacc"], 2.2, "round")
     else:
         p.r(cx - h, cy - h, 2 * h, 2 * h, stroke=c["dim"], rx=4, sw=1.8)
@@ -610,7 +610,7 @@ def keypad(p, X, Y):
             x = X + 6 + j * (kw + 6)
             y = ky + 10 + i * 50
             last = j == 3
-            p.r(x, y, kw, 44, c["acc"] if k == "✓" else c["btn"] if last else c["key"], rx=8)
+            p.r(x, y, kw, 44, c["accfill"] if k == "✓" else c["btn"] if last else c["key"], rx=8)
             if k == "⌫":   # backspace: a key-shaped outline with an ×
                 bx, by = x + kw / 2, y + 22
                 p.path(f"M{bx-12},{by} L{bx-6},{by-8} L{bx+12},{by-8} L{bx+12},{by+8} L{bx-6},{by+8} Z",
@@ -892,7 +892,7 @@ def bar_buttons(p, X, y, items, h=64):
         filled = kind == "filled"
         dim = kind == "dim"
         col = c["onacc"] if filled else c["off"] if dim else c["text"]
-        p.r(x, y + 10, w, 44, c["acc"] if filled else c["btn"], rx=22)
+        p.r(x, y + 10, w, 44, c["accfill"] if filled else c["btn"], rx=22)
         lw = tw(lab, 14.5) * 1.06 + (26 if g else 0)
         lx = x + w / 2 - lw / 2
         if g:
@@ -1096,7 +1096,7 @@ def overview(p, X, y, selected=CHECK_CUT, zoom=(None, None), flagged=True):
             p.circ(cx, ry, 7, c["bg"], c["text"], 1.6)
             p.t(cx, ry + 3.6, str(i), 9.5, c["text"], "middle", bold=True)
             continue
-        col = c["warn"] if (i == CHECK_CUT and flagged) else c["acc"] if i == selected else c["dim"]
+        col = c["warn"] if (i == CHECK_CUT and flagged) else c["accfill"] if i == selected else c["dim"]
         p.l(cx, wy, cx, wy + h, col, 1.6 if i == selected else 1.1)
         ry = wy - 12 - (8 if i in (3, 8) else 0)
         warn = i == CHECK_CUT and flagged     # a flagged cut: an amber ring and number, never a filled orange disc
@@ -1117,7 +1117,7 @@ def zoom_strip(p, X, y, cut=CHECK_CUT, offset=0.0, flagged=True, span=6.0):
     a, b = tx(ct - 5), tx(ct + 5)
     p.r(a, y, b - a, h, c["band"])
     wave(p, x0 + 2, y + 6, w - 4, h - 12, t0, t1, step=3.0)
-    col = c["warn"] if flagged else c["acc"]
+    col = c["warn"] if flagged else c["accfill"]
     cx = tx(ct)
     p.l(cx, y - 6, cx, y + h, col, 2.4)
     if flagged:                        # amber ring and number (the Check Split Point colour), unlike the orange notes
@@ -1154,7 +1154,7 @@ def cut_line(p, X, y, cut=CHECK_CUT, flagged=True, offset=0.0):
     for lab, x in (("− 0.1 s", cx - 132), ("+ 0.1 s", cx + 52)):
         p.r(x, y + 6, 80, 36, stroke=c["line"], rx=18, sw=1.2)
         p.t(x + 40, y + 29, lab, 13.5, c["text"], "middle", bold=True)
-    p.circ(cx, y + 24, 24, c["acc"])
+    p.circ(cx, y + 24, 24, c["accfill"])
     p.g("play", cx + 1.5, y + 24, c["onacc"], 0.95)
     return y + 50
 
@@ -1843,8 +1843,9 @@ def notification_shade(p, X, Y):
         p.r(X + 16 + i * 84, y, 76, 52, card if dark else c["btn"], rx=26)
     y += 70
     p.r(X + 12, y, PW - 24, 152, card, rx=22)
-    p.circ(X + 34, y + 24, 10, c["acc"])
-    p.g("wave", X + 34, y + 24, c["onacc"], 0.45)
+    k = 18 / 640                                    # the small icon: icon-small.svg's glyph, 18 dp wide, in the accent
+    p.o.append(f'<g transform="translate({X + 34 - 512 * k:.2f},{y + 24 - 512 * k:.2f}) scale({k:.5f})" fill="{c["acc"]}">'
+               + "".join(re.findall(r'<path d="[^"]*"', open(os.path.join(HERE, "..", "icon", "icon-small.svg")).read())).replace('"<path', '"/><path') + '/></g>')
     p.t(X + 52, y + 28, "Herb's Remixer · now", 12, c["dim"])
     p.t(X + 28, y + 56, "Fingerprinting Abbey Road: 4 of 6", 15, bold=True)
     p.t(X + 28, y + 76, "5 jobs left · 2 wait for you", 13, c["dim"])
@@ -2026,7 +2027,7 @@ def tracklist_sheet(p, X, Y):
 
 def switch(p, x, y, on):
     c = p.c
-    p.r(x, y, 44, 26, c["acc"] if on else c["btn"], c["frame"], rx=13, sw=1)
+    p.r(x, y, 44, 26, c["accfill"] if on else c["surf"], c["frame"], rx=13, sw=1)
     p.circ(x + (31 if on else 13), y + 13, 9, c["onacc"] if on else c["dim"])
 
 
@@ -2303,7 +2304,7 @@ def trash_tab(p, X, Y, sel=0):
         h = 64
         if i == sel:
             p.r(X, y, PW, h, c["chipsel"])
-            p.circ(X + 34, y + 32, 12, c["acc"])
+            p.circ(X + 34, y + 32, 12, c["accfill"])
             p.g("check", X + 34, y + 32, c["onacc"], 0.7)
         else:
             p.g("note" if i < 2 else "tracklist", X + 34, y + 32, c["dim"], 0.9)

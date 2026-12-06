@@ -24,7 +24,7 @@ shot() {
     magick "$T/shot.png" -crop "$(( $3 * $5 ))x$(( $4 * $5 ))+0+0" +repage "$2"
 }
 
-for s in 1024 192 48 32; do shot "_icon-$s.html" "preview/icon-$s.png" $s $s 1 transparent; done
+for s in 1024 192 48 32 16; do shot "_icon-$s.html" "preview/icon-$s.png" $s $s 1 transparent; done
 shot _launcher-light.html preview/launcher-light.png 816 370 2
 shot _launcher-dark.html preview/launcher-dark.png 816 370 2
 shot _masks.html preview/masks.png 1020 240 2

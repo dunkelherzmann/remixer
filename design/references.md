@@ -161,16 +161,17 @@ the measured ones (a step of the same grey ramp, or the other theme's value).
 | Text (`text`) | `#1a1b21` | `#e3e2e9` | Measured: title, file names, drawer items |
 | Secondary text (`dim`) | `#5f6368` | `#bdbdbe` | Measured: a file's size and date |
 | Accent (`acc`) | `#1e88e5` | `#8ab4f8` | Measured: the path ("Downloads") and the drawer's selected item |
-| On the accent (`onacc`) | `#ffffff` | `#202124` | Derived: the background of the other theme, so a filled dark button reads |
+| Filled buttons, discs, switches (`accfill`) | `#1a73e8` | `#8ab4f8` | Derived: one step darker than the light accent, so white labels reach 4.5:1; dark uses the accent |
+| On a fill (`onacc`) | `#ffffff` | `#202124` | Derived: the background of the other theme, so a filled dark button reads |
 | Selected row, pressed, chosen chip (`chipsel`, `pressed`, `band`) | `#e3f2fd` | `#394456` | Measured: the drawer's selected item |
 | Lines and outlines (`line`) | `#e0e0e0` | `#5e6267` | Measured: the outline of a file's card |
 | Cards (`card`) | `#ffffff` | `#202124` | Measured: outlined cards on the background |
 | Sheets and menus (`sheet`) | `#ffffff` | `#3c4043` | Measured: the ⋮ menu |
 | Done (`ok`) | `#34a853` | `#81c995` | Measured: the green of video files' icons |
 | Dimming behind a sheet (`scrim`) | 40 % black | 60 % black | Measured: behind the drawer (`#666666` over white, `#0d0d0e` over dark) |
-| Buttons, raised areas (`btn`, `surf`) | `#eceef0`, `#f1f3f4` | `#3c4043`, `#303134` | Derived: one and two steps of the dark menu's grey ramp; light from the same ramp |
+| Buttons, raised areas, a switch's off track (`btn`, `surf`) | `#eceef0`, `#f1f3f4` | `#3c4043`, `#303134` | Derived: one and two steps of the dark menu's grey ramp; light from the same ramp |
 | Faint and off (`faint`, `off`, `frame`) | `#9aa0a6`, `#bdc1c6` | `#80868b`, `#5f6368` | Derived: between secondary text and lines on the same ramp |
-| Snackbar action | `#8ab4f8` | `#1e88e5` | Derived: the other theme's accent, as Material's inverse primary |
+| Snackbar action | `#8ab4f8` | `#0b57d0` | Derived: Material's inverse primary (dark: 4.5:1 on the light snackbar) |
 
 Not from the Files app: the warning amber, the error red of Queue's badge (Material 3's error colours) and the
 mockups' orange note numbers, which are not part of the app.
