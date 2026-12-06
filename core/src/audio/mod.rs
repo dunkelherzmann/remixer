@@ -201,7 +201,8 @@ impl Opened {
 
     fn length_from_header(&self) -> Option<u64> {
         let rate = self.params.sample_rate? as u64;
-        let frames = self.num_frames.filter(|&n| n > 0)?;
+        // Symphonia reports an unknown length (a FLAC header's 0 samples) as none, and then the packets are counted.
+        let frames = self.num_frames?;
         Some(self.playing(frames) * 1000 / rate)
     }
 

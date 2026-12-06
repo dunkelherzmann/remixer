@@ -299,6 +299,28 @@ fn an_empty_wav_has_no_length_or_bitrate() {
     );
 }
 
+/// A FLAC whose header gives 0 samples (what an encoder writing to a stream leaves: "unknown") is measured by its
+/// packets, not taken for an empty file.
+#[test]
+fn a_flac_of_unknown_length_is_measured() {
+    let src = archive("04_discipline.flac");
+    let unknown = cached(cache().join("test-unknown-length.flac"), |tmp| {
+        let mut bytes = std::fs::read(&src).unwrap();
+        assert_eq!(&bytes[..4], b"fLaC");
+        assert_eq!(bytes[4] & 0x7f, 0, "STREAMINFO comes first");
+        // STREAMINFO's total samples: the low 4 bits of byte 21 and bytes 22 to 25.
+        bytes[21] &= 0xf0;
+        bytes[22..26].fill(0);
+        std::fs::write(tmp, bytes).unwrap();
+    });
+    let info = probe_path(&unknown).unwrap();
+    assert!(
+        info.length_ms.abs_diff(ffprobe_ms(&src)) <= 30,
+        "{} ms",
+        info.length_ms
+    );
+}
+
 /// The Slip joined into one 43-minute MP3, as a ripped album comes: decoded and analysed in well under 5 s.
 #[test]
 #[cfg_attr(debug_assertions, ignore = "times the decode: run in a release build")]
