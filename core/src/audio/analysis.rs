@@ -94,11 +94,8 @@ impl Analyser {
 
     fn close_frame(&mut self) {
         let rms = (self.sum_sq / self.count.max(1) as f64).sqrt();
-        let db = if rms > 0.0 {
-            (20.0 * rms.log10()).max(SILENT_DB as f64) as f32
-        } else {
-            SILENT_DB
-        };
+        // Silence: log10(0) is −∞, which the floor turns into SILENT_DB.
+        let db = (20.0 * rms.log10()).max(SILENT_DB as f64) as f32;
         self.db.push(db);
         self.peaks.push((self.peak * 255.0).round() as u8);
         self.sum_sq = 0.0;
