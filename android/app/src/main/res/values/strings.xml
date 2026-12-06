@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's name and the bottom bar's labels (design/layout.md). Each screen keeps its own words in
+<!-- The app's name and the bottom bar's labels and tooltips (design/layout.md). Each screen keeps its own words in
      strings_<screen>.xml, so the screen pieces never share a file. -->
 <resources>
     <string name="app_name">Herb\'s Remixer</string>
@@ -7,4 +7,8 @@
     <string name="nav_queue">Queue</string>
     <string name="nav_history">History</string>
     <string name="nav_menu">Menu</string>
+    <string name="nav_import_tip">Add a long file, tracks or a folder</string>
+    <string name="nav_queue_tip">The jobs at work and those waiting for you</string>
+    <string name="nav_history_tip">Finished jobs and the files they wrote</string>
+    <string name="nav_menu_tip">Settings, Trash, backups, Help, About, then Quit Herb\'s Remixer</string>
 </resources>

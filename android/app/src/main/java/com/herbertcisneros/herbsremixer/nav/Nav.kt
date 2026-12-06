@@ -2,6 +2,10 @@ package com.herbertcisneros.herbsremixer.nav
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
@@ -13,7 +17,13 @@ import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBarItemColors
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -77,12 +87,12 @@ private val StackSaver = listSaver<SnapshotStateList<Dest>, String>(
     restore = { keys -> mutableStateListOf(*keys.map(::destOf).toTypedArray()) },
 )
 
-private data class Tab(val dest: Dest, val label: Int, val icon: ImageVector)
+private data class Tab(val dest: Dest, val label: Int, val tip: Int, val icon: ImageVector)
 
 private val Tabs = listOf(
-    Tab(Dest.Import, R.string.nav_import, Icons.Outlined.SaveAlt),
-    Tab(Dest.Queue, R.string.nav_queue, Icons.AutoMirrored.Outlined.PlaylistPlay),
-    Tab(Dest.History, R.string.nav_history, Icons.Outlined.History),
+    Tab(Dest.Import, R.string.nav_import, R.string.nav_import_tip, Icons.Outlined.SaveAlt),
+    Tab(Dest.Queue, R.string.nav_queue, R.string.nav_queue_tip, Icons.AutoMirrored.Outlined.PlaylistPlay),
+    Tab(Dest.History, R.string.nav_history, R.string.nav_history_tip, Icons.Outlined.History),
 )
 
 /**
@@ -145,25 +155,48 @@ private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) 
     val gesture = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     NavigationBar(containerColor = scheme.background, modifier = Modifier.height(64.dp + gesture)) {
         Tabs.forEach { tab ->
-            val label = stringResource(tab.label)
-            NavigationBarItem(
-                selected = current == tab.dest,
-                modifier = Modifier.padding(top = ItemShift),
-                onClick = { onTab(tab.dest) },
-                icon = { Icon(tab.icon, contentDescription = null) },
-                label = {
-                    Text(label, fontWeight = if (current == tab.dest) FontWeight.Bold else FontWeight.Normal)
-                },
-                colors = colors,
-            )
+            val selected = current == tab.dest
+            BarItem(stringResource(tab.label), stringResource(tab.tip), tab.icon, selected, colors) { onTab(tab.dest) }
         }
-        NavigationBarItem(
-            selected = false,
-            modifier = Modifier.padding(top = ItemShift),
-            onClick = onMenu,
-            icon = { Icon(Icons.Outlined.Menu, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_menu), fontWeight = FontWeight.Normal) },
-            colors = colors,
-        )
+        BarItem(stringResource(R.string.nav_menu), stringResource(R.string.nav_menu_tip), Icons.Outlined.Menu, false, colors, onMenu)
+    }
+}
+
+/** One item of the bar; a long press shows its tooltip (its name, then what it holds), as every control's does. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RowScope.BarItem(
+    label: String,
+    tip: String,
+    icon: ImageVector,
+    selected: Boolean,
+    colors: NavigationBarItemColors,
+    onClick: () -> Unit,
+) {
+    // TooltipBox passes no weight on to the bar's row: the Box holds it, and the inner Row gives the item its scope.
+    Box(Modifier.weight(1f).fillMaxHeight()) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+            tooltip = {
+                PlainTooltip {
+                    Column(Modifier.padding(vertical = 2.dp)) {
+                        Text(label, fontWeight = FontWeight.Bold)
+                        Text(tip)
+                    }
+                }
+            },
+            state = rememberTooltipState(),
+        ) {
+            Row(Modifier.fillMaxSize()) {
+                NavigationBarItem(
+                    selected = selected,
+                    modifier = Modifier.padding(top = ItemShift),
+                    onClick = onClick,
+                    icon = { Icon(icon, contentDescription = null) },
+                    label = { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                    colors = colors,
+                )
+            }
+        }
     }
 }

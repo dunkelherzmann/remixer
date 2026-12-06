@@ -4,4 +4,8 @@
     <string name="nav_queue">Cola</string>
     <string name="nav_history">Historial</string>
     <string name="nav_menu">Menú</string>
+    <string name="nav_import_tip">Añade un archivo largo, pistas o una carpeta</string>
+    <string name="nav_queue_tip">Los trabajos en curso y los que te esperan</string>
+    <string name="nav_history_tip">Trabajos terminados y los archivos que escribieron</string>
+    <string name="nav_menu_tip">Ajustes, Papelera, copias, Ayuda, Acerca de y Salir de Herb\'s Remixer</string>
 </resources>
