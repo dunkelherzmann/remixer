@@ -34,16 +34,3 @@ pub mod store;
 pub mod tags;
 /// The timestamped tracklist (R14).
 pub mod tracklist;
-
-/// The app's version, as scripts/version.sh gives it (passed in by the build).
-pub fn version() -> &'static str {
-    option_env!("HRX_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn version_is_set() {
-        assert!(!super::version().is_empty());
-    }
-}

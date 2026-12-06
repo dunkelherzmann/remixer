@@ -30,7 +30,8 @@ import java.io.File
  * The app's frame on the Mac (Robolectric), with Roborazzi's pictures in src/test/screenshots/: the screen pieces
  * copy this pattern (a Pixel 8 sized phone, light and dark). Beside each NAME.png the test writes
  * NAME.controls.json (each control's role, label or text, and its place and size in dp), from which the Designer
- * judges spacing. Record with ./gradlew :app:recordRoborazziDebug, compare with :app:verifyRoborazziDebug.
+ * judges spacing; the lists are output only (rewritten on every run, compared by no test). Record with
+ * ./gradlew :app:recordRoborazziDebug, compare with :app:verifyRoborazziDebug.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
