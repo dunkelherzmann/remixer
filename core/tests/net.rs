@@ -374,6 +374,11 @@ fn the_user_agent_names_the_app_and_version() {
 fn cached_answers_are_fetched_once_and_kept_on_disk() {
     let server = Server::start(|n, _| ok(&format!("answer {n}")));
     let c = config("cache", Duration::ZERO);
+    // Gone at the end even if the test fails before the second start owns the folder.
+    let _folder = net_on(
+        NetConfig::new("0", c.cache_dir.clone()),
+        switch(Network::None),
+    );
     let url = server.url("/ws/2/release/abc?fmt=json");
     {
         // Dropping this one keeps the folder: the next start reads it.
