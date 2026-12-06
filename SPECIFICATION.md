@@ -216,7 +216,7 @@ the count of jobs that wait for the user) and **History**, then **☰ Menu** as 
 others. A job opens as its own full screen from its Queue card, with ← back and its own ⋮ menu; Settings and Trash
 open from ☰ the same way. Each screen's main action sits at the thumb, full width; a whole-screen action (+ Add,
 Pause All) in the top bar. No Keep on Top on a phone. Short tasks open as bottom sheets; questions as dialogs near
-the top, Cancel first. Light and dark follow the phone's setting. The mockups are in `design/`; `design/layout.md`
+the top, Cancel first. Light and dark follow the phone's setting, in Android's own colours, measured from its Files app (`design/references.md`, Colours). The mockups are in `design/`; `design/layout.md`
 lists each screen's parts in order, the ☰ menu, and the way back for each action.
 
 1. **Import**: while nothing is added, three ways to add fill it: Split One Long File

@@ -3,8 +3,8 @@
 
 Built on Herb's Cash Flow's Android generator (approved 2026-12-05) for the phone frame, sheets, dialogs, tooltips
 and helpers; round 3 lays the screens out from phone apps (references.md): a bottom navigation bar (Import, Queue,
-History, ☰ Menu), a job as its own full screen with ← and ⋮, each screen's main action in a bar at the thumb. Neutral
-greys stand in for Android's Files app colours and the glyphs for Material Symbols; the only colours are the accent,
+History, ☰ Menu), a job as its own full screen with ← and ⋮, each screen's main action in a bar at the thumb. The colours
+are Android's Files app's (photographed by files-app.sh) and the glyphs stand in for Material Symbols; the only colours are the accent,
 the warning amber (a cut to check, a length that is off, an unmatched track) and the orange badges, which point to
 the rows of references.md. Every picture is drawn light and dark (NAME.svg and NAME-dark.svg). The sample album is
 real-looking; every file, figure and score is made up.
@@ -27,16 +27,18 @@ TABS_N = 3                 # the pictures' open tabs: Month, Setup, History
 FONT = "Roboto, 'Helvetica Neue', Arial, sans-serif"
 VERSION = "0.1.98"   # what scripts/version.sh gives on 2026-12-05 (VERSION 0.1, build 98)
 
-LIGHT = dict(name="light", bg="#ffffff", hdr="#ececec", surf="#f4f4f4", sheet="#f7f7f7", text="#1f1f1f",
-             dim="#666666", faint="#9a9a9a", off="#b4b4b4", line="#d9d9d9", chip="#ffffff", chipsel="#d6dde8", pressed="#e4e6eb",
-             btn="#e2e2e2", acc="#3a6fc4", ok="#2e8b46", red="#c0392b", scrim="#00000066",
-             field="#ffffff", frame="#bdbdbd", badge="#e07b00", page="#f0f0f0", tip="#2f2f2f", tiptext="#f2f2f2",
-             kbd="#dcdcdc", key="#ffffff", test="#fbe3c4", testfg="#7a4300", card="#f6f6f6")
-DARK = dict(name="dark", bg="#1b1b1b", hdr="#2b2b2b", surf="#242424", sheet="#2a2a2a", text="#ececec",
-            dim="#a6a6a6", faint="#7a7a7a", off="#5c5c5c", line="#3b3b3b", chip="#1b1b1b", chipsel="#3a4658", pressed="#2c3038",
-            btn="#3a3a3a", acc="#6d9be3", ok="#5cbf73", red="#e0705f", scrim="#00000099",
-            field="#151515", frame="#555555", badge="#ff9a1f", page="#2f2f2f", tip="#e4e4e4", tiptext="#1f1f1f",
-            kbd="#262626", key="#3a3a3a", test="#4a3517", testfg="#ffd29a", card="#232323")
+# Taken from Android's Files app (DocumentsUI 16) on the test emulator, light and dark: `sh design/files-app.sh`
+# photographs it; references.md lists each value and whether it was measured there or derived from those measured.
+LIGHT = dict(name="light", bg="#ffffff", hdr="#ffffff", surf="#f1f3f4", sheet="#ffffff", text="#1a1b21",
+             dim="#5f6368", faint="#9aa0a6", off="#bdc1c6", line="#e0e0e0", chip="#ffffff", chipsel="#e3f2fd", pressed="#e3f2fd",
+             btn="#eceef0", acc="#1e88e5", onacc="#ffffff", ok="#34a853", red="#c0392b", scrim="#00000066",
+             field="#ffffff", frame="#bdc1c6", badge="#e07b00", page="#f0f0f0", tip="#2f2f2f", tiptext="#f2f2f2",
+             kbd="#dcdcdc", key="#ffffff", test="#fbe3c4", testfg="#7a4300", card="#ffffff")
+DARK = dict(name="dark", bg="#202124", hdr="#202124", surf="#303134", sheet="#3c4043", text="#e3e2e9",
+            dim="#bdbdbe", faint="#80868b", off="#5f6368", line="#5e6267", chip="#202124", chipsel="#394456", pressed="#394456",
+            btn="#3c4043", acc="#8ab4f8", onacc="#202124", ok="#81c995", red="#e0705f", scrim="#00000099",
+            field="#202124", frame="#5f6368", badge="#ff9a1f", page="#2f2f2f", tip="#e3e2e9", tiptext="#1a1b21",
+            kbd="#262626", key="#3c4043", test="#4a3517", testfg="#ffd29a", card="#202124")
 
 NARROW = set("iljtfr.,()'|1I:! ")
 WIDE = set("mwMW")
@@ -370,7 +372,7 @@ def button_row(p, X, Y, mid="month", tabs=TABS_N, back=True, fwd=False, tabs_on=
     p.g("fwd", cx[1], cy, c["text"] if fwd else c["off"], 0.9)
     if mid == "add":
         p.r(cx[2] - 22, cy - 15, 44, 30, c["acc"], rx=15)
-        p.g("plus", cx[2], cy, "#ffffff", 0.9)
+        p.g("plus", cx[2], cy, c["onacc"], 0.9)
     else:
         p.g("cal", cx[2], cy, c["text"], 0.95)
     if tabs_on:
@@ -456,7 +458,7 @@ def note_bar(p, X, y_bottom, text, action=None):
     p.r(x, y, w, h, c["tip"], rx=8)
     p.t(x + 16, y + 30, text, 14, c["tiptext"], maxw=w - (90 if action else 32))
     if action:
-        p.t(x + w - 16, y + 30, action, 14, c["acc"] if c["name"] == "dark" else "#9cc0ff", "end", bold=True)
+        p.t(x + w - 16, y + 30, action, 14, LIGHT["acc"] if c["name"] == "dark" else DARK["acc"], "end", bold=True)   # the other theme's accent (inverse primary)
     return y
 
 
@@ -500,7 +502,7 @@ def button(p, x, y, label, kind="tonal", w=None, h=40, dim=False):
     col = c["off"] if dim else c["text"]
     if kind == "filled":
         p.r(x, y, w, h, c["off"] if dim else c["acc"], rx=h / 2)
-        p.t(x + w / 2, y + h / 2 + 5, label, 14, "#ffffff", "middle", bold=True)
+        p.t(x + w / 2, y + h / 2 + 5, label, 14, c["onacc"], "middle", bold=True)
     elif kind == "outlined":
         p.r(x, y, w, h, stroke=c["line"], rx=h / 2, sw=1.2)
         p.t(x + w / 2, y + h / 2 + 5, label, 14, col, "middle", bold=True)
@@ -564,10 +566,10 @@ def tick(p, cx, cy, state, s=1.0):
     h = 10 * s
     if state is True:
         p.r(cx - h, cy - h, 2 * h, 2 * h, c["acc"], rx=4)
-        p.g("check", cx, cy, "#ffffff", 0.8 * s)
+        p.g("check", cx, cy, c["onacc"], 0.8 * s)
     elif state == "some":
         p.r(cx - h, cy - h, 2 * h, 2 * h, c["acc"], rx=4)
-        p.l(cx - 5 * s, cy, cx + 5 * s, cy, "#ffffff", 2.2, "round")
+        p.l(cx - 5 * s, cy, cx + 5 * s, cy, c["onacc"], 2.2, "round")
     else:
         p.r(cx - h, cy - h, 2 * h, 2 * h, stroke=c["dim"], rx=4, sw=1.8)
 
@@ -616,7 +618,7 @@ def keypad(p, X, Y):
                 p.l(bx - 1, by - 4, bx + 7, by + 4, c["text"], 1.6, "round")
                 p.l(bx + 7, by - 4, bx - 1, by + 4, c["text"], 1.6, "round")
             elif k == "✓":
-                p.g("check", x + kw / 2, y + 22, "#ffffff", 1.0)
+                p.g("check", x + kw / 2, y + 22, c["onacc"], 1.0)
             elif k == "␣":
                 p.l(x + kw / 2 - 9, y + 26, x + kw / 2 + 9, y + 26, c["text"], 1.6)
                 p.l(x + kw / 2 - 9, y + 22, x + kw / 2 - 9, y + 26, c["text"], 1.6)
@@ -705,8 +707,8 @@ def cap(c, s):
 # Herb's Remixer from here on
 import math
 
-LIGHT.update(cnt="#b3261e", cntfg="#ffffff", warn="#b06400", warnbg="#fcefdc", wave="#a9b0b8", wavesel="#6f8fc4", band="#e9eef7")
-DARK.update(cnt="#f2b8b5", cntfg="#601410", warn="#f0a43c", warnbg="#3b2d16", wave="#5f666e", wavesel="#7f9fd6", band="#26303d")
+LIGHT.update(cnt="#b3261e", cntfg="#ffffff", warn="#b06400", warnbg="#fcefdc", wave="#a9b0b8", wavesel="#5a9fe8", band="#e3f2fd")
+DARK.update(cnt="#f2b8b5", cntfg="#601410", warn="#f0a43c", warnbg="#3b2d16", wave="#5f6368", wavesel="#8ab4f8", band="#394456")
 TITLE = 56                 # the top app bar (Material's 56 dp)
 TOP = SB + TITLE
 
@@ -889,7 +891,7 @@ def bar_buttons(p, X, y, items, h=64):
     for (g, lab, kind), w in zip(items, ws):
         filled = kind == "filled"
         dim = kind == "dim"
-        col = "#ffffff" if filled else c["off"] if dim else c["text"]
+        col = c["onacc"] if filled else c["off"] if dim else c["text"]
         p.r(x, y + 10, w, 44, c["acc"] if filled else c["btn"], rx=22)
         lw = tw(lab, 14.5) * 1.06 + (26 if g else 0)
         lx = x + w / 2 - lw / 2
@@ -1099,7 +1101,7 @@ def overview(p, X, y, selected=CHECK_CUT, zoom=(None, None), flagged=True):
         ry = wy - 12 - (8 if i in (3, 8) else 0)
         warn = i == CHECK_CUT and flagged     # a flagged cut: an amber ring and number, never a filled orange disc
         p.circ(cx, ry, 7, c["warnbg"] if warn else col if i == selected else c["bg"], col, 2.0 if warn else 1.3)
-        p.t(cx, ry + 3.6, str(i), 9.5, col if warn else "#ffffff" if i == selected else col, "middle", bold=True)
+        p.t(cx, ry + 3.6, str(i), 9.5, col if warn else c["onacc"] if i == selected else col, "middle", bold=True)
     return wy + h + 20
 
 
@@ -1123,7 +1125,7 @@ def zoom_strip(p, X, y, cut=CHECK_CUT, offset=0.0, flagged=True, span=6.0):
         p.t(cx, y - 7.6, str(cut), 12.5, col, "middle", bold=True)
     else:
         p.circ(cx, y - 12, 11, col)
-        p.t(cx, y - 7.6, str(cut), 12.5, "#ffffff", "middle", bold=True)
+        p.t(cx, y - 7.6, str(cut), 12.5, c["onacc"], "middle", bold=True)
     for k in range(-6, 7, 3):          # a time every 3 s
         tt = ct + k
         xx = tx(tt)
@@ -1153,7 +1155,7 @@ def cut_line(p, X, y, cut=CHECK_CUT, flagged=True, offset=0.0):
         p.r(x, y + 6, 80, 36, stroke=c["line"], rx=18, sw=1.2)
         p.t(x + 40, y + 29, lab, 13.5, c["text"], "middle", bold=True)
     p.circ(cx, y + 24, 24, c["acc"])
-    p.g("play", cx + 1.5, y + 24, "#ffffff", 0.95)
+    p.g("play", cx + 1.5, y + 24, c["onacc"], 0.95)
     return y + 50
 
 
@@ -1842,7 +1844,7 @@ def notification_shade(p, X, Y):
     y += 70
     p.r(X + 12, y, PW - 24, 152, card, rx=22)
     p.circ(X + 34, y + 24, 10, c["acc"])
-    p.g("wave", X + 34, y + 24, "#ffffff", 0.45)
+    p.g("wave", X + 34, y + 24, c["onacc"], 0.45)
     p.t(X + 52, y + 28, "Herb's Remixer · now", 12, c["dim"])
     p.t(X + 28, y + 56, "Fingerprinting Abbey Road: 4 of 6", 15, bold=True)
     p.t(X + 28, y + 76, "5 jobs left · 2 wait for you", 13, c["dim"])
@@ -2015,7 +2017,7 @@ def tracklist_sheet(p, X, Y):
     for g, lab, kind in (("copy", "Copy", "outlined"), ("share", "Share…", "outlined"), ("folder", "Save to Files…", "filled")):
         w = tw(lab, 14) * 1.06 + 44
         button(p, bx, y, "", kind, w=w)
-        col = "#ffffff" if kind == "filled" else c["text"]
+        col = c["onacc"] if kind == "filled" else c["text"]
         p.g(g, bx + 17, y + 20, col, 0.65)
         p.t(bx + 30, y + 25, lab, 14, col, bold=True)
         bx += w + 6
@@ -2025,7 +2027,7 @@ def tracklist_sheet(p, X, Y):
 def switch(p, x, y, on):
     c = p.c
     p.r(x, y, 44, 26, c["acc"] if on else c["btn"], c["frame"], rx=13, sw=1)
-    p.circ(x + (31 if on else 13), y + 13, 9, "#ffffff" if on else c["dim"])
+    p.circ(x + (31 if on else 13), y + 13, 9, c["onacc"] if on else c["dim"])
 
 
 def sheets(c):
@@ -2302,7 +2304,7 @@ def trash_tab(p, X, Y, sel=0):
         if i == sel:
             p.r(X, y, PW, h, c["chipsel"])
             p.circ(X + 34, y + 32, 12, c["acc"])
-            p.g("check", X + 34, y + 32, "#ffffff", 0.7)
+            p.g("check", X + 34, y + 32, c["onacc"], 0.7)
         else:
             p.g("note" if i < 2 else "tracklist", X + 34, y + 32, c["dim"], 0.9)
         p.t(X + 60, y + 27, t, 15)

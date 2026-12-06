@@ -7,7 +7,9 @@ out). "Proven" says why the idea is safe to borrow. Ratings are the stores' own 
 Play, US listing: stars · reviews · installs; App Store: stars · ratings). The notes on what each app shows are in
 `.investigation/rea/phone-apps-notes.md` (ids ph1–ph12) and, for the apps of rounds 1–2, `android-notes.md` and the
 other `*-notes.md`; the publishers' pictures are in `.investigation/design-refs/phone/` (untracked). Ideas only: no
-other app's icons, text, colours or control shapes are used. No third-party app was installed or run.
+other app's icons, text or control shapes are used. The colours are Android's own, taken from its Files app
+(Colours, at the end), as Herbert's rule asks. No third-party app was installed or run; the Files app is part of
+Android and was run on the test emulator.
 
 ## Apps looked at, and why
 
@@ -142,3 +144,33 @@ Lengths", "Waiting for you", "Tracklist only".
   last item of the bottom bar; full screens needn't be tabs).
 - `SPECIFICATION.md` §10 (navigation paragraph, the ☰ list, §10.1, §10.5) now says what is drawn here.
 - `SPECIFICATION.md` uses the Terms table's words.
+
+## Colours
+
+Herbert's rule: light and dark in the platform's own colours, taken from pictures of its file manager on the
+device, never from memory. On Android that is the Files app (DocumentsUI 16, the system's own, which every phone
+has), photographed light and dark on the test emulator `hdm-test` (Pixel 8, Android 16) by `sh design/files-app.sh`
+on 2026-12-06: its main list, drawer and ⋮ menu. The pictures stay out of git (`.investigation/files-app/`, Google's).
+Each value was read from the pictures' pixels (the most common colour of the area; for text, its darkest or
+lightest pixel). **Measured** is a colour the Files app shows; **derived** fills a part it doesn't have, from
+the measured ones (a step of the same grey ramp, or the other theme's value).
+
+| Part (mockups.py key) | Light | Dark | Where in the Files app |
+|---|---|---|---|
+| Background, top bar, bottom bar (`bg`, `hdr`) | `#ffffff` | `#202124` | Measured: the list, its app bar and status bar are one colour |
+| Text (`text`) | `#1a1b21` | `#e3e2e9` | Measured: title, file names, drawer items |
+| Secondary text (`dim`) | `#5f6368` | `#bdbdbe` | Measured: a file's size and date |
+| Accent (`acc`) | `#1e88e5` | `#8ab4f8` | Measured: the path ("Downloads") and the drawer's selected item |
+| On the accent (`onacc`) | `#ffffff` | `#202124` | Derived: the background of the other theme, so a filled dark button reads |
+| Selected row, pressed, chosen chip (`chipsel`, `pressed`, `band`) | `#e3f2fd` | `#394456` | Measured: the drawer's selected item |
+| Lines and outlines (`line`) | `#e0e0e0` | `#5e6267` | Measured: the outline of a file's card |
+| Cards (`card`) | `#ffffff` | `#202124` | Measured: outlined cards on the background |
+| Sheets and menus (`sheet`) | `#ffffff` | `#3c4043` | Measured: the ⋮ menu |
+| Done (`ok`) | `#34a853` | `#81c995` | Measured: the green of video files' icons |
+| Dimming behind a sheet (`scrim`) | 40 % black | 60 % black | Measured: behind the drawer (`#666666` over white, `#0d0d0e` over dark) |
+| Buttons, raised areas (`btn`, `surf`) | `#eceef0`, `#f1f3f4` | `#3c4043`, `#303134` | Derived: one and two steps of the dark menu's grey ramp; light from the same ramp |
+| Faint and off (`faint`, `off`, `frame`) | `#9aa0a6`, `#bdc1c6` | `#80868b`, `#5f6368` | Derived: between secondary text and lines on the same ramp |
+| Snackbar action | `#8ab4f8` | `#1e88e5` | Derived: the other theme's accent, as Material's inverse primary |
+
+Not from the Files app: the warning amber, the error red of Queue's badge (Material 3's error colours) and the
+mockups' orange note numbers, which are not part of the app.

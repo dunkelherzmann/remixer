@@ -2,8 +2,8 @@
 
 Rough draft, 2026-12-06. The layout comes from the best-rated phone apps in the niche, and every word is the one those
 apps or the audio industry use (`references.md`, Terms).
-Arrangement and proportions only: the greys stand in for Android's Files app colours and the glyphs for Material
-Symbols. Numbers in brackets are rows of `references.md` and the orange badges in the pictures. `sh design/render.sh`
+Arrangement and proportions only: the colours are Android's own, from its Files app (`references.md`, Colours), and the glyphs
+stand in for Material Symbols. Numbers in brackets are rows of `references.md` and the orange badges in the pictures. `sh design/render.sh`
 writes the SVGs from `mockups.py` and renders the PNGs (headless Edge, twice the size); `sh design/render.sh waveform
 tag-preview` does only those. Every picture comes light (`NAME.png`) and dark (`NAME-dark.png`). The sample album
 is real-looking; every file, length and score is made up.
