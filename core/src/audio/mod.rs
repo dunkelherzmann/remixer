@@ -10,8 +10,8 @@
 //!   and snapping) and waveform peaks at two resolutions, per 10 ms frame (the zoomed strip) and [`OVERVIEW_PEAKS`]
 //!   for the whole file (the overview, §4).
 //!
-//! Files come in as an open [`File`] (Android hands the app a file descriptor for a content URI) with the name's
-//! extension as a hint, or as a path in tests.
+//! Files come in as an open [`File`] (Android hands the app a file descriptor for a content URI), or as a path in
+//! tests. The format is read from the content, not the name.
 
 mod analysis;
 mod mp4;
@@ -84,7 +84,7 @@ pub struct AudioInfo {
     pub length_ms: u64,
     pub sample_rate: u32,
     pub channels: u32,
-    /// The audio's average bitrate (over its first minute, or exactly for WAV), in kb/s.
+    /// The audio's average bitrate over its first minute, in kb/s.
     pub bitrate_kbps: u32,
 }
 
@@ -107,8 +107,8 @@ pub enum AudioError {
 const BITRATE_SPAN_MS: u64 = 60_000;
 
 /// The file's format, length, sample rate, channels and bitrate, read without decoding.
-pub fn probe(file: File, extension: Option<&str>) -> Result<AudioInfo, AudioError> {
-    let mut opened = Opened::new(file, extension)?;
+pub fn probe(file: File) -> Result<AudioInfo, AudioError> {
+    let mut opened = Opened::new(file)?;
     let codec = opened.codec;
     let rate = opened
         .params
@@ -122,10 +122,10 @@ pub fn probe(file: File, extension: Option<&str>) -> Result<AudioInfo, AudioErro
     let header_ms = opened.length_from_header();
     let (span_bytes, span_ms, scanned_ms) = opened.scan(header_ms.map(|_| BITRATE_SPAN_MS))?;
     let length_ms = header_ms.unwrap_or(scanned_ms);
-    let bitrate_kbps = match (codec, opened.params.bits_per_sample) {
-        (Codec::Pcm, Some(bits)) => rate * channels * bits / 1000,
-        _ if span_ms > 0 => (span_bytes * 8 / span_ms) as u32,
-        _ => 0,
+    let bitrate_kbps = if span_ms > 0 {
+        (span_bytes * 8 / span_ms) as u32
+    } else {
+        0
     };
     Ok(AudioInfo {
         codec,
@@ -136,17 +136,13 @@ pub fn probe(file: File, extension: Option<&str>) -> Result<AudioInfo, AudioErro
     })
 }
 
-/// [`probe`] on a path, its extension as the hint.
+/// [`probe`] on a path.
 pub fn probe_path(path: &Path) -> Result<AudioInfo, AudioError> {
-    probe(open(path)?, extension(path))
+    probe(open(path)?)
 }
 
 pub(crate) fn open(path: &Path) -> Result<File, AudioError> {
     File::open(path).map_err(|e| AudioError::Io(e.to_string()))
-}
-
-pub(crate) fn extension(path: &Path) -> Option<&str> {
-    path.extension().and_then(|e| e.to_str())
 }
 
 fn no_param(what: &str) -> AudioError {
@@ -167,16 +163,12 @@ pub(crate) struct Opened {
 }
 
 impl Opened {
-    pub fn new(mut file: File, extension: Option<&str>) -> Result<Opened, AudioError> {
+    pub fn new(mut file: File) -> Result<Opened, AudioError> {
         let edit = mp4::edit(&mut file);
         let mss = MediaSourceStream::new(Box::new(file), Default::default());
-        let mut hint = Hint::new();
-        if let Some(ext) = extension {
-            hint.with_extension(ext);
-        }
         let format = symphonia::default::get_probe()
             .probe(
-                &hint,
+                &Hint::new(),
                 mss,
                 FormatOptions::default(),
                 MetadataOptions::default(),

@@ -6,7 +6,7 @@ use std::path::Path;
 use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error;
 
-use super::{extension, open, AudioError, Codec, Opened};
+use super::{open, AudioError, Codec, Opened};
 
 /// Decodes a file's audio track into mono samples (the channels' average, −1.0 to 1.0) at the file's own sample
 /// rate, one packet at a time, so a long mix is never held in memory whole.
@@ -23,8 +23,8 @@ pub struct MonoReader {
 }
 
 impl MonoReader {
-    pub fn open(file: File, extension: Option<&str>) -> Result<MonoReader, AudioError> {
-        let opened = Opened::new(file, extension)?;
+    pub fn open(file: File) -> Result<MonoReader, AudioError> {
+        let opened = Opened::new(file)?;
         // Symphonia has no Opus decoder. The follow-up piece R03b-opus replaces this refusal with its own decoder
         // (core/src/opus), fed with the Ogg packets of `opened`.
         if opened.codec == Codec::Opus {
@@ -55,9 +55,9 @@ impl MonoReader {
         })
     }
 
-    /// [`MonoReader::open`] on a path, its extension as the hint.
+    /// [`MonoReader::open`] on a path.
     pub fn open_path(path: &Path) -> Result<MonoReader, AudioError> {
-        MonoReader::open(open(path)?, extension(path))
+        MonoReader::open(open(path)?)
     }
 
     pub fn sample_rate(&self) -> u32 {

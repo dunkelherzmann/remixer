@@ -264,6 +264,41 @@ fn what_isnt_audio_is_named() {
     ));
 }
 
+/// A WAV in a codec the app doesn't read (IMA ADPCM, which Symphonia can name) is refused by name, not taken for PCM.
+#[test]
+fn a_wav_in_another_codec_is_named() {
+    let src = archive("04_discipline.flac");
+    let adpcm = cached(cache().join("test-discipline-adpcm.wav"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-t", "5", "-i"])
+            .arg(&src)
+            .args(["-map", "0:a", "-c:a", "adpcm_ima_wav"])
+            .arg(tmp));
+    });
+    match probe_path(&adpcm) {
+        Err(AudioError::NotAudio(why)) => assert!(why.contains("isn't one the app reads"), "{why}"),
+        other => panic!("an ADPCM WAV gave {other:?}"),
+    }
+}
+
+/// A WAV with a header and no samples: nothing to average, so no bitrate, and no division by zero.
+#[test]
+fn an_empty_wav_has_no_length_or_bitrate() {
+    let src = archive("04_discipline.flac");
+    let empty = cached(cache().join("test-empty.wav"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-i"])
+            .arg(&src)
+            .args(["-map", "0:a", "-frames:a", "0", "-c:a", "pcm_s16le"])
+            .arg(tmp));
+    });
+    let info = probe_path(&empty).unwrap();
+    assert_eq!(
+        (info.codec, info.length_ms, info.bitrate_kbps),
+        (Codec::Pcm, 0, 0)
+    );
+}
+
 /// The Slip joined into one 43-minute MP3, as a ripped album comes: decoded and analysed in well under 5 s.
 #[test]
 #[cfg_attr(debug_assertions, ignore = "times the decode: run in a release build")]
