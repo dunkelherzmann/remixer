@@ -1263,7 +1263,7 @@ def import_tab(p, X, Y, note=None, empty=False):
         y = ways_in(p, X, y)
         y += 24
         o["empty"] = y
-        for k, ln in enumerate(("Or share files to Herb's Remixer from any app.",
+        for k, ln in enumerate(("Or share files to Remixer from any app.",
                                 "What you add shows here, with what it is",
                                 "and the tags read from its name.")):
             p.t(X + PW / 2, y + 16 + 20 * k, ln, 13, c["dim"], "middle")
