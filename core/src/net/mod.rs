@@ -112,9 +112,16 @@ pub struct Net {
     max_retries: u32,
 }
 
+/// An answer with its HTTP status, for a service that explains a refusal in the body (AcoustID's 400s).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Answer {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
 /// What one attempt came to.
 enum Attempt {
-    Answer(Vec<u8>),
+    Answer(Answer),
     /// Worth another try, after at least this long.
     Again(Duration),
     Stop(NetError),
@@ -166,12 +173,13 @@ impl Net {
 
     /// Posts `fields` as a form (AcoustID lookups, whose fingerprints are too long for a URL); never cached.
     pub fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, NetError> {
-        let body = fields
-            .iter()
-            .map(|(k, v)| format!("{}={}", form_encode(k), form_encode(v)))
-            .collect::<Vec<_>>()
-            .join("&");
-        self.send(url, Some(body.into_bytes()))
+        self.send(url, Some(form_body(fields)))
+    }
+
+    /// Like [`Net::post_form`], but a status that retrying won't change comes back as an [`Answer`] with its body
+    /// instead of [`NetError::Status`].
+    pub fn post_form_answer(&self, url: &str, fields: &[(&str, &str)]) -> Result<Answer, NetError> {
+        self.fetch(url, Some(form_body(fields)))
     }
 
     /// The bytes the cache holds.
@@ -185,6 +193,17 @@ impl Net {
     }
 
     fn send(&self, url: &str, form: Option<Vec<u8>>) -> Result<Vec<u8>, NetError> {
+        let answer = self.fetch(url, form)?;
+        if (200..300).contains(&answer.status) {
+            Ok(answer.body)
+        } else {
+            Err(NetError::Status {
+                status: answer.status,
+            })
+        }
+    }
+
+    fn fetch(&self, url: &str, form: Option<Vec<u8>>) -> Result<Answer, NetError> {
         let uri: ureq::http::Uri = url
             .parse()
             .map_err(|_| NetError::BadUrl { url: url.into() })?;
@@ -197,7 +216,7 @@ impl Net {
             self.check_network()?;
             self.limiter.wait_turn(&host);
             match self.attempt(url, form.as_deref()) {
-                Attempt::Answer(body) => return Ok(body),
+                Attempt::Answer(answer) => return Ok(answer),
                 Attempt::Stop(e) => return Err(e),
                 Attempt::Again(at_least) if attempt < self.max_retries => {
                     thread::sleep(wait.max(at_least));
@@ -246,16 +265,13 @@ impl Net {
                 .unwrap_or(Duration::ZERO);
             return Attempt::Again(asked.min(MAX_RETRY_AFTER));
         }
-        if !(200..300).contains(&status) {
-            return Attempt::Stop(NetError::Status { status });
-        }
         match response
             .into_body()
             .with_config()
             .limit(MAX_ANSWER_BYTES)
             .read_to_vec()
         {
-            Ok(body) => Attempt::Answer(body),
+            Ok(body) => Attempt::Answer(Answer { status, body }),
             Err(e) => failure(e),
         }
     }
@@ -273,6 +289,15 @@ fn failure(e: ureq::Error) -> Attempt {
             reason: e.to_string(),
         }),
     }
+}
+
+fn form_body(fields: &[(&str, &str)]) -> Vec<u8> {
+    fields
+        .iter()
+        .map(|(k, v)| format!("{}={}", form_encode(k), form_encode(v)))
+        .collect::<Vec<_>>()
+        .join("&")
+        .into_bytes()
 }
 
 /// application/x-www-form-urlencoded: letters, digits and `*-._` stay, a space becomes `+`, the rest `%XX`.

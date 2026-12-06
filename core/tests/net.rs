@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use hrx_core::net::{Connectivity, Net, NetConfig, NetError, Network};
+use hrx_core::net::{Answer, Connectivity, Net, NetConfig, NetError, Network};
 
 /// One request as the server saw it.
 #[derive(Clone, Debug)]
@@ -483,4 +483,29 @@ fn gateway_errors_are_retried() {
         assert_eq!(net.get(&server.url("/x")).unwrap(), b"fine", "{code}");
         assert_eq!(server.seen().len(), 2, "{code}");
     }
+}
+
+#[test]
+fn a_refusal_can_come_back_with_its_body() {
+    let server = Server::start(|_, _| Reply {
+        body: br#"{"status": "error"}"#.to_vec(),
+        ..status(400)
+    });
+    let net = net(config("answer", Duration::ZERO));
+    let url = server.url("/v2/lookup");
+    assert_eq!(
+        net.post_form_answer(&url, &[("a", "b")]).unwrap(),
+        Answer {
+            status: 400,
+            body: br#"{"status": "error"}"#.to_vec()
+        }
+    );
+    assert_eq!(
+        net.post_form(&url, &[("a", "b")]).unwrap_err(),
+        NetError::Status { status: 400 }
+    );
+    // Busy answers are still retried first.
+    let busy = Server::start(|n, _| if n == 0 { status(503) } else { ok("fine") });
+    let answer = net.post_form_answer(&busy.url("/x"), &[]).unwrap();
+    assert_eq!((answer.status, answer.body), (200, b"fine".to_vec()));
 }
