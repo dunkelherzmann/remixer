@@ -250,7 +250,7 @@ waits here until you delete it forever."; no foot bar.
 
 ## About (`about.png`) [48]
 
-A dialog near the top over the screen in sight: the app icon (placeholder until the icon is drawn), **Herb's
+A dialog near the top over the screen in sight: the app icon (`icon/`), **Herb's
 Remixer**, "Version X (X)" (from `scripts/version.sh` at build time), "Long recordings into tagged tracks.", "By
 dunkelherzmann", the link **github.com/dunkelherzmann/herbs-remixer** (opens the browser), and one **Close**.
 

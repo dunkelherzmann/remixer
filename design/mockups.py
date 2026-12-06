@@ -2359,9 +2359,10 @@ def about(c):
     p.r(dx, dy, dw, h, c["sheet"], rx=24)
     cx = X + PW / 2
     y = dy + 24
-    p.r(cx - 48, y, 96, 96, c["btn"], c["faint"], rx=22, sw=1.2, dash=True)
-    p.g("wave", cx, y + 42, c["dim"], 2.0)
-    p.t(cx, y + 84, "app icon", 10.5, c["faint"], "middle", italic=True)
+    art = open(os.path.join(HERE, "..", "icon", "icon.svg")).read()     # the app icon (icon/), its 824 tile at 96 dp
+    art = re.sub(r"<!--.*?-->", "", art[art.index(">", art.index("<svg")) + 1:art.rindex("</svg>")], flags=re.S)
+    k = 96 / 824
+    p.o.append(f'<g transform="translate({cx - 48 - 100 * k:.2f},{y - 100 * k:.2f}) scale({k:.5f})">{art}</g>')
     y += 96 + 20
     p.t(cx, y + 20, "Herb's Remixer", 18, bold=True, anchor="middle")
     y += 30
