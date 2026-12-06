@@ -1,0 +1,8 @@
+# Research, 2026-12-06 (researcher, before the spec)
+
+- No Android app found that splits, identifies the release, tags and batches. Nearest: MixSplitR (macOS/Windows, MIT: splits vinyl/mixes, MusicBrainz + AcoustID + Shazam, tags); Picard and beets (release choice by similarity; beets weights track length 2.0); mp3splt/mp3DirectCut (lossless MP3 cuts, silence detection, CUE/CDDB, auto-adjust cut points to silence); "Audio Splitter - Split MP3" (Android, split only); Automatag (Android tagger, method unconfirmed); VinylStudio (track-time lookup, Discogs); Tracklistify / mix-id (mix tracklists, dedupe flips between tracks).
+- Free services: AcoustID web service (free for non-commercial use, max 3 req/s, app key; user key for lookups from 2027-01-01, per acoustid.org/webservice); MusicBrainz API (max 1 req/s, proper User-Agent; fuzzy release lookup by TOC, `media-format=all` widens beyond CD); Cover Art Archive (no rate limit, 250/500/1200 px). Discogs limits unconfirmed.
+- Shazam: no free public API (ShazamKit is Apple's; private endpoints = terms risk). AudD/ACRCloud are paid: out (no added cost).
+- Chromaprint: whole-file identification, weak on mid-file snippets, so split first, fingerprint whole segments, vote on the release. Android port github.com/cy745/fpcalc (MediaCodec decoding, licence file unread); KissFFT build keeps it permissive (FFTW3 makes it GPL).
+- Duration-sequence matching: known (MusicBrainz fuzzy TOC, beets' length weight); reliability on silence-cut files unmeasured: a ranking signal, fingerprints decide; identical-recording editions need the user's pick.
+- First proof step: build and test cy745/fpcalc (or a KissFFT Chromaprint) in the Android emulator and read its licence.
