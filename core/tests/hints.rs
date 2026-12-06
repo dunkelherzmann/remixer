@@ -171,7 +171,11 @@ fn long_file_names() {
         ("Pink Floyd - The Wall -.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
         ("Pink Floyd - Ummagumma - Side 3.mp3", (Some("Pink Floyd"), Some("Ummagumma"), None, Some(Vinyl), Some("C"), FileName)),
         ("Downloads/Jay-Z.mp3", (None, Some("Jay-Z"), None, None, None, FileName)),
-        ("Queen - Greatest Hits - Disc 2 Bonus.mp3", (Some("Queen"), Some("Greatest Hits"), None, None, None, FileName)),
+        ("Queen - Greatest Hits - Disc 2 Bonus.mp3", (Some("Queen"), Some("Greatest Hits"), None, None, Some("Disc 2"), FileName)),
+        // A folder's "Album - Year" and "Album Disc 2" give the year and the disc.
+        ("Music/The Dark Side of the Moon - 1973/Side A.mp3", (None, Some("The Dark Side of the Moon"), Some(1973), Some(Vinyl), Some("A"), FolderName)),
+        ("Music/Abbey Road Disc 2/Side C.mp3", (None, Some("Abbey Road"), None, Some(Vinyl), Some("C"), FolderName)),
+        ("Music/The Wall - Disc 2/Side C.mp3", (None, Some("The Wall"), None, Some(Vinyl), Some("C"), FolderName)),
         ("Queen - Greatest Hits - Disco 2.mp3", (Some("Queen"), Some("Greatest Hits"), None, None, Some("Disc 2"), FileName)),
         ("Pet Shop Boys - Disc2.mp3", (Some("Pet Shop Boys"), Some("Disc2"), None, None, None, FileName)),
         // "CD 2" is never an album: the one piece left is.
@@ -485,6 +489,15 @@ fn confidence() {
         (Some(65), Some(65))
     );
     assert_eq!(conf(L, "The Wall.mp3", &none()), (None, Some(45)));
+    // "Artist - 1989" might be "Album - Year": both guesses are unsure.
+    assert_eq!(
+        conf(L, "Taylor Swift - 1989.mp3", &none()),
+        (Some(45), Some(45))
+    );
+    assert_eq!(
+        conf(L, "Pet Shop Boys - Disco 2.mp3", &none()),
+        (Some(45), Some(45))
+    );
     assert_eq!(
         conf(L, "Nirvana - Nevermind - Track 01.mp3", &none()),
         (Some(75), Some(75))

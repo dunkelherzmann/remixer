@@ -14,6 +14,9 @@ pub(crate) struct Name {
     pub media: Option<MediaHint>,
     /// "A" for a vinyl side, "Disc 2" for a disc.
     pub side: Option<String>,
+    /// A file name's second of two pieces read as the album though it also reads as a year or a disc
+    /// ("Taylor Swift - 1989", but "The Wall - 1979" reads the same way): guesses from it are less sure.
+    pub ambiguous: bool,
 }
 
 /// The pieces a name is split into, before they're told apart.
@@ -72,10 +75,14 @@ pub(crate) fn parse(raw: &str, is_file: bool) -> Name {
     let mut first = true;
     let pieces: Vec<&String> = segments.iter().filter(|s| !s.trim().is_empty()).collect();
     for segment in &segments {
-        // The second of two pieces is the album even when it reads like a disc: "Pet Shop Boys - Disco 2".
-        let album_named_like_a_disc =
-            pieces.len() == 2 && std::ptr::eq(pieces[1], segment) && is_disc_word(segment);
+        // In a file name the second of two pieces is the album even when it reads like a disc ("Pet Shop Boys -
+        // Disco 2"); a folder's "The Wall - Disc 2" is a disc.
+        let album_named_like_a_disc = is_file
+            && pieces.len() == 2
+            && std::ptr::eq(pieces[1], segment)
+            && is_disc_word(segment);
         if album_named_like_a_disc {
+            name.ambiguous = true;
             left.push(segment.trim().to_string());
             continue;
         }
@@ -88,9 +95,14 @@ pub(crate) fn parse(raw: &str, is_file: bool) -> Name {
     }
     let count = left.len();
     for (i, text) in left.into_iter().enumerate() {
-        // The second of two pieces is the album even when it reads like a year: "Taylor Swift - 1989".
-        let album_named_like_a_year = count == 2 && i == 1;
-        if let Some(year) = as_year(&text).filter(|_| !album_named_like_a_year) {
+        // In a file name ("Artist - Album") the second of two pieces is the album even when it reads like a year
+        // ("Taylor Swift - 1989"); a folder's "The Dark Side of the Moon - 1973" gives the year.
+        let album_named_like_a_year = is_file && count == 2 && i == 1;
+        let year = as_year(&text);
+        if year.is_some() && album_named_like_a_year {
+            name.ambiguous = true;
+            name.texts.push(text);
+        } else if let Some(year) = year {
             name.year.get_or_insert(year);
         } else if is_track_number(&text, i + 1 == count && count > 1) {
             if i > 0 && name.numbered_after.is_none() {
@@ -295,10 +307,7 @@ fn consume(text: &str, name: &mut Name, first: bool) -> String {
             }
         }
         // CD 2, Disc 1, CD2, Disco 3.
-        // "Disc 2" and "Disco 2" only as a whole piece, since titles use them ("Disco 2"); "CD 2" anywhere.
-        if let Some((n, words_used, is_cd)) =
-            disc(&low[i], next).filter(|&(_, used, is_cd)| is_cd || (i == 0 && used == words.len()))
-        {
+        if let Some((n, words_used, is_cd)) = disc(&low[i], next) {
             name.side.get_or_insert(format!("Disc {n}"));
             if is_cd {
                 name.media.get_or_insert(MediaHint::Cd);

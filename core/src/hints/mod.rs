@@ -214,6 +214,10 @@ fn guesses(name: &Name, kind: FileKind) -> (Pick<'_>, Pick<'_>) {
     match (kind, t.len()) {
         (_, 0) => (None, None),
         (FileKind::LongFile, 1) => (None, Some((&t[0], NAME_ALBUM_ONLY))),
+        (FileKind::LongFile, 2) if name.ambiguous => (
+            Some((&t[0], NAME_ALBUM_ONLY)),
+            Some((&t[1], NAME_ALBUM_ONLY)),
+        ),
         (FileKind::LongFile, 2) => (Some((&t[0], NAME_PAIR)), Some((&t[1], NAME_PAIR))),
         (FileKind::LongFile, _) => (Some((&t[0], NAME_MORE)), Some((&t[1], NAME_MORE))),
         (FileKind::Track, 1) => (None, None),
