@@ -90,6 +90,19 @@ fn discipline(ext: &str, codec: &[&str]) -> PathBuf {
     })
 }
 
+/// 30 s of the M4A from 1 s in, copied without re-encoding: ffmpeg's edit list then starts 2129 samples in, part way
+/// through the third AAC packet (an Apple file's 2112 priming samples land there too).
+fn m4a_cut() -> PathBuf {
+    let m4a = discipline("m4a", &["-c:a", "aac", "-b:a", "192k"]);
+    cached(cache().join("test-discipline-cut.m4a"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-ss", "1", "-i"])
+            .arg(&m4a)
+            .args(["-t", "30", "-c", "copy"])
+            .arg(tmp));
+    })
+}
+
 /// What ffprobe says about the file's first audio stream: the `entries` of `-show_entries`, in its order.
 fn ffprobe(path: &Path, entries: &str) -> Vec<String> {
     let out = Command::new("ffprobe")
@@ -164,6 +177,7 @@ fn every_format_decodes() {
             Codec::Aac,
         ),
         (discipline("wav", &["-c:a", "pcm_s16le"]), Codec::Pcm),
+        (m4a_cut(), Codec::Aac),
     ];
     for (path, codec) in files {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
@@ -369,6 +383,37 @@ fn an_mp3_without_a_xing_header_is_measured() {
         info.length_ms.abs_diff(truth) <= 60,
         "{} ms against {truth} ms",
         info.length_ms
+    );
+}
+
+/// An MP3 with damaged frames: the decoder skips them, counts them and goes on to the end.
+#[test]
+fn damaged_mp3_frames_are_skipped_and_counted() {
+    let src = archive("04_discipline_64kb.mp3");
+    let damaged = cached(cache().join("test-damaged.mp3"), |tmp| {
+        let mut bytes = std::fs::read(&src).unwrap();
+        // From the middle on, scramble the data after 20 frame headers, keeping their sync words.
+        let (mut at, mut hit) = (bytes.len() / 2, 0);
+        while hit < 20 {
+            if bytes[at] == 0xff && bytes[at + 1] & 0xe0 == 0xe0 {
+                bytes[at + 6..at + 40].iter_mut().for_each(|b| *b ^= 0x5a);
+                hit += 1;
+                at += 100;
+            } else {
+                at += 1;
+            }
+        }
+        std::fs::write(tmp, bytes).unwrap();
+    });
+    let mut reader = MonoReader::open_path(&damaged).unwrap();
+    let a = analyse(&mut reader, |_| {}).unwrap();
+    assert!(reader.skipped > 0, "no frame was skipped");
+    assert!(reader.skipped <= 20, "{} frames skipped", reader.skipped);
+    let whole = ffprobe_ms(&src);
+    assert!(
+        a.length_ms() < whole && a.length_ms() + 1000 > whole,
+        "{} ms of {whole}",
+        a.length_ms()
     );
 }
 
