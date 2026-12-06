@@ -261,8 +261,10 @@ mod tests {
     #[test]
     fn a_damaged_box_size_gives_no_edit() {
         let elst = [vec![0, 0, 0, 0, 0, 0, 0, 1], entry(1000, 1024)].concat();
-        for size in [4u32, 1 << 20] {
-            // The moov box claims a size shorter than its own header, or longer than the file.
+        let len = file(1000, 44_100, &elst).metadata().unwrap().len() as u32;
+        // The moov box (at 16) claims a size shorter than its own header, the whole file's length (16 bytes past the
+        // end), or far longer than the file.
+        for size in [4u32, len, 1 << 20] {
             let mut f = file(1000, 44_100, &elst);
             f.seek(SeekFrom::Start(16)).unwrap();
             f.write_all(&size.to_be_bytes()).unwrap();
