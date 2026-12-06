@@ -297,6 +297,12 @@ fn the_keys_never_show_in_logs() {
         !shown.contains("appkey1") && !shown.contains("userkey2"),
         "{shown}"
     );
+    // It still says which are set.
+    assert_eq!(shown, r#"Keys { app: "set", user: "set" }"#);
+    assert_eq!(
+        format!("{:?}", Keys::new("", None)),
+        r#"Keys { app: "none", user: "none" }"#
+    );
 }
 
 #[test]

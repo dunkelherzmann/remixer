@@ -373,6 +373,12 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].id, "b");
         assert_eq!(found[0].recordings[0].duration_ms, None);
+        let negative = read_answer(
+            br#"{"status": "ok", "results": [{"id": "b", "score": 0.5, "recordings": [{"id": "r", "duration": -1.0}]}]}"#,
+            200,
+        )
+        .unwrap();
+        assert_eq!(negative[0].recordings[0].duration_ms, None);
     }
 
     #[test]
