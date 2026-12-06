@@ -1,6 +1,6 @@
 # Herb's Remixer: specification
 
-Draft, 2026-12-06. Herb's Remixer is an Android app that turns a long recording (an album saved as one file, a vinyl
+Approved by Herbert, 2026-12-06 (with the mockups in `design/` and the four defaults in §13). Herb's Remixer is an Android app that turns a long recording (an album saved as one file, a vinyl
 side, a DJ mix) into separate, correctly tagged tracks, and tags single tracks and whole batches the same way. It
 finds the release by fingerprinting, track lengths and the hints in file names and tags, using only free tools
 and databases: Chromaprint, AcoustID, MusicBrainz and the Cover Art Archive. It uses no paid recognition service.
@@ -107,8 +107,8 @@ and moved before anything is written.
 
 - Off by default, set in Settings (it applies to every job written while it is on). Removes vinyl clicks and pops from the split tracks. It has to decode and re-encode the audio, so
   it is the one place the app re-encodes: turning it on says so and asks first ("This re-encodes the tracks. MP3
-  tracks are re-encoded at the source's bitrate."). **Herbert to confirm** (§13): his rule is never to transcode
-  except to MP3 he chooses.
+  tracks are re-encoded at the source's bitrate."). Herbert kept it this way (§13), as the one exception to his
+  rule of never transcoding, chosen by the user each time it is turned on.
 
 ## 5. Identifying the release and the tracks
 
@@ -266,14 +266,18 @@ Every control has a long-press tooltip (what it is, what it does) and a TalkBack
   phone and offered at the next start.
 - English and Spanish.
 
-## 13. Open questions (for W1's proof and for Herbert)
+## 13. Open questions and Herbert's decisions
 
 - **Proof (W1, `docs/proof.md`):** identification is proved; still open there: frame-exact MP3 cuts without
   re-encoding, lossless cuts for AAC and Opus, and the fingerprinter's licence.
 - **AcoustID user key from 2027-01-01:** whether every user must register for their own key, or the app key is
   enough for an open-source non-commercial app; until checked, Settings has the field.
-- **Herbert:** click removal re-encodes (§4.5): keep it as an opt-in that warns, or drop it?
-- **Herbert:** tag single tracks as copies (default) or in place?
+- **Decided by Herbert** ("Approve recommendations", 2026-12-06):
+  1. Click removal stays, off by default, and asks before it is turned on, since it re-encodes (§4.5).
+  2. Single tracks are tagged as copies by default; "Tag files in place" is a setting (§1, §12).
+  3. In the "Split anyway?" question, **Split Anyway** is the filled button, after Cancel and Check Split Point
+     (§10.4).
+  4. Three ways to add: Split One Long File, Tag Tracks and Batch (§1, §10.1).
 - **Discogs:** left out (its limits are unconfirmed [R], and MusicBrainz covers vinyl).
 
 ## 14. Requests → sections

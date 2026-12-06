@@ -1,6 +1,6 @@
 # Where each idea comes from (Android phone, portrait)
 
-Rough draft, 2026-12-06, drawn from phone apps as `design.md` says ("Phone design comes from phone apps, not from
+Approved by Herbert, 2026-12-06 (rough mockups; the built app is judged again), drawn from phone apps as `design.md` says ("Phone design comes from phone apps, not from
 the desktop app"); the Terms were checked at their primary sources. Each row is an element of the mockups (every picture is drawn light and dark); the
 orange number in a picture is the row's number (rows 42 and 50–56 have no badge: they are rules or things left
 out). "Proven" says why the idea is safe to borrow. Ratings are the stores' own figures, read on 2026-12-06 (Google

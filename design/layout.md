@@ -1,6 +1,6 @@
 # Android layout (phone, portrait)
 
-Rough draft, 2026-12-06. The layout comes from the best-rated phone apps in the niche, and every word is the one those
+Approved by Herbert, 2026-12-06 (rough mockups; the built app is judged again). The layout comes from the best-rated phone apps in the niche, and every word is the one those
 apps or the audio industry use (`references.md`, Terms).
 Arrangement and proportions only: the colours are Android's own, from its Files app (`references.md`, Colours), and the glyphs
 stand in for Material Symbols. Numbers in brackets are rows of `references.md` and the orange badges in the pictures. `sh design/render.sh`
