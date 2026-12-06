@@ -1693,7 +1693,16 @@ impl Backend for Fake {
             ..Settings::default()
         };
         probe.validate().map_err(|e| invalid(e.to_string()))?;
-        let base = self.lock().id() * 100;
+        // One id per point from the shared counter, so ids are never reused.
+        let ids: Vec<u64> = {
+            let mut st = self.lock();
+            let n = st
+                .jobs
+                .iter()
+                .find(|j| j.job.id == job_id)
+                .map_or(0, |j| j.gaps.len());
+            (0..n).map(|_| st.id()).collect()
+        };
         self.edit_split(job_id, |fj| {
             let sides = fj.side_gaps.clone();
             // The fake's gaps last 3 s: a minimum longer than that finds none.
@@ -1706,7 +1715,7 @@ impl Backend for Fake {
                 .iter()
                 .enumerate()
                 .map(|(i, &at)| SplitPoint {
-                    id: base + i as u64,
+                    id: ids[i],
                     at_ms: at,
                     check: false,
                     starts_side: sides.contains(&at),
@@ -2481,6 +2490,22 @@ mod tests {
             .unwrap_err();
         assert!(err.to_string().contains("fingerprinting"), "{err}");
         assert!(f.split(ABBEY_ROAD).is_err());
+    }
+
+    #[test]
+    fn detected_split_points_take_ids_from_the_counter() {
+        let f = Fake::new();
+        let v = f.detect_silence(RUMOURS_JOB, -50, 1500).unwrap();
+        let next = f.lock().next_id;
+        assert!(
+            v.points.iter().all(|p| p.id <= next),
+            "ids from outside the counter"
+        );
+        let added = f.add_split_point(RUMOURS_JOB, 60_000).unwrap();
+        let mut ids: Vec<_> = added.points.iter().map(|p| p.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), added.points.len());
     }
 
     #[test]
