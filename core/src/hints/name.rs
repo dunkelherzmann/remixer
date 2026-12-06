@@ -70,7 +70,15 @@ pub(crate) fn parse(raw: &str, is_file: bool) -> Name {
 
     let mut left: Vec<String> = Vec::new();
     let mut first = true;
+    let pieces: Vec<&String> = segments.iter().filter(|s| !s.trim().is_empty()).collect();
     for segment in &segments {
+        // The second of two pieces is the album even when it reads like a disc: "Pet Shop Boys - Disco 2".
+        let album_named_like_a_disc =
+            pieces.len() == 2 && std::ptr::eq(pieces[1], segment) && is_disc_word(segment);
+        if album_named_like_a_disc {
+            left.push(segment.trim().to_string());
+            continue;
+        }
         let text = consume(segment, &mut name, first);
         if text.is_empty() {
             continue;
@@ -80,7 +88,9 @@ pub(crate) fn parse(raw: &str, is_file: bool) -> Name {
     }
     let count = left.len();
     for (i, text) in left.into_iter().enumerate() {
-        if let Some(year) = as_year(&text) {
+        // The second of two pieces is the album even when it reads like a year: "Taylor Swift - 1989".
+        let album_named_like_a_year = count == 2 && i == 1;
+        if let Some(year) = as_year(&text).filter(|_| !album_named_like_a_year) {
             name.year.get_or_insert(year);
         } else if is_track_number(&text, i + 1 == count && count > 1) {
             if i > 0 && name.numbered_after.is_none() {
@@ -285,7 +295,10 @@ fn consume(text: &str, name: &mut Name, first: bool) -> String {
             }
         }
         // CD 2, Disc 1, CD2, Disco 3.
-        if let Some((n, words_used, is_cd)) = disc(&low[i], next) {
+        // "Disc 2" and "Disco 2" only as a whole piece, since titles use them ("Disco 2"); "CD 2" anywhere.
+        if let Some((n, words_used, is_cd)) =
+            disc(&low[i], next).filter(|&(_, used, is_cd)| is_cd || (i == 0 && used == words.len()))
+        {
             name.side.get_or_insert(format!("Disc {n}"));
             if is_cd {
                 name.media.get_or_insert(MediaHint::Cd);
@@ -413,6 +426,16 @@ fn disc(word: &str, next: Option<&str>) -> Option<(u32, usize, bool)> {
         }
     }
     None
+}
+
+/// A piece that is only "Disc 2", "Disco 2" or "Disk 2" (not "CD 2", which no album is called).
+fn is_disc_word(piece: &str) -> bool {
+    let low: Vec<String> = piece.split_whitespace().map(norm).collect();
+    match low.as_slice() {
+        [w] => disc(w, None).is_some_and(|(_, _, is_cd)| !is_cd),
+        [w, n] => disc(w, Some(n)).is_some_and(|(_, used, is_cd)| used == 2 && !is_cd),
+        _ => false,
+    }
 }
 
 /// "320kbps", "320k", "192kbps".

@@ -339,6 +339,9 @@ pub fn read(kind: FileKind, path: &str, tags: &ExistingTags) -> Hints {
             album.add(&near.texts[1], FOLDER_PAIR, HintSource::FolderName);
         } else if artist.says(&near.texts[0]) {
             // The artist's own folder: the files sit right in it.
+        } else if artist.0.is_empty() && !album.0.is_empty() && !album.says(&near.texts[0]) {
+            // The album is known already ("Music/Pink Floyd/The Wall.mp3"): the folder is its artist's.
+            artist.add(&near.texts[0], FOLDER_ARTIST, HintSource::FolderName);
         } else {
             album.add(&near.texts[0], FOLDER_ALBUM, HintSource::FolderName);
             if let Some(above) = levels.get(1).filter(|l| l.texts.len() == 1) {

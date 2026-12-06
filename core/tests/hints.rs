@@ -111,6 +111,13 @@ fn long_file_names() {
             "Michael Jackson - Thriller (Deluxe Edition) 1080p Official Audio.mp3",
             (Some("Michael Jackson"), Some("Thriller"), None, None, None, FileName),
         ),
+        // Albums named like a year or a disc.
+        ("Taylor Swift - 1989.mp3", (Some("Taylor Swift"), Some("1989"), None, None, None, FileName)),
+        ("Van Halen - 1984 (1984).mp3", (Some("Van Halen"), Some("1984"), Some(1984), None, None, FileName)),
+        ("Pet Shop Boys - Disco 2.mp3", (Some("Pet Shop Boys"), Some("Disco 2"), None, None, None, FileName)),
+        ("Music/Queen/Greatest Hits/Disc 2/Side A.mp3", (Some("Queen"), Some("Greatest Hits"), None, Some(Vinyl), Some("A"), FolderName)),
+        // One piece in the artist's folder: the album, by that artist.
+        ("Music/Pink Floyd/The Wall (Full Album).mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
         // One piece: probably the album.
         ("Downloads/The Wall.mp3", (None, Some("The Wall"), None, None, None, FileName)),
         // Only the side: nothing to search with, but the media and side still help.
@@ -329,6 +336,13 @@ fn existing_tags() {
                 None,
                 Tags,
             ),
+        ),
+        // The album tag is known: the track's folder is the artist's.
+        (
+            T,
+            "Music/Pink Floyd/03 Mother.mp3",
+            tags("", "", "The Wall", "", None),
+            (Some("Pink Floyd"), Some("The Wall"), None, None, None, Tags),
         ),
         // A track's title isn't the album.
         (
