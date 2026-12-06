@@ -80,7 +80,7 @@ def theirs(n, themed, t):
 
 def phone(mode, themed):
     t = THEMES[mode]
-    apps = [("Herb's Remixer", ours(themed, t))] + [(n["name"], theirs(n, themed, t)) for n in NEIGHBOURS]
+    apps = [("Remixer", ours(themed, t))] + [(n["name"], theirs(n, themed, t)) for n in NEIGHBOURS]
     cells = "".join(f'<div class="app">{i}<div class="lbl" style="color:{t["text"]}">{a}</div></div>' for a, i in apps)
     cap = ("Themed icons on (Android 13+)" if themed else "Themed icons off") + f", {mode}"
     capc = "#333" if mode == "light" else "#ccc"
