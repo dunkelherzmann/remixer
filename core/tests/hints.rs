@@ -152,6 +152,24 @@ fn long_file_names() {
             "Massive Attack - Mezzanine - CD 2 - Bonus.mp3",
             (Some("Massive Attack"), Some("Mezzanine"), None, Some(Cd), Some("Disc 2"), FileName),
         ),
+        // Edge cases of the reading, each pinned (cargo mutants).
+        ("Downloads/Wu-Tang Clan.mp3", (None, Some("Wu-Tang Clan"), None, None, None, FileName)),
+        ("Pink Floyd - 1979 - The Wall.mp3", (Some("Pink Floyd"), Some("The Wall"), Some(1979), None, None, FileName)),
+        ("Pink Floyd - 2 - The Wall.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
+        ("Downloads/7.mp3", (None, None, None, None, None, HintSource::None)),
+        ("Downloads/.Wall", (None, Some("Wall"), None, None, None, FileName)),
+        ("Mötley Crüe - Dr.Feelgood", (Some("Mötley Crüe"), Some("Dr.Feelgood"), None, None, None, FileName)),
+        ("Pink Floyd - The Wall {Bonus}.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
+        ("Massive Attack - Mezzanine CD2.mp3", (Some("Massive Attack"), Some("Mezzanine"), None, Some(Cd), Some("Disc 2"), FileName)),
+        ("Blink 182 - Enema of the State.mp3", (Some("Blink 182"), Some("Enema of the State"), None, None, None, FileName)),
+        ("Downloads/Track Two.mp3", (None, Some("Track Two"), None, None, None, FileName)),
+        ("The Beatles - Help!.mp3", (Some("The Beatles"), Some("Help!"), None, None, None, FileName)),
+        ("Radiohead - Amnesiac 320 kbps HQ.mp3", (Some("Radiohead"), Some("Amnesiac"), None, None, None, FileName)),
+        ("1. Pink Floyd - The Wall.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
+        ("01 Pink Floyd - The Wall.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
+        ("10 Years - The Autumn Effect.mp3", (Some("10 Years"), Some("The Autumn Effect"), None, None, None, FileName)),
+        ("Pink Floyd - The Wall -.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
+        ("Pink Floyd - Ummagumma - Side 3.mp3", (Some("Pink Floyd"), Some("Ummagumma"), None, Some(Vinyl), Some("C"), FileName)),
         // Nothing at all.
         ("Downloads/recording.mp3", (None, Some("recording"), None, None, None, FileName)),
         ("Downloads/01.mp3", (None, None, None, None, None, HintSource::None)),
@@ -217,6 +235,23 @@ fn track_names() {
                 Some("Disc 2"),
                 FolderName,
             ),
+        ),
+        // A second track number doesn't move the first.
+        (
+            "Pink Floyd - The Wall - 05 - Mother - 06 - Goodbye.mp3",
+            (
+                Some("Pink Floyd"),
+                Some("The Wall"),
+                None,
+                None,
+                None,
+                FileName,
+            ),
+        ),
+        // A band named like a vinyl track ("A1") keeps its name when it's a piece of its own.
+        (
+            "A1 - Caught in the Middle.mp3",
+            (Some("A1"), None, None, None, None, FileName),
         ),
         (
             "Downloads/07. Karma Police.mp3",
@@ -344,6 +379,19 @@ fn existing_tags() {
             tags("", "", "The Wall", "", None),
             (Some("Pink Floyd"), Some("The Wall"), None, None, None, Tags),
         ),
+        (
+            L,
+            "Radiohead - Kid A.mp3",
+            tags("", "", "Pista 03", "", None),
+            (Some("Radiohead"), Some("Kid A"), None, None, None, FileName),
+        ),
+        // Equally sure readings: the first place read (the tags) wins.
+        (
+            L,
+            "Pink Floyd - The Wall.mp3",
+            tags("", "", "", "Pink Floyd - Animals", None),
+            (Some("Pink Floyd"), Some("Animals"), None, None, None, Tags),
+        ),
         // A track's title isn't the album.
         (
             T,
@@ -420,6 +468,10 @@ fn confidence() {
     );
     assert_eq!(conf(L, "The Wall.mp3", &none()), (None, Some(45)));
     assert_eq!(
+        conf(L, "Nirvana - Nevermind - Track 01.mp3", &none()),
+        (Some(75), Some(75))
+    );
+    assert_eq!(
         conf(L, "Pink Floyd - The Wall/x.mp3", &none()),
         (Some(70), Some(70))
     );
@@ -479,6 +531,8 @@ fn batch_artists_most_frequent_first() {
         a("", ""),
     ];
     assert_eq!(batch_artists(&files), ["Queen", "The Beatles", "ABBA"]);
+    let more_abba = [&files[..], &[a("ABBA", ""), a("Abba", "")]].concat();
+    assert_eq!(batch_artists(&more_abba), ["ABBA", "Queen", "The Beatles"]);
     assert!(batch_artists(&[]).is_empty());
 }
 
