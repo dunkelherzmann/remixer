@@ -594,7 +594,11 @@ mod tests {
         assert!(toc(&[1_000; 99]).is_ok());
         assert_eq!(
             toc(&[u64::MAX, u64::MAX]).unwrap(),
-            format!("1+2+{}+150+{}", u64::MAX, 150 + u64::MAX / 1000)
+            format!(
+                "1+2+{}+150+{}",
+                150 + 2 * (u64::MAX / 1000),
+                150 + u64::MAX / 1000
+            )
         );
         assert_eq!(
             toc(&[1_000; 100]),
