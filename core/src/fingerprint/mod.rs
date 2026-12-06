@@ -109,7 +109,7 @@ pub fn fingerprint_spans(path: &Path, spans: &[Span]) -> Result<Vec<String>, Aud
     windows
         .into_iter()
         .map(|mut w| {
-            if w.fed == 0 {
+            if played <= w.from {
                 return Err(AudioError::NotAudio(format!(
                     "it has no audio at {} s",
                     w.span.start_ms / 1000
@@ -121,13 +121,13 @@ pub fn fingerprint_spans(path: &Path, spans: &[Span]) -> Result<Vec<String>, Aud
         .collect()
 }
 
-/// One span being fingerprinted: the samples from `from` up to `to` (counted in played samples) go to `printer`.
+/// One span being fingerprinted: the samples from `from` up to `to` (counted in played samples) go to `printer`;
+/// it has audio when the file plays past `from`.
 struct Window {
     span: Span,
     printer: Fingerprinter,
     from: u64,
     to: u64,
-    fed: u64,
 }
 
 impl Window {
@@ -152,7 +152,6 @@ impl Window {
             printer,
             from,
             to,
-            fed: 0,
         })
     }
 
@@ -164,7 +163,6 @@ impl Window {
         if to > from {
             self.printer
                 .consume(&block[from as usize * channels..to as usize * channels]);
-            self.fed += to - from;
         }
     }
 }

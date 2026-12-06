@@ -198,6 +198,17 @@ fn what_can_t_be_fingerprinted_says_why() {
         fingerprint_spans(&mp3, &[Span::WHOLE, past]),
         Err(AudioError::NotAudio("it has no audio at 90 s".into()))
     );
+    // A 30 s WAV of exactly 1 323 000 samples: a span from its last sample has audio, one from its end has none.
+    let wav = discipline_cut(60 * 44_100, 30 * 44_100);
+    let from = |start_ms| Span {
+        start_ms,
+        end_ms: None,
+    };
+    assert!(fingerprint_spans(&wav, &[from(29_999)]).is_ok());
+    assert_eq!(
+        fingerprint_spans(&wav, &[from(30_000)]),
+        Err(AudioError::NotAudio("it has no audio at 30 s".into()))
+    );
 
     let dir = std::env::temp_dir().join(format!("hrx-fingerprint-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -221,4 +232,113 @@ fn what_can_t_be_fingerprinted_says_why() {
         Err(AudioError::Io(_))
     ));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Track 4 as ffmpeg's AAC in an M4A (as core/tests/audio.rs makes it, sharing the cached file), and 30 s of it from
+/// 1 s in copied without re-encoding: that file's edit list starts 2129 samples in, part way through its third packet.
+fn discipline_m4a_cut() -> PathBuf {
+    let flac = archive("04_discipline.flac");
+    let m4a = cached(cache().join("test-discipline.m4a"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-i"])
+            .arg(&flac)
+            .args(["-map", "0:a", "-c:a", "aac", "-b:a", "192k"])
+            .arg(tmp));
+    });
+    cached(cache().join("test-discipline-cut.m4a"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-ss", "1", "-i"])
+            .arg(&m4a)
+            .args(["-t", "30", "-c", "copy"])
+            .arg(tmp));
+    })
+}
+
+/// A fingerprint as AcoustID reads it, back to Chromaprint's 32-bit items: URL-safe base64, then the algorithm
+/// byte, the item count (24 bits) and each item's changed bits from the one before, as 3-bit steps (a 7 continues
+/// in a 5-bit step stored after them all), each item's list ending in 0.
+fn items(fingerprint: &str) -> Vec<u32> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut bytes = Vec::new();
+    let (mut acc, mut bits) = (0u32, 0);
+    for c in fingerprint.bytes() {
+        acc = acc << 6 | ALPHABET.iter().position(|&a| a == c).unwrap() as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((acc >> bits) as u8);
+        }
+    }
+    let count = (bytes[1] as usize) << 16 | (bytes[2] as usize) << 8 | bytes[3] as usize;
+    let body = &bytes[4..];
+    let read = |at: usize, width: usize| -> u32 {
+        (0..width).fold(0, |v, i| {
+            let bit = at * width + i;
+            v | ((body[bit / 8] as u32 >> (bit % 8)) & 1) << i
+        })
+    };
+    let mut steps = Vec::new();
+    let mut ends = 0;
+    while ends < count {
+        let step = read(steps.len(), 3);
+        ends += (step == 0) as usize;
+        steps.push(step);
+    }
+    let exceptional_at = (steps.len() * 3).div_ceil(8);
+    let mut exceptional = 0;
+    let mut out = Vec::with_capacity(count);
+    let (mut item, mut bit, mut prev) = (0u32, 0u32, 0u32);
+    for mut step in steps {
+        if step == 0 {
+            prev ^= item;
+            out.push(prev);
+            (item, bit) = (0, 0);
+            continue;
+        }
+        if step == 7 {
+            let b = exceptional_at * 8 + exceptional * 5;
+            step += (0..5).fold(0, |v, i| {
+                v | ((body[(b + i) / 8] as u32 >> ((b + i) % 8)) & 1) << i
+            });
+            exceptional += 1;
+        }
+        bit += step;
+        item |= 1 << (bit - 1);
+    }
+    out
+}
+
+/// The share of differing bits between two fingerprints' items, over the shorter one.
+fn bit_errors(a: &str, b: &str) -> f64 {
+    let (a, b) = (items(a), items(b));
+    let n = a.len().min(b.len());
+    let differ: u32 = a.iter().zip(&b).map(|(x, y)| (x ^ y).count_ones()).sum();
+    differ as f64 / (n as f64 * 32.0)
+}
+
+/// An M4A's priming and padding are dropped (its edit list), so its fingerprint lines up with the lossless FLAC's:
+/// about 0.5 % of bits differ (AAC is lossy), against 3 % with the audio 23 ms late. The cut file's edit starts
+/// inside its third packet.
+#[test]
+fn an_m4a_lines_up_with_the_flac() {
+    let flac = archive("04_discipline.flac");
+    let cut = discipline_m4a_cut();
+    let m4a = cache().join("test-discipline.m4a");
+    let span = |start_ms, end_ms| Span { start_ms, end_ms };
+    let got = fingerprint_spans(&flac, &[Span::WHOLE, span(1000, Some(31_000))]).unwrap();
+    let m4a_errors = bit_errors(&fingerprint_path(&m4a).unwrap(), &got[0]);
+    assert!(
+        m4a_errors < 0.01,
+        "the M4A differs in {m4a_errors:.4} of its bits"
+    );
+    let cut_errors = bit_errors(&fingerprint_path(&cut).unwrap(), &got[1]);
+    assert!(
+        cut_errors < 0.01,
+        "the cut M4A differs in {cut_errors:.4} of its bits"
+    );
+    // The measure itself: the same audio 23 ms later differs far more.
+    let late = fingerprint_spans(&m4a, &[span(23, None)])
+        .unwrap()
+        .remove(0);
+    assert!(bit_errors(&late, &got[0]) > 0.02);
 }
