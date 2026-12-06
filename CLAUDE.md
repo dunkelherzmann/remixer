@@ -40,7 +40,8 @@ it into the repo, a log or a test; without the file the app still builds, with l
   every merge.
 - Screen pictures: Roborazzi tests in `android/app/src/test/` draw each screen on the Mac (no emulator) into
   `android/app/src/test/screenshots/`. After changing a screen, `./gradlew :app:recordRoborazziDebug`, look at the
-  pictures, and commit them; `verifyRoborazziDebug` fails when a picture no longer matches.
+  pictures, and commit them; `verifyRoborazziDebug` fails on any picture that differs from the committed one. Beside each picture the test
+  writes NAME.controls.json (each control's role, text, place and size in dp), from which the Designer judges spacing.
 - On the emulator: take the `emulator` slot, `sh scripts/android/emulator.sh`, then
   `./gradlew :app:connectedDebugAndroidTest` (instrumented tests in `android/app/src/androidTest/`).
 - Gradle and adb need `. scripts/android/env.sh` first.
