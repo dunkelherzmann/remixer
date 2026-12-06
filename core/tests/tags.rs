@@ -602,6 +602,18 @@ fn undo_refuses_changed_audio() {
         assert!(matches!(err, TagError::Changed { .. }), "{name}: {err}");
         assert_eq!(std::fs::read(&file).unwrap(), bytes, "{name}: left alone");
     }
+    // Ogg keeps only its comment packet: a change in the last page's audio is still seen.
+    for name in ["ogg", "opus"] {
+        let file = copy_to(&pretagged(name), &dir);
+        let old = tag_in_place(&file, &values(), None, Id3Version::V24).unwrap();
+        let mut bytes = std::fs::read(&file).unwrap();
+        let near_end = bytes.len() - 10;
+        bytes[near_end] ^= 0x55;
+        std::fs::write(&file, &bytes).unwrap();
+        let err = undo(&file, &old).unwrap_err();
+        assert!(matches!(err, TagError::Changed { .. }), "{name}: {err}");
+        assert_eq!(std::fs::read(&file).unwrap(), bytes, "{name}: left alone");
+    }
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -716,9 +728,12 @@ fn bad_values_are_refused() {
             ..values()
         },
     ];
-    for values in bad {
+    for (values, field) in bad.into_iter().zip(["Date", "Title", "Track"]) {
         let err = write(&file, &values, None, Id3Version::V24).unwrap_err();
-        assert!(matches!(err, TagError::BadValue { .. }), "{err}");
+        assert!(
+            matches!(&err, TagError::BadValue { field: f, .. } if *f == field),
+            "{err}"
+        );
     }
     let err = write(&file, &values(), Some(b"GIF89a....."), Id3Version::V24).unwrap_err();
     assert_eq!(err, TagError::BadCover);
@@ -729,6 +744,121 @@ fn bad_values_are_refused() {
     assert!(read(&text).is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Dates are "YYYY", "YYYY-MM" or "YYYY-MM-DD", as MusicBrainz gives them; year 0 is no year.
+#[test]
+fn dates_as_musicbrainz_gives_them() {
+    let with = |date: &str| TagValues {
+        original_date: Some(date.into()),
+        ..values()
+    };
+    for good in ["1969", "1969-09", "1969-09-26"] {
+        assert_eq!(with(good).validate(), Ok(()), "{good}");
+    }
+    for bad in [
+        "19a9",
+        "196",
+        "19690",
+        "1969-9",
+        "1969-1a",
+        "1969-09-2",
+        "1969-09-2a",
+        "19a9-09-26",
+        "1969-0a-26",
+        "1969-09-26-01",
+    ] {
+        let err = with(bad).validate().unwrap_err();
+        assert_eq!(
+            err,
+            TagError::BadValue {
+                field: "Original date",
+                value: bad.into()
+            },
+            "{bad}"
+        );
+    }
+    let year_zero = TagValues {
+        date: Some("0000".into()),
+        original_date: None,
+        ..values()
+    };
+    assert_eq!(year_zero.year(), None);
+}
+
+/// Frames another tagger may leave: a UFID of another owner, a back cover before the front, and zero track and
+/// disc numbers (no number). MP4's zero numbers too.
+#[test]
+fn other_taggers_frames_are_read_right() {
+    let dir = scratch();
+    let mp3 = copy_to(&tone("mp3"), &dir);
+    picture("jpg", "blue");
+    picture("png", "red");
+    let back = std::fs::read(cache().join("cover-blue.jpg")).unwrap();
+    let front = std::fs::read(cache().join("cover-red.png")).unwrap();
+    run(Command::new(python())
+        .args(["-I", "-c", ID3_OTHERS])
+        .arg(&mp3)
+        .arg(cache().join("cover-blue.jpg"))
+        .arg(cache().join("cover-red.png")));
+    let got = read(&mp3).unwrap();
+    assert_eq!(got.mb_recording_id.as_deref(), Some("old-recording"));
+    assert_eq!((got.track, got.track_total), (None, None));
+    assert_eq!((got.disc, got.disc_total), (None, None));
+    assert_eq!(front_cover(&mp3).unwrap(), Some(front));
+    assert_ne!(front_cover(&mp3).unwrap(), Some(back));
+    // Writing replaces MusicBrainz's UFID and keeps the other owner's.
+    write(&mp3, &values(), None, Id3Version::V24).unwrap();
+    let dump = mutagen(&mp3);
+    assert_eq!(dump.keys["UFID:http://musicbrainz.org"], [RECORDING]);
+    assert_eq!(dump.keys["UFID:http://example.com"], ["other"]);
+    assert_eq!(
+        run(Command::new(python())
+            .args(["-I", "-c", "import sys; from mutagen.id3 import ID3; print(len(ID3(sys.argv[1]).getall('UFID')))"])
+            .arg(&mp3)),
+        b"2\n"
+    );
+
+    // Without a recording ID, MusicBrainz's UFID goes and the other owner's stays.
+    let no_recording = TagValues {
+        mb_recording_id: None,
+        ..values()
+    };
+    write(&mp3, &no_recording, None, Id3Version::V24).unwrap();
+    let dump = mutagen(&mp3);
+    assert!(!dump.keys.contains_key("UFID:http://musicbrainz.org"));
+    assert_eq!(dump.keys["UFID:http://example.com"], ["other"]);
+
+    let m4a = copy_to(&tone("m4a"), &dir);
+    run(Command::new(python())
+        .args(["-I", "-c", MP4_ZEROS])
+        .arg(&m4a));
+    let got = read(&m4a).unwrap();
+    assert_eq!((got.track, got.track_total), (None, None));
+    assert_eq!((got.disc, got.disc_total), (None, None));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+const ID3_OTHERS: &str = r#"
+import sys
+from mutagen.id3 import ID3, UFID, APIC, TPOS, TRCK
+tags = ID3()
+tags.add(UFID(owner="http://example.com", data=b"other"))
+tags.add(UFID(owner="http://musicbrainz.org", data=b"old-recording"))
+tags.add(APIC(encoding=3, mime="image/jpeg", type=4, desc="back", data=open(sys.argv[2], "rb").read()))
+tags.add(APIC(encoding=3, mime="image/png", type=3, desc="front", data=open(sys.argv[3], "rb").read()))
+tags.add(TRCK(encoding=3, text="0/0"))
+tags.add(TPOS(encoding=3, text="0"))
+tags.save(sys.argv[1], v2_version=4)
+"#;
+
+const MP4_ZEROS: &str = r#"
+import sys
+from mutagen.mp4 import MP4
+f = MP4(sys.argv[1])
+f["trkn"] = [(0, 0)]
+f["disk"] = [(0, 0)]
+f.save()
+"#;
 
 // File names (§7).
 
@@ -765,6 +895,22 @@ fn file_names_from_the_pattern() {
                 ..values()
             },
             "The Beatles/Abbey Road (1969)/2-07 Here Comes the Sun (Café mix).mp3",
+        ),
+        // Disc 1 of an unknown number of discs: one disc.
+        (
+            &default,
+            TagValues {
+                disc: Some(1),
+                disc_total: None,
+                ..values()
+            },
+            "The Beatles/Abbey Road (1969)/07 Here Comes the Sun (Café mix).mp3",
+        ),
+        // Text around words, any letters: a word glued to text is text; text after the last word is kept.
+        (
+            "Música/XArtist/Artist – Title (rip)",
+            one_disc.clone(),
+            "Música/XArtist/The Beatles – Here Comes the Sun (Café mix) (rip).mp3",
         ),
         // A pattern with its own D leaves NN alone; "Disc" is text, not the word D.
         (
@@ -858,6 +1004,13 @@ fn file_names_fit_and_need_a_title() {
     }
     assert!(path.ends_with(".mp3"));
     assert!(path.split('/').nth(1).unwrap().starts_with("aaaa"));
+    // The name and its extension take all 255 bytes; a two-byte letter isn't cut in half.
+    let ascii = TagValues {
+        title: Some("a".repeat(300)),
+        ..long.clone()
+    };
+    assert_eq!(named("Title", &ascii).len(), 255);
+    assert_eq!(named("Title", &long), format!("{}.mp3", "é".repeat(125)));
 
     let untitled = TagValues {
         title: Some("  ".into()),

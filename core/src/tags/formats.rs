@@ -16,7 +16,7 @@ use lofty::id3::v2::{
 use lofty::iff::wav::{RiffInfoList, WavFile};
 use lofty::mp4::{Atom, AtomData, AtomIdent, Ilst, Mp4File};
 use lofty::mpeg::MpegFile;
-use lofty::ogg::{OggPictureStorage, OpusFile, SpeexFile, VorbisComments, VorbisFile};
+use lofty::ogg::{OggPictureStorage, OpusFile, VorbisComments, VorbisFile};
 use lofty::picture::{Picture, PictureInformation, PictureType};
 use lofty::probe::Probe;
 use lofty::tag::items::Timestamp;
@@ -39,7 +39,6 @@ pub(super) enum Kind {
     Mp4,
     Vorbis,
     Opus,
-    Speex,
     Wav,
 }
 
@@ -53,7 +52,6 @@ pub(super) fn kind(path: &Path) -> Result<Kind, TagError> {
         Some(FileType::Mp4) => Ok(Kind::Mp4),
         Some(FileType::Vorbis) => Ok(Kind::Vorbis),
         Some(FileType::Opus) => Ok(Kind::Opus),
-        Some(FileType::Speex) => Ok(Kind::Speex),
         Some(FileType::Wav) => Ok(Kind::Wav),
         _ => Err(TagError::Unsupported {
             path: path.display().to_string(),
@@ -117,7 +115,6 @@ pub(super) fn read(path: &Path) -> Result<(TagValues, Option<Vec<u8>>), TagError
         }
         Kind::Vorbis => ogg(parse::<VorbisFile>(path)?.vorbis_comments()),
         Kind::Opus => ogg(parse::<OpusFile>(path)?.vorbis_comments()),
-        Kind::Speex => ogg(parse::<SpeexFile>(path)?.vorbis_comments()),
         Kind::Mp4 => read_mp4(parse::<Mp4File>(path)?.ilst()),
     })
 }
@@ -177,11 +174,6 @@ pub(super) fn write(
         }
         Kind::Opus => {
             let mut ogg = parse::<OpusFile>(path)?;
-            write_ogg(ogg.vorbis_comments_mut(), values, picture, path)?;
-            save(path, &ogg, id3)
-        }
-        Kind::Speex => {
-            let mut ogg = parse::<SpeexFile>(path)?;
             write_ogg(ogg.vorbis_comments_mut(), values, picture, path)?;
             save(path, &ogg, id3)
         }
@@ -435,7 +427,7 @@ fn read_riff(info: &RiffInfoList, values: &mut TagValues) {
     }
 }
 
-// Vorbis comments (FLAC, Ogg Vorbis, Opus, Speex).
+// Vorbis comments (FLAC, Ogg Vorbis, Opus).
 
 fn vorbis_key(field: Field) -> &'static str {
     match field {

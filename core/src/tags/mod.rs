@@ -294,7 +294,7 @@ pub enum TagError {
     Read { path: String, message: String },
     #[error("{path}: its tags can't be written: {message}")]
     Write { path: String, message: String },
-    #[error("{path}: tags can only be written to MP3, FLAC, M4A, Ogg and WAV files")]
+    #[error("{path}: tags can only be written to MP3, FLAC, M4A, Ogg Vorbis, Opus and WAV files")]
     Unsupported { path: String },
     #[error("{field} can't be written as \"{value}\"")]
     BadValue { field: &'static str, value: String },

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::file::AudioFile;
-use lofty::ogg::{OpusFile, SpeexFile, VorbisComments, VorbisFile};
+use lofty::ogg::{OpusFile, VorbisComments, VorbisFile};
 use serde::{Deserialize, Serialize};
 
 use super::formats::{kind, Kind};
@@ -68,7 +68,7 @@ impl OldTags {
 }
 
 fn is_ogg(kind: Kind) -> bool {
-    matches!(kind, Kind::Vorbis | Kind::Opus | Kind::Speex)
+    matches!(kind, Kind::Vorbis | Kind::Opus)
 }
 
 /// Puts the old tags back. Refused, with nothing changed, when the file's audio is no longer what it was.
@@ -173,11 +173,6 @@ fn save_ogg(path: &Path, kind: Kind, vc: VorbisComments) -> Result<(), TagError>
             f.save_to(&mut file, WriteOptions::default())
         }),
         Kind::Opus => OpusFile::read_from(&mut file, options).and_then(|mut f| {
-            *f.vorbis_comments_mut() = vc;
-            file.rewind()?;
-            f.save_to(&mut file, WriteOptions::default())
-        }),
-        Kind::Speex => SpeexFile::read_from(&mut file, options).and_then(|mut f| {
             *f.vorbis_comments_mut() = vc;
             file.rewind()?;
             f.save_to(&mut file, WriteOptions::default())
@@ -343,9 +338,7 @@ fn audio_span(file: &mut File, kind: Kind) -> std::io::Result<(u64, u64)> {
         Kind::Flac => flac_span(file, len),
         Kind::Mp4 => mp4_span(file, len),
         Kind::Wav => wav_span(file, len),
-        Kind::Vorbis | Kind::Opus | Kind::Speex => {
-            Err(bad("an Ogg file's audio moves with its tags"))
-        }
+        Kind::Vorbis | Kind::Opus => Err(bad("an Ogg file's audio moves with its tags")),
     }
 }
 
@@ -457,4 +450,23 @@ fn wav_span(file: &mut File, len: u64) -> std::io::Result<(u64, u64)> {
         at = end;
     }
     Err(bad("no data chunk"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Fnv;
+
+    /// FNV-1a's published 64-bit test vectors.
+    #[test]
+    fn fnv_1a_known_answers() {
+        for (input, want) in [
+            (&b""[..], 0xcbf2_9ce4_8422_2325),
+            (b"a", 0xaf63_dc4c_8601_ec8c),
+            (b"foobar", 0x8594_4171_f739_67e8),
+        ] {
+            let mut h = Fnv::new();
+            h.add(input);
+            assert_eq!(h.0, want, "{input:?}");
+        }
+    }
 }

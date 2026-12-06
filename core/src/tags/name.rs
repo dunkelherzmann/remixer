@@ -88,9 +88,8 @@ fn words(pattern: &str) -> Vec<Piece<'_>> {
     let mut pieces = Vec::new();
     let mut text_start = 0;
     let mut i = 0;
-    let bytes = pattern.as_bytes();
     while i < pattern.len() {
-        let starts_word = i == 0 || !is_word_char(pattern[..i].chars().next_back());
+        let starts_word = !is_word_char(pattern[..i].chars().next_back());
         let found = starts_word
             .then(|| {
                 WORDS.into_iter().find(|w| {
@@ -101,24 +100,15 @@ fn words(pattern: &str) -> Vec<Piece<'_>> {
             .flatten();
         match found {
             Some(w) => {
-                if text_start < i {
-                    pieces.push(Piece::Text(&pattern[text_start..i]));
-                }
+                pieces.push(Piece::Text(&pattern[text_start..i]));
                 pieces.push(Piece::Word(w));
                 i += w.len();
                 text_start = i;
             }
-            None => {
-                i += 1;
-                while i < bytes.len() && !pattern.is_char_boundary(i) {
-                    i += 1;
-                }
-            }
+            None => i += pattern[i..].chars().next().map_or(1, char::len_utf8),
         }
     }
-    if text_start < pattern.len() {
-        pieces.push(Piece::Text(&pattern[text_start..]));
-    }
+    pieces.push(Piece::Text(&pattern[text_start..]));
     pieces
 }
 
