@@ -25,6 +25,8 @@ pub struct MonoReader {
 impl MonoReader {
     pub fn open(file: File, extension: Option<&str>) -> Result<MonoReader, AudioError> {
         let opened = Opened::new(file, extension)?;
+        // Symphonia has no Opus decoder. The follow-up piece R03b-opus replaces this refusal with its own decoder
+        // (core/src/opus), fed with the Ogg packets of `opened`.
         if opened.codec == Codec::Opus {
             return Err(AudioError::Unsupported {
                 codec: Codec::Opus.name(),

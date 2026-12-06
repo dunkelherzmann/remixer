@@ -30,8 +30,9 @@ Every request in `enhancements.md` maps to a section here; the map is in §14.
 - **Formats:** MP3 first (Herbert's files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
   their own format. **Never transcoded:** an MP3 is cut on frame boundaries without re-encoding, so the tracks keep
   the source's quality; other formats are cut losslessly in their own format (**unproved** for AAC and Opus: their
-  cut accuracy is in W1's proof). The one exception is optional click removal (§4.5), which must re-encode and says
-  so before it runs.
+  cut accuracy is in W1's proof). Opus files are probed for format and length today; decoding them comes with
+  the follow-up piece R03b-opus, and until then the app names Opus as unsupported. The one exception is optional
+  click removal (§4.5), which must re-encode and says so before it runs.
 - **The source file is never changed.** Splitting writes new files; tagging a single track writes a tagged copy, or
   changes the file in place only when "Tag files in place" is on (off by default), and then keeps the old tags so
   Undo can put them back (§11).
