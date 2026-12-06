@@ -24,7 +24,8 @@ val appCode = run {
 val acoustidKey: String = File(System.getProperty("user.home"), "Library/Application Support/herbs-remixer/acoustid.env")
     .takeIf { it.isFile }?.readLines()
     ?.firstOrNull { it.startsWith("ACOUSTID_CLIENT_KEY=") }
-    ?.substringAfter("=")?.trim().orEmpty()
+    ?.substringAfter("=")?.trim()?.removeSurrounding("\"")?.removeSurrounding("'")
+    ?.replace("\\", "\\\\")?.replace("\"", "\\\"").orEmpty()
 
 val buildCore by tasks.registering(Exec::class) {
     description = "Builds hrx-ffi for arm64 and its Kotlin bindings (scripts/android/build-core.sh)."
