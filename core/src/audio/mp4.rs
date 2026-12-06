@@ -146,9 +146,16 @@ mod tests {
         b
     }
 
-    /// An `mvhd` or `mdhd` (version 0) with this timescale.
-    fn header(kind: &[u8; 4], scale: u32) -> Vec<u8> {
-        let mut body = vec![0u8; 12]; // version, flags, creation and modification times
+    /// An `mvhd` or `mdhd` with this timescale: version 0 (4-byte times) or 1 (8-byte times).
+    fn header(kind: &[u8; 4], version: u8, scale: u32) -> Vec<u8> {
+        // Version, flags, creation and modification times; the times are 1 so a misread lands on them, not on 0.
+        let mut body = vec![version, 0, 0, 0];
+        let time: &[u8] = if version == 1 {
+            &[0, 0, 0, 0, 0, 0, 0, 1]
+        } else {
+            &[0, 0, 0, 1]
+        };
+        body.extend_from_slice(&[time, time].concat());
         body.extend_from_slice(&scale.to_be_bytes());
         body.extend_from_slice(&[0u8; 8]);
         mp4_box(kind, &body)
@@ -156,10 +163,18 @@ mod tests {
 
     /// The edit list's file: the movie and media timescales, and the `elst` contents.
     fn file(movie_scale: u32, media_scale: u32, elst: &[u8]) -> File {
-        let mdia = mp4_box(b"mdia", &header(b"mdhd", media_scale));
+        file_v(0, movie_scale, media_scale, elst)
+    }
+
+    /// [`file`] with headers of this version.
+    fn file_v(version: u8, movie_scale: u32, media_scale: u32, elst: &[u8]) -> File {
+        let mdia = mp4_box(b"mdia", &header(b"mdhd", version, media_scale));
         let edts = mp4_box(b"edts", &mp4_box(b"elst", elst));
         let trak = mp4_box(b"trak", &[mdia, edts].concat());
-        let moov = mp4_box(b"moov", &[header(b"mvhd", movie_scale), trak].concat());
+        let moov = mp4_box(
+            b"moov",
+            &[header(b"mvhd", version, movie_scale), trak].concat(),
+        );
         let bytes = [mp4_box(b"ftyp", b"M4A \0\0\0\0"), moov].concat();
         let mut f = tempfile();
         f.write_all(&bytes).unwrap();
@@ -210,13 +225,13 @@ mod tests {
     }
 
     #[test]
-    fn version_1_times_convert_from_each_timescale() {
+    fn version_1_boxes_convert_from_each_timescale() {
         // Version 1: 8-byte duration and media time. 5 s in the movie's ms; the priming in a 48 kHz media timescale.
         let mut elst = vec![1, 0, 0, 0, 0, 0, 0, 1];
         elst.extend_from_slice(&5000u64.to_be_bytes());
         elst.extend_from_slice(&2112u64.to_be_bytes());
         elst.extend_from_slice(&[0, 1, 0, 0]);
-        let edit = edit(&mut file(1000, 48_000, &elst)).unwrap();
+        let edit = edit(&mut file_v(1, 1000, 48_000, &elst)).unwrap();
         assert_eq!(edit.samples(48_000), (2112, Some(240_000)));
         assert_eq!(
             edit.samples(24_000),
