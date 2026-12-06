@@ -128,6 +128,9 @@ fun RemixerApp() {
     if (menuOpen) MainMenu(nav, onDismiss = { menuOpen = false })
 }
 
+/** Material lays its items out for an 80 dp bar; in 64 they sit high, so they move down to centre the pill and label. */
+private val ItemShift = 6.dp
+
 /** Android's bottom navigation bar, flat on the background as the Files app's bars are; ☰ is its last item. */
 @Composable
 private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) {
@@ -145,6 +148,7 @@ private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) 
             val label = stringResource(tab.label)
             NavigationBarItem(
                 selected = current == tab.dest,
+                modifier = Modifier.padding(top = ItemShift),
                 onClick = { onTab(tab.dest) },
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = {
@@ -155,6 +159,7 @@ private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) 
         }
         NavigationBarItem(
             selected = false,
+            modifier = Modifier.padding(top = ItemShift),
             onClick = onMenu,
             icon = { Icon(Icons.Outlined.Menu, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_menu), fontWeight = FontWeight.Normal) },
