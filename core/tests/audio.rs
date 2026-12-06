@@ -112,7 +112,8 @@ fn ffprobe_ms(path: &Path) -> u64 {
 
 /// ffmpeg's own decode at the file's rate, its channels averaged (ffmpeg's `-ac 1` keeps power instead, 3 dB up),
 /// in 10 ms RMS dBFS frames.
-fn ffmpeg_db(path: &Path, rate: u32, channels: usize) -> Vec<f32> {
+/// ffmpeg's decode of the file, mono as the channels' average (ffmpeg's `-ac 1` keeps power instead).
+fn ffmpeg_mono(path: &Path, channels: usize) -> Vec<f32> {
     let out = Command::new("ffmpeg")
         .args(["-nostdin", "-v", "error", "-i"])
         .arg(path)
@@ -120,8 +121,7 @@ fn ffmpeg_db(path: &Path, rate: u32, channels: usize) -> Vec<f32> {
         .output()
         .unwrap();
     assert!(out.status.success());
-    let samples: Vec<f32> = out
-        .stdout
+    out.stdout
         .as_chunks::<4>()
         .0
         .iter()
@@ -129,7 +129,11 @@ fn ffmpeg_db(path: &Path, rate: u32, channels: usize) -> Vec<f32> {
         .collect::<Vec<f32>>()
         .chunks_exact(channels)
         .map(|f| f.iter().sum::<f32>() / channels as f32)
-        .collect();
+        .collect()
+}
+
+/// Loudness per 10 ms frame of ffmpeg's decode, computed as the tests' own reference.
+fn ffmpeg_db(samples: &[f32], rate: u32) -> Vec<f32> {
     // Frame k runs from sample k·rate/100 to (k+1)·rate/100, so a rate 100 doesn't divide doesn't drift.
     let edge = |k: usize| (k as u64 * rate as u64 * FRAME_MS / 1000) as usize;
     (0..)
@@ -177,7 +181,8 @@ fn every_format_decodes() {
             info.length_ms
         );
         let mut reader = MonoReader::open_path(&path).unwrap();
-        let a = analyse(&mut reader, |_| {}).unwrap();
+        let mut ours = Vec::new();
+        let a = analyse(&mut reader, |block| ours.extend_from_slice(block)).unwrap();
         assert_eq!(reader.skipped, 0, "{name}");
         assert!(
             a.length_ms().abs_diff(truth) <= 30,
@@ -187,7 +192,16 @@ fn every_format_decodes() {
         assert_eq!(a.db.len(), a.peaks.len());
         // Loudness against ffmpeg's decode of the same file, where there is sound. The best line-up must be no shift
         // at all: both drop the same encoder delay (an M4A's comes from its edit list).
-        let theirs = ffmpeg_db(&path, info.sample_rate, info.channels as usize);
+        let samples = ffmpeg_mono(&path, info.channels as usize);
+        assert_eq!(
+            ours.len(),
+            samples.len(),
+            "{name}: samples decoded, ours and ffmpeg's"
+        );
+        // Sample by sample: loudness frames can't see an offset of a few ms (an M4A's 1024 priming samples are 23 ms).
+        let lag = best_lag(&ours, &samples, info.sample_rate as usize * 10);
+        assert_eq!(lag, 0, "{name}: ours runs {lag} samples off ffmpeg's");
+        let theirs = ffmpeg_db(&samples, info.sample_rate);
         let shift = best_shift(&a.db, &theirs);
         assert_eq!(shift, 0, "{name}: ours runs {shift} frames off ffmpeg's");
         let (close, loud) = compare(&a.db, &theirs, shift);
@@ -203,6 +217,21 @@ fn every_format_decodes() {
 }
 
 /// The frame offset (−10 to 10) at which ours and ffmpeg's agree best.
+/// The offset of `ours` against `theirs` (within ±3000 samples) that matches best over 4096 samples from `at`.
+fn best_lag(ours: &[f32], theirs: &[f32], at: usize) -> i64 {
+    let window = &theirs[at..at + 4096];
+    (-3000i64..=3000)
+        .min_by(|&x, &y| {
+            let diff = |lag: i64| -> f32 {
+                let from = (at as i64 + lag) as usize;
+                let ours = &ours[from..from + 4096];
+                ours.iter().zip(window).map(|(o, t)| (o - t).abs()).sum()
+            };
+            diff(x).total_cmp(&diff(y))
+        })
+        .unwrap()
+}
+
 fn best_shift(ours: &[f32], theirs: &[f32]) -> i64 {
     (-10..=10)
         .max_by_key(|&s| compare(ours, theirs, s).0)

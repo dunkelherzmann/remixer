@@ -132,3 +132,101 @@ fn u64_at(file: &mut File) -> Option<u64> {
     file.read_exact(&mut b).ok()?;
     Some(u64::from_be_bytes(b))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    /// A box: its size, its kind, its contents.
+    fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut b = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        b.extend_from_slice(kind);
+        b.extend_from_slice(body);
+        b
+    }
+
+    /// An `mvhd` or `mdhd` (version 0) with this timescale.
+    fn header(kind: &[u8; 4], scale: u32) -> Vec<u8> {
+        let mut body = vec![0u8; 12]; // version, flags, creation and modification times
+        body.extend_from_slice(&scale.to_be_bytes());
+        body.extend_from_slice(&[0u8; 8]);
+        mp4_box(kind, &body)
+    }
+
+    /// The edit list's file: the movie and media timescales, and the `elst` contents.
+    fn file(movie_scale: u32, media_scale: u32, elst: &[u8]) -> File {
+        let mdia = mp4_box(b"mdia", &header(b"mdhd", media_scale));
+        let edts = mp4_box(b"edts", &mp4_box(b"elst", elst));
+        let trak = mp4_box(b"trak", &[mdia, edts].concat());
+        let moov = mp4_box(b"moov", &[header(b"mvhd", movie_scale), trak].concat());
+        let bytes = [mp4_box(b"ftyp", b"M4A \0\0\0\0"), moov].concat();
+        let mut f = tempfile();
+        f.write_all(&bytes).unwrap();
+        f
+    }
+
+    fn tempfile() -> File {
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("hrx-mp4-{}-{n}.m4a", std::process::id()));
+        let f = File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&path)
+            .unwrap();
+        std::fs::remove_file(&path).unwrap(); // gone when the handle closes
+        f
+    }
+
+    /// An `elst` entry, version 0: duration, media time, rate 1.0.
+    fn entry(duration: u32, media_time: i32) -> Vec<u8> {
+        [
+            duration.to_be_bytes(),
+            media_time.to_be_bytes(),
+            [0, 1, 0, 0],
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn an_empty_edit_first_is_passed_over_and_a_zero_duration_plays_to_the_end() {
+        let elst = [
+            vec![0, 0, 0, 0, 0, 0, 0, 2],
+            entry(1000, -1),
+            entry(0, 2112),
+        ]
+        .concat();
+        let mut f = file(1000, 44_100, &elst);
+        let edit = edit(&mut f).unwrap();
+        assert_eq!(edit.samples(44_100), (2112, None));
+        assert_eq!(
+            f.stream_position().unwrap(),
+            0,
+            "the decoder starts at the top"
+        );
+    }
+
+    #[test]
+    fn version_1_times_convert_from_each_timescale() {
+        // Version 1: 8-byte duration and media time. 5 s in the movie's ms; the priming in a 48 kHz media timescale.
+        let mut elst = vec![1, 0, 0, 0, 0, 0, 0, 1];
+        elst.extend_from_slice(&5000u64.to_be_bytes());
+        elst.extend_from_slice(&2112u64.to_be_bytes());
+        elst.extend_from_slice(&[0, 1, 0, 0]);
+        let edit = edit(&mut file(1000, 48_000, &elst)).unwrap();
+        assert_eq!(edit.samples(48_000), (2112, Some(240_000)));
+        assert_eq!(
+            edit.samples(24_000),
+            (1056, Some(120_000)),
+            "a decoder at half the rate"
+        );
+    }
+
+    #[test]
+    fn no_edit_list_drops_nothing() {
+        assert_eq!(edit(&mut tempfile()), None);
+    }
+}
