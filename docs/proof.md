@@ -9,8 +9,9 @@ every number comes from a file in `proof/results/` or a table next to the script
 - **A whole track matches.** 12 of 12 test tracks were found on AcoustID by their fingerprint, with scores around 0.99,
   from the phone (cy745/fpcalc on the emulator) and from the Rust fingerprinter alike. Tracks cut from the joined album 2 s early or late matched too (20 of 20).
 - **A mid-track window never matches.** 0 of 72 windows (30 s and 60 s, taken at 25 %, 50 % and 75 % of each track)
-  were found, even when the lookup was given the track's true length. AcoustID indexes a track from its start, so
-  "listen at a few points of the long file", Shazam-style, doesn't work with the free service.
+  were found, even when the lookup was given the track's true length. Matches came only from fingerprints that begin
+  near a track's start (next point), so "listen at a few points of the long file", Shazam-style, doesn't work with
+  the free service.
 - **A fingerprint that starts near a track's real start does match**: on the joined album, a 120 s fingerprint taken
   from 5 s early to 10 s late still found all 9 tracks tested (8 of 9 at 10 s early, 5 of 9 at 20 s late), as long as the lookup's duration
   was within about 7 s of the track's real length (10 of 10 from −7 s to +5 s, 5 of 10 at ±10 s).
@@ -36,7 +37,7 @@ the candidate releases. Tracks already split (single files, batches) go straight
 | Phone | the shared test emulator `hdm-test`: Pixel 8, Android 16 (API 36), arm64, on this Mac |
 | Fingerprinter 1 | github.com/cy745/fpcalc at `75daa45` (2025-04-17): Chromaprint with KissFFT, decoding by Android's MediaCodec, in a test-only app (`proof/android/`) |
 | Fingerprinter 2 | `proof/rust/`: Symphonia 0.6.1 decodes, rusty-chromaprint 0.3.0 fingerprints, run as a command-line program on the same emulator |
-| Test audio | Nine Inch Nails, "The Slip" (10 tracks, 43 min; CC BY-NC-SA 3.0 US, the band's own free release, archive.org item `nine_inch_nails_the_slip`) and two tracks of Brad Sucks' "Out Of It" (CC BY-SA 3.0, item `Out_Of_It-3406`), renamed `test-*.mp3`; not committed (`proof/fetch.sh` fetches them) |
+| Test audio (licences as archive.org's item metadata gives them, read 2026-12-06) | Nine Inch Nails, "The Slip" (10 tracks, 43 min; CC BY-NC-SA 3.0 US, the band's own free release, archive.org item `nine_inch_nails_the_slip`) and two tracks of Brad Sucks' "Out Of It" (CC BY-SA 3.0, item `Out_Of_It-3406`), renamed `test-*.mp3`; not committed (`proof/fetch.sh` fetches them) |
 | Inputs | `proof/make-inputs.sh`: the 12 tracks whole; 72 windows; The Slip joined into one 320 kb/s MP3 (the "album as one file" case); that album cut by silence; each track cut from the album 2 s early and 2 s late |
 | AcoustID | `proof/lookup.py`: the web service's lookup, at most 2.5 requests a second (limit 3), gzip POST, the trial application key from AcoustID's documentation (an app needs its own) |
 | MusicBrainz | `proof/toc.py`: the `discid/-?toc=…&media-format=all` fuzzy lookup, at most 1 request a second (the limit), with a User-Agent naming the proof |
@@ -67,8 +68,9 @@ All 109 inputs, fingerprinted three ways, looked up on AcoustID (`proof/results/
   whole MP3 tracks 0.18 s with the Rust leg against 4.0 s with cy745/fpcalc, FLAC windows 0.05 s against 4.4 s. The
   Rust leg decoded the 43-minute album in full in 1.7 s. cy745/fpcalc decodes through Android's shared software codec
   process, which is where its time went.
-- A mid-track window got **no result at all** from AcoustID, not a wrong one: 24 of the 50 % windows were tried again
-  with the track's true duration and still came back empty.
+- A mid-track window got **no result at all** from AcoustID, not a wrong one: the 24 windows at 50 % were tried
+  again with the whole track's true duration and still came back empty, for both cy745/fpcalc's and the Rust leg's
+  fingerprints (`proof/window-retry.py`, `results/window-retry.tsv`).
 
 ### Silence detection on an album that runs track into track
 
@@ -163,7 +165,7 @@ What else came back (`proof/results/results-toc-extra.md`):
 - **rusty-chromaprint** 0.3.0: **MIT** as declared in its `Cargo.toml`; the repository has no `LICENSE` file, so our
   `NOTICES` would carry the MIT text with its author's name. A port of Chromaprint (the same fingerprints, as above).
 - **Symphonia** 0.6.1: **MPL 2.0** (file-level: our own code stays MIT; changes to Symphonia's files would be shared).
-- The services: AcoustID is free for non-commercial use, 3 requests a second; every app needs its own application key,
+- The services (from acoustid.org/webservice and MusicBrainz's API rules, read 2026-12-06): AcoustID is free for non-commercial use, 3 requests a second; every app needs its own application key,
   and **from 1 January 2027 every lookup needs a user key** (the person's own, pasted or linked through AcoustID's
   "request a user key" flow), so the app needs a sign-in step for that. MusicBrainz: 1 request a second, a real
   User-Agent. No paid service is involved anywhere.
@@ -185,7 +187,7 @@ limits, release scoring and tag writing. Not cy745/fpcalc. Why:
 4. **His principles**: one shared Rust core ("own code over outside tools when as good, proved by tests"), and a
    desktop version later could reuse it whole.
 
-Risks and what to do about them: rusty-chromaprint is a small project (one author, 47 stars, last change March 2026)
+Risks and what to do about them: rusty-chromaprint is a small project (one author; 47 stars and last push 2026-03-13 per GitHub's API on 2026-12-06)
 that calls itself an in-progress port, so the core pins it and keeps a test that fingerprints a test track and
 compares it with the one stored from this proof; Symphonia needs its `aac`/`isomp4` features for M4A files. The
 app also needs its own AcoustID application key (registering it is an outward step for Herbert to approve) and, from
@@ -203,9 +205,10 @@ sh proof/run-device-rust.sh        # the Rust leg on the emulator
 for n in device device-rust; do python3 proof/lookup.py proof/results/$n-fingerprints.jsonl > proof/results/$n-lookup.tsv; done
 python3 proof/lookup.py --summary proof/results/device-lookup.tsv
 python3 proof/silence-scan.py proof/.cache/in/album/test-slip-album.mp3 proof/.cache/in/bounds.tsv
-python3 proof/offset-scan.py; python3 proof/duration-scan.py
+python3 proof/offset-scan.py; python3 proof/duration-scan.py; python3 proof/window-retry.py
 python3 proof/toc.py; python3 proof/toc.py --extra
 ```
 
 The scripts print the tables kept in `proof/results/results-*.md`. AcoustID's and MusicBrainz's answers are cached
-in `proof/.cache`, so a rerun on the same inputs asks the services nothing.
+in `proof/.cache` on the machine that ran them (not committed), so a rerun there asks the services nothing; a fresh
+checkout asks them again.
