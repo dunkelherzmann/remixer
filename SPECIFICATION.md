@@ -165,7 +165,7 @@ any segment's recordings appear on, from:
   API key (AcoustID Settings ▸ API key, Picard's wording).
 - MusicBrainz: at most 1 request a second, with a proper User-Agent naming the app and its version [R].
 - Cover Art Archive: no rate limit [R]; images at 250, 500 or 1200 px, or the original.
-- All requests go through one queue that keeps these limits (§8), retries on a timeout or a 503 with growing waits,
+- All requests go through one queue that keeps these limits (§8), retries on a timeout, a dropped connection or a busy server (503, 502, 504, 429) with growing waits,
   and copes with no network: the job waits in the queue and says so.
 - Answers are cached on the phone (releases, recordings, cover art) so the same release isn't fetched twice.
 

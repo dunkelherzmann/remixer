@@ -71,9 +71,16 @@ impl Cache {
             .sum()
     }
 
+    /// Removes every answer, and any half-written one a crash left behind.
     pub(super) fn clear(&self) -> io::Result<()> {
-        for e in self.answers() {
-            fs::remove_file(e.path())?;
+        for e in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
+            let path = e.path();
+            if path
+                .extension()
+                .is_some_and(|x| x == EXTENSION || x == "tmp")
+            {
+                fs::remove_file(path)?;
+            }
         }
         Ok(())
     }
@@ -157,7 +164,11 @@ mod tests {
         let c = cache("other");
         c.write("u", b"body").unwrap();
         fs::write(c.dir.join("keep.txt"), b"x").unwrap();
+        // Left by a crash between writing and renaming.
+        fs::write(c.dir.join(".1-0.tmp"), b"half").unwrap();
         c.clear().unwrap();
         assert!(c.dir.join("keep.txt").exists());
+        assert!(!c.dir.join(".1-0.tmp").exists());
+        assert_eq!(c.read("u"), None);
     }
 }

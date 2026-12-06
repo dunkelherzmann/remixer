@@ -474,3 +474,13 @@ fn a_large_answer_comes_whole() {
     );
     assert_eq!(server.seen().len(), 1);
 }
+
+#[test]
+fn gateway_errors_are_retried() {
+    for code in [502, 504, 429] {
+        let server = Server::start(move |n, _| if n == 0 { status(code) } else { ok("fine") });
+        let net = net(config(&format!("gateway{code}"), Duration::ZERO));
+        assert_eq!(net.get(&server.url("/x")).unwrap(), b"fine", "{code}");
+        assert_eq!(server.seen().len(), 2, "{code}");
+    }
+}

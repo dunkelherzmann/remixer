@@ -235,7 +235,8 @@ impl Net {
             Err(e) => return failure(e),
         };
         let status = response.status().as_u16();
-        if status == 503 || status == 429 {
+        // Busy or overloaded (MusicBrainz answers 503 past its limit; proxies 502 and 504).
+        if matches!(status, 429 | 502 | 503 | 504) {
             let asked = response
                 .headers()
                 .get("retry-after")
