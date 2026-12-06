@@ -129,6 +129,9 @@ mod tests {
         // Another URL landing on the same file reads as a miss.
         fs::copy(c.path("u"), c.path("v")).unwrap();
         assert_eq!(c.read("v"), None);
+        // An empty answer is an answer too.
+        c.write("e", b"").unwrap();
+        assert_eq!(c.read("e").as_deref(), Some(&b""[..]));
         c.clear().unwrap();
         assert_eq!(c.read("u"), None);
         assert_eq!(c.size(), 0);

@@ -293,7 +293,14 @@ fn a_timeout_is_retried() {
 fn it_gives_up_after_the_last_retry() {
     let server = Server::start(|_, _| status(503));
     let net = net(config("giveup", Duration::ZERO));
+    let started = Instant::now();
     let err = net.get(&server.url("/down")).unwrap_err();
+    // Waits of 40, 80 and 160 ms between the four tries, and none after the last.
+    assert!(
+        started.elapsed() < Duration::from_millis(560),
+        "{:?}",
+        started.elapsed()
+    );
     assert!(matches!(err, NetError::Unavailable { .. }), "{err:?}");
     assert!(err.retries());
     assert_eq!(server.seen().len(), 4);
@@ -447,4 +454,23 @@ fn a_form_post_sends_its_fields_and_is_not_cached() {
         seen[0].body,
         "client=k&duration=241&fingerprint=AQ+A%2B%2F%3D"
     );
+}
+
+#[test]
+fn a_large_answer_comes_whole() {
+    // An original-size cover runs to megabytes.
+    let server = Server::start(|_, _| Reply {
+        body: vec![7; 3 * 1024 * 1024],
+        ..ok("")
+    });
+    let net = net(config("large", Duration::ZERO));
+    assert_eq!(
+        net.get_cached(&server.url("/cover.jpg")).unwrap().len(),
+        3 * 1024 * 1024
+    );
+    assert_eq!(
+        net.get_cached(&server.url("/cover.jpg")).unwrap().len(),
+        3 * 1024 * 1024
+    );
+    assert_eq!(server.seen().len(), 1);
 }
