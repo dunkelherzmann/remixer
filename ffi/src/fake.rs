@@ -140,7 +140,7 @@ fn not_found(what: &str) -> BackendError {
 
 fn invalid(message: impl Into<String>) -> BackendError {
     BackendError::Invalid {
-        message: message.into(),
+        reason: message.into(),
     }
 }
 
@@ -2201,7 +2201,7 @@ impl Backend for Fake {
     fn back_up(&self, uri: String) -> Result<(), BackendError> {
         if uri.trim().is_empty() {
             return Err(BackendError::Io {
-                message: "No file to write the backup to".into(),
+                reason: "No file to write the backup to".into(),
             });
         }
         let mut st = self.lock();
@@ -2222,7 +2222,7 @@ impl Backend for Fake {
                 .get(&uri)
                 .cloned()
                 .ok_or_else(|| BackendError::Io {
-                    message: format!("{} isn't a backup of Herb's Remixer", name_of(&uri)),
+                    reason: format!("{} isn't a backup of Herb's Remixer", name_of(&uri)),
                 })?;
             st.settings = saved.settings;
             st.history = saved.history;

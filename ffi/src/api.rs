@@ -471,20 +471,21 @@ pub trait Listener: Send + Sync {
 }
 
 /// Why a call failed: each says the cause, so the screen's message can name it and the next step.
+/// No field is called `message`: in Kotlin it would clash with `Exception.message` and the bindings wouldn't compile.
 #[derive(Clone, Debug, PartialEq, thiserror::Error, uniffi::Error)]
 pub enum BackendError {
     /// The job, item or entry is gone (cancelled, emptied, undone).
     #[error("{what} not found")]
     NotFound { what: String },
     /// The call doesn't fit the job's state or its values are out of range.
-    #[error("{message}")]
-    Invalid { message: String },
+    #[error("{reason}")]
+    Invalid { reason: String },
     /// Split and Write Tags while split points are still marked: the screen asks "Split anyway?".
     #[error("{count} split points not checked")]
     SplitPointsToCheck { count: u32 },
     /// Reading or writing a file failed.
-    #[error("{message}")]
-    Io { message: String },
+    #[error("{reason}")]
+    Io { reason: String },
 }
 
 // ---------------------------------------------------------------------------------------------------------------
