@@ -69,7 +69,7 @@ pub fn auto_pick(candidates: &[Candidate], on: bool, level: u8, lead: u8) -> Opt
         return None;
     }
     let mut sorted: Vec<&Candidate> = candidates.iter().collect();
-    sorted.sort_by(|a, b| b.score.cmp(&a.score));
+    sorted.sort_by_key(|c| std::cmp::Reverse(c.score));
     let best = sorted.first()?;
     let next = sorted.get(1).map_or(0, |c| c.score);
     (best.score > level && best.score.saturating_sub(next) >= lead).then_some(*best)
