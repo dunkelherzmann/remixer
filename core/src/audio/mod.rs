@@ -153,7 +153,7 @@ pub(crate) struct Opened {
     pub codec: Codec,
     pub params: AudioCodecParameters,
     num_frames: Option<u64>,
-    time_base: Option<TimeBase>,
+    time_base: TimeBase,
     /// Samples to drop at the start, and how many play after them (`None`: all the rest): an M4A's edit list.
     pub skip: u64,
     pub play: Option<u64>,
@@ -183,6 +183,11 @@ impl Opened {
                 params.codec
             ))
         })?;
+        // A track that states no time base counts in samples.
+        let time_base = track
+            .time_base
+            .or_else(|| TimeBase::try_new(1, params.sample_rate?))
+            .ok_or_else(|| no_param("sample rate"))?;
         let (skip, play) = match (codec, edit, params.sample_rate) {
             (Codec::Aac, Some(edit), Some(rate)) => edit.samples(rate),
             _ => (0, None),
@@ -190,7 +195,7 @@ impl Opened {
         Ok(Opened {
             track_id: track.id,
             num_frames: track.num_frames,
-            time_base: track.time_base,
+            time_base,
             skip,
             play,
             format,
@@ -237,13 +242,10 @@ impl Opened {
         Ok((bytes, ms, all_ms))
     }
 
-    /// A length in the track's time base, in ms (in samples when the track states no time base).
+    /// A length in the track's time base, in ms.
     fn ticks_ms(&self, ticks: u64) -> u64 {
-        match self.time_base {
-            Some(tb) => tb
-                .calc_duration(Duration::from(ticks))
-                .map_or(u64::MAX, |t| t.as_millis().max(0) as u64),
-            None => ticks * 1000 / self.params.sample_rate.unwrap_or(1).max(1) as u64,
-        }
+        self.time_base
+            .calc_duration(Duration::from(ticks))
+            .map_or(u64::MAX, |t| t.as_millis().max(0) as u64)
     }
 }

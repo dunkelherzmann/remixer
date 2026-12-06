@@ -321,6 +321,28 @@ fn a_flac_of_unknown_length_is_measured() {
     );
 }
 
+/// An MP3 without a Xing header states no length; it still gets its true one, where ffprobe only estimates it.
+#[test]
+fn an_mp3_without_a_xing_header_is_measured() {
+    let src = slip("04_discipline");
+    let bare = cached(cache().join("test-no-xing.mp3"), |tmp| {
+        run(Command::new("ffmpeg")
+            .args(["-nostdin", "-v", "error", "-y", "-i"])
+            .arg(&src)
+            .args(["-map", "0:a", "-c:a", "copy", "-write_xing", "0"])
+            .arg(tmp));
+    });
+    // ffprobe only estimates a VBR MP3 without a Xing header from its bitrate (2.7 s short here), so the truth is the
+    // original's length; the copy keeps the encoder's delay, which its lost LAME tag would have trimmed.
+    let info = probe_path(&bare).unwrap();
+    let truth = ffprobe_ms(&src);
+    assert!(
+        info.length_ms.abs_diff(truth) <= 60,
+        "{} ms against {truth} ms",
+        info.length_ms
+    );
+}
+
 /// The Slip joined into one 43-minute MP3, as a ripped album comes: decoded and analysed in well under 5 s.
 #[test]
 #[cfg_attr(debug_assertions, ignore = "times the decode: run in a release build")]
