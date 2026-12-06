@@ -7,6 +7,7 @@ Captured once from musicbrainz.org/ws/2 (2026-12-06), compacted (whitespace only
 - `search-outofit.json`: `release?query=release:"Out of It" AND artist:"Brad Sucks"&limit=10`.
 - `toc-outofit.json`: `discid/-?toc=…&media-format=all&inc=artist-credits+release-groups` with *Out of It*'s track
   lengths each moved by up to 5 s.
+- `toc-none.json`: a 41-track TOC that matches nothing: HTTP 200 with no releases (not a 404).
 - `rel-missing.json`: the 404 answer for an id MusicBrainz doesn't have.
 
 MusicBrainz's core data is CC0 (musicbrainz.org/doc/About/Data_License).

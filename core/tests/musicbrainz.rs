@@ -17,6 +17,7 @@ const SEARCH: &str = include_str!("../src/musicbrainz/fixtures/search-outofit.js
 const OUT_OF_IT: &str = include_str!("../src/musicbrainz/fixtures/rel-outofit.json");
 const OK_COMPUTER_VINYL: &str = include_str!("../src/musicbrainz/fixtures/rel-okc-vinyl.json");
 const TOC: &str = include_str!("../src/musicbrainz/fixtures/toc-outofit.json");
+const TOC_NONE: &str = include_str!("../src/musicbrainz/fixtures/toc-none.json");
 const MISSING: &str = include_str!("../src/musicbrainz/fixtures/rel-missing.json");
 
 const OUT_OF_IT_ID: &str = "49f17519-45ae-4ad9-bc7a-28afd7e97141";
@@ -354,6 +355,17 @@ fn a_toc_lookup_sends_the_lengths_as_sectors_for_any_media() {
     assert_eq!(digital.media[0].track_count, 10);
     assert_eq!(digital.has_front_cover, Some(true));
     assert_eq!(digital.country.as_deref(), Some("XW"));
+}
+
+#[test]
+fn a_toc_lookup_that_matches_nothing_finds_no_releases() {
+    // MusicBrainz answers a miss with 200 and an empty list (recorded), not a 404.
+    let server = Server::start(|_| json(TOC_NONE));
+    let net = test_net("toc-none", Network::Wifi);
+    assert_eq!(
+        client(&net, &server).toc_lookup(&[200_000; 41]),
+        Ok(Vec::new())
+    );
 }
 
 #[test]

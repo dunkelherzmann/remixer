@@ -278,7 +278,9 @@ fn toc(lengths_ms: &[u64]) -> Result<String, MusicBrainzError> {
     let mut sector = FIRST_SECTOR;
     for ms in lengths_ms {
         starts.push(sector);
-        sector += (ms * SECTORS_PER_SECOND + 500) / 1000;
+        // A broken length can't overflow: it saturates, and MusicBrainz simply finds nothing.
+        sector =
+            sector.saturating_add(ms.saturating_mul(SECTORS_PER_SECOND).saturating_add(500) / 1000);
     }
     let mut parts = vec![1, count as u64, sector];
     parts.extend(starts);
@@ -590,6 +592,10 @@ mod tests {
         assert_eq!(toc(&[1_020]).unwrap(), "1+1+227+150");
         assert_eq!(toc(&[]), Err(MusicBrainzError::BadTrackCount { count: 0 }));
         assert!(toc(&[1_000; 99]).is_ok());
+        assert_eq!(
+            toc(&[u64::MAX, u64::MAX]).unwrap(),
+            format!("1+2+{}+150+{}", u64::MAX, 150 + u64::MAX / 1000)
+        );
         assert_eq!(
             toc(&[1_000; 100]),
             Err(MusicBrainzError::BadTrackCount { count: 100 })
