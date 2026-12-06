@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_import">Importar</string>
+    <string name="nav_queue">Cola</string>
+    <string name="nav_history">Historial</string>
+    <string name="nav_menu">Menú</string>
+</resources>

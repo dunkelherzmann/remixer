@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's name and the bottom bar's labels (design/layout.md). Each screen keeps its own words in
+     strings_<screen>.xml, so the screen pieces never share a file. -->
+<resources>
+    <string name="app_name">Herb\'s Remixer</string>
+    <string name="nav_import">Import</string>
+    <string name="nav_queue">Queue</string>
+    <string name="nav_history">History</string>
+    <string name="nav_menu">Menu</string>
+</resources>
