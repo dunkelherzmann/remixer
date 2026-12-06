@@ -352,8 +352,8 @@ Drawn: + Add, Queue in the bar, ☰ Menu, Snap to Silence (`bar-tooltips.png`); 
 ## Commands with no place yet (gaps)
 
 - The spec has no command-line or MCP commands for this app, so none are placed.
-- Click removal (§4.5) has a Settings switch and its question, but no place on a job; if Herbert keeps it, a
-  "Click removal" switch belongs in the job's ⋮ of a vinyl job.
+- Click removal (§4.5): Herbert kept it as the Settings switch with its question, applying to every job written
+  while it is on, so it has no switch on a job (a per-job switch would be a new feature, not drawn).
 - No Clear History: History keeps every job (and its kept old tags) until the phone's data is cleared. If it grows,
   Clear History… belongs in History's top bar, asking first, since it ends Undo for those jobs.
 - Trash has no automatic emptying (HDM's has none either).
