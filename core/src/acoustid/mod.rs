@@ -284,7 +284,8 @@ struct RawRelease {
 
 #[derive(Deserialize)]
 struct RawDate {
-    year: Option<u16>,
+    /// Any JSON value: a year that isn't a small number is dropped, not the whole answer.
+    year: Option<serde_json::Value>,
 }
 
 impl RawResult {
@@ -318,7 +319,11 @@ impl RawResult {
                                 .map(|rel| Release {
                                     id: rel.id,
                                     country: rel.country,
-                                    year: rel.date.and_then(|d| d.year),
+                                    year: rel
+                                        .date
+                                        .and_then(|d| d.year)
+                                        .and_then(|y| y.as_u64())
+                                        .and_then(|y| u16::try_from(y).ok()),
                                     track_count: rel.track_count,
                                     medium_count: rel.medium_count,
                                 })
@@ -379,6 +384,20 @@ mod tests {
         )
         .unwrap();
         assert_eq!(negative[0].recordings[0].duration_ms, None);
+    }
+
+    #[test]
+    fn an_odd_year_loses_only_the_year() {
+        for year in ["70000", "-1", "\"1999\"", "1.5", "null"] {
+            let body = format!(
+                r#"{{"status": "ok", "results": [{{"id": "b", "score": 0.5, "recordings": [{{"id": "r", "releasegroups": [{{"id": "g", "releases": [{{"id": "x", "date": {{"year": {year}}}}}]}}]}}]}}]}}"#
+            );
+            let found = read_answer(body.as_bytes(), 200).unwrap();
+            assert_eq!(
+                found[0].recordings[0].release_groups[0].releases[0].year, None,
+                "{year}"
+            );
+        }
     }
 
     #[test]
