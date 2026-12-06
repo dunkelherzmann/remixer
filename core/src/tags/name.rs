@@ -52,7 +52,8 @@ pub fn file_path(pattern: &str, values: &TagValues, ext: &str) -> Result<String,
             Piece::Text(t) => filled.push_str(t),
         }
     }
-    let mut parts: Vec<String> = filled.split('/').map(tidy).collect();
+    // The pattern's own text is cleaned too (the values already are).
+    let mut parts: Vec<String> = filled.split('/').map(|p| tidy(&safe_name(p))).collect();
     let name = parts.pop().unwrap_or_default();
     let mut folders: Vec<String> = parts
         .into_iter()
@@ -65,7 +66,7 @@ pub fn file_path(pattern: &str, values: &TagValues, ext: &str) -> Result<String,
     } else {
         MAX_NAME - ext.len() - 1
     };
-    let mut name = fit(if name.is_empty() { &title } else { &name }, room);
+    let mut name = fit(&name, room);
     if name.is_empty() {
         name = "_".into();
     }

@@ -129,7 +129,7 @@ pub(super) fn write(
     cover: Option<&[u8]>,
     id3: Id3Version,
 ) -> Result<(), TagError> {
-    let picture = cover.map(|c| front_picture(c)).transpose()?;
+    let picture = cover.map(front_picture).transpose()?;
     match kind(path)? {
         Kind::Mp3 => {
             let mut mp3 = parse::<MpegFile>(path)?;
@@ -408,9 +408,12 @@ fn write_riff(info: &mut RiffInfoList, values: &TagValues) {
             }
         }
     }
-    let _ = info.remove("ITRK");
-    if let Some(n) = values.track {
-        info.insert("ITRK".to_string(), n.to_string());
+    // Picard reads ITRK; TagLib and ffmpeg write the track as IPRT.
+    for key in ["ITRK", "IPRT"] {
+        let _ = info.remove(key);
+        if let Some(n) = values.track {
+            info.insert(key.to_string(), n.to_string());
+        }
     }
 }
 
@@ -426,7 +429,9 @@ fn read_riff(info: &RiffInfoList, values: &mut TagValues) {
         }
     }
     if values.track.is_none() {
-        values.track = info.get("ITRK").and_then(|t| parse_pair(t).0);
+        values.track = ["ITRK", "IPRT"]
+            .into_iter()
+            .find_map(|k| info.get(k).and_then(|t| parse_pair(t).0));
     }
 }
 

@@ -7,13 +7,12 @@
 //! An Ogg file's pages are numbered through the audio, so there the Vorbis comments themselves are kept.
 
 use std::fs::{self, File};
-use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::file::AudioFile;
-use lofty::ogg::{OggPictureStorage, OpusFile, SpeexFile, VorbisComments, VorbisFile};
-use lofty::picture::{MimeType, Picture, PictureInformation, PictureType};
+use lofty::ogg::{OpusFile, SpeexFile, VorbisComments, VorbisFile};
 use serde::{Deserialize, Serialize};
 
 use super::formats::{kind, Kind};
@@ -30,52 +29,27 @@ pub enum OldTags {
         /// FNV-1a over the audio bytes.
         audio_sum: u64,
     },
-    /// An Ogg file's Vorbis comments.
+    /// An Ogg file's comment header as it was (pictures are comments there too), read from the file's own packet
+    /// (lofty's reader would rewrite "TRACKNUMBER=4/9"), with the length and checksum of the packets after it.
     Ogg {
         vendor: String,
         items: Vec<(String, String)>,
-        pictures: Vec<OldPicture>,
+        audio_len: u64,
+        audio_sum: u64,
     },
-}
-
-/// A picture of an Ogg file's comments, with what its block said about it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct OldPicture {
-    pub kind: u8,
-    pub mime: Option<String>,
-    pub description: Option<String>,
-    pub data: Vec<u8>,
-    pub width: u32,
-    pub height: u32,
-    pub color_depth: u32,
-    pub num_colors: u32,
 }
 
 impl OldTags {
     /// Keeps the file's tags as they are now.
     pub fn take(path: &Path) -> Result<OldTags, TagError> {
         let kind = kind(path)?;
-        if let Some(vc) = ogg_comments(path, kind)? {
+        if is_ogg(kind) {
+            let scan = ogg_scan(path, kind).map_err(|e| read_err(path, e))?;
             return Ok(OldTags::Ogg {
-                vendor: vc.vendor().to_string(),
-                items: vc
-                    .items()
-                    .map(|(k, v)| (k.to_string(), v.to_string()))
-                    .collect(),
-                pictures: vc
-                    .pictures()
-                    .iter()
-                    .map(|(p, i)| OldPicture {
-                        kind: p.pic_type().as_u8(),
-                        mime: p.mime_type().map(|m| m.as_str().to_string()),
-                        description: p.description().map(str::to_string),
-                        data: p.data().to_vec(),
-                        width: i.width,
-                        height: i.height,
-                        color_depth: i.color_depth,
-                        num_colors: i.num_colors,
-                    })
-                    .collect(),
+                vendor: scan.vendor,
+                items: scan.items,
+                audio_len: scan.audio_len,
+                audio_sum: scan.audio_sum,
             });
         }
         let mut file = File::open(path).map_err(|e| TagError::io(path, e))?;
@@ -93,6 +67,10 @@ impl OldTags {
     }
 }
 
+fn is_ogg(kind: Kind) -> bool {
+    matches!(kind, Kind::Vorbis | Kind::Opus | Kind::Speex)
+}
+
 /// Puts the old tags back. Refused, with nothing changed, when the file's audio is no longer what it was.
 pub fn undo(path: &Path, old: &OldTags) -> Result<(), TagError> {
     let kind = kind(path)?;
@@ -100,31 +78,20 @@ pub fn undo(path: &Path, old: &OldTags) -> Result<(), TagError> {
         OldTags::Ogg {
             vendor,
             items,
-            pictures,
+            audio_len,
+            audio_sum,
         } => {
-            if ogg_comments(path, kind)?.is_none() {
+            if !is_ogg(kind) {
+                return Err(changed(path));
+            }
+            let scan = ogg_scan(path, kind).map_err(|e| read_err(path, e))?;
+            if scan.audio_len != *audio_len || scan.audio_sum != *audio_sum {
                 return Err(changed(path));
             }
             let mut vc = VorbisComments::new();
             vc.set_vendor(vendor.clone());
             for (k, v) in items {
                 vc.push(k.clone(), v.clone());
-            }
-            for p in pictures {
-                let picture = Picture::new_unchecked(
-                    PictureType::from_u8(p.kind),
-                    p.mime.as_deref().map(MimeType::from_str),
-                    p.description.clone(),
-                    p.data.clone(),
-                );
-                let info = PictureInformation {
-                    width: p.width,
-                    height: p.height,
-                    color_depth: p.color_depth,
-                    num_colors: p.num_colors,
-                };
-                vc.insert_picture(picture, Some(info))
-                    .map_err(|e| write_err(path, e))?;
             }
             save_ogg(path, kind, vc)
         }
@@ -134,7 +101,7 @@ pub fn undo(path: &Path, old: &OldTags) -> Result<(), TagError> {
             audio_len,
             audio_sum,
         } => {
-            if kind == Kind::Vorbis || kind == Kind::Opus || kind == Kind::Speex {
+            if is_ogg(kind) {
                 return Err(changed(path));
             }
             let mut file = File::open(path).map_err(|e| TagError::io(path, e))?;
@@ -192,25 +159,6 @@ fn write_err(path: &Path, e: impl std::fmt::Display) -> TagError {
     }
 }
 
-/// The Vorbis comments of an Ogg file (`None` for other formats; an Ogg file without them has empty ones).
-fn ogg_comments(path: &Path, kind: Kind) -> Result<Option<VorbisComments>, TagError> {
-    let open = || File::open(path).map_err(|e| TagError::io(path, e));
-    let options = ParseOptions::new().read_properties(false);
-    let vc = match kind {
-        Kind::Vorbis => {
-            VorbisFile::read_from(&mut open()?, options).map(|f| f.vorbis_comments().clone())
-        }
-        Kind::Opus => {
-            OpusFile::read_from(&mut open()?, options).map(|f| f.vorbis_comments().clone())
-        }
-        Kind::Speex => {
-            SpeexFile::read_from(&mut open()?, options).map(|f| f.vorbis_comments().clone())
-        }
-        _ => return Ok(None),
-    };
-    vc.map(Some).map_err(|e| read_err(path, e))
-}
-
 fn save_ogg(path: &Path, kind: Kind, vc: VorbisComments) -> Result<(), TagError> {
     let mut file = fs::OpenOptions::new()
         .read(true)
@@ -246,26 +194,138 @@ fn read_range(file: &mut File, start: u64, end: u64) -> std::io::Result<Vec<u8>>
     Ok(buf)
 }
 
-/// FNV-1a (64-bit) over `start..end` of the file.
+/// FNV-1a (64-bit).
+struct Fnv(u64);
+
+impl Fnv {
+    fn new() -> Fnv {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn add(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 ^= u64::from(b);
+            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+}
+
+/// FNV-1a over `start..end` of the file.
 fn checksum(file: &mut File, start: u64, end: u64) -> std::io::Result<u64> {
     file.seek(SeekFrom::Start(start))?;
     let mut reader = BufReader::with_capacity(1 << 16, file.take(end - start));
-    let mut sum: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut sum = Fnv::new();
     loop {
         let buf = reader.fill_buf()?;
         if buf.is_empty() {
-            return Ok(sum);
+            return Ok(sum.0);
         }
-        for &b in buf {
-            sum ^= u64::from(b);
-            sum = sum.wrapping_mul(0x0000_0100_0000_01b3);
-        }
+        sum.add(buf);
         let n = buf.len();
         reader.consume(n);
     }
 }
 
-use std::io::BufRead;
+/// What an Ogg file's first stream holds: its comment header's vendor and items, and the length and checksum of
+/// the packets after it (the setup header and the audio), which re-paging for new tags doesn't change.
+/// Reads a comment header's little-endian lengths and texts.
+struct Cursor<'a>(&'a [u8]);
+
+impl Cursor<'_> {
+    fn take(&mut self, n: usize) -> std::io::Result<&[u8]> {
+        if self.0.len() < n {
+            return Err(bad("the comment header is cut short"));
+        }
+        let (a, b) = self.0.split_at(n);
+        self.0 = b;
+        Ok(a)
+    }
+
+    fn u32(&mut self) -> std::io::Result<u32> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+
+    fn text(&mut self) -> std::io::Result<String> {
+        let n = self.u32()? as usize;
+        Ok(String::from_utf8_lossy(self.take(n)?).into_owned())
+    }
+}
+
+struct OggScan {
+    vendor: String,
+    items: Vec<(String, String)>,
+    audio_len: u64,
+    audio_sum: u64,
+}
+
+fn ogg_scan(path: &Path, kind: Kind) -> std::io::Result<OggScan> {
+    let mut reader = BufReader::with_capacity(1 << 16, File::open(path)?);
+    let mut serial = None;
+    let mut packet = Vec::new();
+    let mut index = 0usize;
+    let mut comment = None;
+    let (mut audio_len, mut audio_sum) = (0u64, Fnv::new());
+    loop {
+        let mut h = [0u8; 27];
+        match reader.read_exact(&mut h) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
+            Err(e) => return Err(e),
+        }
+        if &h[..4] != b"OggS" {
+            return Err(bad("an Ogg page doesn't start with OggS"));
+        }
+        let page_serial = u32::from_le_bytes(h[14..18].try_into().unwrap());
+        let mut lacing = vec![0u8; usize::from(h[26])];
+        reader.read_exact(&mut lacing)?;
+        let mut body = vec![0u8; lacing.iter().map(|&l| usize::from(l)).sum()];
+        reader.read_exact(&mut body)?;
+        if *serial.get_or_insert(page_serial) != page_serial {
+            continue; // another stream's page
+        }
+        let mut at = 0;
+        for &l in &lacing {
+            let segment = &body[at..at + usize::from(l)];
+            at += usize::from(l);
+            if index == 1 {
+                packet.extend_from_slice(segment);
+            } else if index >= 2 {
+                audio_sum.add(segment);
+                audio_len += segment.len() as u64;
+            }
+            if l < 255 {
+                if index == 1 {
+                    comment = Some(std::mem::take(&mut packet));
+                }
+                index += 1;
+            }
+        }
+    }
+    let comment = comment.ok_or_else(|| bad("no comment header"))?;
+    let prefix: &[u8] = match kind {
+        Kind::Vorbis => b"\x03vorbis",
+        Kind::Opus => b"OpusTags",
+        _ => b"",
+    };
+    let rest = comment
+        .strip_prefix(prefix)
+        .ok_or_else(|| bad("the comment header has the wrong mark"))?;
+    let mut cursor = Cursor(rest);
+    let vendor = cursor.text()?;
+    let count = cursor.u32()?;
+    let mut items = Vec::new();
+    for _ in 0..count {
+        let item = cursor.text()?;
+        let (k, v) = item.split_once('=').unwrap_or((item.as_str(), ""));
+        items.push((k.to_string(), v.to_string()));
+    }
+    Ok(OggScan {
+        vendor,
+        items,
+        audio_len,
+        audio_sum: audio_sum.0,
+    })
+}
 
 fn bad(what: &str) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::InvalidData, what.to_string())
