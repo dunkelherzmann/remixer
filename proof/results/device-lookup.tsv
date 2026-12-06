@@ -1,0 +1,110 @@
+kind	file	expected	matched	best_title	best_score	recordings	release_groups
+album	album/test-slip-album.mp3	999,999|1,000,000	no		0	0	0
+shifted	shifted/test-slip-08_corona_radiata-shift-2.flac	Corona Radiata	yes	Corona Radiata	0.969	2	2
+shifted	shifted/test-slip-08_corona_radiata-shift2.flac	Corona Radiata	yes	Corona Radiata	0.968	2	2
+shifted	shifted/test-slip-03_letting_you-shift-2.flac	Letting You	yes	Letting You	0.974	1	1
+shifted	shifted/test-slip-03_letting_you-shift2.flac	Letting You	yes	Letting You	0.976	1	1
+shifted	shifted/test-slip-04_discipline-shift-2.flac	Discipline	yes	Discipline	0.972	1	3
+shifted	shifted/test-slip-04_discipline-shift2.flac	Discipline	yes	Discipline	0.958	1	3
+shifted	shifted/test-slip-05_echoplex-shift-2.flac	Echoplex	yes	Echoplex	0.962	1	4
+shifted	shifted/test-slip-05_echoplex-shift2.flac	Echoplex	yes	Echoplex	0.964	1	4
+shifted	shifted/test-slip-02_1000000-shift-2.flac	1,000,000	yes	1,000,000	0.961	1	3
+shifted	shifted/test-slip-02_1000000-shift2.flac	1,000,000	yes	1,000,000	0.961	1	3
+shifted	shifted/test-slip-06_head_down-shift-2.flac	Head Down	yes	Head Down	0.966	1	2
+shifted	shifted/test-slip-06_head_down-shift2.flac	Head Down	yes	Head Down	0.956	1	2
+shifted	shifted/test-slip-07_lights_in_the_sky-shift-2.flac	Lights in the Sky	yes	Lights in the Sky	0.964	1	2
+shifted	shifted/test-slip-07_lights_in_the_sky-shift2.flac	Lights in the Sky	yes	Lights in the Sky	0.965	1	2
+shifted	shifted/test-slip-09_the_four_of_us_are_dying-shift-2.flac	The Four of Us Are Dying	yes	The Four of Us Are Dying	0.953	2	2
+shifted	shifted/test-slip-09_the_four_of_us_are_dying-shift2.flac	The Four of Us Are Dying	yes	The Four of Us Are Dying	0.965	2	2
+shifted	shifted/test-slip-01_999999-shift-2.flac	999,999	yes	999,999	0.998	1	1
+shifted	shifted/test-slip-01_999999-shift2.flac	999,999	yes	999,999	0.977	1	1
+shifted	shifted/test-slip-10_demon_seed-shift-2.flac	Demon Seed	yes	Demon Seed	0.976	3	4
+shifted	shifted/test-slip-10_demon_seed-shift2.flac	Demon Seed	yes	Demon Seed	0.969	3	4
+split	split/test-slip-split-01.flac	999,999|1,000,000	no		0	0	0
+split	split/test-slip-split-02.flac	1,000,000|Letting You|Discipline|Echoplex	no		0	0	0
+split	split/test-slip-split-03.flac	Echoplex|Head Down	yes	Head Down	0.970	1	2
+split	split/test-slip-split-04.flac	Head Down|Lights in the Sky|Corona Radiata|The Four of Us Are Dying|Demon Seed	no		0	0	0
+whole	whole/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign.mp3	Bad Sign	yes	Bad Sign	0.977	1	2
+whole	whole/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown.mp3	Total Breakdown	yes	Total Breakdown	1.000	1	1
+whole	whole/test-slip-01_999999.mp3	999,999	yes	999,999	0.998	1	1
+whole	whole/test-slip-02_1000000.mp3	1,000,000	yes	1,000,000	0.996	1	3
+whole	whole/test-slip-03_letting_you.mp3	Letting You	yes	Letting You	0.995	1	1
+whole	whole/test-slip-04_discipline.mp3	Discipline	yes	Discipline	0.995	1	3
+whole	whole/test-slip-05_echoplex.mp3	Echoplex	yes	Echoplex	0.996	1	4
+whole	whole/test-slip-06_head_down.mp3	Head Down	yes	Head Down	0.996	1	2
+whole	whole/test-slip-07_lights_in_the_sky.mp3	Lights in the Sky	yes	Lights in the Sky	0.999	1	2
+whole	whole/test-slip-08_corona_radiata.mp3	Corona Radiata	yes	Corona Radiata	1.000	2	2
+whole	whole/test-slip-09_the_four_of_us_are_dying.mp3	The Four of Us Are Dying	yes	The Four of Us Are Dying	0.997	2	2
+whole	whole/test-slip-10_demon_seed.mp3	Demon Seed	yes	Demon Seed	0.997	3	4
+window 30 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w30-at25.flac	Bad Sign	no		0	0	0
+window 30 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w30-at50.flac	Bad Sign	no		0	0	0
+window 30 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w30-at75.flac	Bad Sign	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w60-at25.flac	Bad Sign	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w60-at50.flac	Bad Sign	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_04_-_Bad_Sign-w60-at75.flac	Bad Sign	no		0	0	0
+window 30 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w30-at25.flac	Total Breakdown	no		0	0	0
+window 30 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w30-at50.flac	Total Breakdown	no		0	0	0
+window 30 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w30-at75.flac	Total Breakdown	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w60-at25.flac	Total Breakdown	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w60-at50.flac	Total Breakdown	no		0	0	0
+window 60 s	window/test-bradsucks-Brad_Sucks_-_07_-_Total_Breakdown-w60-at75.flac	Total Breakdown	no		0	0	0
+window 30 s	window/test-slip-01_999999-w30-at25.flac	999,999	no		0	0	0
+window 30 s	window/test-slip-01_999999-w30-at50.flac	999,999	no		0	0	0
+window 30 s	window/test-slip-01_999999-w30-at75.flac	999,999	no		0	0	0
+window 60 s	window/test-slip-01_999999-w60-at25.flac	999,999	no		0	0	0
+window 60 s	window/test-slip-01_999999-w60-at50.flac	999,999	no		0	0	0
+window 60 s	window/test-slip-01_999999-w60-at75.flac	999,999	no		0	0	0
+window 30 s	window/test-slip-02_1000000-w30-at25.flac	1,000,000	no		0	0	0
+window 30 s	window/test-slip-02_1000000-w30-at50.flac	1,000,000	no		0	0	0
+window 30 s	window/test-slip-02_1000000-w30-at75.flac	1,000,000	no		0	0	0
+window 60 s	window/test-slip-02_1000000-w60-at25.flac	1,000,000	no		0	0	0
+window 60 s	window/test-slip-02_1000000-w60-at50.flac	1,000,000	no		0	0	0
+window 60 s	window/test-slip-02_1000000-w60-at75.flac	1,000,000	no		0	0	0
+window 30 s	window/test-slip-03_letting_you-w30-at25.flac	Letting You	no		0	0	0
+window 30 s	window/test-slip-03_letting_you-w30-at50.flac	Letting You	no		0	0	0
+window 30 s	window/test-slip-03_letting_you-w30-at75.flac	Letting You	no		0	0	0
+window 60 s	window/test-slip-03_letting_you-w60-at25.flac	Letting You	no		0	0	0
+window 60 s	window/test-slip-03_letting_you-w60-at50.flac	Letting You	no		0	0	0
+window 60 s	window/test-slip-03_letting_you-w60-at75.flac	Letting You	no		0	0	0
+window 30 s	window/test-slip-04_discipline-w30-at25.flac	Discipline	no		0	0	0
+window 30 s	window/test-slip-04_discipline-w30-at50.flac	Discipline	no		0	0	0
+window 30 s	window/test-slip-04_discipline-w30-at75.flac	Discipline	no		0	0	0
+window 60 s	window/test-slip-04_discipline-w60-at25.flac	Discipline	no		0	0	0
+window 60 s	window/test-slip-04_discipline-w60-at50.flac	Discipline	no		0	0	0
+window 60 s	window/test-slip-04_discipline-w60-at75.flac	Discipline	no		0	0	0
+window 30 s	window/test-slip-05_echoplex-w30-at25.flac	Echoplex	no		0	0	0
+window 30 s	window/test-slip-05_echoplex-w30-at50.flac	Echoplex	no		0	0	0
+window 30 s	window/test-slip-05_echoplex-w30-at75.flac	Echoplex	no		0	0	0
+window 60 s	window/test-slip-05_echoplex-w60-at25.flac	Echoplex	no		0	0	0
+window 60 s	window/test-slip-05_echoplex-w60-at50.flac	Echoplex	no		0	0	0
+window 60 s	window/test-slip-05_echoplex-w60-at75.flac	Echoplex	no		0	0	0
+window 30 s	window/test-slip-06_head_down-w30-at25.flac	Head Down	no		0	0	0
+window 30 s	window/test-slip-06_head_down-w30-at50.flac	Head Down	no		0	0	0
+window 30 s	window/test-slip-06_head_down-w30-at75.flac	Head Down	no		0	0	0
+window 60 s	window/test-slip-06_head_down-w60-at25.flac	Head Down	no		0	0	0
+window 60 s	window/test-slip-06_head_down-w60-at50.flac	Head Down	no		0	0	0
+window 60 s	window/test-slip-06_head_down-w60-at75.flac	Head Down	no		0	0	0
+window 30 s	window/test-slip-07_lights_in_the_sky-w30-at25.flac	Lights in the Sky	no		0	0	0
+window 30 s	window/test-slip-07_lights_in_the_sky-w30-at50.flac	Lights in the Sky	no		0	0	0
+window 30 s	window/test-slip-07_lights_in_the_sky-w30-at75.flac	Lights in the Sky	no		0	0	0
+window 60 s	window/test-slip-07_lights_in_the_sky-w60-at25.flac	Lights in the Sky	no		0	0	0
+window 60 s	window/test-slip-07_lights_in_the_sky-w60-at50.flac	Lights in the Sky	no		0	0	0
+window 60 s	window/test-slip-07_lights_in_the_sky-w60-at75.flac	Lights in the Sky	no		0	0	0
+window 30 s	window/test-slip-08_corona_radiata-w30-at25.flac	Corona Radiata	no		0	0	0
+window 30 s	window/test-slip-08_corona_radiata-w30-at50.flac	Corona Radiata	no		0	0	0
+window 30 s	window/test-slip-08_corona_radiata-w30-at75.flac	Corona Radiata	no		0	0	0
+window 60 s	window/test-slip-08_corona_radiata-w60-at25.flac	Corona Radiata	no		0	0	0
+window 60 s	window/test-slip-08_corona_radiata-w60-at50.flac	Corona Radiata	no		0	0	0
+window 60 s	window/test-slip-08_corona_radiata-w60-at75.flac	Corona Radiata	no		0	0	0
+window 30 s	window/test-slip-09_the_four_of_us_are_dying-w30-at25.flac	The Four of Us Are Dying	no		0	0	0
+window 30 s	window/test-slip-09_the_four_of_us_are_dying-w30-at50.flac	The Four of Us Are Dying	no		0	0	0
+window 30 s	window/test-slip-09_the_four_of_us_are_dying-w30-at75.flac	The Four of Us Are Dying	no		0	0	0
+window 60 s	window/test-slip-09_the_four_of_us_are_dying-w60-at25.flac	The Four of Us Are Dying	no		0	0	0
+window 60 s	window/test-slip-09_the_four_of_us_are_dying-w60-at50.flac	The Four of Us Are Dying	no		0	0	0
+window 60 s	window/test-slip-09_the_four_of_us_are_dying-w60-at75.flac	The Four of Us Are Dying	no		0	0	0
+window 30 s	window/test-slip-10_demon_seed-w30-at25.flac	Demon Seed	no		0	0	0
+window 30 s	window/test-slip-10_demon_seed-w30-at50.flac	Demon Seed	no		0	0	0
+window 30 s	window/test-slip-10_demon_seed-w30-at75.flac	Demon Seed	no		0	0	0
+window 60 s	window/test-slip-10_demon_seed-w60-at25.flac	Demon Seed	no		0	0	0
+window 60 s	window/test-slip-10_demon_seed-w60-at50.flac	Demon Seed	no		0	0	0
+window 60 s	window/test-slip-10_demon_seed-w60-at75.flac	Demon Seed	no		0	0	0

@@ -1,0 +1,6 @@
+# Fetched by fetch.sh: the fpcalc checkout and the test audio (not ours to commit).
+.cache/
+android/build/
+android/.gradle/
+android/.cxx/
+rust/target/
