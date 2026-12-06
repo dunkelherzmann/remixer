@@ -170,6 +170,13 @@ fn long_file_names() {
         ("10 Years - The Autumn Effect.mp3", (Some("10 Years"), Some("The Autumn Effect"), None, None, None, FileName)),
         ("Pink Floyd - The Wall -.mp3", (Some("Pink Floyd"), Some("The Wall"), None, None, None, FileName)),
         ("Pink Floyd - Ummagumma - Side 3.mp3", (Some("Pink Floyd"), Some("Ummagumma"), None, Some(Vinyl), Some("C"), FileName)),
+        ("Downloads/Jay-Z.mp3", (None, Some("Jay-Z"), None, None, None, FileName)),
+        ("Queen - Greatest Hits - Disc 2 Bonus.mp3", (Some("Queen"), Some("Greatest Hits"), None, None, None, FileName)),
+        ("Queen - Greatest Hits - Disco 2.mp3", (Some("Queen"), Some("Greatest Hits"), None, None, Some("Disc 2"), FileName)),
+        ("Pet Shop Boys - Disc2.mp3", (Some("Pet Shop Boys"), Some("Disc2"), None, None, None, FileName)),
+        // "CD 2" is never an album: the one piece left is.
+        ("Massive Attack - CD2.mp3", (None, Some("Massive Attack"), None, Some(Cd), Some("Disc 2"), FileName)),
+        ("Massive Attack - CD 2.mp3", (None, Some("Massive Attack"), None, Some(Cd), Some("Disc 2"), FileName)),
         // Nothing at all.
         ("Downloads/recording.mp3", (None, Some("recording"), None, None, None, FileName)),
         ("Downloads/01.mp3", (None, None, None, None, None, HintSource::None)),
@@ -239,6 +246,17 @@ fn track_names() {
         // A second track number doesn't move the first.
         (
             "Pink Floyd - The Wall - 05 - Mother - 06 - Goodbye.mp3",
+            (
+                Some("Pink Floyd"),
+                Some("The Wall"),
+                None,
+                None,
+                None,
+                FileName,
+            ),
+        ),
+        (
+            "01 - Pink Floyd - The Wall - 05 - Mother.mp3",
             (
                 Some("Pink Floyd"),
                 Some("The Wall"),
@@ -529,6 +547,8 @@ fn batch_artists_most_frequent_first() {
         a("Unknown Artist", ""),
         a("Paul McCartney", "The Beatles"),
         a("", ""),
+        a("Pista 1", ""),
+        a("Track 2", ""),
     ];
     assert_eq!(batch_artists(&files), ["Queen", "The Beatles", "ABBA"]);
     let more_abba = [&files[..], &[a("ABBA", ""), a("Abba", "")]].concat();
@@ -553,6 +573,8 @@ fn similarity_of_names() {
         assert_eq!(similarity(a, b), *want, "{a} / {b}");
     }
     assert!(similarity("The Wall", "The Wall (Live)") >= 80);
+    // A spelling slip: 6 of 8 letter pairs shared each way.
+    assert_eq!(similarity("Pink Floyd", "Pink Floid"), 75);
     assert!(similarity("Out of It", "Out Of It!") == 100);
     assert!(similarity("Out of It", "Inguz") < 30);
     assert!(similarity("Brad Sucks", "Normandie") < 30);
