@@ -45,7 +45,7 @@ fn squeeze(frames: &[u8], buckets: usize) -> Vec<u8> {
     (0..n)
         .map(|i| {
             let a = i * frames.len() / n;
-            let b = ((i + 1) * frames.len() / n).max(a + 1);
+            let b = (i + 1) * frames.len() / n; // n ≤ frames, so b > a
             frames[a..b].iter().copied().max().unwrap_or(0)
         })
         .collect()
@@ -203,7 +203,8 @@ mod tests {
     fn overview_and_zoom_keep_the_loudest() {
         let mut a = Analyser::new(1000);
         let mut s = vec![0.1; 60_000];
-        s[30_005] = 1.0;
+        // Frame 3005: the last of overview bucket 500 (6 frames each), the second of zoom bucket 52 (2 each).
+        s[30_055] = 1.0;
         a.push(&s);
         let r = a.finish();
         assert_eq!(r.peaks.len(), 6000);
@@ -212,7 +213,8 @@ mod tests {
         assert_eq!(r.overview.iter().filter(|&&p| p == 255).count(), 1);
         let zoom = r.waveform(29_000, 31_000, 100);
         assert_eq!(zoom.len(), 100);
-        assert_eq!(zoom[50], 255);
+        assert_eq!(zoom[52], 255);
+        assert_eq!(zoom.iter().filter(|&&p| p == 255).count(), 1);
         assert_eq!(
             r.waveform(0, 50, 100).len(),
             5,
