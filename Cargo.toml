@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["core", "ffi", "tools/uniffi-bindgen"]
+# The proof (docs/proof.md) is its own project: built and run on its own, never part of the app.
+exclude = ["proof"]
+
+[workspace.package]
+# Cargo wants a number here; the real version is worked out from the VERSION file (scripts/version.sh).
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

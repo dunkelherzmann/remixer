@@ -1,0 +1,22 @@
+[package]
+name = "hrx-core"
+description = "Herb's Remixer's core: decoding, fingerprints, lookups, split points, cutting, tags and the job queue."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Every crate the core's pieces need is listed here once (the crew plan: no piece but the skeleton edits this file).
+[dependencies]
+# Decoding MP3, FLAC, M4A/AAC, Ogg Vorbis and WAV (docs/proof.md); as in proof/rust.
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "flac", "aac", "isomp4", "vorbis", "ogg", "wav", "pcm"] }
+# Chromaprint fingerprints, pinned: docs/proof.md's risk note (a small, in-progress port).
+rusty-chromaprint = "=0.3.0"
+# Reading and writing tags in every format (R13).
+lofty = "0.22"
+# HTTP for AcoustID, MusicBrainz and the Cover Art Archive (R05), blocking, rustls.
+ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
