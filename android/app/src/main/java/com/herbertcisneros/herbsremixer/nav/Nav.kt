@@ -2,11 +2,15 @@ package com.herbertcisneros.herbsremixer.nav
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
-import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Icon
@@ -27,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.herbertcisneros.herbsremixer.R
 import com.herbertcisneros.herbsremixer.ui.history.HistoryScreen
@@ -74,7 +80,7 @@ private val StackSaver = listSaver<SnapshotStateList<Dest>, String>(
 private data class Tab(val dest: Dest, val label: Int, val icon: ImageVector)
 
 private val Tabs = listOf(
-    Tab(Dest.Import, R.string.nav_import, Icons.Outlined.Download),
+    Tab(Dest.Import, R.string.nav_import, Icons.Outlined.SaveAlt),
     Tab(Dest.Queue, R.string.nav_queue, Icons.AutoMirrored.Outlined.PlaylistPlay),
     Tab(Dest.History, R.string.nav_history, Icons.Outlined.History),
 )
@@ -125,15 +131,25 @@ fun RemixerApp() {
 /** Android's bottom navigation bar, flat on the background as the Files app's bars are; ☰ is its last item. */
 @Composable
 private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) {
-    val colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer)
-    NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+    // design/layout.md 'Sizes': the bar is 64 high above the gesture bar; the item in sight has a bold label in the
+    // text colour, the others a regular one in the secondary colour.
+    val scheme = MaterialTheme.colorScheme
+    val colors = NavigationBarItemDefaults.colors(
+        indicatorColor = scheme.secondaryContainer,
+        selectedTextColor = scheme.onSurface,
+        unselectedTextColor = scheme.onSurfaceVariant,
+    )
+    val gesture = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    NavigationBar(containerColor = scheme.background, modifier = Modifier.height(64.dp + gesture)) {
         Tabs.forEach { tab ->
             val label = stringResource(tab.label)
             NavigationBarItem(
                 selected = current == tab.dest,
                 onClick = { onTab(tab.dest) },
                 icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(label) },
+                label = {
+                    Text(label, fontWeight = if (current == tab.dest) FontWeight.Bold else FontWeight.Normal)
+                },
                 colors = colors,
             )
         }
@@ -141,7 +157,7 @@ private fun BottomBar(current: Dest, onTab: (Dest) -> Unit, onMenu: () -> Unit) 
             selected = false,
             onClick = onMenu,
             icon = { Icon(Icons.Outlined.Menu, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_menu)) },
+            label = { Text(stringResource(R.string.nav_menu), fontWeight = FontWeight.Normal) },
             colors = colors,
         )
     }
