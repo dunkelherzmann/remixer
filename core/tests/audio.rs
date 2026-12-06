@@ -334,5 +334,6 @@ fn a_43_minute_album_decodes_in_well_under_5_s() {
     );
     assert!(a.length_ms().abs_diff(truth) <= 100);
     assert_eq!(a.overview.len(), 1000);
-    assert!(took.as_secs_f64() < 2.5, "took {took:?}");
+    // 1.7 s alone on the Mac; the margin covers a machine busy with other runs, still well under 5 s.
+    assert!(took.as_secs_f64() < 3.5, "took {took:?}");
 }
