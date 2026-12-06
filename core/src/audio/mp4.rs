@@ -226,6 +226,35 @@ mod tests {
     }
 
     #[test]
+    fn an_edit_from_the_first_sample_drops_nothing() {
+        let elst = [vec![0, 0, 0, 0, 0, 0, 0, 1], entry(1000, 0)].concat();
+        let edit = edit(&mut file(1000, 44_100, &elst)).unwrap();
+        assert_eq!(edit.samples(44_100), (0, Some(44_100)));
+    }
+
+    #[test]
+    fn a_last_box_of_size_0_runs_to_the_end_of_the_file() {
+        let elst = [vec![0, 0, 0, 0, 0, 0, 0, 1], entry(1000, 1024)].concat();
+        let mut f = file(1000, 44_100, &elst);
+        // The moov box after the 16-byte ftyp: its size 0 means "to the end".
+        f.seek(SeekFrom::Start(16)).unwrap();
+        f.write_all(&[0, 0, 0, 0]).unwrap();
+        assert_eq!(edit(&mut f).unwrap().samples(44_100), (1024, Some(44_100)));
+    }
+
+    #[test]
+    fn a_damaged_box_size_gives_no_edit() {
+        let elst = [vec![0, 0, 0, 0, 0, 0, 0, 1], entry(1000, 1024)].concat();
+        for size in [4u32, 1 << 20] {
+            // The moov box claims a size shorter than its own header, or longer than the file.
+            let mut f = file(1000, 44_100, &elst);
+            f.seek(SeekFrom::Start(16)).unwrap();
+            f.write_all(&size.to_be_bytes()).unwrap();
+            assert_eq!(edit(&mut f), None, "moov size {size}");
+        }
+    }
+
+    #[test]
     fn no_edit_list_drops_nothing() {
         assert_eq!(edit(&mut tempfile()), None);
     }
