@@ -38,7 +38,7 @@ A long file's name, its folder's name or its own tags often hold the artist, the
   number, disc), the file name and the folder names above it.
 - Names are split on the common separators (" - ", "–", "_", brackets) and cleaned of noise words ("full album",
   "320kbps", "HQ", "remastered"). Years in brackets become the year hint, and "vinyl rip", "LP" or "Side A"
-  become a media hint (§5.3, point 4). What is left becomes artist and album guesses, each with a confidence.
+  become a media hint (§5.3, point 5). What is left becomes artist and album guesses, each with a confidence.
 - These clues are used to **search** MusicBrainz for candidate releases (§5) and to **rank** candidates, never as the
   answer on their own: the fingerprints and the track lengths decide (§5.3).
 - What was found is shown as "Tags from the file name" on the Import screen's row for the file and on the Candidates screen, where they can be
@@ -48,16 +48,25 @@ A long file's name, its folder's name or its own tags often hold the artist, the
 
 ### 3.1 Finding the split points
 
-1. **Detect Silence:** the app scans the audio for gaps: stretches quieter than a threshold (default −50 dBFS) for longer
-   than a minimum (default 1.5 s). Each gap's middle is a split point. Silence threshold and minimum silence duration are
-   adjustable on the Split step (Detect Silence…).
-2. **Track lengths:** once a release is matched (§5), its track lengths give where each split point should be. The app
-   **re-snaps** each split point to the quietest point within ±5 s of the release's offset; a split point with no quiet point
-   nearby keeps the offset and is marked "Check split point".
-3. **Known count:** when the user types the number of tracks, or the release is matched, the app keeps the right
+W1's proof (`docs/proof.md`) settles the order: silence alone finds at most 3 of 9 boundaries on an album that runs
+track into track, and a fingerprint only matches when it starts near a track's real start. So the release's track
+lengths lead, and silence refines.
+
+1. **First track:** the first track starts at the file's start. The app fingerprints 120 s from 0 and looks it up
+   with durations in steps of about 10 s (60–600 s, about 55 requests, some 20 s at AcoustID's limit) until a
+   recording is found (§5.2). Its releases give the full track list with lengths.
+2. **Track lengths:** the chosen release's track lengths give where each split point should be. The app
+   **re-snaps** each split point to the quietest point within ±10 s of the release's offset; a split point with no
+   quiet point nearby keeps the offset and is marked "Check split point". Each track is then confirmed by its own
+   fingerprint, taken from its split point (a start up to 10 s off still matches).
+3. **Detect Silence** (when no release is found, or by hand on the Split step): gaps quieter than a threshold
+   (default −50 dBFS) for longer than a minimum (default 1.5 s); each gap's middle is a split point. Silence
+   threshold and minimum silence duration are adjustable (Detect Silence…). The segments it gives are fingerprinted
+   from their starts and their lengths go to MusicBrainz's TOC lookup (§5.3).
+4. **Known count:** when the user types the number of tracks, or the release is matched, the app keeps the right
    number of split points (the strongest gaps) and flags the rest.
-4. **Continuous recordings** (DJ mixes, live albums, gapless albums): silence finds little, so split points come from the
-   matched release's lengths, from fingerprint changes between windows (§5.2), or by hand.
+5. **Continuous recordings** (DJ mixes, live albums, gapless albums): split points come from the matched release's
+   lengths or by hand.
 
 ### 3.2 Vinyl sides and multi-disc sets
 
@@ -105,17 +114,18 @@ and moved before anything is written.
 
 ### 5.1 Why not one Shazam-like lookup
 
-Shazam has no free public API, and AudD and ACRCloud are paid [R], so they are out. Chromaprint (the fingerprint
-AcoustID uses) identifies whole files well but short snippets from the middle of a file poorly [R]. So the app
-**splits first and fingerprints whole segments**, then votes on the release.
+Shazam has no free public API, and AudD and ACRCloud are paid [R], so they are out. W1's proof (`docs/proof.md`)
+measured the free route: a whole track matches on AcoustID (12 of 12, scores about 0.99, fingerprinted on the
+phone), but a window from the middle of a track never does (0 of 72), even with the track's true length. So the app
+**fingerprints each track from its start**, never snippets from the middle, then votes on the release.
 
-### 5.2 Fingerprinting several points
+### 5.2 Fingerprinting each track from its start
 
-- **Long file:** after the first split (§3.1), each segment is fingerprinted whole and looked up on AcoustID. Each
-  answer gives recordings and the releases they appear on. When silence found nothing usable, the app fingerprints
-  overlapping windows (default 2 minutes, every 1 minute) at several points across the file and uses where the
-  answers change as candidate split points.
-- **Single tracks:** each file is fingerprinted whole.
+- **Long file:** the first track is found from the file's start (§3.1, point 1); after the split, each track is
+  fingerprinted from its split point and looked up on AcoustID with its length. Each answer gives recordings and the
+  releases they appear on. The lookup's duration must be within about 7 s of the track's real length (proof: 10 of
+  10 from −7 s to +5 s, 5 of 10 at ±10 s).
+- **Single tracks:** each file is fingerprinted whole and goes straight to the per-track lookup.
 - Fingerprints are made on the phone; only the fingerprint and the length go to AcoustID, never the audio.
 
 ### 5.3 Choosing the release
@@ -127,7 +137,10 @@ any segment's recordings appear on, from:
 2. **Track lengths:** how close the segments' lengths are to the release's track lengths, in order; the strongest
    signal after the votes (beets gives length a weight of 2.0 [R]). Track count counts too.
 3. **Tags from the file name** (§2): artist and album names close to the release's.
-4. **Media:** vinyl sides found in the file favour vinyl releases; `media-format=all` widens the search beyond CDs [R].
+4. **TOC lookup:** MusicBrainz's fuzzy TOC lookup over the split lengths finds the release with every length off by up
+   to 5 s (proof: 5 of 5 albums), but only with the right track count, and returns similar-length albums too: it ranks,
+   fingerprints decide.
+5. **Media:** vinyl sides found in the file favour vinyl releases; `media-format=all` widens the search beyond CDs [R].
 
 - The result is a list of **candidate releases with a score out of 100**, best first (§10.3). The best is picked
   automatically only when it scores above the best-match level (default 85; "Use the best match
@@ -255,8 +268,8 @@ Every control has a long-press tooltip (what it is, what it does) and a TalkBack
 
 ## 13. Open questions (for W1's proof and for Herbert)
 
-- **Proof (W1):** Chromaprint on Android (cy745/fpcalc or a KissFFT build), its licence; frame-exact MP3 cuts
-  without re-encoding; lossless cuts for AAC and Opus; how well silence + lengths find split points on real album files.
+- **Proof (W1, `docs/proof.md`):** identification is proved; still open there: frame-exact MP3 cuts without
+  re-encoding, lossless cuts for AAC and Opus, and the fingerprinter's licence.
 - **AcoustID user key from 2027-01-01:** whether every user must register for their own key, or the app key is
   enough for an open-source non-commercial app; until checked, Settings has the field.
 - **Herbert:** click removal re-encodes (§4.5): keep it as an opt-in that warns, or drop it?

@@ -1104,7 +1104,7 @@ def overview(p, X, y, selected=CHECK_CUT, zoom=(None, None), flagged=True):
 
 
 def zoom_strip(p, X, y, cut=CHECK_CUT, offset=0.0, flagged=True, span=6.0):
-    """The stretch around the selected cut [11]: its handle, numbered [10], the ±5 s it searched for silence and,
+    """The stretch around the selected cut [11]: its handle, numbered [10], the ±10 s it searched for silence and,
     for a cut it couldn't place, Check this cut [12]."""
     c = p.c
     x0, w, h = X + 16, PW - 32, 96
@@ -1145,7 +1145,7 @@ def cut_line(p, X, y, cut=CHECK_CUT, flagged=True, offset=0.0):
     p.g("chevl", X + 32, y + 20, c["text"], 0.9)
     p.g("chevr", X + PW - 32, y + 20, c["text"], 0.9)
     p.t(X + PW / 2, y + 15, f"Split point {cut} · {fmt(CUTS[cut - 1] + offset, True)}", 14.5, bold=True, anchor="middle")
-    sub = "no silence within 5 s" if flagged else f"between {a} and {b}"
+    sub = "no silence within 10 s" if flagged else f"between {a} and {b}"
     p.t(X + PW / 2, y + 34, sub, 12, c["warn"] if flagged else c["dim"], "middle")
     y += 46
     cx = X + PW / 2
@@ -1769,7 +1769,7 @@ def tag_preview(c):
     o = tags_tab(p, X, Y)
     scrim(p, X, Y)
     dy, _ = stacked_dialog(p, X, Y, "1 split point not checked. Split anyway?",
-                           wrap("Split point 3 found no silence within 5 s, so a track may start or end in "
+                           wrap("Split point 3 found no silence within 10 s, so a track may start or end in "
                                 "the wrong place.", 14, PW - 96),
                            [("Cancel", "text"), ("Check Split Point", "text"), ("Split Anyway", "filled")])
     p.badge(X + 30, dy + 2, 41)
@@ -2418,7 +2418,7 @@ def bar_tooltips(c):
     phone(p, X, Y, cap(c, "Long press on Snap to Silence (Split)"))
     o = waveform_tab(p, X, Y, pressed=2)
     tx = o["b"]["tools"][2]
-    tip_at(p, X, tx, o["tools"] - 4, ["Snap to Silence", "move split point 3 to the quietest", "point within 5 s; Undo puts it back"])
+    tip_at(p, X, tx, o["tools"] - 4, ["Snap to Silence", "move split point 3 to the quietest", "point within 10 s; Undo puts it back"])
     p.badge(tx + 38, o["tools"] + 10, 40)
     gesture_bar(p, X, Y)
     save(p, "bar-tooltips")

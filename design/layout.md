@@ -100,7 +100,7 @@ picked through Tag Tracks becomes a split job.
    filled, a flagged one amber); the start of Side B [19] as a heavier line with "Side A | Side B" under it; the zoomed
    stretch bracketed. Tap a split point or a place to select it.
 4. **Zoomed strip** [13]: ±6 s around the selected split point, its time every 3 s; the handle with its number (drag to move,
-   pinch to zoom); the ±5 s it searched shaded; **Check Split Point** on a flagged handle [14].
+   pinch to zoom); the ±10 s it searched shaded; **Check Split Point** on a flagged handle [14].
 5. **Split point line** [15]: ‹ previous split point · "Split point 3 · 9:03.0" over its reason ("no silence within
    5 s") or "between A3 and A4" · › next split point; under it **− 0.1 s**, a big round **Play** (2 s before the split point, 2 s after), **+ 0.1 s**.
 6. **Track rows** [20], scrolling under the block: A1… B5 with their titles (the matched release's; "Track 1, Track
@@ -152,7 +152,7 @@ shows the Split step if one is now flagged, otherwise Tags.
 6. Action bar at the thumb [32]: **Split and Write Tags** for a long file (it splits and tags in one go), **Write
    Tags** for tracks; the job then goes to History and its screen closes, with "11 tracks written to
    Music/Fleetwood Mac/Rumours (1977)" and Undo. While a split point is still flagged, Split and Write Tags asks
-   first [41, 14]: "1 split point not checked. Split anyway?" "Split point 3 found no silence within 5 s, so a track
+   first [41, 14]: "1 split point not checked. Split anyway?" "Split point 3 found no silence within 10 s, so a track
    may start or end in the wrong place." Its three buttons don't fit one row, so they stack at the right in reading
    order: Cancel, **Check Split Point** (opens Split at that point), **Split Anyway** (filled).
 
@@ -279,15 +279,15 @@ Drawn: + Add, Queue in the bar, ☰ Menu, Snap to Silence (`bar-tooltips.png`); 
 | A job's top bar | ⋮ | "This job: export it, pause it, cancel it; help" |
 | Step switch | Split / Release / Tags | "Split step, a split point to check" / "Release step" / "Tags step" |
 | Split | the whole file | "Whole file, 39:54, 10 split points; split point 3 selected" |
-| Split | a split point's handle | "Split point 3, 9:03.0, no silence within 5 s: drag to move" |
-| Split | Check Split Point | "Check split point 3: no silence within 5 s; play it and move it if needed" |
+| Split | a split point's handle | "Split point 3, 9:03.0, no silence within 10 s: drag to move" |
+| Split | Check Split Point | "Check split point 3: no silence within 10 s; play it and move it if needed" |
 | Split | ‹ / › | "Previous split point" / "Next split point" |
 | Split | − 0.1 s / + 0.1 s | "Earlier: move split point 3 a tenth of a second earlier" / "Later: … later" |
 | Split | Play | "Play: 2 s before split point 3 and 2 s after" |
 | Split | a track row | "A6 Songbird, 3:44, the release says 3:20, 24 s longer" |
 | Split tools | Add Split Point | "Add Split Point: at the playhead" |
 | Split tools | Remove Split Point | "Remove Split Point: split point 3; Undo puts it back" |
-| Split tools | Snap to Silence | "Snap to Silence: move split point 3 to the quietest point within 5 s; Undo puts it back" |
+| Split tools | Snap to Silence | "Snap to Silence: move split point 3 to the quietest point within 10 s; Undo puts it back" |
 | Split tools | Detect Silence… | "Detect Silence: find the split points again from the silences" |
 | Detect Silence sheet | Threshold / Minimum duration / Number of tracks | "Threshold, −50 dB" / "Minimum duration, 1.5 s" / "Number of tracks, 11, from the release" |
 | Release | Artist / Album fields | "Artist, from the file name: Fleetwood Mac; a change searches again" |
