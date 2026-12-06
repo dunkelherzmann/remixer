@@ -270,6 +270,19 @@ mod tests {
     }
 
     #[test]
+    fn the_search_stays_inside_the_first_track() {
+        // The first track has no edit list; an `edts` right after it, outside any track, isn't its.
+        let elst = [vec![0, 0, 0, 0, 0, 0, 0, 1], entry(1000, 1024)].concat();
+        let first = mp4_box(b"trak", &mp4_box(b"mdia", &header(b"mdhd", 0, 44_100)));
+        let stray = mp4_box(b"edts", &mp4_box(b"elst", &elst));
+        let moov = mp4_box(b"moov", &[header(b"mvhd", 0, 1000), first, stray].concat());
+        let mut f = tempfile();
+        f.write_all(&[mp4_box(b"ftyp", b"M4A \0\0\0\0"), moov].concat())
+            .unwrap();
+        assert_eq!(edit(&mut f), None);
+    }
+
+    #[test]
     fn no_edit_list_drops_nothing() {
         assert_eq!(edit(&mut tempfile()), None);
     }
