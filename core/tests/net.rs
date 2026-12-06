@@ -175,8 +175,34 @@ fn config(name: &str, interval: Duration) -> NetConfig {
     c
 }
 
-fn net(c: NetConfig) -> Net {
-    Net::new(c, switch(Network::Wifi))
+/// A queue whose cache folder goes when the test ends, passed or failed.
+struct TestNet {
+    net: Net,
+    dir: PathBuf,
+}
+
+impl std::ops::Deref for TestNet {
+    type Target = Net;
+    fn deref(&self) -> &Net {
+        &self.net
+    }
+}
+
+impl Drop for TestNet {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn net_on(c: NetConfig, link: Arc<dyn Connectivity>) -> TestNet {
+    TestNet {
+        dir: c.cache_dir.clone(),
+        net: Net::new(c, link),
+    }
+}
+
+fn net(c: NetConfig) -> TestNet {
+    net_on(c, switch(Network::Wifi))
 }
 
 #[test]
@@ -287,7 +313,7 @@ fn other_statuses_are_not_retried() {
 fn no_network_waits_without_sending() {
     let server = Server::start(|_, _| ok("x"));
     let link = switch(Network::None);
-    let net = Net::new(config("offline", Duration::ZERO), link.clone());
+    let net = net_on(config("offline", Duration::ZERO), link.clone());
     let err = net.get(&server.url("/x")).unwrap_err();
     assert_eq!(err, NetError::Offline);
     assert!(err.retries());
@@ -302,7 +328,7 @@ fn wifi_only_waits_on_mobile_data() {
     let server = Server::start(|_, _| ok("x"));
     let mut c = config("wifionly", Duration::ZERO);
     c.wifi_only = true;
-    let net = Net::new(c, switch(Network::Other));
+    let net = net_on(c, switch(Network::Other));
     let err = net.get(&server.url("/x")).unwrap_err();
     assert_eq!(err, NetError::WaitingForWifi);
     assert!(err.retries());
@@ -341,22 +367,21 @@ fn the_user_agent_names_the_app_and_version() {
 fn cached_answers_are_fetched_once_and_kept_on_disk() {
     let server = Server::start(|n, _| ok(&format!("answer {n}")));
     let c = config("cache", Duration::ZERO);
-    let dir = c.cache_dir.clone();
     let url = server.url("/ws/2/release/abc?fmt=json");
     {
-        let net = net(c.clone());
+        // Dropping this one keeps the folder: the next start reads it.
+        let net = Net::new(c.clone(), switch(Network::Wifi));
         assert_eq!(net.get_cached(&url).unwrap(), b"answer 0");
         assert_eq!(net.get_cached(&url).unwrap(), b"answer 0");
     }
     // A new start reads the same cache, even with no network.
-    let net = Net::new(c, switch(Network::None));
+    let net = net_on(c, switch(Network::None));
     assert_eq!(net.get_cached(&url).unwrap(), b"answer 0");
     assert_eq!(server.seen().len(), 1);
     assert!(net.cache_size() > 0);
     net.clear_cache().unwrap();
     assert_eq!(net.cache_size(), 0);
     assert_eq!(net.get_cached(&url).unwrap_err(), NetError::Offline);
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -378,9 +403,7 @@ fn only_successful_cached_gets_are_kept() {
 #[test]
 fn different_urls_have_different_entries() {
     let server = Server::start(|_, req| ok(&req.path.clone()));
-    let c = config("keys", Duration::ZERO);
-    let dir = c.cache_dir.clone();
-    let net = net(c);
+    let net = net(config("keys", Duration::ZERO));
     for i in 0..50 {
         let path = format!("/r/{i}");
         assert_eq!(net.get_cached(&server.url(&path)).unwrap(), path.as_bytes());
@@ -390,23 +413,19 @@ fn different_urls_have_different_entries() {
         assert_eq!(net.get_cached(&server.url(&path)).unwrap(), path.as_bytes());
     }
     assert_eq!(server.seen().len(), 50);
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
 fn a_damaged_cache_entry_is_fetched_again() {
     let server = Server::start(|n, _| ok(&format!("answer {n}")));
-    let c = config("damaged", Duration::ZERO);
-    let dir = c.cache_dir.clone();
-    let net = net(c);
+    let net = net(config("damaged", Duration::ZERO));
     let url = server.url("/r");
     net.get_cached(&url).unwrap();
-    for entry in std::fs::read_dir(&dir).unwrap() {
+    for entry in std::fs::read_dir(&net.dir).unwrap() {
         std::fs::write(entry.unwrap().path(), b"\xff").unwrap();
     }
     assert_eq!(net.get_cached(&url).unwrap(), b"answer 1");
     assert_eq!(net.get_cached(&url).unwrap(), b"answer 1");
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

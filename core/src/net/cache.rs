@@ -90,10 +90,26 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 mod tests {
     use super::*;
 
-    fn cache(name: &str) -> Cache {
+    /// A cache whose folder goes when the test ends, passed or failed.
+    struct TestCache(Cache);
+
+    impl std::ops::Deref for TestCache {
+        type Target = Cache;
+        fn deref(&self) -> &Cache {
+            &self.0
+        }
+    }
+
+    impl Drop for TestCache {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0.dir);
+        }
+    }
+
+    fn cache(name: &str) -> TestCache {
         let dir = std::env::temp_dir().join(format!("hrx-cache-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        Cache::new(dir)
+        TestCache(Cache::new(dir))
     }
 
     #[test]
@@ -116,7 +132,6 @@ mod tests {
         c.clear().unwrap();
         assert_eq!(c.read("u"), None);
         assert_eq!(c.size(), 0);
-        let _ = fs::remove_dir_all(&c.dir);
     }
 
     #[test]
@@ -132,7 +147,6 @@ mod tests {
             fs::write(c.path("u"), bad).unwrap();
             assert_eq!(c.read("u"), None, "{bad:?}");
         }
-        let _ = fs::remove_dir_all(&c.dir);
     }
 
     #[test]
@@ -142,6 +156,5 @@ mod tests {
         fs::write(c.dir.join("keep.txt"), b"x").unwrap();
         c.clear().unwrap();
         assert!(c.dir.join("keep.txt").exists());
-        let _ = fs::remove_dir_all(&c.dir);
     }
 }
