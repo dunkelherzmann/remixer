@@ -3,6 +3,8 @@
      strings_<screen>.xml, so the screen pieces never share a file. -->
 <resources>
     <string name="app_name">Herb\'s Remixer</string>
+    <!-- The home screen's label (Herbert, 2026-12-06): the full name is cut there. -->
+    <string name="app_name_short" translatable="false">Remixer</string>
     <string name="nav_import">Import</string>
     <string name="nav_queue">Queue</string>
     <string name="nav_history">History</string>
