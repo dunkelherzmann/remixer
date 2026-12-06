@@ -209,12 +209,7 @@ fn a_burst_keeps_the_host_limit() {
 #[test]
 fn the_default_limits_follow_the_services() {
     let c = NetConfig::new("0.1.7", cache_dir("defaults"));
-    let limit = |host: &str| {
-        c.limits
-            .iter()
-            .find(|(h, _)| h == host)
-            .map(|(_, d)| *d)
-    };
+    let limit = |host: &str| c.limits.iter().find(|(h, _)| h == host).map(|(_, d)| *d);
     // AcoustID: 3 a second; MusicBrainz: 1 a second; the Cover Art Archive: none (§5.4).
     assert!(limit("api.acoustid.org").unwrap() >= Duration::from_millis(334));
     assert!(limit("musicbrainz.org").unwrap() >= Duration::from_secs(1));
@@ -383,7 +378,9 @@ fn only_successful_cached_gets_are_kept() {
 #[test]
 fn different_urls_have_different_entries() {
     let server = Server::start(|_, req| ok(&req.path.clone()));
-    let net = net(config("keys", Duration::ZERO));
+    let c = config("keys", Duration::ZERO);
+    let dir = c.cache_dir.clone();
+    let net = net(c);
     for i in 0..50 {
         let path = format!("/r/{i}");
         assert_eq!(net.get_cached(&server.url(&path)).unwrap(), path.as_bytes());
@@ -393,6 +390,7 @@ fn different_urls_have_different_entries() {
         assert_eq!(net.get_cached(&server.url(&path)).unwrap(), path.as_bytes());
     }
     assert_eq!(server.seen().len(), 50);
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -408,6 +406,7 @@ fn a_damaged_cache_entry_is_fetched_again() {
     }
     assert_eq!(net.get_cached(&url).unwrap(), b"answer 1");
     assert_eq!(net.get_cached(&url).unwrap(), b"answer 1");
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -415,7 +414,11 @@ fn a_form_post_sends_its_fields_and_is_not_cached() {
     let server = Server::start(|_, _| ok("posted"));
     let net = net(config("post", Duration::ZERO));
     let url = server.url("/v2/lookup");
-    let fields = [("client", "k"), ("duration", "241"), ("fingerprint", "AQ A+/=")];
+    let fields = [
+        ("client", "k"),
+        ("duration", "241"),
+        ("fingerprint", "AQ A+/="),
+    ];
     assert_eq!(net.post_form(&url, &fields).unwrap(), b"posted");
     assert_eq!(net.post_form(&url, &fields).unwrap(), b"posted");
     let seen = server.seen();
