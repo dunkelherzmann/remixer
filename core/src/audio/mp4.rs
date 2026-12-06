@@ -91,7 +91,8 @@ fn find(file: &mut File, from: u64, to: u64, kind: &[u8; 4]) -> Option<(u64, u64
             0 => (8, to - at),
             s => (8, s),
         };
-        if size < head || at + size > to {
+        // `to - at` rather than `at + size`: a damaged 64-bit size must not wrap round and send the scan back to the start.
+        if size < head || size > to - at {
             return None;
         }
         if &name == kind {
@@ -279,6 +280,18 @@ mod tests {
         let mut f = tempfile();
         f.write_all(&[mp4_box(b"ftyp", b"M4A \0\0\0\0"), moov].concat())
             .unwrap();
+        assert_eq!(edit(&mut f), None);
+    }
+
+    #[test]
+    fn a_64_bit_size_that_would_wrap_gives_no_edit() {
+        // ftyp at 0 (16 bytes), then a box with a 64-bit size of 2^64 − 16: at + size wraps to exactly 0.
+        let mut bytes = mp4_box(b"ftyp", b"M4A \0\0\0\0");
+        bytes.extend_from_slice(&1u32.to_be_bytes());
+        bytes.extend_from_slice(b"free");
+        bytes.extend_from_slice(&(u64::MAX - 15).to_be_bytes());
+        let mut f = tempfile();
+        f.write_all(&bytes).unwrap();
         assert_eq!(edit(&mut f), None);
     }
 

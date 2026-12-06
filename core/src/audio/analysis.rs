@@ -122,7 +122,8 @@ impl Analyser {
 /// The sample where frame `k` ends: frames follow the clock, so a rate that 100 doesn't divide (22 050 Hz) doesn't
 /// drift.
 fn frame_end(rate: u64, k: u64) -> u64 {
-    (k + 1) * rate * FRAME_MS / 1000
+    // Below 100 Hz a 10 ms frame holds less than a sample: then each frame is one sample, never zero.
+    ((k + 1) * rate * FRAME_MS / 1000).max(k + 1)
 }
 
 /// Decodes the whole file once and analyses it. `also` gets every block too, so the fingerprinter can take the same
@@ -187,6 +188,14 @@ mod tests {
             300,
             "22 050 Hz: 220 or 221 samples a frame, 300 frames in 3 s"
         );
+    }
+
+    #[test]
+    fn a_rate_below_100_hz_still_has_a_frame_per_sample() {
+        let mut a = Analyser::new(50);
+        a.push(&[0.5; 100]);
+        let r = a.finish();
+        assert_eq!((r.db.len(), r.peaks.len()), (100, 100));
     }
 
     #[test]
