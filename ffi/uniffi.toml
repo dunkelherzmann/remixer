@@ -1,0 +1,4 @@
+# The Kotlin bindings for the Android app (scripts/android/build-core.sh).
+[bindings.kotlin]
+package_name = "com.herbertcisneros.herbsremixer.core"
+cdylib_name = "hrx_ffi"
