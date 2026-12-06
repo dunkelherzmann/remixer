@@ -12,3 +12,4 @@ Herbert's requests, in order. Ticked once shipped.
 - [ ] A long track's file name (or tags) may hold the artist and album name in part or in full: use it when useful to find the release.
 - [ ] Single tracks and a bunch of tracks may belong to the same album or to several: group them by album and identify each group.
 - [x] Approve the recommended defaults (Herbert, "Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
+- [ ] Two names (Herbert, "Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
