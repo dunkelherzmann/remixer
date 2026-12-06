@@ -135,6 +135,8 @@ phone), but a window from the middle of a track never does (0 of 72), even with 
   10 from −7 s to +5 s, 5 of 10 at ±10 s).
 - **Single tracks:** each file is fingerprinted whole and goes straight to the per-track lookup.
 - Fingerprints are made on the phone; only the fingerprint and the length go to AcoustID, never the audio.
+- A fingerprint covers at most the first 120 s of its track, as fpcalc does (Chromaprint's algorithm 2, from the
+  file's own samples with every channel). One decode of a long file fingerprints all its tracks.
 
 ### 5.3 Choosing the release
 
