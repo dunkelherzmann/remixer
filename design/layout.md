@@ -71,7 +71,7 @@ one line and ›:
 - **Tag Tracks** ("One or many single tracks that need their tags"): Files' picker, many files.
 - **Batch** ("A folder of both kinds, sorted into albums"): the system's folder picker.
 
-Under them [49]: "Or share files to Herb's Remixer from any app. What you add shows here, with what it is and the
+Under them [49]: "Or share files to Remixer from any app. What you add shows here, with what it is and the
 tags read from its name." Top bar "Import", "Nothing added yet", no + Add (the ways are on the screen) and no
 action bar. The kind of each file is still read from the file itself (length, a CUE beside it), so a long file
 picked through Tag Tracks becomes a split job.
@@ -252,7 +252,7 @@ waits here until you delete it forever."; no foot bar.
 
 A dialog near the top over the screen in sight: the app icon (`icon/`), **Herb's
 Remixer**, "Version X (X)" (from `scripts/version.sh` at build time), "Long recordings into tagged tracks.", "By
-dunkelherzmann", the link **github.com/dunkelherzmann/herbs-remixer** (opens the browser), and one **Close**.
+dunkelherzmann", the link **github.com/dunkelherzmann/remixer** (opens the browser), and one **Close**.
 
 ## Tooltips and TalkBack labels (`bar-tooltips.png`, `top-tooltips.png`) [40]
 
@@ -346,6 +346,10 @@ Drawn: + Add, Queue in the bar, ☰ Menu, Snap to Silence (`bar-tooltips.png`); 
 
 ## Words particular to the phone
 
+- Two names: **Herb's Remixer** (long) in the app's own words (About, the ☰ menu, Quit, messages); **Remixer**
+  (short, Android's app label) wherever Android draws the name: the home screen (`icon/preview/launcher-*.png`), the
+  app drawer, the notification's header, Recents, the Sharesheet, Settings ▸ Apps; and in the app's own words that point
+  at one of those lists (the Import hint "Or share files to Remixer from any app.").
 - "Quit Herb's Remixer", not Exit; "Share…" and "Save to Files…" for the Sharesheet and Files.
 - "long press" where the desktop would say right-click; tooltips are long-press tooltips.
 

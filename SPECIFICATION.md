@@ -9,6 +9,13 @@ This file describes what the app does and how it looks. The code stack is not de
 (`docs/proof.md`) decides it. Facts about outside services rest on `docs/research.md` (researcher, 2026-12-06) and are
 marked [R]; anything still unproved is marked **unproved** and listed in §13.
 
+**Two names** (Herbert, 2026-12-06): **Herb's Remixer** is the long name, used wherever the full name shows (the app's
+own screens: About, the ☰ menu's About and Quit, its messages; this spec and the docs). **Remixer** is the short
+name: Android's app label, so it is what Android shows on the home screen, in the app drawer, in the app's
+notifications, in Recents, in the Share sheet and in Settings ▸ Apps. Wherever the app's text points at one of these Android lists, it
+uses "Remixer", the name the user will see there (the Import hint: "Or share files to Remixer from any app."). The repository is
+github.com/dunkelherzmann/remixer.
+
 Every request in `enhancements.md` maps to a section here; the map is in §14.
 
 ## 1. What it works on

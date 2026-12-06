@@ -1263,7 +1263,7 @@ def import_tab(p, X, Y, note=None, empty=False):
         y = ways_in(p, X, y)
         y += 24
         o["empty"] = y
-        for k, ln in enumerate(("Or share files to Herb's Remixer from any app.",
+        for k, ln in enumerate(("Or share files to Remixer from any app.",
                                 "What you add shows here, with what it is",
                                 "and the tags read from its name.")):
             p.t(X + PW / 2, y + 16 + 20 * k, ln, 13, c["dim"], "middle")
@@ -1846,7 +1846,7 @@ def notification_shade(p, X, Y):
     k = 18 / 640                                    # the small icon: icon-small.svg's glyph, 18 dp wide, in the accent
     p.o.append(f'<g transform="translate({X + 34 - 512 * k:.2f},{y + 24 - 512 * k:.2f}) scale({k:.5f})" fill="{c["acc"]}">'
                + "".join(re.findall(r'<path d="[^"]*"', open(os.path.join(HERE, "..", "icon", "icon-small.svg")).read())).replace('"<path', '"/><path') + '/></g>')
-    p.t(X + 52, y + 28, "Herb's Remixer · now", 12, c["dim"])
+    p.t(X + 52, y + 28, "Remixer · now", 12, c["dim"])
     p.t(X + 28, y + 56, "Fingerprinting Abbey Road: 4 of 6", 15, bold=True)
     p.t(X + 28, y + 76, "5 jobs left · 2 wait for you", 13, c["dim"])
     bar(p, X + 28, y + 90, PW - 80, 0.66, h=5)
@@ -2373,7 +2373,7 @@ def about(c):
     y += 34
     p.t(cx, y + 18, "By dunkelherzmann", 13, c["dim"], "middle")
     y += 28
-    p.t(cx, y + 18, "github.com/dunkelherzmann/herbs-remixer", 13, c["acc"], "middle", maxw=dw - 24)
+    p.t(cx, y + 18, "github.com/dunkelherzmann/remixer", 13, c["acc"], "middle", maxw=dw - 24)
     y += 28 + 24
     buttons_right(p, X, y, [("Close", "filled")], right=dx + dw - 20)
     p.badge(dx + dw - 6, dy + 6, 48)
