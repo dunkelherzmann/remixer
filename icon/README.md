@@ -26,7 +26,9 @@ nothing else on it.
 
 For the build, the three adaptive SVGs become VectorDrawables (Android Studio's Vector Asset import, or by hand as
 Herb's Download Manager did) in `res/drawable/`, with `res/mipmap-anydpi-v26/ic_launcher.xml` naming the
-background, foreground and monochrome layers.
+background, foreground and monochrome layers. The launcher pictures in `preview/` are HTML stand-ins: once the app
+is built, screenshot the home screen on the test emulator (Android 13 or later), themed icons off and on, and
+have the Designer compare it with them.
 
 ## How the pick was made
 
