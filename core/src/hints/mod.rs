@@ -299,7 +299,7 @@ pub fn read(kind: FileKind, path: &str, tags: &ExistingTags) -> Hints {
         extras.take(&name, HintSource::Tags);
     } else if let (FileKind::LongFile, Some(title)) = (kind, &tags.title) {
         // A long file's title often reads like its file name: "Pink Floyd - The Wall (Full Album)".
-        let name = parse(title, false);
+        let name = parse(title, true);
         let (a, b) = guesses(&name, kind);
         if let Some((a, c)) = a {
             artist.add(a, c, HintSource::Tags);

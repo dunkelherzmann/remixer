@@ -414,6 +414,13 @@ fn existing_tags() {
             tags("", "", "", "Pink Floyd - Animals", None),
             (Some("Pink Floyd"), Some("Animals"), None, None, None, Tags),
         ),
+        // Read like the file name, ambiguity included.
+        (
+            L,
+            "Downloads/videoplayback.mp3",
+            tags("", "", "", "Taylor Swift - 1989", None),
+            (Some("Taylor Swift"), Some("1989"), None, None, None, Tags),
+        ),
         // A track's title isn't the album.
         (
             T,
