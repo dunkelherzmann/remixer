@@ -122,11 +122,8 @@ pub fn probe(file: File) -> Result<AudioInfo, AudioError> {
     let header_ms = opened.length_from_header();
     let (span_bytes, span_ms, scanned_ms) = opened.scan(header_ms.map(|_| BITRATE_SPAN_MS))?;
     let length_ms = header_ms.unwrap_or(scanned_ms);
-    let bitrate_kbps = if span_ms > 0 {
-        (span_bytes * 8 / span_ms) as u32
-    } else {
-        0
-    };
+    // No audio (an empty WAV): nothing to average, so no bitrate.
+    let bitrate_kbps = (span_bytes * 8).checked_div(span_ms).unwrap_or(0) as u32;
     Ok(AudioInfo {
         codec,
         length_ms,
