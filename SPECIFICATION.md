@@ -1,0 +1,287 @@
+# Herb's Remixer: specification
+
+Draft, 2026-12-06. Herb's Remixer is an Android app that turns a long recording (an album saved as one file, a vinyl
+side, a DJ mix) into separate, correctly tagged tracks, and tags single tracks and whole batches the same way. It
+finds the release by fingerprinting, track lengths and the hints in file names and tags, using only free tools
+and databases: Chromaprint, AcoustID, MusicBrainz and the Cover Art Archive. It uses no paid recognition service.
+
+This file describes what the app does and how it looks. The code stack is not decided here: W1's proof
+(`docs/proof.md`) decides it. Facts about outside services rest on `docs/research.md` (researcher, 2026-12-06) and are
+marked [R]; anything still unproved is marked **unproved** and listed in §13.
+
+Every request in `enhancements.md` maps to a section here; the map is in §14.
+
+## 1. What it works on
+
+- **Three ways to add files**, all from one Import screen (§10.1):
+  1. **One long file** that needs splitting, then identifying and tagging.
+  2. **Tracks**: one or several files that are already single tracks and only need identifying and tagging.
+  3. **A batch**: a folder or many files mixing both kinds. The app sorts them (§6) and works through them in the
+     queue (§8).
+- Files are picked with Android's file picker or a whole folder (the system's folder picker), or shared into the app
+  from another app (Android's Share sheet).
+- **Formats:** MP3 first (Herbert's files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
+  their own format. **Never transcoded:** an MP3 is cut on frame boundaries without re-encoding, so the tracks keep
+  the source's quality; other formats are cut losslessly in their own format (**unproved** for AAC and Opus: their
+  cut accuracy is in W1's proof). The one exception is optional click removal (§4.5), which must re-encode and says
+  so before it runs.
+- **The source file is never changed.** Splitting writes new files; tagging a single track writes a tagged copy, or
+  changes the file in place only when "Tag files in place" is on (off by default), and then keeps the old tags so
+  Undo can put them back (§11).
+
+## 2. Tags from the file name (Herbert's addition)
+
+A long file's name, its folder's name or its own tags often hold the artist, the album, or both, in part or in full
+("Pink Floyd - The Wall (1979) [Full Album].mp3", "01 Side A.mp3" in a folder named after the album).
+
+- The app reads these clues before any lookup: existing tags (artist, album artist, album, title, year, track
+  number, disc), the file name and the folder names above it.
+- Names are split on the common separators (" - ", "–", "_", brackets) and cleaned of noise words ("full album",
+  "320kbps", "HQ", "remastered"). Years in brackets become the year hint, and "vinyl rip", "LP" or "Side A"
+  become a media hint (§5.3, point 4). What is left becomes artist and album guesses, each with a confidence.
+- These clues are used to **search** MusicBrainz for candidate releases (§5) and to **rank** candidates, never as the
+  answer on their own: the fingerprints and the track lengths decide (§5.3).
+- What was found is shown as "Tags from the file name" on the Import screen's row for the file and on the Candidates screen, where they can be
+  corrected by hand ("Artist", "Album" fields), which re-runs the search.
+
+## 3. Splitting a long file
+
+### 3.1 Finding the split points
+
+1. **Detect Silence:** the app scans the audio for gaps: stretches quieter than a threshold (default −50 dBFS) for longer
+   than a minimum (default 1.5 s). Each gap's middle is a split point. Silence threshold and minimum silence duration are
+   adjustable on the Split step (Detect Silence…).
+2. **Track lengths:** once a release is matched (§5), its track lengths give where each split point should be. The app
+   **re-snaps** each split point to the quietest point within ±5 s of the release's offset; a split point with no quiet point
+   nearby keeps the offset and is marked "Check split point".
+3. **Known count:** when the user types the number of tracks, or the release is matched, the app keeps the right
+   number of split points (the strongest gaps) and flags the rest.
+4. **Continuous recordings** (DJ mixes, live albums, gapless albums): silence finds little, so split points come from the
+   matched release's lengths, from fingerprint changes between windows (§5.2), or by hand.
+
+### 3.2 Vinyl sides and multi-disc sets
+
+- A recording can be one side, both sides, or several discs. The Split step marks where Side B (or the next disc)
+  starts (a long silence or the lead-out click pattern, or by hand: long press a split point ▸ Side B Starts Here) and
+  numbers tracks per side (A1, A2, B1…) or per disc (1-1, 2-1…), following the matched release's media.
+- Several files that are the sides or discs of one release (Side A.mp3, Side B.mp3) are joined into one job (§6).
+
+### 3.3 Trim silence
+
+- Option, on by default: trims leading and trailing silence from each track down to a short padding (default 0.3 s),
+  on frame boundaries for MP3. Off keeps every second of the source.
+
+### 3.4 Cue sheets
+
+- **Import:** a `.cue` file beside the long file (or picked by hand) gives the split points and titles at once; the
+  app still identifies the release to fill the rest of the tags.
+- **Export Cue Sheet…:** any job can write a `.cue` for the long file, with the split points and the matched tags, so other
+  players and editors can use it without the split files.
+
+## 4. The waveform editor
+
+The Split step (§10.2) shows the long file's waveform with its split points and lets every split point be checked
+and moved before anything is written.
+
+- An overview of the whole file on top; below it a zoomed strip around the selected split point.
+- Split points are handles on the waveform, numbered, each between two named tracks (the matched titles, or
+  "Track 1, Track 2" before a match). A split point marked "Check split point" stands out.
+- Touch: tap a split point to select it; drag its handle to move it; pinch to zoom; ‹ › step to the previous or next split point;
+  Preview plays a few seconds across the selected split point (2 s before, 2 s after) so the user hears where it falls.
+- Add Split Point (at the playhead), Remove Split Point, −0.1 s / +0.1 s, and Snap to Silence (moves the selected
+  split point to the quietest point nearby).
+- Every change can be undone (Undo, Redo).
+- Track rows under the strip show each track's number, title and length, so a length that's far from the release's
+  stands out (shown in the row's warning colour; the figure is in its long-press tooltip).
+
+### 4.5 Click removal (optional)
+
+- Off by default, set in Settings (it applies to every job written while it is on). Removes vinyl clicks and pops from the split tracks. It has to decode and re-encode the audio, so
+  it is the one place the app re-encodes: turning it on says so and asks first ("This re-encodes the tracks. MP3
+  tracks are re-encoded at the source's bitrate."). **Herbert to confirm** (§13): his rule is never to transcode
+  except to MP3 he chooses.
+
+## 5. Identifying the release and the tracks
+
+### 5.1 Why not one Shazam-like lookup
+
+Shazam has no free public API, and AudD and ACRCloud are paid [R], so they are out. Chromaprint (the fingerprint
+AcoustID uses) identifies whole files well but short snippets from the middle of a file poorly [R]. So the app
+**splits first and fingerprints whole segments**, then votes on the release.
+
+### 5.2 Fingerprinting several points
+
+- **Long file:** after the first split (§3.1), each segment is fingerprinted whole and looked up on AcoustID. Each
+  answer gives recordings and the releases they appear on. When silence found nothing usable, the app fingerprints
+  overlapping windows (default 2 minutes, every 1 minute) at several points across the file and uses where the
+  answers change as candidate split points.
+- **Single tracks:** each file is fingerprinted whole.
+- Fingerprints are made on the phone; only the fingerprint and the length go to AcoustID, never the audio.
+
+### 5.3 Choosing the release
+
+One song can be on many releases (the album, a single, compilations, reissues). The app scores every release that
+any segment's recordings appear on, from:
+
+1. **Fingerprint votes:** how many segments match recordings on that release, and how strongly (AcoustID's score).
+2. **Track lengths:** how close the segments' lengths are to the release's track lengths, in order; the strongest
+   signal after the votes (beets gives length a weight of 2.0 [R]). Track count counts too.
+3. **Tags from the file name** (§2): artist and album names close to the release's.
+4. **Media:** vinyl sides found in the file favour vinyl releases; `media-format=all` widens the search beyond CDs [R].
+
+- The result is a list of **candidate releases with a score out of 100**, best first (§10.3). The best is picked
+  automatically only when it scores above the best-match level (default 85; "Use the best match
+  automatically" in Settings) and leads the next by at least 10;
+  otherwise the user picks. Releases with the same recordings (reissues, regional versions) can't be told apart by
+  sound: they are grouped under the best, and the user picks the version (country, year, label, barcode shown).
+- **Then each track:** with the release chosen, each segment is matched to one of its tracks by fingerprint and
+  length. A track whose match is weak (below the match threshold, 60 by default) is marked **Unmatched**: it is not tagged from the
+  release unless the user matches it by hand on the Tags step (Match to Track…).
+
+### 5.4 Lookups and limits
+
+- AcoustID: at most 3 requests a second, with the app's key [R]. From 2027-01-01 AcoustID asks for a user key for
+  lookups [R]; what that means for an app is **unproved** (§13). Settings has a field for the user's own AcoustID
+  API key (AcoustID Settings ▸ API key, Picard's wording).
+- MusicBrainz: at most 1 request a second, with a proper User-Agent naming the app and its version [R].
+- Cover Art Archive: no rate limit [R]; images at 250, 500 or 1200 px, or the original.
+- All requests go through one queue that keeps these limits (§8), retries on a timeout or a 503 with growing waits,
+  and copes with no network: the job waits in the queue and says so.
+- Answers are cached on the phone (releases, recordings, cover art) so the same release isn't fetched twice.
+
+## 6. Single tracks and batches grouped by album (Herbert's addition)
+
+Single tracks and a bunch of tracks may belong to one album or to several.
+
+- After fingerprinting, the app **groups** the files by the release their recordings share, helped by the tags
+  (same album tag, same folder) and the track numbers. Each group is identified as one release (§5.3), so a full
+  album's tracks agree on one version instead of each picking a different compilation.
+- A file whose recording is on no shared release stands on its own (a single).
+- Groups are shown on the Queue screen (§10.5): one card per group, with its release, cover and track count. A file
+  can be moved to another album, or to its own, by long press ▸ Move to Album….
+- Long files in a batch become their own split jobs; the tracks they produce join the grouping like any other track.
+
+## 7. Tags written
+
+- Title, artist, album, album artist, track number and total, disc number and total, date (release date) and
+  original date, genre (MusicBrainz tags, when present), label, catalogue number, barcode, media, release country,
+  ISRC.
+- **MusicBrainz IDs:** recording, track, release, release group, artist and album artist IDs, and the AcoustID, in
+  the tag fields Picard uses, so Picard and other players recognise them.
+- **Cover art:** the release's front cover embedded, at a size chosen in Settings (250, 500, 1200 px or original;
+  default 500). Optionally also saved as `cover.jpg` in the album folder.
+- MP3 tags are ID3v2.4 (ID3v2.3 as a Setting for older players); other formats use their own tag kind.
+- **File names and folders:** the split and tagged files are named from a pattern (default
+  `Artist/Album (Year)/NN Title.mp3`; with discs `D-NN Title`) in the output folder chosen in Settings. Characters
+  a file system refuses are replaced.
+
+## 8. The queue
+
+- Every job (a split, a tag of one file, a batch group) runs in one queue that keeps the services' limits (§5.4).
+- It runs in the background, with Android's progress notification showing the current job and how many are left,
+  and goes on with the screen off (a foreground service, so Android doesn't stop it).
+- Jobs wait for the user where a choice is needed (a release pick, a split point to check, unmatched tracks); the rest go
+  on. The Queue screen and the notification say how many are waiting for the user.
+- Pause, resume, cancel per job and for the whole queue. Jobs survive the app being closed and the phone restarting.
+- A job's state reads: Waiting, Fingerprinting, Looking up, Needs your pick, Ready to write, Writing, Done, Failed
+  (with the cause and the next step, e.g. "No network: waiting to retry").
+
+## 9. Timestamped tracklist (DJ mixes)
+
+- For any long file, Export Tracklist writes a text file of `MM:SS Artist – Title` lines (or `H:MM:SS` past an hour),
+  from the split points and matched tracks, with unmatched parts written as "Unknown". The same sheet has Copy and
+  Share.
+- A mix doesn't have to be split to get a tracklist: "Tracklist only" in a long file's job skips writing tracks.
+- Consecutive windows that flip between two tracks are merged into one entry (as Tracklistify and mix-id do [R]).
+
+## 10. Screens (phone, portrait)
+
+Laid out from the best-rated phone apps in this niche and the nearest ones (audio cutters, tag editors, song
+finders, stem splitters: `design/references.md` names them with their store ratings), adjusted to Herbert's
+rules, not ported from the desktop. A bottom navigation bar on the three main screens: **Import**, **Queue** (with
+the count of jobs that wait for the user) and **History**, then **☰ Menu** as its last item, glyph the size of the
+others. A job opens as its own full screen from its Queue card, with ← back and its own ⋮ menu; Settings and Trash
+open from ☰ the same way. Each screen's main action sits at the thumb, full width; a whole-screen action (+ Add,
+Pause All) in the top bar. No Keep on Top on a phone. Short tasks open as bottom sheets; questions as dialogs near
+the top, Cancel first. Light and dark follow the phone's setting. The mockups are in `design/`; `design/layout.md`
+lists each screen's parts in order, the ☰ menu, and the way back for each action.
+
+1. **Import**: while nothing is added, three ways to add fill it: Split One Long File
+   (one file, or its CUE sheet), Tag Tracks (one or many files) and Batch (a folder). Once files are added, the list
+   takes the room: each file with its kind (long file or track), its length and the tags from its file name (§2), then Clear All and Start at the thumb; + Add in the top bar opens a sheet with the same three
+   choices. Each file's kind is still read from the file itself.
+   Each job is one full screen, with three steps: Split (Waveform), Release (Candidates) and Tags (Tag Preview). A job of
+   single tracks has only Release and Tags.
+2. **Waveform** (the Split step): §4.
+3. **Candidates** (the Release step): when one release is the best match, it shows as one big answer with its
+   score in words and the others in short rows under it; otherwise the releases with their scores, cover, artist,
+   title, year, country, media and track count. The tags from the file name are shown and editable. Tapping a release opens
+   its versions to pick from; Compare Lengths shows its tracklist beside the file's segments with the lengths compared;
+   Use This Release.
+4. **Tag Preview** (the Tags step): every track's tags before writing: old value → new value per changed field,
+   unmatched tracks marked, with Match to Track… to match them by hand, the cover at the chosen size, the file names that will be
+   written; **Split and Write Tags** for a long file (nothing is written before it), **Write Tags** for tracks. While a
+   split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
+   first, Check Split Point beside it).
+5. **Queue** (named so it isn't confused with Batch, the third way to add): groups (§6) as cards with their state (§8), what
+   waits for the user first; a tap opens the job; Pause All and Resume All in its top bar.
+6. **History** (finished jobs, each with Undo and where its files went) in the bottom bar; **Settings**, **Trash**
+   and **About** (one Close) from ☰.
+
+**☰ Menu:** Settings, Trash, Back Up…, Restore from Backup…, Help, About Herb's Remixer, Quit Herb's Remixer.
+**A job's ⋮:** Export Tracklist…, Export Cue Sheet…, Pause This Job, Cancel Job…, Help.
+
+Every control has a long-press tooltip (what it is, what it does) and a TalkBack label.
+
+## 11. Ways back
+
+- **Splitting:** the source is untouched; deleting a job's output sends its files to the app's Trash (Restore,
+  Delete Forever, Empty Trash asking first), since Android has no system Trash for ordinary files.
+- **Tagging in place:** the old tags of each file are kept; History ▸ the job ▸ Undo puts them back.
+- **Waveform edits:** Undo and Redo while the job is open; nothing is written until Split and Write Tags.
+- **Release pick:** Change Release on a finished job re-tags its files (old tags kept again).
+
+## 12. Settings and data
+
+- Output folder (picked with Android's folder picker), file naming (the pattern), tag in place or copies, ID3 version,
+  cover art size and cover.jpg, trim silence and its padding, silence threshold and minimum silence duration, use the
+  best match automatically (and its level), match threshold, click removal (§4.5), the AcoustID API key (AcoustID Settings ▸ API key), Wi-Fi only for
+  lookups.
+- The app's own data (settings, the queue, History, the cache, the kept old tags) is backed up and restored with
+  ☰ ▸ Back Up… / Restore from Backup… through the Share sheet and Files. The cache can be cleared in Settings.
+- An unreadable data file is an error that says what failed, never an empty app. Crash reports are kept on the
+  phone and offered at the next start.
+- English and Spanish.
+
+## 13. Open questions (for W1's proof and for Herbert)
+
+- **Proof (W1):** Chromaprint on Android (cy745/fpcalc or a KissFFT build), its licence; frame-exact MP3 cuts
+  without re-encoding; lossless cuts for AAC and Opus; how well silence + lengths find split points on real album files.
+- **AcoustID user key from 2027-01-01:** whether every user must register for their own key, or the app key is
+  enough for an open-source non-commercial app; until checked, Settings has the field.
+- **Herbert:** click removal re-encodes (§4.5): keep it as an opt-in that warns, or drop it?
+- **Herbert:** tag single tracks as copies (default) or in place?
+- **Discogs:** left out (its limits are unconfirmed [R], and MusicBrainz covers vinyl).
+
+## 14. Requests → sections
+
+| enhancements.md (2026-12-06) | Sections |
+|---|---|
+| Android app that splits a long track by track lengths and silence | 1, 3, 4 |
+| Tags from free online databases | 5.4, 7 |
+| Shazam-like detection at several points, album first, then tracks; one song on several albums | 5.1–5.3 |
+| Single track, bundle of tracks, or one long file | 1, 6, 10.1 |
+| Candidates with scores | 5.3, 10.3 |
+| Preview before writing; low-confidence tracks unmatched | 5.3, 10.4 |
+| Cut points re-snapped to silence near the release's offsets | 3.1 |
+| Waveform editor for cuts | 4, 10.2 |
+| Vinyl sides and multi-disc sets | 3.2 |
+| MusicBrainz IDs in the tags | 7 |
+| Cover art at a chosen size | 7, 12 |
+| CUE import/export | 3.4 |
+| Rate-limited background queue for large batches | 5.4, 8 |
+| Gap trimming; optional click removal | 3.3, 4.5 |
+| Timestamped tracklist export for DJ mixes | 9 |
+| No paid recognition services | 5.1 |
+| Artist and album hints from file names and tags | 2 |
+| Single tracks and batches grouped by album, one or several | 6, 10.5 |
