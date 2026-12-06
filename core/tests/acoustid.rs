@@ -163,7 +163,14 @@ fn a_lookup_reads_recordings_and_their_releases() {
     let groups: Vec<_> = rec
         .release_groups
         .iter()
-        .map(|g| (g.title.as_deref(), g.kind.as_deref(), g.secondary_kinds.clone(), g.releases.len()))
+        .map(|g| {
+            (
+                g.title.as_deref(),
+                g.kind.as_deref(),
+                g.secondary_kinds.clone(),
+                g.releases.len(),
+            )
+        })
         .collect();
     assert_eq!(
         groups,
@@ -286,7 +293,10 @@ fn no_network_waits_in_the_queue() {
 fn the_keys_never_show_in_logs() {
     let keys = Keys::new("appkey1", Some("userkey2"));
     let shown = format!("{keys:?}");
-    assert!(!shown.contains("appkey1") && !shown.contains("userkey2"), "{shown}");
+    assert!(
+        !shown.contains("appkey1") && !shown.contains("userkey2"),
+        "{shown}"
+    );
 }
 
 #[test]
@@ -376,11 +386,15 @@ fn norm(t: &str) -> String {
 #[test]
 #[ignore = "live: calls api.acoustid.org with the key from ~/Library/Application Support/herbs-remixer/acoustid.env"]
 fn live_the_proofs_twelve_whole_tracks_match() {
-    let env = std::env::var("HOME").unwrap() + "/Library/Application Support/herbs-remixer/acoustid.env";
+    let env =
+        std::env::var("HOME").unwrap() + "/Library/Application Support/herbs-remixer/acoustid.env";
     let key = std::fs::read_to_string(&env)
         .expect("the live test needs the AcoustID key file")
         .lines()
-        .find_map(|l| l.strip_prefix("ACOUSTID_CLIENT_KEY=").map(|k| k.trim().to_string()))
+        .find_map(|l| {
+            l.strip_prefix("ACOUSTID_CLIENT_KEY=")
+                .map(|k| k.trim().to_string())
+        })
         .expect("ACOUSTID_CLIENT_KEY= in the key file");
     let dir = std::env::temp_dir().join(format!("hrx-acoustid-live-{}", std::process::id()));
     let net = TestNet {
