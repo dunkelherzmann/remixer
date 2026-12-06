@@ -1843,10 +1843,11 @@ impl Backend for Fake {
                 return Err(not_found("Release"));
             }
             let old = fj.job.release_id.replace(release_id);
-            fj.matches.clear();
+            let old_matches = std::mem::take(&mut fj.matches);
             let next = fj.after_pick();
             if let Err(e) = fj.job.state.go_to(next) {
                 fj.job.release_id = old;
+                fj.matches = old_matches;
                 return Err(invalid(format!(
                     "{e}: wait until it has finished {}",
                     fj.job.state.name().to_lowercase()
@@ -1944,9 +1945,23 @@ impl Backend for Fake {
                 (JobKind::TagTracks, _, true) => Done::TaggedInPlace { tracks: files },
                 (JobKind::TagTracks, _, false) => Done::TaggedAsCopies { tracks: files },
             };
-            fj.job.state = JobState::Done {
-                folder: folder.clone(),
-            };
+            // The fake writes at once, but through the same states as the real queue: Split anyway first accepts
+            // the marked points (Ready to write), then Writing, then Done.
+            let total = files.max(1);
+            for next in [
+                JobState::ReadyToWrite,
+                JobState::Writing {
+                    progress: Progress { done: 0, total },
+                },
+                JobState::Done {
+                    folder: folder.clone(),
+                },
+            ] {
+                fj.job
+                    .state
+                    .go_to(next)
+                    .map_err(|e| invalid(e.to_string()))?;
+            }
             history.insert(
                 0,
                 history_entry(
@@ -2243,7 +2258,8 @@ fn candidates_view(fj: &FakeJob, settings: &Settings) -> CandidatesView {
         settings.best_match_lead,
     )
     .map(|c| c.release.id.clone());
-    let auto_picked = fj.auto_picked && auto.is_some() && fj.job.release_id.is_some();
+    // Only while the pick is still the one the best match made: a pick of the user's own isn't automatic.
+    let auto_picked = fj.auto_picked && auto.is_some() && auto == fj.job.release_id;
     CandidatesView {
         hints: fj.job.hints.clone(),
         candidates,
@@ -2465,6 +2481,59 @@ mod tests {
             .unwrap_err();
         assert!(err.to_string().contains("fingerprinting"), "{err}");
         assert!(f.split(ABBEY_ROAD).is_err());
+    }
+
+    #[test]
+    fn a_job_ready_to_write_takes_another_release() {
+        let f = Fake::new();
+        f.use_release(KIND_OF_BLUE, "kob-gb-1959".into()).unwrap();
+        assert_eq!(f.job(KIND_OF_BLUE).unwrap().state, JobState::ReadyToWrite);
+        f.use_release(KIND_OF_BLUE, "kob-us-1959".into()).unwrap();
+        let j = f.job(KIND_OF_BLUE).unwrap();
+        assert_eq!(j.state, JobState::ReadyToWrite);
+        assert_eq!(j.release_id.as_deref(), Some("kob-us-1959"));
+    }
+
+    #[test]
+    fn a_pick_of_the_users_own_is_not_automatic() {
+        let f = Fake::new();
+        assert!(f.candidates(RUMOURS_JOB).unwrap().auto_picked);
+        f.use_release(RUMOURS_JOB, "rumours-deluxe-2013".into())
+            .unwrap();
+        let c = f.candidates(RUMOURS_JOB).unwrap();
+        assert_eq!(c.picked_release_id.as_deref(), Some("rumours-deluxe-2013"));
+        assert!(!c.auto_picked);
+        f.use_release(RUMOURS_JOB, "rumours-gb-1977".into())
+            .unwrap();
+        assert!(f.candidates(RUMOURS_JOB).unwrap().auto_picked);
+    }
+
+    #[test]
+    fn a_refused_pick_keeps_the_track_matches() {
+        let f = Fake::new();
+        let set = |f: &Fake| {
+            let mut st = f.lock();
+            let fj = st.jobs.iter_mut().find(|j| j.job.id == ABBEY_ROAD).unwrap();
+            fj.matches.insert(0, Some("1".into()));
+        };
+        set(&f);
+        assert!(f
+            .use_release(ABBEY_ROAD, "abbey-road-gb-1969".into())
+            .is_err());
+        let st = f.lock();
+        let fj = st.jobs.iter().find(|j| j.job.id == ABBEY_ROAD).unwrap();
+        assert_eq!(fj.matches.get(&0), Some(&Some("1".to_string())));
+    }
+
+    #[test]
+    fn writing_goes_through_the_queue_states() {
+        let f = Fake::new();
+        f.use_release(KIND_OF_BLUE, "kob-gb-1959".into()).unwrap();
+        f.write(KIND_OF_BLUE, false).unwrap();
+        assert!(matches!(
+            f.job(KIND_OF_BLUE).unwrap().state,
+            JobState::Done { .. }
+        ));
     }
 
     #[test]

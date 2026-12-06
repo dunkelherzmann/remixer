@@ -172,7 +172,10 @@ impl JobState {
             }
             (LookingUp, Fingerprinting { .. } | NeedsYourPick { .. } | ReadyToWrite) => true,
             (NeedsYourPick { .. }, NeedsYourPick { .. } | LookingUp | ReadyToWrite) => true,
-            (ReadyToWrite, Writing { .. } | NeedsYourPick { .. } | LookingUp) => true,
+            // ReadyToWrite to itself: the user picks another release or version (Change Release, §11).
+            (ReadyToWrite, ReadyToWrite | Writing { .. } | NeedsYourPick { .. } | LookingUp) => {
+                true
+            }
             (Writing { .. }, Writing { .. } | Done { .. }) => true,
             (Done { .. }, NeedsYourPick { .. }) => true,
             (Failed { .. }, Waiting) => true,

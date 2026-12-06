@@ -127,6 +127,13 @@ fn nothing_is_written_without_ready_to_write() {
 }
 
 #[test]
+fn a_ready_job_takes_another_pick() {
+    let mut s = JobState::ReadyToWrite;
+    s.go_to(JobState::ReadyToWrite).unwrap();
+    s.go_to(pick()).unwrap();
+}
+
+#[test]
 fn bad_moves_are_refused_and_named() {
     let mut s = JobState::Waiting;
     let err = s.go_to(done()).unwrap_err();
