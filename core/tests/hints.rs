@@ -575,6 +575,9 @@ fn similarity_of_names() {
     assert!(similarity("The Wall", "The Wall (Live)") >= 80);
     // A spelling slip: 6 of 8 letter pairs shared each way.
     assert_eq!(similarity("Pink Floyd", "Pink Floid"), 75);
+    // An apostrophe joins its word; a name that is only "The" keeps it.
+    assert_eq!(similarity("Don't Stop", "Dont Stop"), 100);
+    assert_eq!(similarity("The", "the"), 100);
     assert!(similarity("Out of It", "Out Of It!") == 100);
     assert!(similarity("Out of It", "Inguz") < 30);
     assert!(similarity("Brad Sucks", "Normandie") < 30);
