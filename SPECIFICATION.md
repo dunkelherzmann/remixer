@@ -65,21 +65,28 @@ lengths lead, and silence refines.
    recording is found (§5.2). Its releases give the full track list with lengths.
 2. **Track lengths:** the chosen release's track lengths give where each split point should be. The app
    **re-snaps** each split point to the quietest point within ±10 s of the release's offset; a split point with no
-   quiet point nearby keeps the offset and is marked "Check split point". Each track is then confirmed by its own
-   fingerprint, taken from its split point (a start up to 10 s off still matches).
+   quiet point nearby keeps the offset and is marked "Check split point". The quietest point is the middle of the
+   longest stretch below the silence threshold (at least 20 ms; each 10 ms of distance from the offset counts
+   against it as 1 ms of length). Each offset is counted from where the track before it starts: the end of the gap
+   its split point snapped to, or its kept offset, so a lead-in or a record turned over doesn't shift the tracks
+   after it. Each track is then confirmed by its own fingerprint, taken from its split point (a start up to 10 s
+   off still matches). On the proof's album this puts all 9 split points within 2.5 s of the real boundaries.
 3. **Detect Silence** (when no release is found, or by hand on the Split step): gaps quieter than a threshold
-   (default −50 dBFS) for longer than a minimum (default 1.5 s); each gap's middle is a split point. Silence
+   (default −50 dBFS) for longer than a minimum (default 1.5 s); each gap's middle is a split point. Silence at the
+   file's start or end isn't a gap. Silence
    threshold and minimum silence duration are adjustable (Detect Silence…). The segments it gives are fingerprinted
    from their starts and their lengths go to MusicBrainz's TOC lookup (§5.3).
 4. **Known count:** when the user types the number of tracks, or the release is matched, the app keeps the right
-   number of split points (the strongest gaps) and flags the rest.
+   number of split points (the longest gaps); with fewer gaps than that, it says how many are missing, to be added
+   by hand.
 5. **Continuous recordings** (DJ mixes, live albums, gapless albums): split points come from the matched release's
    lengths or by hand.
 
 ### 3.2 Vinyl sides and multi-disc sets
 
 - A recording can be one side, both sides, or several discs. The Split step marks where Side B (or the next disc)
-  starts (a long silence or the lead-out click pattern, or by hand: long press a split point ▸ Side B Starts Here) and
+  starts (a silence of 8 s or more, or the lead-out click pattern, or by hand: long press a split point ▸ Side B
+  Starts Here) and
   numbers tracks per side (A1, A2, B1…) or per disc (1-1, 2-1…), following the matched release's media.
 - Several files that are the sides or discs of one release (Side A.mp3, Side B.mp3) are joined into one job (§6).
 
@@ -135,6 +142,8 @@ phone), but a window from the middle of a track never does (0 of 72), even with 
   10 from −7 s to +5 s, 5 of 10 at ±10 s).
 - **Single tracks:** each file is fingerprinted whole and goes straight to the per-track lookup.
 - Fingerprints are made on the phone; only the fingerprint and the length go to AcoustID, never the audio.
+- A fingerprint covers at most the first 120 s of its track, as fpcalc does (Chromaprint's algorithm 2, from the
+  file's own samples with every channel). One decode of a long file fingerprints all its tracks.
 
 ### 5.3 Choosing the release
 
