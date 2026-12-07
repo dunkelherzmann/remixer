@@ -551,7 +551,8 @@ mod tests {
         let block = |last: bool, size: u32| {
             let mut b = vec![if last { 0x84 } else { 0x00 }];
             b.extend(&size.to_be_bytes()[1..]);
-            b.extend(vec![0; size as usize]);
+            // Bodies of 0xff: a misread size lands in one and stops at a false "last block".
+            b.extend(vec![0xff; size as usize]);
             b
         };
         let mut f = id3v2(0, 0, 0);
