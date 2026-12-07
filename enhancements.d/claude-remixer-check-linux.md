@@ -1,1 +1,0 @@
-- [x] Check runs use every worker (Herbert, through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
