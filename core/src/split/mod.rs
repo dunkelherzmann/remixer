@@ -159,6 +159,15 @@ fn quietest_gap(a: &Analysis, at_ms: u64, threshold_db: i16, between: Range<u64>
         })
 }
 
+/// Where the silence that runs up to `from_ms` really ends: a snap sees only its window, a turned record's silence
+/// can run on past it.
+fn silence_end(a: &Analysis, from_ms: u64, threshold_db: i16) -> u64 {
+    let threshold = quiet_below(threshold_db);
+    let from = (from_ms / FRAME_MS) as usize;
+    let quiet = a.db[from..].iter().take_while(|&&d| d < threshold).count();
+    (from + quiet) as u64 * FRAME_MS
+}
+
 /// The letters a release numbers a side with: "B" of "B1", nothing for "7".
 fn side_of(number: &str) -> &str {
     let end = number
@@ -191,7 +200,7 @@ pub fn release_points(a: &Analysis, tracks: &[Track], threshold_db: i16) -> Vec<
             check: gap.is_none(),
             starts_side: next.disc != track.disc || side_of(&next.number) != side_of(&track.number),
         });
-        start = gap.map_or(offset, |g| g.end_ms);
+        start = gap.map_or(offset, |g| silence_end(a, g.end_ms, threshold_db));
         prev = at_ms;
     }
     out

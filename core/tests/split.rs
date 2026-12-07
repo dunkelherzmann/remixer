@@ -348,6 +348,36 @@ fn the_next_track_starts_where_the_gap_ends() {
     assert!(points.iter().all(|p| !p.check));
 }
 
+/// A silence longer than the window (a record turned over, 30 s): the split point stays within 10 s of its offset,
+/// but the next track still starts where the silence really ends, past the window.
+#[test]
+fn the_next_track_starts_where_a_long_silence_really_ends() {
+    let a = analysis(&[
+        (LOUD, 95_000),
+        (QUIET, 30_000), // 95–125 s
+        (LOUD, 59_500),
+        (QUIET, 1_000), // 184.5–185.5 s
+        (LOUD, 60_000),
+    ]);
+    let points = release_points(&a, &tracks(&[100_000, 60_000, 60_000], &[], &[]), -50);
+    // The first snaps to the middle of what the window holds (95–110 s); the second looks around 125 + 60 s.
+    assert_eq!(
+        points.iter().map(|p| p.at_ms).collect::<Vec<_>>(),
+        vec![102_500, 185_000]
+    );
+    assert!(points.iter().all(|p| !p.check));
+    // Sound at the threshold ends the silence too: B1 starts at 125 s, so its kept offset is 185 s.
+    let b = analysis(&[
+        (LOUD, 95_000),
+        (QUIET, 30_000),
+        (-50.0, 500),
+        (LOUD, 200_000),
+    ]);
+    let points = release_points(&b, &tracks(&[100_000, 60_000, 60_000], &[], &[]), -50);
+    assert_eq!(points[1].at_ms, 185_000);
+    assert!(points[1].check);
+}
+
 #[test]
 fn a_split_point_with_no_quiet_point_keeps_the_offset_and_is_marked() {
     let a = analysis(&[(LOUD, 61_000), (QUIET, 1_000), (LOUD, 200_000)]);
