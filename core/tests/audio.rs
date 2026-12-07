@@ -123,10 +123,30 @@ fn ffprobe_ms(path: &Path) -> u64 {
     (s * 1000.0).round() as u64
 }
 
+/// ffmpeg is the tests' reference decoder, and before 9 it is a wrong one: Ubuntu's 8.1.2 kept an M4A's end padding
+/// (942 samples past its edit list) and cut a copied M4A 6 samples short of the length its own ffprobe read
+/// (2026-12-07). The Linux worker has 9 in ~/.local/opt/ffmpeg, which scripts/check-here.sh puts first.
+fn ffmpeg_9() {
+    let out = Command::new("ffmpeg").arg("-version").output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    let version = said.split_whitespace().nth(2).unwrap_or("");
+    let major: u32 = version
+        .trim_start_matches('n')
+        .split(|c: char| !c.is_ascii_digit())
+        .next()
+        .and_then(|m| m.parse().ok())
+        .unwrap_or(0);
+    assert!(
+        major >= 9,
+        "the audio tests need ffmpeg 9 or newer as their reference, found {version:?}"
+    );
+}
+
 /// ffmpeg's own decode at the file's rate, its channels averaged (ffmpeg's `-ac 1` keeps power instead, 3 dB up),
 /// in 10 ms RMS dBFS frames.
 /// ffmpeg's decode of the file, mono as the channels' average (ffmpeg's `-ac 1` keeps power instead).
 fn ffmpeg_mono(path: &Path, channels: usize) -> Vec<f32> {
+    ffmpeg_9();
     let out = Command::new("ffmpeg")
         .args(["-nostdin", "-v", "error", "-i"])
         .arg(path)

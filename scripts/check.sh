@@ -1,32 +1,43 @@
 #!/bin/sh
-# Checks this checkout on the Mac: security, the Rust core, and the Android app (unit tests, Roborazzi screenshots,
-# a debug build). Herb's Remixer is an Android app, so there are no other machines.
+# Checks the current branch before merging: security and the scripts' own tests on the Mac, then the Rust core and the
+# Android app (scripts/check-here.sh) on the Linux worker, so the Mac's slot stays free for the work only the Mac can
+# do. Herb's Remixer is an Android app: Linux builds the same APK and draws the same Roborazzi pictures.
 #
-#   scripts/check.sh
+#   scripts/check.sh    (the current branch, pushed: Linux checks what's on GitHub)
 #
-# Security: `gitleaks detect` scans the git history for secrets (a false positive goes in .gitleaksignore, with a
-# comment) and `cargo audit` checks Cargo.lock against the RustSec advisories. Rust: `cargo fmt --check`, the tests
-# and clippy (deny-level lints only, so no `-D warnings`). Android: `testDebugUnitTest`, `verifyRoborazziDebug` (the
-# pictures in android/app/src/test/screenshots/ must still match) and `assembleDebug`. The Rust and Android phases
-# take the Mac's slot through slot.py when it is there, so parallel sessions queue instead of thrashing the Mac.
+# - Security (Mac): `gitleaks detect` scans the git history for secrets (a false positive goes in .gitleaksignore, with
+#   a comment) and `cargo audit` checks Cargo.lock against the RustSec advisories.
+# - Scripts (Mac): `python3 -m unittest discover -s scripts/tests`, this script's own tests.
+# - Rust and Android (Linux, through Master Control's mc-exec, in slot.py's `linux` slot): scripts/check-here.sh in a
+#   throwaway worktree of this commit of origin/BRANCH (/tmp/hrx-check-BRANCH) of the Linux clone
+#   (~/Projects/herbs-remixer, cloned when missing), so that clone stays on main. scripts/check-worker.sh removes the
+#   folder when the run ends and stops the run there when this one is stopped. Cargo builds into
+#   ~/.cache/hrx-check-target, kept between runs; the full logs stay in ~/.cache/hrx-check-logs/hrx-check-BRANCH/ there
+#   until the branch's next run. Linux has no AcoustID key file, so its APK is built with lookups off; the check needs
+#   none.
+# - Linux marked down (`slot.py down linux`, from the agent queue's crew-slots.json: Herbert's rule, when a machine
+#   stops answering, reroute and don't hold work for it): scripts/check-here.sh runs here in the Mac's slot instead,
+#   on the checkout as it is. A Linux that isn't marked down but doesn't answer fails the check: no fallback.
 #
-# Prints a security, a rust and an android line, passed or FAILED, and exits non-zero on any failure. The logs go to
-# .build/check/<phase>.log, which the next run overwrites; a failed one is also copied to .build/check/failed/ (the
-# newest ten each, scripts/keep-failed-log.sh), and its failure line names the copy.
+# Prints a security, a scripts, a rust and an android line, passed or FAILED, and exits non-zero on any failure (2 when
+# the branch isn't pushed). This run's logs go to .build/check/, which the next run overwrites; a failed one is also
+# copied to .build/check/failed/ (the newest ten each, scripts/keep-failed-log.sh), and its failure line names the copy.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 2
 LOGS="$ROOT/.build/check"
 mkdir -p "$LOGS"
+LINUX_MACHINE="${HRX_LINUX_HOST:-linux}"
+BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 [ -n "$(git status --porcelain 2>/dev/null)" ] && COMMIT="$COMMIT+changes"
-BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 
 SLOT="$HOME/.agents/library/herberts-preferences/scripts/slot.py"
 in_slot() {
-    gb=$1; shift
-    if [ -f "$SLOT" ]; then python3 "$SLOT" run mac --gb "$gb" --who "remixer check.sh $BRANCH" -- "$@"; else "$@"; fi
+    res=$1 gb=$2; shift 2
+    if [ -f "$SLOT" ]; then python3 "$SLOT" run "$res" --gb "$gb" --who "remixer check.sh $BRANCH" -- "$@"; else "$@"; fi
 }
+is_down() { [ -f "$SLOT" ] && python3 "$SLOT" down "$1"; }
 kept() { sh "$ROOT/scripts/keep-failed-log.sh" "$LOGS/$1.log" "$1" "$COMMIT" || echo "$LOGS/$1.log"; }
 failed=0
 report() { # NAME STATUS SUMMARY PATTERN
@@ -39,21 +50,70 @@ report() { # NAME STATUS SUMMARY PATTERN
     fi
 }
 
+# Linux checks what's on GitHub, so the branch must be pushed as it is here, before any slot is taken. Its name goes
+# into the worker's command in single quotes, so only names that need no quoting are taken.
+LINUX=1
+is_down "$LINUX_MACHINE" && LINUX=0
+if [ "$LINUX" = 1 ]; then
+    case "$BRANCH" in
+    *[!A-Za-z0-9/._-]*)
+        echo "check.sh: can't check $BRANCH on Linux: a branch name there takes only letters, digits and / . _ -" >&2
+        exit 2 ;;
+    esac
+    if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+        echo "check.sh: commit and push $BRANCH first; Linux checks what's on GitHub" >&2
+        exit 2
+    fi
+    git fetch -q origin "$BRANCH" 2>/dev/null || { echo "check.sh: push $BRANCH first; it isn't on GitHub" >&2; exit 2; }
+    if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+        echo "check.sh: push $BRANCH first; Linux checks what's on GitHub" >&2
+        exit 2
+    fi
+fi
+
 (PATH="$HOME/.local/bin:$PATH"; gitleaks detect --no-banner --no-color --redact 2>&1 \
     && cargo audit 2>&1) >"$LOGS/security.log" 2>&1
 report security $? "gitleaks, cargo audit" 'leaks found|^(RuleID|File|Commit|Crate|ID):|^error|not found'
 
-in_slot 4 sh -c 'cargo fmt --all --check 2>&1 && cargo test --workspace 2>&1 && cargo clippy --workspace --all-targets 2>&1' \
-    >"$LOGS/rust.log" 2>&1
-code=$?
-passed="$(grep -E 'test result: ok' "$LOGS/rust.log" | sed -E 's/.* ([0-9]+) passed.*/\1/' | paste -sd+ - | bc 2>/dev/null)"
-if [ "$code" = 0 ] && [ "${passed:-0}" -eq 0 ]; then
-    code=1
-    echo "rust: no test ran" >>"$LOGS/rust.log"
-fi
-report rust $code "${passed:-0} tests, fmt, clippy clean of errors" 'panicked|FAILED|^error|^Diff in|no test ran'
+python3 -m unittest discover -s scripts/tests >"$LOGS/scripts.log" 2>&1
+report scripts $? "scripts/tests" '^(FAIL|ERROR):|Error|Ran '
 
-in_slot 6 sh -c '. scripts/android/env.sh && cd android && ./gradlew --console=plain \
-    :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug 2>&1' >"$LOGS/android.log" 2>&1
-report android $? "unit tests, Roborazzi pictures, debug APK" 'FAILED|^e: |error:|What went wrong|differ'
+if [ "$LINUX" = 1 ]; then
+    MACHINE=linux
+    # The branch's own folder: sessions check their branches at the same time.
+    DIR="hrx-check-$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9' '-')"
+    URL="$(git remote get-url origin)"
+    # This commit, by its full id: the branch may move on while the run waits for the slot.
+    SHA="$(git rev-parse HEAD)"
+    # Folders a killed run left behind go once they are a day old (any branch's; a day leaves runs going now alone).
+    RUN="(test -d ~/Projects/herbs-remixer || git clone -q '$URL' ~/Projects/herbs-remixer) \
+&& cd ~/Projects/herbs-remixer && git fetch -q origin '$BRANCH' \
+&& (find /tmp -maxdepth 1 -name 'hrx-check-*' -mmin +1440 -exec rm -rf {} + || true) && rm -rf /tmp/$DIR \
+&& git worktree prune && git worktree add -q --detach /tmp/$DIR $SHA \
+&& cd /tmp/$DIR && HRX_CHECK_LOGS=\$HOME/.cache/hrx-check-logs/$DIR CARGO_TARGET_DIR=\$HOME/.cache/hrx-check-target sh scripts/check-here.sh"
+    CLEAN="cd ~/Projects/herbs-remixer && git worktree remove --force /tmp/$DIR"
+    ALONE=""
+    [ -f "$SLOT" ] && ALONE=--alone
+    in_slot linux 0 sh "$ROOT/scripts/check-worker.sh" "$LINUX_MACHINE" "$RUN" "$CLEAN" $ALONE >"$LOGS/linux.log" 2>&1
+    code=$?
+else
+    MACHINE=mac
+    echo "linux: down, so the checks run on the Mac"
+    in_slot mac 6 sh "$ROOT/scripts/check-here.sh" >"$LOGS/mac.log" 2>&1
+    code=$?
+fi
+
+# The phase lines check-here.sh printed, with the failing lines under them.
+grep -E '^(rust|android): |^    ' "$LOGS/$MACHINE.log"
+missing=""
+for phase in rust android; do
+    grep -qE "^$phase: (passed|FAILED)" "$LOGS/$MACHINE.log" || missing="$missing $phase"
+done
+if [ "$code" != 0 ] || [ -n "$missing" ]; then
+    failed=1
+    if [ "$code" = 0 ]; then why="no${missing} line"; else why="exit $code"; fi
+    echo "$MACHINE: FAILED ($why) at $COMMIT; see $(kept "$MACHINE")"
+    # A run that never got to its phases (Master Control unreachable, the clone or fetch failed) says why here.
+    [ -n "$missing" ] && grep -vE '^(rust|android): |^    ' "$LOGS/$MACHINE.log" | tail -8 | sed 's/^/    /'
+fi
 exit $failed

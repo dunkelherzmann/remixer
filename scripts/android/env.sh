@@ -1,7 +1,14 @@
-# Sourced by the Android scripts: the one SDK on the Mac (Homebrew's cmdline-tools look in a folder of their own, so
-# the tools inside the SDK are the ones used) and the JDK and NDK it was set up with.
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
-export ANDROID_HOME="$HOME/Library/Android/sdk"
+# Sourced by the Android scripts: the SDK, JDK 21 and NDK on the machine that builds. On the Mac, the one SDK there
+# (Homebrew's cmdline-tools look in a folder of their own, so the tools inside the SDK are the ones used); on the Linux
+# worker, where scripts/check.sh runs its checks, Android Studio's SDK in ~/Android/Sdk and Ubuntu's JDK 21.
+if [ "$(uname -s)" = Linux ]; then
+    export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+    export ANDROID_HOME="$HOME/Android/Sdk"
+    export PATH="$HOME/.cargo/bin:$PATH"
+else
+    export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+fi
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # The test emulator hdm-test (shared with Herb's Download Manager), when it runs, is the device adb and Gradle use.
