@@ -24,7 +24,7 @@ until Herbert approves it; changes still go on a branch and reach `main` by fast
   - Launcher icon: `res/drawable/ic_launcher_*.xml` are generated from `icon/adaptive-*.svg` by
     `python3 scripts/android/icon-vectors.py`; edit the SVGs, not the XML.
 - `design/`: the approved mockups (`mockups.py`, rendered by `design/render.sh`); build each screen to its mockup.
-- `scripts/`: `check.sh`, `version.sh` (the version from `VERSION` and git), `keep-failed-log.sh`, and
+- `scripts/`: `check.sh` (with `check-here.sh`, `check-worker.sh`, `stop-check-jobs.py` and their tests in `tests/`), `version.sh` (the version from `VERSION` and git), `keep-failed-log.sh`, and
   `android/` (`env.sh` SDK paths, `build-core.sh` run by Gradle, `emulator.sh` the shared test emulator).
 
 ## Secrets
@@ -35,12 +35,15 @@ it into the repo, a log or a test; without the file the app still builds, with l
 
 ## Build and test
 
-- `scripts/check.sh`: gitleaks and cargo audit; `cargo fmt --check`, tests and clippy; then Gradle
-  `testDebugUnitTest`, `verifyRoborazziDebug` and `assembleDebug`. It takes the Mac's slot (slot.py). Run it before
-  every merge.
+- `scripts/check.sh`: gitleaks, cargo audit and the scripts' own tests (`scripts/tests/`) on the Mac; then
+  `scripts/check-here.sh` (`cargo fmt --check`, tests and clippy; Gradle `testDebugUnitTest`, `verifyRoborazziDebug`
+  and `assembleDebug`) on the Linux worker in slot.py's `linux` slot, on the pushed branch, through Master Control.
+  Only when linux is marked down (`slot.py down linux`) does that part run on the Mac, in its slot. Commit and push
+  first; run it before every merge.
 - Screen pictures: Roborazzi tests in `android/app/src/test/` draw each screen on the Mac (no emulator) into
   `android/app/src/test/screenshots/`. After changing a screen, `./gradlew :app:recordRoborazziDebug`, look at the
-  pictures, and commit them; `verifyRoborazziDebug` fails on any picture that differs from the committed one. Beside each picture the test
+  pictures, and commit them; `verifyRoborazziDebug` fails on any picture that differs from the committed one by more
+  than the tolerance `AppShotsTest` states (Linux draws a few pixels one colour level apart). Record on the Mac only. Beside each picture the test
   writes NAME.controls.json (each control's role, text, place and size in dp), from which the Designer judges spacing.
 - On the emulator: take the `emulator` slot, `sh scripts/android/emulator.sh`, then
   `./gradlew :app:connectedDebugAndroidTest` (instrumented tests in `android/app/src/androidTest/`).

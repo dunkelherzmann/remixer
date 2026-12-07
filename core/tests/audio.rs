@@ -118,6 +118,13 @@ fn ffprobe(path: &Path, entries: &str) -> Vec<String> {
         .collect()
 }
 
+/// The length of an MP4's audio track in samples, as its edit list declares it (ffprobe's stream duration, counted in
+/// samples at the track's rate).
+fn mp4_samples(path: &Path, rate: u32) -> usize {
+    assert_eq!(ffprobe(path, "stream=time_base"), [format!("1/{rate}")]);
+    ffprobe(path, "stream=duration_ts")[0].parse().unwrap()
+}
+
 fn ffprobe_ms(path: &Path) -> u64 {
     let s: f64 = ffprobe(path, "format=duration")[0].parse().unwrap();
     (s * 1000.0).round() as u64
@@ -206,7 +213,19 @@ fn every_format_decodes() {
         assert_eq!(a.db.len(), a.peaks.len());
         // Loudness against ffmpeg's decode of the same file, where there is sound. The best line-up must be no shift
         // at all: both drop the same encoder delay (an M4A's comes from its edit list).
-        let samples = ffmpeg_mono(&path, info.channels as usize);
+        let mut samples = ffmpeg_mono(&path, info.channels as usize);
+        // ffmpeg before 9 keeps an M4A's end padding: Ubuntu's 8.1.2 (the Linux worker's, where scripts/check.sh
+        // runs) decoded whole AAC packets, 942 samples past the edit list's end, where 9.1 stops at it (2026-12-07).
+        // Both versions' ffprobe read the same length from the edit list, so ffmpeg's decode is cut there.
+        if codec == Codec::Aac {
+            let declared = mp4_samples(&path, info.sample_rate);
+            assert!(
+                samples.len() >= declared,
+                "{name}: ffmpeg decoded {} samples, the edit list says {declared}",
+                samples.len()
+            );
+            samples.truncate(declared);
+        }
         assert_eq!(
             ours.len(),
             samples.len(),

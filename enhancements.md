@@ -14,3 +14,7 @@ Herbert's requests, in order. Ticked once shipped.
 - [x] Approve the recommended defaults (Herbert, "Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
 - [ ] Two names (Herbert, "Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
 - [ ] Wherever text points at an Android list (Share sheet, launcher, Settings ▸ Apps), it says "Remixer", as the list does: the Import hint becomes "Or share files to Remixer from any app." (the Commander settling the Designer's weigh for Herbert's two names, 2026-12-06).
+
+## 2026-12-07: checks
+
+- [x] Check runs use every worker (Herbert, through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
