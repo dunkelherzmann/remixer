@@ -5,11 +5,12 @@
 #
 #   scripts/check-here.sh
 #
-# Rust: `cargo fmt --check`, the tests and clippy (deny-level lints only, so no `-D warnings`). Android:
-# `testDebugUnitTest`, `verifyRoborazziDebug` (the pictures in android/app/src/test/screenshots/ must still match) and
-# `assembleDebug`. Prints a rust and an android line, passed or FAILED, with the failing lines under a failed one, and
-# exits non-zero on any failure. The full logs go to $HRX_CHECK_LOGS (default .build/check)/<phase>.log, which the next
-# run overwrites; on the worker check.sh points it outside the check folder, so they outlive it.
+# Rust: `cargo fmt --check`, the tests (every test binary, so one failing doesn't hide the others' failures) and
+# clippy (deny-level lints only, so no `-D warnings`). Android: `testDebugUnitTest`, `verifyRoborazziDebug` (the
+# pictures in android/app/src/test/screenshots/ must still match) and `assembleDebug`. Prints a rust and an android
+# line, passed or FAILED, with the failing lines under a failed one, and exits non-zero on any failure. The full logs
+# go to $HRX_CHECK_LOGS (default .build/check)/<phase>.log, which the next run overwrites; on the worker check.sh
+# points it outside the check folder, so they outlive it.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 2
@@ -34,7 +35,7 @@ report() { # NAME STATUS SUMMARY PATTERN
 # has ffmpeg 9 in ~/.local/opt/ffmpeg (FFmpeg-Builds' static build, 2026-12-07), as the Mac has from Homebrew.
 [ -d "$HOME/.cargo/bin" ] && PATH="$HOME/.cargo/bin:$PATH"
 [ -d "$HOME/.local/opt/ffmpeg/bin" ] && PATH="$HOME/.local/opt/ffmpeg/bin:$PATH"
-sh -c 'cargo fmt --all --check 2>&1 && cargo test --workspace 2>&1 && cargo clippy --workspace --all-targets 2>&1' \
+sh -c 'cargo fmt --all --check 2>&1 && cargo test --workspace --no-fail-fast 2>&1 && cargo clippy --workspace --all-targets 2>&1' \
     >"$LOGS/rust.log" 2>&1
 code=$?
 passed="$(grep -E 'test result: ok' "$LOGS/rust.log" | sed -E 's/.* ([0-9]+) passed.*/\1/' | paste -sd+ - | bc 2>/dev/null)"
