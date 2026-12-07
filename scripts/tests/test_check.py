@@ -178,6 +178,14 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^linux: FAILED \(no android line\)")
 
+    def test_a_branch_name_the_worker_command_cannot_quote_is_refused(self):
+        self.r.git("-C", str(self.r.repo), "checkout", "-qb", "feat/it's")
+        self.r.git("-C", str(self.r.repo), "push", "-q", "origin", "feat/it's")
+        code, out = self.r.check(WORKER_SAYS=PASSED)
+        self.assertEqual(code, 2, out)
+        self.assertIn("feat/it's", out)
+        self.assertFalse([c for c in self.r.calls() if c.startswith(("mc-exec", "slot"))])
+
     def test_an_unpushed_commit_is_refused_while_linux_is_up(self):
         (self.r.repo / "new.txt").write_text("x")
         self.r.git("-C", str(self.r.repo), "add", ".")

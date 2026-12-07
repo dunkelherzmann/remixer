@@ -50,10 +50,16 @@ report() { # NAME STATUS SUMMARY PATTERN
     fi
 }
 
-# Linux checks what's on GitHub, so the branch must be pushed as it is here, before any slot is taken.
+# Linux checks what's on GitHub, so the branch must be pushed as it is here, before any slot is taken. Its name goes
+# into the worker's command in single quotes, so only names that need no quoting are taken.
 LINUX=1
 is_down "$LINUX_MACHINE" && LINUX=0
 if [ "$LINUX" = 1 ]; then
+    case "$BRANCH" in
+    *[!A-Za-z0-9/._-]*)
+        echo "check.sh: can't check $BRANCH on Linux: a branch name there takes only letters, digits and / . _ -" >&2
+        exit 2 ;;
+    esac
     if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
         echo "check.sh: commit and push $BRANCH first; Linux checks what's on GitHub" >&2
         exit 2
