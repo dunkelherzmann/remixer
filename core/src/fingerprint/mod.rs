@@ -109,6 +109,12 @@ pub fn fingerprint_spans(path: &Path, spans: &[Span]) -> Result<Vec<String>, Aud
     windows
         .into_iter()
         .map(|mut w| {
+            if w.to == w.from {
+                return Err(AudioError::NotAudio(format!(
+                    "the span from {} s ends before it starts",
+                    w.span.start_ms / 1000
+                )));
+            }
             if played <= w.from {
                 return Err(AudioError::NotAudio(format!(
                     "it has no audio at {} s",
@@ -137,11 +143,12 @@ impl Window {
         rate: u32,
         channels: usize,
     ) -> Result<Window, AudioError> {
-        let at = |ms: u64| ms * rate as u64 / 1000;
+        // A time too far out to count in samples lies past any file's end.
+        let at = |ms: u64| ms.saturating_mul(rate as u64) / 1000;
         let from = at(span.start_ms);
-        let mut to = from + at(MAX_MS);
+        let mut to = from.saturating_add(at(MAX_MS));
         if let Some(end) = span.end_ms {
-            to = to.min(at(end));
+            to = to.min(at(end)).max(from);
         }
         let mut printer = Fingerprinter::new(config);
         printer
@@ -160,7 +167,7 @@ impl Window {
         let frames = (block.len() / channels) as u64;
         let from = self.from.saturating_sub(at).min(frames);
         let to = self.to.saturating_sub(at).min(frames);
-        // `to` is never below `from`; outside the window the slice is empty.
+        // `to` is never below `from` (see `Window::new`); outside the window the slice is empty.
         self.printer
             .consume(&block[from as usize * channels..to as usize * channels]);
     }

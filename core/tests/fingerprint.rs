@@ -205,6 +205,28 @@ fn what_can_t_be_fingerprinted_says_why() {
         end_ms: None,
     };
     assert!(fingerprint_spans(&wav, &[from(29_999)]).is_ok());
+    // A span that ends where or before it starts, and one too far out to count in samples, say so; neither panics.
+    for end_ms in [10_000, 5_000] {
+        assert_eq!(
+            fingerprint_spans(
+                &wav,
+                &[Span {
+                    start_ms: 10_000,
+                    end_ms: Some(end_ms)
+                }]
+            ),
+            Err(AudioError::NotAudio(
+                "the span from 10 s ends before it starts".into()
+            ))
+        );
+    }
+    assert_eq!(
+        fingerprint_spans(&wav, &[from(u64::MAX)]),
+        Err(AudioError::NotAudio(format!(
+            "it has no audio at {} s",
+            u64::MAX / 1000
+        )))
+    );
     assert_eq!(
         fingerprint_spans(&wav, &[from(30_000)]),
         Err(AudioError::NotAudio("it has no audio at 30 s".into()))
