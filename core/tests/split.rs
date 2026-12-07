@@ -218,6 +218,47 @@ fn snap_to_silence_stays_between_the_neighbouring_split_points() {
 }
 
 #[test]
+fn a_frame_at_the_threshold_ends_a_gap() {
+    let a = analysis(&[(LOUD, 10_000), (QUIET, 2_000), (-50.0, 500), (LOUD, 10_000)]);
+    assert_eq!(
+        gaps(&a, -50, 1_500),
+        vec![Gap {
+            start_ms: 10_000,
+            end_ms: 12_000
+        }]
+    );
+}
+
+/// A neighbour in sound (a marked split point, or one at the threshold) leaves the gap right after it free to take.
+#[test]
+fn a_gap_right_after_a_neighbour_in_sound_is_taken() {
+    let a = analysis(&[(LOUD, 49_990), (-50.0, 10), (QUIET, 1_000), (LOUD, 40_000)]);
+    assert_eq!(snap_point(&a, 52_000, -50, 49_990..90_000), Some(50_500));
+    assert_eq!(snap_point(&a, 52_000, -50, 49_980..90_000), Some(50_500));
+}
+
+#[test]
+fn silence_running_to_the_file_s_end_is_no_quiet_point() {
+    let a = analysis(&[(LOUD, 50_000), (QUIET, 2_000)]);
+    assert_eq!(snap_point(&a, 49_000, -50, EVERYWHERE), None);
+}
+
+/// Each 10 ms of distance counts as 1 ms of length: a 1 s gap 5 s away beats a 100 ms gap 0.5 s away.
+#[test]
+fn length_outweighs_distance_ten_to_one() {
+    let a = analysis(&[
+        (LOUD, 54_500),
+        (QUIET, 1_000), // 54.5–55.5 s
+        (LOUD, 4_950),
+        (QUIET, 100), // 60.45–60.55 s
+        (LOUD, 30_000),
+    ]);
+    assert_eq!(snap_point(&a, 60_000, -50, EVERYWHERE), Some(55_000));
+    // From 64.5 s: the 1 s gap 9.5 s away still beats the 100 ms gap 4 s away.
+    assert_eq!(snap_point(&a, 64_500, -50, EVERYWHERE), Some(55_000));
+}
+
+#[test]
 fn of_two_equal_gaps_the_nearer_wins() {
     let a = analysis(&[
         (LOUD, 50_000),
