@@ -9,6 +9,7 @@
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::file::AudioFile;
@@ -130,13 +131,12 @@ pub fn undo(path: &Path, old: &OldTags) -> Result<(), TagError> {
     }
 }
 
-/// A file being written beside `path`: hidden, and named so a cut-off write is easy to spot.
+/// A file being written beside `path`: hidden, named so a cut-off write is easy to spot, and short, so a `path` of
+/// the longest name allowed still has one.
 pub(super) fn part_path(path: &Path) -> PathBuf {
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    path.with_file_name(format!(".{name}.hrx-part"))
+    static N: AtomicU64 = AtomicU64::new(0);
+    let n = N.fetch_add(1, Ordering::Relaxed);
+    path.with_file_name(format!(".hrx-part-{}-{n}", std::process::id()))
 }
 
 fn changed(path: &Path) -> TagError {
@@ -421,7 +421,8 @@ fn mp4_span(file: &mut File, len: u64) -> std::io::Result<(u64, u64)> {
         } else if size == 0 {
             size = len - at;
         }
-        if size < 8 || at + size > len {
+        // `at + 8 <= len`, so `len - at` can't wrap, and a huge 64-bit size can't wrap `at + size` past the check.
+        if size < 8 || size > len - at {
             return Err(bad("a box runs past the end of the file"));
         }
         if &h[4..8] == b"mdat" {
@@ -600,6 +601,13 @@ mod tests {
         // A box running past the end.
         let mut f = mp4_box(b"mdat", 20);
         f.truncate(20);
+        assert_eq!(bad(&f), ErrorKind::InvalidData);
+        // A 64-bit size so large that adding it to the offset wraps around.
+        let mut f = mp4_box(b"ftyp", 16);
+        f.extend(1u32.to_be_bytes());
+        f.extend(b"free");
+        f.extend((u64::MAX - 23).to_be_bytes());
+        f.extend(mp4_box(b"mdat", 8));
         assert_eq!(bad(&f), ErrorKind::InvalidData);
         // A box shorter than its own header.
         let mut f = mp4_box(b"mdat", 8);

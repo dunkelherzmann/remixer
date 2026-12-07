@@ -580,7 +580,7 @@ fn undo_puts_the_old_tags_back() {
         let leftovers: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(|e| e.ok())
-            .filter(|e| e.file_name().to_string_lossy().ends_with(".hrx-part"))
+            .filter(|e| e.file_name().to_string_lossy().starts_with(".hrx-part"))
             .collect();
         assert!(leftovers.is_empty(), "{name}: nothing half-written left");
     }
@@ -633,6 +633,15 @@ fn copies_leave_the_source_alone() {
     let err = tag_copy(&src, &dest, &TagValues::default(), None, Id3Version::V24).unwrap_err();
     assert!(matches!(err, TagError::Exists { .. }), "{err}");
     assert_eq!(std::fs::read(&dest).unwrap(), before);
+
+    // A name of the longest length allowed (255 bytes) is tagged, and its Undo works.
+    let long = dir.join(format!("out/{}.mp3", "a".repeat(251)));
+    tag_copy(&src, &long, &values(), None, Id3Version::V24).unwrap();
+    let copied = std::fs::read(&long).unwrap();
+    let old = tag_in_place(&long, &TagValues::default(), None, Id3Version::V24).unwrap();
+    undo(&long, &old).unwrap();
+    assert_eq!(std::fs::read(&long).unwrap(), copied);
+    std::fs::remove_file(&long).unwrap();
 
     let text = dir.join("notes.mp3");
     std::fs::write(&text, b"not audio at all").unwrap();
