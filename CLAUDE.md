@@ -39,7 +39,8 @@ it into the repo, a log or a test; without the file the app still builds, with l
   `scripts/check-here.sh` (`cargo fmt --check`, tests and clippy; Gradle `testDebugUnitTest`, `verifyRoborazziDebug`
   and `assembleDebug`) on the Linux worker in slot.py's `linux` slot, on the pushed branch, through Master Control.
   Only when linux is marked down (`slot.py down linux`) does that part run on the Mac, in its slot. Commit and push
-  first; run it before every merge.
+  first; before every merge run it as `python3 ~/.agents/library/herberts-preferences/scripts/check-log.py run`, never
+  bare: pr-land.sh needs check-log's record at the head, and without it exits 11 and the whole check runs again.
 - Screen pictures: Roborazzi tests in `android/app/src/test/` draw each screen on the Mac (no emulator) into
   `android/app/src/test/screenshots/`. After changing a screen, `./gradlew :app:recordRoborazziDebug`, look at the
   pictures, and commit them; `verifyRoborazziDebug` fails on any picture that differs from the committed one by more
