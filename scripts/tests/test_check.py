@@ -131,7 +131,10 @@ class CheckTest(unittest.TestCase):
         self.r.check(WORKER_SAYS=PASSED)
         cmd = self.r.commands()
         self.assertIn("git fetch -q origin 'feat/x'", cmd)
-        self.assertIn("git worktree add -q --detach /tmp/hrx-check-feat-x FETCH_HEAD", cmd)
+        # The commit checked here, not whatever the branch holds once the slot is free.
+        head = subprocess.run(["git", "-C", str(self.r.repo), "rev-parse", "HEAD"], capture_output=True,
+                              text=True).stdout.strip()
+        self.assertIn(f"git worktree add -q --detach /tmp/hrx-check-feat-x {head}", cmd)
         self.assertIn("cd /tmp/hrx-check-feat-x && ", cmd)
         self.assertIn("git worktree remove --force /tmp/hrx-check-feat-x", cmd)
         # Logs kept on the worker past the folder's removal; builds cached across runs.

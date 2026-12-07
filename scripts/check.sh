@@ -9,8 +9,8 @@
 #   a comment) and `cargo audit` checks Cargo.lock against the RustSec advisories.
 # - Scripts (Mac): `python3 -m unittest discover -s scripts/tests`, this script's own tests.
 # - Rust and Android (Linux, through Master Control's mc-exec, in slot.py's `linux` slot): scripts/check-here.sh in a
-#   throwaway worktree of origin/BRANCH (/tmp/hrx-check-BRANCH) of the Linux clone (~/Projects/herbs-remixer, cloned
-#   when missing), so that clone stays on main. scripts/check-worker.sh removes the folder when the run ends and stops
+#   throwaway worktree of this commit of origin/BRANCH (/tmp/hrx-check-BRANCH) of the Linux clone
+#   (~/Projects/herbs-remixer, cloned when missing), so that clone stays on main. scripts/check-worker.sh removes the folder when the run ends and stops
 #   the run there when this one is stopped. Cargo builds into ~/.cache/hrx-check-target, kept between runs; the full
 #   logs stay in ~/.cache/hrx-check-logs/hrx-check-BRANCH/ there until the branch's next run. Linux has no AcoustID
 #   key file, so its APK is built with lookups off; the check needs none.
@@ -76,11 +76,13 @@ if [ "$LINUX" = 1 ]; then
     # The branch's own folder: sessions check their branches at the same time.
     DIR="hrx-check-$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9' '-')"
     URL="$(git remote get-url origin)"
+    # This commit, by its full id: the branch may move on while the run waits for the slot.
+    SHA="$(git rev-parse HEAD)"
     # Folders a killed run left behind go once they are a day old (any branch's; a day leaves runs going now alone).
     RUN="(test -d ~/Projects/herbs-remixer || git clone -q '$URL' ~/Projects/herbs-remixer) \
 && cd ~/Projects/herbs-remixer && git fetch -q origin '$BRANCH' \
 && (find /tmp -maxdepth 1 -name 'hrx-check-*' -mmin +1440 -exec rm -rf {} + || true) && rm -rf /tmp/$DIR \
-&& git worktree prune && git worktree add -q --detach /tmp/$DIR FETCH_HEAD \
+&& git worktree prune && git worktree add -q --detach /tmp/$DIR $SHA \
 && cd /tmp/$DIR && HRX_CHECK_LOGS=\$HOME/.cache/hrx-check-logs/$DIR CARGO_TARGET_DIR=\$HOME/.cache/hrx-check-target sh scripts/check-here.sh"
     CLEAN="cd ~/Projects/herbs-remixer && git worktree remove --force /tmp/$DIR"
     ALONE=""
