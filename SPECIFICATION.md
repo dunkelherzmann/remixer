@@ -186,15 +186,21 @@ Single tracks and a bunch of tracks may belong to one album or to several.
 
 - Title, artist, album, album artist, track number and total, disc number and total, date (release date) and
   original date, genre (MusicBrainz tags, when present), label, catalogue number, barcode, media, release country,
-  ISRC.
+  ISRC. A field the release doesn't have is removed from the file, so nothing of an earlier tagging disagrees; other
+  tags (comments, ratings) stay.
 - **MusicBrainz IDs:** recording, track, release, release group, artist and album artist IDs, and the AcoustID, in
   the tag fields Picard uses, so Picard and other players recognise them.
 - **Cover art:** the release's front cover embedded, at a size chosen in Settings (250, 500, 1200 px or original;
-  default 500). Optionally also saved as `cover.jpg` in the album folder.
-- MP3 tags are ID3v2.4 (ID3v2.3 as a Setting for older players); other formats use their own tag kind.
+  default 500). Optionally also saved as `cover.jpg` in the album folder (`cover.png` when the original is a PNG,
+  never converted; a cover already there is kept).
+- MP3 tags are ID3v2.4 (ID3v2.3 as a Setting for older players, which keeps only the original year, as Picard
+  does); other formats use their own tag kind: Vorbis comments in FLAC and Ogg, MP4 atoms in M4A, and in WAV an ID3v2
+  chunk plus RIFF INFO for players that read only that. An old ID3v1 tag in an MP3 is updated to match; none is
+  added.
 - **File names and folders:** the split and tagged files are named from a pattern (default
   `Artist/Album (Year)/NN Title.mp3`; with discs `D-NN Title`) in the output folder chosen in Settings. Characters
-  a file system refuses are replaced.
+  a file system refuses are replaced with "_" (`\ / : * ? " < > |`), as Picard does; a word without a value leaves
+  nothing (empty brackets and folders go), and names are cut to 255 bytes. An existing file is never replaced.
 
 ## 8. The queue
 
@@ -258,7 +264,8 @@ Every control has a long-press tooltip (what it is, what it does) and a TalkBack
 
 - **Splitting:** the source is untouched; deleting a job's output sends its files to the app's Trash (Restore,
   Delete Forever, Empty Trash asking first), since Android has no system Trash for ordinary files.
-- **Tagging in place:** the old tags of each file are kept; History ▸ the job ▸ Undo puts them back.
+- **Tagging in place:** the old tags of each file are kept; History ▸ the job ▸ Undo puts them back exactly as they
+  were. Undo refuses, changing nothing, when the file's audio has changed since.
 - **Waveform edits:** Undo and Redo while the job is open; nothing is written until Split and Write Tags.
 - **Release pick:** Change Release on a finished job re-tags its files (old tags kept again).
 
