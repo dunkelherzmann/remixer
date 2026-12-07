@@ -18,3 +18,5 @@ Herbert's requests, in order. Ticked once shipped.
 ## 2026-12-07: checks
 
 - [x] Check runs use every worker (Herbert, through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
+- [ ] **Core: cutting without re-encoding (crew piece R10)** (branch feat/r10-cut, 2026-12-07). Done: `core/src/cut` cuts WAV on the exact sample, FLAC on the nearest frame, MP3 (Xing/LAME delay and padding) and M4A (edit list) on the exact sample, all matching ffmpeg's decode of the source exactly (`core/tests/cut.rs`). Left: Vorbis (ffmpeg ignores the first page's start trim: start at the nearest packet boundary), Opus (a 0.077 difference after the 80 ms pre-roll to measure), `docs/cut-proof.md`, review, check and landing.
+  - [ ] Android
