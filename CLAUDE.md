@@ -9,7 +9,7 @@ until Herbert approves it; changes still go on a branch and reach `main` by fast
 - `core/` (`hrx-core`): everything but the screens. `core/src/lib.rs` declares one module per crew piece
   (`model`, `audio`, `fingerprint`, `net`, `acoustid`, `musicbrainz`, `hints`, `split`, `cut`, `declick`, `identify`,
   `tags`, `cue`, `tracklist`, `store`, `jobs`), each in `core/src/<module>/`. Don't edit `lib.rs` or
-  `core/Cargo.toml`: every crate the pieces need is listed already; ask the Commander for a follow-up piece if one is
+  `core/Cargo.toml`: every crate the pieces need is listed already; ask the Overlord for a follow-up piece if one is
   missing.
 - `ffi/` (`hrx-ffi`): the core's UniFFI API for Kotlin. `api.rs` (the contract) and `fake.rs` (a fake backend for
   screen work) are R02's, `real.rs` (the real backend) is R20's. `tools/uniffi-bindgen` generates the Kotlin.
