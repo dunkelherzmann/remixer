@@ -12,7 +12,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.herbertcisneros.herbsremixer.theme.RemixerTheme
 import org.json.JSONArray
@@ -32,12 +34,27 @@ import java.io.File
  * NAME.controls.json (each control's role, label or text, and its place and size in dp), from which the Designer
  * judges spacing; the lists are output only (rewritten on every run, compared by no test). Record with
  * ./gradlew :app:recordRoborazziDebug, compare with :app:verifyRoborazziDebug.
+ *
+ * The pictures are recorded on the Mac and compared on the Linux worker (scripts/check.sh), whose fonts and graphics
+ * libraries can round a few anti-aliased pixels one colour level apart (47 of 3.4 million in bar-tooltip-dark,
+ * 2026-12-07). [SAME] allows each pixel that small a difference and no more: a pixel further off fails the picture.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h914dp-xxhdpi")
 class AppShotsTest {
     @get:Rule val compose = createComposeRule()
+
+    private companion object {
+        /** Roborazzi 1.81's own default, written out so that an update can't change it unseen: a pixel may be off by
+         *  0.007 of the colour range (under two levels of 255), and no pixel may be further off. */
+        val SAME = RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(
+                changeThreshold = 0f,
+                imageComparator = SimpleImageComparator(maxDistance = 0.007f),
+            ),
+        )
+    }
 
     private fun open(dark: Boolean) {
         compose.setContent { RemixerTheme(dark = dark) { RemixerApp() } }
@@ -49,7 +66,7 @@ class AppShotsTest {
     @OptIn(ExperimentalRoborazziApi::class)
     private fun shot(name: String) {
         compose.waitForIdle()
-        captureScreenRoboImage("src/test/screenshots/$name.png")
+        captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = SAME)
         File("src/test/screenshots/$name.controls.json").writeText(controls())
     }
 
