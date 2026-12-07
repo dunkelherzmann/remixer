@@ -454,7 +454,189 @@ fn wav_span(file: &mut File, len: u64) -> std::io::Result<(u64, u64)> {
 
 #[cfg(test)]
 mod tests {
-    use super::Fnv;
+    use super::{audio_span, Fnv, Kind};
+    use std::fs::File;
+    use std::io::ErrorKind;
+
+    /// The span `audio_span` finds in a file made of `bytes`.
+    fn span(kind: Kind, bytes: &[u8]) -> std::io::Result<(u64, u64)> {
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "hrx-span-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ));
+        std::fs::write(&path, bytes).unwrap();
+        let found = audio_span(&mut File::open(&path).unwrap(), kind);
+        std::fs::remove_file(&path).unwrap();
+        found
+    }
+
+    /// An ID3v2 tag: `flags` 0x10 adds a footer; `size` is written syncsafe.
+    fn id3v2(flags: u8, size: u32, fill: u8) -> Vec<u8> {
+        let mut t = b"ID3\x04\x00".to_vec();
+        t.push(flags);
+        t.extend((0..4).rev().map(|i| ((size >> (7 * i)) & 0x7f) as u8));
+        t.extend(vec![fill; size as usize]);
+        if flags & 0x10 != 0 {
+            t.extend(b"3DI\x04\x00\x10\x00\x00\x00\x00");
+        }
+        t
+    }
+
+    /// An APE tag of `items` bytes, with its header when `header`.
+    fn ape(items: usize, header: bool) -> Vec<u8> {
+        let size = (items + 32) as u32;
+        let flags: u32 = if header { 0x8000_0000 } else { 0 };
+        let block = |is_header: u32| {
+            let mut b = b"APETAGEX".to_vec();
+            b.extend(2000u32.to_le_bytes());
+            b.extend(size.to_le_bytes());
+            b.extend(1u32.to_le_bytes());
+            b.extend((flags | is_header).to_le_bytes());
+            b.extend([0; 8]);
+            b
+        };
+        let mut t = if header {
+            block(0x2000_0000)
+        } else {
+            Vec::new()
+        };
+        t.extend(vec![b'i'; items]);
+        t.extend(block(0));
+        t
+    }
+
+    fn id3v1() -> Vec<u8> {
+        let mut t = b"TAG".to_vec();
+        t.extend([b' '; 125]);
+        t
+    }
+
+    #[test]
+    fn mp3_audio_lies_between_its_tags() {
+        // Two ID3v2 tags (the first with a footer), the audio, an APE tag with its header, ID3v1.
+        let mut f = id3v2(0x10, 257, 0);
+        f.extend(id3v2(0, 5, 0));
+        let start = f.len() as u64;
+        assert_eq!(start, 277 + 15);
+        f.extend([0xff; 300]);
+        let end = f.len() as u64;
+        f.extend(ape(20, true));
+        f.extend(id3v1());
+        assert_eq!(span(Kind::Mp3, &f).unwrap(), (start, end));
+
+        // An APE tag without its header, last.
+        let mut f = vec![0xff; 100];
+        f.extend(ape(10, false));
+        assert_eq!(span(Kind::Mp3, &f).unwrap(), (0, 100));
+
+        // Only an ID3v2 tag, whose body holds "TAG" where an ID3v1 tag would start: no audio, nothing cut.
+        let mut f = id3v2(0, 200, b' ');
+        let len = f.len();
+        f[len - 128..len - 125].copy_from_slice(b"TAG");
+        assert_eq!(span(Kind::Mp3, &f).unwrap(), (len as u64, len as u64));
+
+        // An ID3v2 tag longer than the file.
+        let mut f = id3v2(0, 200, 0);
+        f.truncate(100);
+        assert_eq!(
+            span(Kind::Mp3, &f).unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+    }
+
+    #[test]
+    fn flac_audio_follows_the_last_metadata_block() {
+        let block = |last: bool, size: u32| {
+            let mut b = vec![if last { 0x84 } else { 0x00 }];
+            b.extend(&size.to_be_bytes()[1..]);
+            b.extend(vec![0; size as usize]);
+            b
+        };
+        let mut f = id3v2(0, 0, 0);
+        f.extend(b"fLaC");
+        f.extend(block(false, 0x01_00_05));
+        f.extend(block(true, 0x00_01_02));
+        let start = f.len() as u64;
+        assert_eq!(start, 10 + 4 + 4 + 0x01_00_05 + 4 + 0x102);
+        f.extend([0xff; 50]);
+        assert_eq!(span(Kind::Flac, &f).unwrap(), (start, start + 50));
+        // No audio: the span is empty at the end.
+        f.truncate(start as usize);
+        assert_eq!(span(Kind::Flac, &f).unwrap(), (start, start));
+        // A block running past the end.
+        f.truncate(start as usize - 1);
+        assert_eq!(
+            span(Kind::Flac, &f).unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+    }
+
+    fn mp4_box(name: &[u8; 4], body: usize) -> Vec<u8> {
+        let mut b = ((body + 8) as u32).to_be_bytes().to_vec();
+        b.extend(name);
+        b.extend(vec![0; body]);
+        b
+    }
+
+    #[test]
+    fn mp4_audio_runs_from_the_first_mdat_to_the_end_of_the_last() {
+        let mut f = mp4_box(b"ftyp", 8);
+        // An mdat with a 64-bit size.
+        f.extend(1u32.to_be_bytes());
+        f.extend(b"mdat");
+        f.extend(40u64.to_be_bytes());
+        f.extend([0xff; 24]);
+        f.extend(mp4_box(b"moov", 12));
+        // The last mdat, size 0: to the end of the file.
+        f.extend(0u32.to_be_bytes());
+        f.extend(b"mdat");
+        f.extend([0xff; 30]);
+        assert_eq!(span(Kind::Mp4, &f).unwrap(), (16, f.len() as u64));
+
+        let bad = |f: &[u8]| span(Kind::Mp4, f).unwrap_err().kind();
+        // A box running past the end.
+        let mut f = mp4_box(b"mdat", 20);
+        f.truncate(20);
+        assert_eq!(bad(&f), ErrorKind::InvalidData);
+        // A box shorter than its own header.
+        let mut f = mp4_box(b"mdat", 8);
+        f.extend(4u32.to_be_bytes());
+        f.extend(b"free");
+        f.extend(mp4_box(b"mdat", 0));
+        assert_eq!(bad(&f), ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn wav_audio_is_the_data_chunk() {
+        let chunk = |name: &[u8; 4], size: u32| {
+            let mut c = name.to_vec();
+            c.extend(size.to_le_bytes());
+            c.extend(vec![0; (size + (size & 1)) as usize]);
+            c
+        };
+        let mut f = b"RIFF\0\0\0\0WAVE".to_vec();
+        f.extend(chunk(b"fmt ", 16));
+        f.extend(chunk(b"LIST", 5));
+        assert_eq!(f.len(), 50);
+        f.extend(chunk(b"data", 7));
+        f.extend(chunk(b"id3 ", 4));
+        assert_eq!(span(Kind::Wav, &f).unwrap(), (50, 66));
+
+        let mut not_wave = f.clone();
+        not_wave[8..12].copy_from_slice(b"AVI ");
+        assert_eq!(
+            span(Kind::Wav, &not_wave).unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+        let mut no_data = b"RIFF\0\0\0\0WAVE".to_vec();
+        no_data.extend(chunk(b"fmt ", 16));
+        assert_eq!(
+            span(Kind::Wav, &no_data).unwrap_err().kind(),
+            ErrorKind::InvalidData
+        );
+    }
 
     /// FNV-1a's published 64-bit test vectors.
     #[test]
