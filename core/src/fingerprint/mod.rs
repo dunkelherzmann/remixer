@@ -160,10 +160,9 @@ impl Window {
         let frames = (block.len() / channels) as u64;
         let from = self.from.saturating_sub(at).min(frames);
         let to = self.to.saturating_sub(at).min(frames);
-        if to > from {
-            self.printer
-                .consume(&block[from as usize * channels..to as usize * channels]);
-        }
+        // `to` is never below `from`; outside the window the slice is empty.
+        self.printer
+            .consume(&block[from as usize * channels..to as usize * channels]);
     }
 }
 
