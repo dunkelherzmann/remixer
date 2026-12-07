@@ -10,8 +10,8 @@
 # - Scripts (Mac): `python3 -m unittest discover -s scripts/tests`, this script's own tests.
 # - Rust and Android (Linux, through Master Control's mc-exec, in slot.py's `linux` slot): scripts/check-here.sh in a
 #   throwaway worktree of this commit of origin/BRANCH (/tmp/hrx-check-BRANCH) of the Linux clone
-#   (~/Projects/herbs-remixer, cloned when missing), so that clone stays on main. scripts/check-worker.sh removes the folder when the run ends and stops
-#   the run there when this one is stopped. Cargo builds into ~/.cache/hrx-check-target, kept between runs; the full
+#   (~/Projects/herbs-remixer, cloned when missing), so that clone stays on main. scripts/check-worker.sh removes the
+#   folder when the run ends and stops the run there when this one is stopped. Cargo builds into ~/.cache/hrx-check-target, kept between runs; the full
 #   logs stay in ~/.cache/hrx-check-logs/hrx-check-BRANCH/ there until the branch's next run. Linux has no AcoustID
 #   key file, so its APK is built with lookups off; the check needs none.
 # - Linux marked down (`slot.py down linux`, from the agent queue's crew-slots.json: Herbert's rule, when a machine
