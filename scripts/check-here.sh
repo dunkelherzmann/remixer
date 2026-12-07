@@ -30,8 +30,10 @@ report() { # NAME STATUS SUMMARY PATTERN
 }
 
 # On Linux the toolchains are in the user's own folders (scripts/android/env.sh), which Master Control's sh doesn't
-# put on PATH.
+# put on PATH. The audio tests compare with ffmpeg's decode: Ubuntu's ffmpeg 8.1 keeps an M4A's end padding, so Linux
+# has ffmpeg 9 in ~/.local/opt/ffmpeg (FFmpeg-Builds' static build, 2026-12-07), as the Mac has from Homebrew.
 [ -d "$HOME/.cargo/bin" ] && PATH="$HOME/.cargo/bin:$PATH"
+[ -d "$HOME/.local/opt/ffmpeg/bin" ] && PATH="$HOME/.local/opt/ffmpeg/bin:$PATH"
 sh -c 'cargo fmt --all --check 2>&1 && cargo test --workspace 2>&1 && cargo clippy --workspace --all-targets 2>&1' \
     >"$LOGS/rust.log" 2>&1
 code=$?

@@ -118,22 +118,35 @@ fn ffprobe(path: &Path, entries: &str) -> Vec<String> {
         .collect()
 }
 
-/// The length of an MP4's audio track in samples, as its edit list declares it (ffprobe's stream duration, counted in
-/// samples at the track's rate).
-fn mp4_samples(path: &Path, rate: u32) -> usize {
-    assert_eq!(ffprobe(path, "stream=time_base"), [format!("1/{rate}")]);
-    ffprobe(path, "stream=duration_ts")[0].parse().unwrap()
-}
-
 fn ffprobe_ms(path: &Path) -> u64 {
     let s: f64 = ffprobe(path, "format=duration")[0].parse().unwrap();
     (s * 1000.0).round() as u64
+}
+
+/// ffmpeg is the tests' reference decoder, and before 9 it is a wrong one: Ubuntu's 8.1.2 kept an M4A's end padding
+/// (942 samples past its edit list) and cut a copied M4A 6 samples short of the length its own ffprobe read
+/// (2026-12-07). The Linux worker has 9 in ~/.local/opt/ffmpeg, which scripts/check-here.sh puts first.
+fn ffmpeg_9() {
+    let out = Command::new("ffmpeg").arg("-version").output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    let version = said.split_whitespace().nth(2).unwrap_or("");
+    let major: u32 = version
+        .trim_start_matches('n')
+        .split(|c: char| !c.is_ascii_digit())
+        .next()
+        .and_then(|m| m.parse().ok())
+        .unwrap_or(0);
+    assert!(
+        major >= 9,
+        "the audio tests need ffmpeg 9 or newer as their reference, found {version:?}"
+    );
 }
 
 /// ffmpeg's own decode at the file's rate, its channels averaged (ffmpeg's `-ac 1` keeps power instead, 3 dB up),
 /// in 10 ms RMS dBFS frames.
 /// ffmpeg's decode of the file, mono as the channels' average (ffmpeg's `-ac 1` keeps power instead).
 fn ffmpeg_mono(path: &Path, channels: usize) -> Vec<f32> {
+    ffmpeg_9();
     let out = Command::new("ffmpeg")
         .args(["-nostdin", "-v", "error", "-i"])
         .arg(path)
@@ -213,19 +226,7 @@ fn every_format_decodes() {
         assert_eq!(a.db.len(), a.peaks.len());
         // Loudness against ffmpeg's decode of the same file, where there is sound. The best line-up must be no shift
         // at all: both drop the same encoder delay (an M4A's comes from its edit list).
-        let mut samples = ffmpeg_mono(&path, info.channels as usize);
-        // ffmpeg before 9 keeps an M4A's end padding: Ubuntu's 8.1.2 (the Linux worker's, where scripts/check.sh
-        // runs) decoded whole AAC packets, 942 samples past the edit list's end, where 9.1 stops at it (2026-12-07).
-        // Both versions' ffprobe read the same length from the edit list, so ffmpeg's decode is cut there.
-        if codec == Codec::Aac {
-            let declared = mp4_samples(&path, info.sample_rate);
-            assert!(
-                samples.len() >= declared,
-                "{name}: ffmpeg decoded {} samples, the edit list says {declared}",
-                samples.len()
-            );
-            samples.truncate(declared);
-        }
+        let samples = ffmpeg_mono(&path, info.channels as usize);
         assert_eq!(
             ours.len(),
             samples.len(),
