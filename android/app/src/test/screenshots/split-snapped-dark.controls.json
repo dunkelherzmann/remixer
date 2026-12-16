@@ -1,0 +1,442 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "all split points checked",
+  "x": 56,
+  "y": 28,
+  "w": 154,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Undo: put back the last change to the split points",
+  "longPress": true,
+  "x": 247,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Redo: nothing to redo",
+  "longPress": true,
+  "x": 303,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step",
+  "text": "Split",
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 3",
+  "x": 155,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Next: Tags",
+  "x": 283,
+  "y": 112,
+  "w": 116,
+  "h": 48,
+  "touchW": 116,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Whole file",
+  "x": 20,
+  "y": 170,
+  "w": 337,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "text": "39:54",
+  "x": 357,
+  "y": 170,
+  "w": 34,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "label": "Whole file, 39:54, 10 split points: tap a split point to select it, or a place to zoom there; long press a split point for its menu",
+  "x": 16,
+  "y": 186,
+  "w": 379,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "3",
+  "x": 201,
+  "y": 286,
+  "w": 9,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Zoomed strip, 8:58.2 to 9:10.2: drag the handle to move the split point; drag elsewhere to scroll; pinch to zoom",
+  "x": 16,
+  "y": 318,
+  "w": 379,
+  "h": 96
+ },
+ {
+  "role": "Button",
+  "label": "Previous split point: select the split point before this one",
+  "longPress": true,
+  "x": 16,
+  "y": 440,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Split point 3 · 9:04.2",
+  "x": 123,
+  "y": 440,
+  "w": 166,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "between A3 and A4",
+  "x": 141,
+  "y": 464,
+  "w": 129,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Next split point: select the split point after this one",
+  "longPress": true,
+  "x": 347,
+  "y": 440,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Earlier by 0.1 s: move the split point a tenth of a second earlier",
+  "text": "− 0.1 s",
+  "longPress": true,
+  "x": 58,
+  "y": 498,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Play: 2 s before the split point and 2 s after, so you hear where it falls",
+  "longPress": true,
+  "x": 180,
+  "y": 492,
+  "w": 52,
+  "h": 52,
+  "touchW": 52,
+  "touchH": 52
+ },
+ {
+  "role": "Button",
+  "label": "Later by 0.1 s: move the split point a tenth of a second later",
+  "text": "+ 0.1 s",
+  "longPress": true,
+  "x": 273,
+  "y": 498,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A4 Don't Stop, 3:10",
+  "text": "A4 Don't Stop",
+  "x": 16,
+  "y": 505,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 28
+ },
+ {
+  "role": "Text",
+  "text": "3:10",
+  "longPress": true,
+  "x": 348,
+  "y": 507,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A5 Go Your Own Way, 3:38",
+  "text": "A5 Go Your Own Way",
+  "x": 16,
+  "y": 557,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:38",
+  "longPress": true,
+  "x": 348,
+  "y": 559,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A6 Songbird, 3:44, off: the release says 3:20 (24 s longer)",
+  "text": "A6 Songbird",
+  "x": 16,
+  "y": 609,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:44",
+  "longPress": true,
+  "x": 313,
+  "y": 611,
+  "w": 82,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Side B",
+  "x": 20,
+  "y": 673,
+  "w": 46,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "B1 The Chain, 4:30",
+  "text": "B1 The Chain",
+  "x": 16,
+  "y": 709,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "4:30",
+  "longPress": true,
+  "x": 348,
+  "y": 711,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "B2 You Make Loving Fun, 3:31",
+  "text": "B2 You Make Loving Fun",
+  "x": 16,
+  "y": 761,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:31",
+  "longPress": true,
+  "x": 348,
+  "y": 763,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "B3 I Don't Want to Know, 3:15",
+  "text": "B3 I Don't Want to Know",
+  "x": 16,
+  "y": 813,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3:15",
+  "longPress": true,
+  "x": 348,
+  "y": 815,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Split point 3 moved 1.2 s into silence",
+  "x": 28,
+  "y": 811,
+  "w": 235,
+  "h": 20
+ },
+ {
+  "role": "Button",
+  "text": "Undo",
+  "x": 333,
+  "y": 801,
+  "w": 58,
+  "h": 40,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Add Split Point: at the playhead: the place you last tapped on the waveform",
+  "text": "Add\nSplit Point",
+  "x": 4,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Remove Split Point: join the tracks either side of split point 3; Undo puts it back",
+  "text": "Remove\nSplit Point",
+  "x": 105,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Snap to Silence: move split point 3 to the quietest point within 10 s; Undo puts it back",
+  "text": "Snap to\nSilence",
+  "x": 206,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Detect Silence…: find the split points again from the silences between tracks",
+  "text": "Detect\nSilence…",
+  "x": 306,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Text",
+  "text": "A6 Songbird: 3:44 in the file",
+  "x": 189,
+  "y": 569,
+  "w": 162,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "text": "the release says 3:20 (24 s longer)",
+  "x": 189,
+  "y": 585,
+  "w": 198,
+  "h": 16
+ }
+]

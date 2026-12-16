@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Queue (R27): the jobs as cards by section, Pause All / Resume All, the long press's menu, Cancel Job…, Move to
+     Album… and the bar's count badge (design/layout.md, Queue). -->
+<resources>
+    <string name="queue_title">Queue</string>
+    <plurals name="queue_jobs">
+        <item quantity="one">%d job</item>
+        <item quantity="other">%d jobs</item>
+    </plurals>
+    <plurals name="queue_wait">
+        <item quantity="one">%d waits for you</item>
+        <item quantity="other">%d wait for you</item>
+    </plurals>
+    <string name="queue_and">%1$s · %2$s</string>
+    <string name="queue_paused_line">%s · paused</string>
+
+    <string name="queue_pause_all">Pause All</string>
+    <string name="queue_pause_all_tip">every job waits; the running one stops where it is; Resume All goes on</string>
+    <string name="queue_resume_all">Resume All</string>
+    <string name="queue_resume_all_tip">every job goes on from where it stopped</string>
+    <string name="queue_paused_note">Queue paused</string>
+    <string name="queue_undo">Undo</string>
+
+    <string name="queue_sec_waiting">Waiting for you · %d</string>
+    <string name="queue_sec_running">Running · %d</string>
+    <string name="queue_sec_paused">Paused · %d</string>
+    <string name="queue_sec_next">Next · %d</string>
+    <string name="queue_sec_done">Failed · %d</string>
+
+    <plurals name="queue_pick_versions">
+        <item quantity="one">Needs your pick: %d version</item>
+        <item quantity="other">Needs your pick: %d versions</item>
+    </plurals>
+    <plurals name="queue_split_check">
+        <item quantity="one">%d split point to check</item>
+        <item quantity="other">%d split points to check</item>
+    </plurals>
+    <plurals name="queue_unmatched">
+        <item quantity="one">%d unmatched track</item>
+        <item quantity="other">%d unmatched tracks</item>
+    </plurals>
+    <string name="queue_ready">Ready to write</string>
+    <string name="queue_fingerprinting">Fingerprinting %1$d of %2$d</string>
+    <string name="queue_paused_fingerprinting">Paused · %1$d of %2$d fingerprinted</string>
+    <string name="queue_looking_up">Looking up</string>
+    <string name="queue_writing">Writing %1$d of %2$d</string>
+    <string name="queue_paused_writing">Paused · %1$d of %2$d written</string>
+    <string name="queue_waiting">Waiting</string>
+    <string name="queue_paused_state">Paused · %s</string>
+    <string name="queue_done">Done · written to %s</string>
+    <string name="queue_failed">%1$s: %2$s</string>
+    <string name="queue_card_label">%1$s: %2$s</string>
+
+    <string name="queue_pick">Pick…</string>
+    <string name="queue_pick_label">Pick a version: %s</string>
+    <string name="queue_open">Open</string>
+    <string name="queue_open_label">Open %s</string>
+
+    <string name="queue_menu_open">Open</string>
+    <string name="queue_menu_pause">Pause</string>
+    <string name="queue_menu_resume">Resume</string>
+    <string name="queue_menu_cancel">Cancel Job…</string>
+    <string name="queue_menu_move">Move to Album…</string>
+
+    <string name="queue_cancel_title">Cancel %s?</string>
+    <string name="queue_cancel_body">It leaves the Queue and nothing is written. Its files stay as they are.</string>
+    <string name="queue_cancel_no">Cancel</string>
+    <string name="queue_cancel_yes">Cancel Job</string>
+    <string name="queue_cancelled">%s cancelled</string>
+
+    <string name="queue_move_title">Move to Album</string>
+    <string name="queue_own">On its own</string>
+    <string name="queue_own_line">a job of its own</string>
+    <string name="queue_move">Move</string>
+    <string name="queue_moved">Moved to %s</string>
+
+    <string name="queue_bar_name">%1$s, %2$s</string>
+    <string name="queue_bar_tip">%1$s; %2$s to pick a release or check a split point</string>
+    <string name="queue_pick_does">choose which of its versions the tags come from</string>
+    <string name="queue_open_does">its screen, to settle what waits for you there</string>
+
+    <string name="queue_empty_title">No jobs</string>
+    <string name="queue_empty_body">Add files on Import, then Start:\neach album becomes a job here.</string>
+    <string name="queue_failed_call">That didn\'t work: %s</string>
+    <string name="queue_menu_remove">Remove from Queue</string>
+    <string name="queue_remove_title">Remove %s from the Queue?</string>
+    <string name="queue_remove_only">This removes only the job. Your files stay where they are.</string>
+    <string name="bulk_select_all">Select all</string>
+    <string name="bulk_deselect_all">Deselect all</string>
+    <string name="bulk_queue_title">Select jobs to remove</string>
+    <string name="bulk_queue_confirm">Remove these jobs?</string>
+    <string name="bulk_queue_body">Unfinished jobs will stop. Files stay intact. Jobs writing files stay in the queue.</string>
+    <string name="bulk_single_title">Select the original to delete</string>
+    <string name="bulk_original_title">Choose originals</string>
+    <string name="bulk_original_confirm">Permanently delete these originals?</string>
+    <string name="bulk_original_body">The new files are ready. Only selected originals will be deleted.</string>
+    <string name="bulk_original_keep">Keep all originals</string>
+    <string name="bulk_review">Review selection (%d)</string>
+    <string name="bulk_original_delete">Delete permanently (%d)</string>
+    <string name="bulk_original_kept">Originals kept after a failed check or deletion attempt: %d</string>
+    <string name="cleanup_failed">Files saved. Remixer could not clear the job record. Reopen Remixer to retry.</string>
+</resources>

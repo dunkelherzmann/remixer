@@ -1,0 +1,33 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "text": "¿Salir con 5 trabajos pendientes? 2 de ellos te esperan. La cola se detiene y la notificación se va. Los trabajos esperan, tal como están, hasta que vuelvas a abrir Herb's Remixer.",
+  "x": 24,
+  "y": 104,
+  "w": 363,
+  "h": 326
+ },
+ {
+  "role": "Button",
+  "text": "Cancelar",
+  "x": 169,
+  "y": 362,
+  "w": 99,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Salir",
+  "x": 276,
+  "y": 362,
+  "w": 87,
+  "h": 48
+ }
+]

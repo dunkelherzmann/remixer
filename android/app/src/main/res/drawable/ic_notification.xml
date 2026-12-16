@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification's small icon: icon/icon-small.svg's three white steps without the tile, 18 dp wide in a 24 dp
+     square, as design/batch.png draws it. Android tints it; only the shape counts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="853.33"
+    android:viewportHeight="853.33">
+    <group android:translateX="-85.33" android:translateY="-85.33">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M192 512 L192 384 L256 384 L256 256 L320 256 L320 768 L256 768 L256 640 L192 640 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M384 512 L384 320 L448 320 L448 384 L512 384 L512 256 L576 256 L576 320 L640 320 L640 704 L576 704 L576 768 L512 768 L512 640 L448 640 L448 704 L384 704 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M704 512 L704 320 L768 320 L768 384 L832 384 L832 640 L768 640 L768 704 L704 704 Z" />
+    </group>
+</vector>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Importar (R22). -->
+<resources>
+    <string name="import_title">Importar</string>
+    <string name="import_nothing">Nada añadido aún</string>
+    <plurals name="import_added">
+        <item quantity="one">%1$d añadido · %2$s en total</item>
+        <item quantity="other">%1$d añadidos · %2$s en total</item>
+    </plurals>
+    <string name="import_hours">%1$d h %2$d min</string>
+    <string name="import_minutes">%d min</string>
+    <string name="import_seconds">%d s</string>
+    <string name="import_label">%1$s: %2$s</string>
+
+    <string name="import_way_split">Dividir un archivo largo</string>
+    <string name="import_way_split_line">Un álbum, una cara de vinilo o una mezcla, o su CUE</string>
+    <string name="import_way_split_tip">un álbum, una cara de vinilo o una mezcla, o su hoja CUE</string>
+    <string name="import_way_tracks">Etiquetar pistas</string>
+    <string name="import_way_tracks_line">Una o varias pistas sueltas que necesitan sus etiquetas</string>
+    <string name="import_way_tracks_tip">una o varias pistas sueltas que necesitan sus etiquetas</string>
+    <string name="import_way_batch">Lote</string>
+    <string name="import_way_batch_line">Una carpeta con ambos tipos, ordenada en álbumes</string>
+    <string name="import_way_batch_tip">una carpeta con ambos tipos, ordenada en álbumes</string>
+    <string name="import_share_hint">O comparte archivos con Remixer desde cualquier app. Lo que añadas aparece aquí, con lo que es y las etiquetas leídas de su nombre.</string>
+
+    <string name="import_add">Añadir</string>
+    <string name="import_add_tip">elige un archivo largo, pistas o una carpeta</string>
+
+    <string name="import_long_file">Archivo largo · %s</string>
+    <plurals name="import_sides">
+        <item quantity="one">%1$d cara de un álbum · %2$s</item>
+        <item quantity="other">%1$d caras de un álbum · %2$s</item>
+    </plurals>
+    <string name="import_track">Pista · %s</string>
+    <plurals name="import_tracks">
+        <item quantity="one">%1$d pista · %2$s</item>
+        <item quantity="other">%1$d pistas · %2$s</item>
+    </plurals>
+    <plurals name="import_batch_tracks">
+        <item quantity="one">%d pista</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <plurals name="import_batch_long">
+        <item quantity="one">%d archivo largo</item>
+        <item quantity="other">%d archivos largos</item>
+    </plurals>
+    <plurals name="import_batch_folders">
+        <item quantity="one">Lote · %1$s en %2$d carpeta</item>
+        <item quantity="other">Lote · %1$s en %2$d carpetas</item>
+    </plurals>
+    <string name="import_and">%1$s y %2$s</string>
+    <string name="import_from_tags">de sus etiquetas: %s</string>
+    <string name="import_no_tags">Sin etiquetas: se identifica por huella</string>
+    <string name="import_row_tip">pulsación larga: quitarlo</string>
+
+    <string name="import_remove">Quitar</string>
+    <string name="import_removed">%s quitado</string>
+    <string name="import_clear_all">Borrar todo</string>
+    <plurals name="import_clear_tip">
+        <item quantity="one">quita el archivo de Importar; Deshacer lo devuelve</item>
+        <item quantity="other">quita los %d archivos de Importar; Deshacer los devuelve</item>
+    </plurals>
+    <plurals name="import_cleared">
+        <item quantity="one">%d archivo borrado</item>
+        <item quantity="other">%d archivos borrados</item>
+    </plurals>
+    <plurals name="import_start">
+        <item quantity="one">Iniciar %d archivo</item>
+        <item quantity="other">Iniciar %d archivos</item>
+    </plurals>
+    <string name="import_start_tip">envíalos a la Cola</string>
+    <plurals name="import_started">
+        <item quantity="one">%d trabajo iniciado</item>
+        <item quantity="other">%d trabajos iniciados</item>
+    </plurals>
+    <string name="import_undo">Deshacer</string>
+    <string name="import_failed">No se pudo añadir: %s</string>
+    <string name="import_remove_failed">No se pudo quitar: %s</string>
+    <string name="import_clear_failed">No se pudo borrar Importar: %s</string>
+    <string name="import_undo_failed">No se pudieron devolver: %s</string>
+    <string name="import_start_failed">No se pudieron iniciar los trabajos: %s</string>
+    <string name="import_cue_audio">Elige el archivo de audio indicado en la hoja CUE.</string>
+    <string name="import_folder">Etiquetar carpeta</string>
+    <string name="import_folder_line">Álbumes y canciones sueltas sin dividir</string>
+    <string name="import_mixed">Lote de archivos</string>
+    <string name="import_mixed_line">Dividir grabaciones largas y etiquetar canciones</string>
+    <string name="import_show_files">Ver archivos · %1$d de %2$d</string>
+    <string name="import_hide_files">Ocultar archivos · %1$d de %2$d</string>
+    <string name="import_skipped">Se omitieron %1$d archivos. %2$s</string>
+</resources>

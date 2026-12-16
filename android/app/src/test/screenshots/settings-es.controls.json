@@ -1,0 +1,219 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "longPress": true,
+  "x": 4,
+  "y": 8,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Ajustes",
+  "x": 60,
+  "y": 19,
+  "w": 78,
+  "h": 26
+ },
+ {
+  "role": "Clickable",
+  "text": "Idioma El del teléfono (Español)",
+  "x": 0,
+  "y": 64,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Archivos",
+  "x": 20,
+  "y": 144,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Carpeta de salida Music",
+  "x": 0,
+  "y": 172,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Nombres de archivo Artist\/Album (Year)\/NN Title",
+  "x": 0,
+  "y": 236,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Pistas sueltas Se etiquetan copias; los originales quedan",
+  "x": 0,
+  "y": 300,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Versión de ID3 ID3v2.4",
+  "x": 0,
+  "y": 364,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Portada",
+  "x": 20,
+  "y": 444,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Tamaño de la portada 500 px",
+  "x": 0,
+  "y": 472,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Switch",
+  "text": "Guardar cover.jpg También como archivo en la carpeta del álbum",
+  "x": 0,
+  "y": 536,
+  "w": 411,
+  "h": 84
+ },
+ {
+  "role": "Text",
+  "text": "División",
+  "x": 20,
+  "y": 636,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Recortar silencio Al principio y al final de cada pista",
+  "x": 0,
+  "y": 664,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Margen Se conservan 0,3 s de silencio",
+  "x": 0,
+  "y": 728,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Umbral de silencio −50 dB",
+  "x": 0,
+  "y": 792,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Duración mínima del silencio 1,5 s",
+  "x": 0,
+  "y": 856,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Coincidencias",
+  "x": 20,
+  "y": 936,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Usar la mejor coincidencia automáticamente Puntuación por encima de 85 y 10 por delante de la siguiente",
+  "x": 0,
+  "y": 964,
+  "w": 330,
+  "h": 108
+ },
+ {
+  "role": "Switch",
+  "label": "Usar la mejor coincidencia automáticamente",
+  "x": 331,
+  "y": 986,
+  "w": 80,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Umbral de coincidencia 60: por debajo, la pista queda Sin coincidencia",
+  "x": 0,
+  "y": 1072,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Vinilo",
+  "x": 20,
+  "y": 1152,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Quitar clics Solo recodifica los MP3 al dividirlos",
+  "x": 0,
+  "y": 1180,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Búsquedas",
+  "x": 20,
+  "y": 1260,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Solo con Wi-Fi Las búsquedas esperan mientras uses datos móviles",
+  "x": 0,
+  "y": 1288,
+  "w": 411,
+  "h": 84
+ },
+ {
+  "role": "Clickable",
+  "text": "Vaciar caché… 214 MB de ediciones y portadas",
+  "x": 0,
+  "y": 1372,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "AcoustID",
+  "x": 20,
+  "y": 1452,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Clave de API Ninguna: la clave propia de la app",
+  "x": 0,
+  "y": 1480,
+  "w": 411,
+  "h": 64
+ }
+]

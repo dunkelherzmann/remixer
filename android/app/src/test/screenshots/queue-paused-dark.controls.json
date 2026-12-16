@@ -1,0 +1,188 @@
+[
+ {
+  "role": "Text",
+  "text": "Queue",
+  "x": 16,
+  "y": 4,
+  "w": 58,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "6 jobs · 2 wait for you · paused",
+  "x": 16,
+  "y": 28,
+  "w": 189,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Select jobs to remove",
+  "x": 207,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Resume All: every job goes on from where it stopped",
+  "text": "Resume All",
+  "longPress": true,
+  "x": 263,
+  "y": 4,
+  "w": 140,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Waiting for you · 2",
+  "x": 16,
+  "y": 72,
+  "w": 122,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "Kind of Blue, Miles Davis, 2 sides: Needs your pick: 3 versions",
+  "text": "Kind of Blue Miles Davis · 2 sides Needs your pick: 3 versions",
+  "longPress": true,
+  "x": 16,
+  "y": 104,
+  "w": 379,
+  "h": 90
+ },
+ {
+  "role": "Button",
+  "label": "Pick a version: Kind of Blue",
+  "text": "Pick…",
+  "longPress": true,
+  "x": 306,
+  "y": 125,
+  "w": 77,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Rumours, Fleetwood Mac, long file: 1 split point to check",
+  "text": "Rumours Fleetwood Mac · long file 1 split point to check",
+  "longPress": true,
+  "x": 16,
+  "y": 202,
+  "w": 379,
+  "h": 90
+ },
+ {
+  "role": "Button",
+  "label": "Open Rumours",
+  "text": "Open",
+  "longPress": true,
+  "x": 313,
+  "y": 223,
+  "w": 70,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Paused · 1",
+  "x": 16,
+  "y": 316,
+  "w": 71,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "Abbey Road, The Beatles, 6 tracks: Paused · 4 of 6 fingerprinted",
+  "text": "Abbey Road The Beatles · 6 tracks Paused · 4 of 6 fingerprinted",
+  "longPress": true,
+  "x": 16,
+  "y": 348,
+  "w": 379,
+  "h": 102
+ },
+ {
+  "role": "Text",
+  "text": "Next · 2",
+  "x": 16,
+  "y": 474,
+  "w": 52,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "Greatest Hits, Queen, 4 tracks: Waiting",
+  "text": "Greatest Hits Queen · 4 tracks Waiting",
+  "longPress": true,
+  "x": 16,
+  "y": 506,
+  "w": 379,
+  "h": 90
+ },
+ {
+  "role": "Clickable",
+  "label": "1 track, track07.mp3, 3:58: No network: waits to retry",
+  "text": "1 track track07.mp3 · 3:58 No network: waits to retry",
+  "longPress": true,
+  "x": 16,
+  "y": 604,
+  "w": 379,
+  "h": 90
+ },
+ {
+  "role": "Text",
+  "text": "Failed · 1",
+  "x": 16,
+  "y": 718,
+  "w": 61,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "Blue, Joni Mitchell, 10 tracks: Unreadable: choose another file",
+  "text": "Blue Joni Mitchell · 10 tracks Unreadable: choose another file",
+  "longPress": true,
+  "x": 16,
+  "y": 750,
+  "w": 379,
+  "h": 90
+ },
+ {
+  "role": "Text",
+  "text": "Queue paused",
+  "x": 28,
+  "y": 804,
+  "w": 92,
+  "h": 20
+ },
+ {
+  "role": "Button",
+  "text": "Undo",
+  "x": 333,
+  "y": 794,
+  "w": 58,
+  "h": 40
+ },
+ {
+  "role": "Tab",
+  "text": "Import",
+  "x": 0,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Queue",
+  "x": 140,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Menu",
+  "x": 279,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ }
+]

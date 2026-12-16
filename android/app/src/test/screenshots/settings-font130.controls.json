@@ -1,0 +1,219 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "longPress": true,
+  "x": 4,
+  "y": 8,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Settings",
+  "x": 60,
+  "y": 17,
+  "w": 99,
+  "h": 29
+ },
+ {
+  "role": "Clickable",
+  "text": "Language Follow the phone (English)",
+  "x": 0,
+  "y": 64,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Files",
+  "x": 20,
+  "y": 157,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "Output folder Music",
+  "x": 0,
+  "y": 194,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "File naming Artist\/Album (Year)\/NN Title",
+  "x": 0,
+  "y": 271,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "Single tracks Tagged as copies; the originals stay",
+  "x": 0,
+  "y": 348,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "ID3 version ID3v2.4",
+  "x": 0,
+  "y": 426,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Cover Art",
+  "x": 20,
+  "y": 519,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "Cover art size 500 px",
+  "x": 0,
+  "y": 555,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Switch",
+  "text": "Save cover.jpg Also as a file in the album folder",
+  "x": 0,
+  "y": 633,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Splitting",
+  "x": 20,
+  "y": 726,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Switch",
+  "text": "Trim silence At the start and end of each track",
+  "x": 0,
+  "y": 762,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "Padding 0.3 s of silence kept",
+  "x": 0,
+  "y": 840,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "Silence threshold −50 dB",
+  "x": 0,
+  "y": 917,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Clickable",
+  "text": "Minimum silence duration 1.5 s",
+  "x": 0,
+  "y": 994,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Matching",
+  "x": 20,
+  "y": 1088,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "Use the best match automatically Score above 85, and 10 ahead of the next",
+  "x": 0,
+  "y": 1124,
+  "w": 330,
+  "h": 135
+ },
+ {
+  "role": "Switch",
+  "label": "Use the best match automatically",
+  "x": 331,
+  "y": 1159,
+  "w": 80,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Match threshold 60: below it a track stays Unmatched",
+  "x": 0,
+  "y": 1259,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Vinyl",
+  "x": 20,
+  "y": 1352,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Switch",
+  "text": "Click removal Re-encodes split MP3s only",
+  "x": 0,
+  "y": 1388,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "Lookups",
+  "x": 20,
+  "y": 1482,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Switch",
+  "text": "Only on Wi-Fi Lookups wait while on mobile data",
+  "x": 0,
+  "y": 1518,
+  "w": 411,
+  "h": 104
+ },
+ {
+  "role": "Clickable",
+  "text": "Clear Cache… 214 MB of releases and covers",
+  "x": 0,
+  "y": 1622,
+  "w": 411,
+  "h": 77
+ },
+ {
+  "role": "Text",
+  "text": "AcoustID",
+  "x": 20,
+  "y": 1716,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "API key None: the app's own key",
+  "x": 0,
+  "y": 1752,
+  "w": 411,
+  "h": 77
+ }
+]

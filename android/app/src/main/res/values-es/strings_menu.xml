@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ☰ Menú, Acerca de, Ayuda, Salir e informes de fallo (R31). -->
+    <string name="menu_title">Menú</string>
+    <string name="menu_settings">Ajustes</string>
+    <string name="menu_help">Ayuda</string>
+    <string name="menu_about">Acerca de Herb\'s Remixer</string>
+    <string name="menu_quit">Salir de Herb\'s Remixer</string>
+    <string name="menu_cancel">Cancelar</string>
+    <string name="menu_quit_do">Salir</string>
+    <string name="menu_quit_title_unknown">¿Salir de Herb\'s Remixer?</string>
+    <string name="menu_quit_one_waiting">Te espera. La cola se detiene y la notificación se va. El trabajo queda tal como está hasta que vuelvas a abrir Herb\'s Remixer.</string>
+    <string name="menu_quit_body_none">La cola se detiene y la notificación se va. Los trabajos esperan, tal como están, hasta que vuelvas a abrir Herb\'s Remixer.</string>
+    <string name="menu_about_version">Versión %1$s (%2$s)</string>
+    <string name="menu_about_line">Grabaciones largas convertidas en pistas etiquetadas.</string>
+    <string name="menu_about_by">Por dunkelherzmann</string>
+    <string name="menu_about_link">github.com/dunkelherzmann/remixer</string>
+    <string name="menu_about_link_tip">abre la página del proyecto en el navegador</string>
+    <string name="menu_about_icon">Icono de Herb\'s Remixer</string>
+    <string name="menu_close">Cerrar</string>
+    <string name="menu_help_back">Atrás</string>
+    <string name="menu_help_back_tip">cierra la Ayuda</string>
+    <string name="menu_crash_title">Herb\'s Remixer se cerró de forma inesperada</string>
+    <string name="menu_crash_body">Se guardó en este teléfono un informe de dónde se detuvo. No contiene archivos ni etiquetas. ¿Compartirlo para que se pueda arreglar el problema?</string>
+    <string name="menu_crash_later">Ahora no</string>
+    <string name="menu_crash_share">Compartir…</string>
+    <string name="menu_crash_subject">Informe de fallo de Herb\'s Remixer</string>
+    <string name="menu_help_text"># Ayuda\n\nHerb\'s Remixer convierte grabaciones largas en pistas etiquetadas y etiqueta las pistas que ya tienes.\n\n## Añadir archivos\n\n- **Dividir un archivo largo**: un álbum, una cara de vinilo o una mezcla. Para usar una hoja CUE, elige la hoja y el audio juntos, o elige primero la hoja y luego la grabación que indica.\n- **Etiquetar pistas** y **Etiquetar carpeta** conservan cada canción entera, incluso las largas.\n- **Lote de archivos** y **Lote** admiten tanto canciones como grabaciones largas. Usa Lote para una carpeta y sus subcarpetas.\n\nMarca los archivos que quieras y toca **Iniciar**. El botón indica cuántos archivos has elegido. Cada álbum pasa a la cola como un trabajo.\n\n## Revisar un trabajo\n\n- **Edición**. Elige el álbum o avanza sin elegirlo.\n- **Cortar**. Solo para grabaciones largas. Revisa los cortes naranjas. Las hojas CUE se abren en este paso.\n- **Etiquetas**. Comprueba los cambios antes de escribir. Para guardar solo los tiempos y títulos, abre el menú del trabajo y elige **Exportar lista de pistas**.\n\n## Cola\n\nCuando termina un trabajo, desaparece de la cola. Remixer conserva los archivos sin guardar el historial. No se pueden deshacer los cambios después de escribirlos. Después de cortar o copiar, puedes elegir si quieres eliminar los originales. Por defecto se conservan.\n\n## Salir\n\n**Salir de Herb\'s Remixer** detiene la cola. Los trabajos esperan tal como están hasta que vuelvas a abrir la aplicación.\n\n## Consejos\n\nPara quitar clics de vinilo al dividir archivos MP3, activa **Quitar clics** en Ajustes. Las pistas se vuelven a codificar con la tasa de bits original. Los demás formatos conservan el audio original.\n\nMantén pulsado cualquier botón para ver qué hace.</string>
+    <plurals name="menu_quit_title">
+        <item quantity="one">¿Salir con %d trabajo pendiente?</item>
+        <item quantity="other">¿Salir con %d trabajos pendientes?</item>
+    </plurals>
+    <plurals name="menu_quit_waiting">
+        <item quantity="one">%d de ellos te espera. La cola se detiene y la notificación se va. Los trabajos esperan, tal como están, hasta que vuelvas a abrir Herb\'s Remixer.</item>
+        <item quantity="other">%d de ellos te esperan. La cola se detiene y la notificación se va. Los trabajos esperan, tal como están, hasta que vuelvas a abrir Herb\'s Remixer.</item>
+    </plurals>
+</resources>

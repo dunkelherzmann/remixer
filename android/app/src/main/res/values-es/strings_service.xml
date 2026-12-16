@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La notificación de la cola, su canal y el permiso de notificaciones (R21, service/). -->
+<resources>
+    <string name="service_channel">Cola</string>
+    <string name="service_channel_about">El avance de la cola mientras corre y los trabajos que te esperan</string>
+    <string name="service_fingerprinting">Huella de %1$s: %2$d de %3$d</string>
+    <string name="service_looking_up">Buscando %s</string>
+    <string name="service_writing">Escribiendo %1$s: %2$d de %3$d</string>
+    <string name="service_starting">Empezando %s</string>
+    <string name="service_retrying">%1$s · %2$s: %3$s</string>
+    <string name="service_paused">Cola en pausa</string>
+    <string name="service_stopped">La cola se detuvo: ábrela para seguir</string>
+    <plurals name="service_left">
+        <item quantity="one">Queda %d trabajo</item>
+        <item quantity="other">Quedan %d trabajos</item>
+    </plurals>
+    <plurals name="service_wait">
+        <item quantity="one">%d te espera</item>
+        <item quantity="other">%d te esperan</item>
+    </plurals>
+    <plurals name="service_wait_title">
+        <item quantity="one">%d trabajo te espera</item>
+        <item quantity="other">%d trabajos te esperan</item>
+    </plurals>
+    <string name="service_and">%1$s · %2$s</string>
+    <string name="service_pause_all">Pausar todo</string>
+    <string name="service_resume_all">Reanudar todo</string>
+    <string name="service_open_queue">Abrir la cola</string>
+    <string name="service_after_restart">El teléfono se reinició: abre la cola para seguir</string>
+</resources>

@@ -1,0 +1,154 @@
+[
+ {
+  "role": "Text",
+  "text": "Queue",
+  "x": 16,
+  "y": 4,
+  "w": 67,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "6 jobs · 2 wait for you",
+  "x": 16,
+  "y": 32,
+  "w": 177,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Select jobs to remove",
+  "x": 205,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Pause All: every job waits; the running one stops where it is; Resume All goes on",
+  "text": "Pause All",
+  "longPress": true,
+  "x": 261,
+  "y": 10,
+  "w": 142,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Waiting for you · 2",
+  "x": 16,
+  "y": 85,
+  "w": 157,
+  "h": 31
+ },
+ {
+  "role": "Clickable",
+  "label": "Kind of Blue, Miles Davis, 2 sides: Needs your pick: 3 versions",
+  "text": "Kind of Blue Miles Davis · 2 sides Needs your pick: 3 versions",
+  "longPress": true,
+  "x": 16,
+  "y": 124,
+  "w": 379,
+  "h": 136
+ },
+ {
+  "role": "Button",
+  "label": "Pick a version: Kind of Blue",
+  "text": "Pick…",
+  "longPress": true,
+  "x": 296,
+  "y": 168,
+  "w": 87,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Rumours, Fleetwood Mac, long file: 1 split point to check",
+  "text": "Rumours Fleetwood Mac · long file 1 split point to check",
+  "longPress": true,
+  "x": 16,
+  "y": 268,
+  "w": 379,
+  "h": 136
+ },
+ {
+  "role": "Button",
+  "label": "Open Rumours",
+  "text": "Open",
+  "longPress": true,
+  "x": 303,
+  "y": 313,
+  "w": 80,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Running · 1",
+  "x": 16,
+  "y": 429,
+  "w": 97,
+  "h": 31
+ },
+ {
+  "role": "Clickable",
+  "label": "Abbey Road, The Beatles, 6 tracks: Fingerprinting 4 of 6",
+  "text": "Abbey Road The Beatles · 6 tracks Fingerprinting 4 of 6",
+  "longPress": true,
+  "x": 16,
+  "y": 468,
+  "w": 379,
+  "h": 121
+ },
+ {
+  "role": "Text",
+  "text": "Next · 2",
+  "x": 16,
+  "y": 613,
+  "w": 67,
+  "h": 31
+ },
+ {
+  "role": "Clickable",
+  "label": "Greatest Hits, Queen, 4 tracks: Waiting",
+  "text": "Greatest Hits Queen · 4 tracks Waiting",
+  "longPress": true,
+  "x": 16,
+  "y": 653,
+  "w": 379,
+  "h": 109
+ },
+ {
+  "role": "Clickable",
+  "label": "1 track, track07.mp3, 3:58: No network: waits to retry",
+  "text": "1 track track07.mp3 · 3:58 No network: waits to retry",
+  "longPress": true,
+  "x": 16,
+  "y": 770,
+  "w": 379,
+  "h": 109
+ },
+ {
+  "role": "Tab",
+  "text": "Import",
+  "x": 0,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Queue",
+  "x": 140,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Menu",
+  "x": 279,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ }
+]

@@ -1,0 +1,129 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": true,
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "selected": false,
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": false,
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 125,
+  "w": 79,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 150,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 263,
+  "y": 125,
+  "w": 136,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Release step stand-in",
+  "x": 103,
+  "y": 528,
+  "w": 205,
+  "h": 30
+ },
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "text": "Cancel Rumours? It leaves the Queue and nothing is written. Its files stay as they are.",
+  "x": 24,
+  "y": 120,
+  "w": 363,
+  "h": 213
+ },
+ {
+  "role": "Button",
+  "text": "Cancel",
+  "x": 129,
+  "y": 265,
+  "w": 82,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Cancel Job",
+  "x": 220,
+  "y": 265,
+  "w": 143,
+  "h": 48
+ }
+]

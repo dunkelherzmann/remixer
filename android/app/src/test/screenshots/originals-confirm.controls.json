@@ -1,0 +1,50 @@
+[
+ {
+  "role": "Text",
+  "text": "Permanently delete these originals?",
+  "x": 44,
+  "y": 140,
+  "w": 323,
+  "h": 56
+ },
+ {
+  "role": "Text",
+  "text": "The new files are ready. Only selected originals will be deleted.",
+  "x": 44,
+  "y": 204,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Side A.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 272,
+  "w": 84,
+  "h": 40
+ },
+ {
+  "role": "Text",
+  "text": "Side B.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 328,
+  "w": 84,
+  "h": 40
+ },
+ {
+  "role": "Button",
+  "text": "Keep all originals",
+  "x": 44,
+  "y": 380,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Delete permanently (2)",
+  "x": 44,
+  "y": 436,
+  "w": 323,
+  "h": 48
+ }
+]

@@ -1,0 +1,227 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": false,
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "selected": false,
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": true,
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 125,
+  "w": 66,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "3 of 3",
+  "x": 179,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "text": "Tags step stand-in",
+  "x": 118,
+  "y": 528,
+  "w": 176,
+  "h": 30
+ },
+ {
+  "role": "Clickable",
+  "label": "Close sheet",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Drag handle",
+  "longPress": true,
+  "x": 190,
+  "y": 143,
+  "w": 32,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Export Tracklist",
+  "x": 24,
+  "y": 191,
+  "w": 187,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Rumours.txt · 11 lines · unmatched parts say Unknown",
+  "x": 24,
+  "y": 224,
+  "w": 363,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "00:04 Fleetwood Mac – Second Hand News",
+  "x": 28,
+  "y": 296,
+  "w": 355,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "02:47 Fleetwood Mac – Dreams",
+  "x": 28,
+  "y": 361,
+  "w": 282,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "07:01 Fleetwood Mac – Never Going Back Again",
+  "x": 28,
+  "y": 393,
+  "w": 355,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "09:03 Fleetwood Mac – Don't Stop",
+  "x": 28,
+  "y": 458,
+  "w": 305,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "12:14 Fleetwood Mac – Go Your Own Way",
+  "x": 28,
+  "y": 490,
+  "w": 355,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "15:52 Unknown",
+  "x": 28,
+  "y": 555,
+  "w": 136,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "19:42 Fleetwood Mac – The Chain",
+  "x": 28,
+  "y": 587,
+  "w": 303,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "24:18 Fleetwood Mac – You Make Loving Fun",
+  "x": 28,
+  "y": 619,
+  "w": 355,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "… 3 more",
+  "x": 28,
+  "y": 684,
+  "w": 74,
+  "h": 32
+ },
+ {
+  "role": "Switch",
+  "text": "Tracklist only: no split files",
+  "x": 16,
+  "y": 734,
+  "w": 379,
+  "h": 52
+ },
+ {
+  "role": "Button",
+  "text": "Copy",
+  "x": 16,
+  "y": 794,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Share…",
+  "x": 209,
+  "y": 794,
+  "w": 186,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Save to Files…",
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 48
+ }
+]

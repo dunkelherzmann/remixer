@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Herb's Remixer at 48 px and under: the same three pieces as solid steps, every edge on the 64-unit grid
+       (whole pixels at 16, 32 and 48 px). The curves of icon.svg blur this small. Drawn by draw.py. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#00897B"/>
+  <path d="M192 512 L192 384 L256 384 L256 256 L320 256 L320 768 L256 768 L256 640 L192 640 Z" fill="#FFFFFF"/>
+  <path d="M384 512 L384 320 L448 320 L448 384 L512 384 L512 256 L576 256 L576 320 L640 320 L640 704 L576 704 L576 768 L512 768 L512 640 L448 640 L448 704 L384 704 Z" fill="#FFFFFF"/>
+  <path d="M704 512 L704 320 L768 320 L768 384 L832 384 L832 640 L768 640 L768 704 L704 704 Z" fill="#FFFFFF"/>
+</svg>

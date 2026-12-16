@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The job screen's frame (R23): top bar, step switch, ⋮, Cancel Job…, Help, the export sheets. -->
+<resources>
+    <string name="job_label">%1$s: %2$s</string>
+    <string name="job_back">Back</string>
+    <string name="job_back_tip">to the Queue; the job keeps its place</string>
+    <string name="job_undo">Undo</string>
+    <string name="job_undo_tip">put back the last change to the split points</string>
+    <string name="job_undo_none">nothing to undo</string>
+    <string name="job_redo">Redo</string>
+    <string name="job_redo_tip">make the change Undo took back</string>
+    <string name="job_redo_none">nothing to redo</string>
+    <string name="job_menu">This job</string>
+    <string name="job_menu_tip">export it, pause it, cancel it; help</string>
+    <plurals name="job_to_check">
+        <item quantity="one">%d split point to check</item>
+        <item quantity="other">%d split points to check</item>
+    </plurals>
+    <string name="job_all_checked">all split points checked</string>
+    <string name="job_paused_line">Paused · %s</string>
+    <string name="job_step_split">Split</string>
+    <string name="job_step_release">Release</string>
+    <string name="job_step_tags">Tags</string>
+    <string name="job_step_label">%s step</string>
+    <string name="job_step_split_flagged">Split step, a split point to check</string>
+    <string name="job_export_tracklist">Export Tracklist…</string>
+    <string name="job_export_cue">Export Cue Sheet…</string>
+    <string name="job_pause">Pause This Job</string>
+    <string name="job_resume">Resume This Job</string>
+    <string name="job_cancel_job_dots">Cancel Job…</string>
+    <string name="job_help">Help</string>
+    <string name="job_cancel_title">Cancel %s?</string>
+    <string name="job_cancel_body">It leaves the Queue and nothing is written. Its files stay as they are.</string>
+    <string name="job_cancel">Cancel</string>
+    <string name="job_cancel_job">Cancel Job</string>
+    <string name="job_help_title">A job, step by step</string>
+    <string name="job_help_body">Choose a release or continue without one. For long recordings, review the split points. CUE sheets open directly in Split. Review tags before writing. You cannot undo a completed write.</string>
+    <string name="job_close">Close</string>
+    <string name="job_tracklist_title">Export Tracklist</string>
+    <string name="job_cue_title">Export Cue Sheet</string>
+    <plurals name="job_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <plurals name="job_tracks">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <string name="job_two">%1$s · %2$s</string>
+    <string name="job_tracklist_unknown">%1$s · %2$s · unmatched parts say Unknown</string>
+    <string name="job_more">… %d more</string>
+    <string name="job_tracklist_only">Tracklist only: no split files</string>
+    <string name="job_copy">Copy</string>
+    <string name="job_share">Share…</string>
+    <string name="job_save">Save to Files…</string>
+    <string name="job_export_failed">Couldn\'t make it: %s</string>
+    <string name="job_save_failed">Couldn\'t save it: %s</string>
+    <string name="job_previous">Back</string>
+    <string name="job_progress">%1$d of %2$d</string>
+    <string name="job_next_split">Next: Split</string>
+    <string name="job_next_tags">Next: Tags</string>
+</resources>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Release step (R25): the candidate releases of a job (spec §5.3, §10.3, design/candidates.png). -->
+<resources>
+    <string name="release_cant_read">Can\'t show the releases: %s</string>
+    <string name="release_gone">That job or release is gone: it was changed elsewhere</string>
+    <string name="release_cover">Cover of %s</string>
+    <string name="release_artist_year">%1$s · %2$s</string>
+    <string name="release_best">Best match · score\u00a0%1$d, ahead by\u00a0%2$d</string>
+    <string name="release_best_alone">Best match · score\u00a0%d</string>
+    <string name="release_best_tip">picked by itself: it scored above the best-match level and ahead of the next by enough (Settings). Tap another release below to pick that one instead</string>
+    <string name="release_others">Other releases · %d</string>
+    <string name="release_other_tip">opens every release, this one open, to pick it or one of its versions</string>
+    <string name="release_hints">Tags from the file name</string>
+    <string name="release_artist">Artist</string>
+    <string name="release_album">Album</string>
+    <string name="release_hints_tip">what the file name says; change it and the releases are searched again</string>
+    <string name="release_searching">Searching again…</string>
+    <plurals name="release_count">
+        <item quantity="one">%d release · tap it to open its versions</item>
+        <item quantity="other">%d releases, best first · tap one to pick it</item>
+    </plurals>
+    <string name="release_pick_one">Pick one: no release is far enough ahead</string>
+    <string name="release_none">No release found: correct the artist or album above</string>
+    <string name="release_score_of">of 100</string>
+    <string name="release_open">open</string>
+    <string name="release_in_use">in use</string>
+    <string name="release_versions">Pick the version · %d versions</string>
+    <string name="release_compare">Compare Lengths</string>
+    <string name="release_compare_tip">the release\'s tracks beside the file\'s pieces, with the lengths compared</string>
+    <string name="release_use">Use This Release</string>
+    <string name="release_use_tip">tag the tracks from this release and version; the split points move to its track lengths</string>
+    <string name="release_close">Close</string>
+    <string name="release_sheet_title">%1$s · %2$s</string>
+    <string name="release_reasons">Score %1$d · lengths %2$d of %3$d within 10\u00a0s</string>
+    <string name="release_col_track">Track</string>
+    <string name="release_col_release">Release</string>
+    <string name="release_col_file">This file</string>
+    <string name="release_col_off">Off</string>
+    <string name="release_side">Side %s</string>
+    <string name="release_close_enough">within 10\u00a0s</string>
+    <string name="release_off_row">%1$s %2$s: the release says %3$s, this file %4$s</string>
+    <string name="release_missing">no piece</string>
+    <string name="release_compare_failed">Can\'t compare the lengths: %s</string>
+    <string name="release_worldwide">Worldwide</string>
+    <string name="release_europe">Europe</string>
+    <string name="release_used">Using %s</string>
+    <plurals name="release_tracks">
+        <item quantity="one">%d\u00a0track</item>
+        <item quantity="other">%d\u00a0tracks</item>
+    </plurals>
+    <string name="release_media_vinyl">vinyl</string>
+    <string name="release_media_cd">CD</string>
+    <string name="release_media_cassette">cassette</string>
+    <string name="release_media_digital">digital</string>
+    <string name="release_field_label">%1$s, from the file name: %2$s; a change searches again</string>
+    <string name="release_score_label">score %d of 100</string>
+    <string name="release_inch">%s-inch</string>
+    <string name="release_confirm_version">Use this version?</string>
+    <string name="release_skip">Continue without a release</string>
+    <string name="release_keep">Keep current version</string>
+    <string name="release_apply_next">Use and continue</string>
+</resources>

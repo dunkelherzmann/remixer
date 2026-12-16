@@ -1,0 +1,58 @@
+[
+ {
+  "role": "Text",
+  "text": "Elegir trabajos para quitar",
+  "x": 44,
+  "y": 140,
+  "w": 286,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Se detendrán los trabajos pendientes. Se conservan los archivos. Los trabajos que estén escribiendo archivos seguirán en la cola.",
+  "x": 44,
+  "y": 180,
+  "w": 323,
+  "h": 152
+ },
+ {
+  "role": "Button",
+  "text": "Deseleccionar todo",
+  "x": 44,
+  "y": 340,
+  "w": 188,
+  "h": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Kind of Blue\nMiles Davis · 2 caras",
+  "x": 44,
+  "y": 396,
+  "w": 323,
+  "h": 62
+ },
+ {
+  "role": "Checkbox",
+  "text": "Rumours\nFleetwood Mac",
+  "x": 44,
+  "y": 466,
+  "w": 323,
+  "h": 62
+ },
+ {
+  "role": "Button",
+  "text": "Cancelar",
+  "x": 44,
+  "y": 536,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Revisar selección (2)",
+  "x": 44,
+  "y": 592,
+  "w": 323,
+  "h": 48
+ }
+]

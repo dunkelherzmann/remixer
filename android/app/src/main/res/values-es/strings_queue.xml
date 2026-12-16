@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cola (R27). -->
+<resources>
+    <string name="queue_title">Cola</string>
+    <plurals name="queue_jobs">
+        <item quantity="one">%d trabajo</item>
+        <item quantity="other">%d trabajos</item>
+    </plurals>
+    <plurals name="queue_wait">
+        <item quantity="one">%d te espera</item>
+        <item quantity="other">%d te esperan</item>
+    </plurals>
+    <string name="queue_and">%1$s · %2$s</string>
+    <string name="queue_paused_line">%s · en pausa</string>
+
+    <string name="queue_pause_all">Pausar todo</string>
+    <string name="queue_pause_all_tip">todos los trabajos esperan; el que corre se detiene donde está; Reanudar todo sigue</string>
+    <string name="queue_resume_all">Reanudar todo</string>
+    <string name="queue_resume_all_tip">cada trabajo sigue desde donde se detuvo</string>
+    <string name="queue_paused_note">Cola en pausa</string>
+    <string name="queue_undo">Deshacer</string>
+
+    <string name="queue_sec_waiting">Te esperan · %d</string>
+    <string name="queue_sec_running">En curso · %d</string>
+    <string name="queue_sec_paused">En pausa · %d</string>
+    <string name="queue_sec_next">Siguientes · %d</string>
+    <string name="queue_sec_done">Fallidos · %d</string>
+
+    <plurals name="queue_pick_versions">
+        <item quantity="one">Elige tú: %d versión</item>
+        <item quantity="other">Elige tú: %d versiones</item>
+    </plurals>
+    <plurals name="queue_split_check">
+        <item quantity="one">%d punto de corte por revisar</item>
+        <item quantity="other">%d puntos de corte por revisar</item>
+    </plurals>
+    <plurals name="queue_unmatched">
+        <item quantity="one">%d pista sin emparejar</item>
+        <item quantity="other">%d pistas sin emparejar</item>
+    </plurals>
+    <string name="queue_ready">Listo para escribir</string>
+    <string name="queue_fingerprinting">Huella %1$d de %2$d</string>
+    <string name="queue_paused_fingerprinting">En pausa · %1$d de %2$d con huella</string>
+    <string name="queue_looking_up">Buscando</string>
+    <string name="queue_writing">Escribiendo %1$d de %2$d</string>
+    <string name="queue_paused_writing">En pausa · %1$d de %2$d escritas</string>
+    <string name="queue_waiting">En espera</string>
+    <string name="queue_paused_state">En pausa · %s</string>
+    <string name="queue_done">Hecho · escrito en %s</string>
+    <string name="queue_failed">%1$s: %2$s</string>
+    <string name="queue_card_label">%1$s: %2$s</string>
+
+    <string name="queue_pick">Elegir…</string>
+    <string name="queue_pick_label">Elegir una versión: %s</string>
+    <string name="queue_open">Abrir</string>
+    <string name="queue_open_label">Abrir %s</string>
+
+    <string name="queue_menu_open">Abrir</string>
+    <string name="queue_menu_pause">Pausar</string>
+    <string name="queue_menu_resume">Reanudar</string>
+    <string name="queue_menu_cancel">Cancelar trabajo…</string>
+    <string name="queue_menu_move">Mover a álbum…</string>
+
+    <string name="queue_cancel_title">¿Cancelar %s?</string>
+    <string name="queue_cancel_body">Sale de la Cola y no se escribe nada. Sus archivos quedan como están.</string>
+    <string name="queue_cancel_no">Cancelar</string>
+    <string name="queue_cancel_yes">Cancelar trabajo</string>
+    <string name="queue_cancelled">%s cancelado</string>
+
+    <string name="queue_move_title">Mover a álbum</string>
+    <string name="queue_own">Por su cuenta</string>
+    <string name="queue_own_line">un trabajo propio</string>
+    <string name="queue_move">Mover</string>
+    <string name="queue_moved">Movido a %s</string>
+
+    <string name="queue_bar_name">%1$s, %2$s</string>
+    <string name="queue_bar_tip">%1$s; %2$s para elegir un lanzamiento o revisar un punto de corte</string>
+    <string name="queue_pick_does">elige de cuál de sus versiones salen las etiquetas</string>
+    <string name="queue_open_does">su pantalla, para resolver lo que te espera ahí</string>
+
+    <string name="queue_empty_title">No hay trabajos</string>
+    <string name="queue_empty_body">Añade archivos en Importar y pulsa Empezar:\ncada álbum se vuelve un trabajo aquí.</string>
+    <string name="queue_failed_call">No funcionó: %s</string>
+    <string name="queue_menu_remove">Quitar de la cola</string>
+    <string name="queue_remove_title">¿Quitar %s de la cola?</string>
+    <string name="queue_remove_only">Solo se quitará el trabajo. Los archivos se conservan.</string>
+    <string name="bulk_select_all">Seleccionar todo</string>
+    <string name="bulk_deselect_all">Deseleccionar todo</string>
+    <string name="bulk_queue_title">Elegir trabajos para quitar</string>
+    <string name="bulk_queue_confirm">¿Quitar estos trabajos?</string>
+    <string name="bulk_queue_body">Se detendrán los trabajos pendientes. Se conservan los archivos. Los trabajos que estén escribiendo archivos seguirán en la cola.</string>
+    <string name="bulk_single_title">Selecciona el original que quieres eliminar</string>
+    <string name="bulk_original_title">Elegir originales</string>
+    <string name="bulk_original_confirm">¿Eliminar estos originales definitivamente?</string>
+    <string name="bulk_original_body">Los archivos nuevos están listos. Solo se eliminarán los originales seleccionados.</string>
+    <string name="bulk_original_keep">Conservar todos los originales</string>
+    <string name="bulk_review">Revisar selección (%d)</string>
+    <string name="bulk_original_delete">Eliminar definitivamente (%d)</string>
+    <string name="bulk_original_kept">Originales conservados por un error al comprobarlos o eliminarlos: %d</string>
+    <string name="cleanup_failed">Archivos guardados. No se pudo borrar el registro del trabajo. Vuelve a abrir Remixer.</string>
+</resources>

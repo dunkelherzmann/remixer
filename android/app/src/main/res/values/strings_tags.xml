@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Tags step (R26): every track's tags before writing (spec §7, §10.4, design/tag-preview.png). -->
+<resources>
+    <string name="tags_cant_read">Can\'t show the tags: %s</string>
+    <string name="tags_gone">That job or track is gone: it was changed elsewhere</string>
+    <string name="tags_cover">Cover of %s</string>
+    <plurals name="tags_tracks">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <plurals name="tags_tracks_of">
+        <item quantity="one">%1$d of %2$d tracks</item>
+        <item quantity="other">%1$d of %2$d tracks</item>
+    </plurals>
+    <string name="tags_unmatched_count">%d unmatched</string>
+    <string name="tags_as_copies">tagged as copies</string>
+    <string name="tags_in_place">tagged in place</string>
+    <string name="tags_cover_size">Cover %s</string>
+    <string name="tags_px">%d px</string>
+    <string name="tags_original">Original</string>
+    <string name="tags_cover_tip">the size the release\'s front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings\' cover size, so it counts for every job not yet written</string>
+    <string name="tags_folder_tip">the folder the files are written to (Settings: output folder and file naming)</string>
+    <string name="tags_row_tip">tap to see each tag that changes, old → new</string>
+    <string name="tags_none">none</string>
+    <string name="tags_no_changes">No tag changes: the file\'s tags already match the release</string>
+    <string name="tags_more">and %1$d more: %2$s …</string>
+    <string name="tags_more_tip">shows every other tag that changes</string>
+    <string name="tags_unmatched">Unmatched</string>
+    <string name="tags_not_tagged">Not tagged from the release</string>
+    <string name="tags_match">Match to Track…</string>
+    <string name="tags_match_tip">pick the release\'s track this file is, so it gets that track\'s tags</string>
+    <string name="tags_match_title">Which track is %1$s (%2$s)?</string>
+    <string name="tags_match_weak">Its sound matched no track well enough.</string>
+    <string name="tags_match_now">It is matched to %s now.</string>
+    <string name="tags_matched_to">matched to %s</string>
+    <string name="tags_own_place">its place: %s</string>
+    <string name="tags_place_side">the %1$s on side %2$s</string>
+    <string name="tags_place">the %s track</string>
+    <string name="tags_leave">Leave Unmatched</string>
+    <string name="tags_leave_sub">written without the release\'s tags</string>
+    <string name="tags_no_release">Pick a release on the Release step first</string>
+    <string name="tags_cancel">Cancel</string>
+    <string name="tags_match_button">Match</string>
+    <string name="tags_split_write">Split and Write Tags</string>
+    <string name="tags_split_write_tip">splits the file into its tracks and writes their tags in one go; nothing is written before this</string>
+    <string name="tags_write">Write Tags</string>
+    <string name="tags_write_tip">writes the tags shown here into the files. You cannot undo this</string>
+    <string name="tags_writing">Writing…</string>
+    <plurals name="tags_ask_title">
+        <item quantity="one">%d split point not checked. Split anyway?</item>
+        <item quantity="other">%d split points not checked. Split anyway?</item>
+    </plurals>
+    <plurals name="tags_ask_body">
+        <item quantity="one">Split point %s found no silence within 10 s, so a track may start or end in the wrong place.</item>
+        <item quantity="other">Split points %s found no silence within 10 s, so tracks may start or end in the wrong place.</item>
+    </plurals>
+    <string name="tags_ask_body_unnamed">A split point found no silence within 10 s, so a track may start or end in the wrong place.</string>
+    <string name="tags_and">" and "</string>
+    <string name="tags_check">Check Split Point</string>
+    <string name="tags_split_anyway">Split Anyway</string>
+    <plurals name="tags_written">
+        <item quantity="one">%1$d track written to %2$s</item>
+        <item quantity="other">%1$d tracks written to %2$s</item>
+    </plurals>
+    <string name="tags_field_title">Title</string>
+    <string name="tags_field_artist">Artist</string>
+    <string name="tags_field_album">Album</string>
+    <string name="tags_field_track">Track</string>
+    <string name="tags_field_disc">Disc</string>
+    <string name="tags_field_date">Date</string>
+    <string name="tags_field_cover">Cover</string>
+    <string name="tags_field_label">Label</string>
+    <string name="tags_field_genre">Genre</string>
+    <string name="tags_field_album_artist">Album artist</string>
+    <string name="tags_field_original_date">Original date</string>
+    <string name="tags_field_catalogue">Catalogue number</string>
+    <string name="tags_field_barcode">Barcode</string>
+    <string name="tags_field_media">Media</string>
+    <string name="tags_field_country">Release country</string>
+    <string name="tags_resume_lookup">Choose Resume This Job in the menu before reviewing tags.</string>
+    <string name="tags_wait_lookup">Wait for the music lookup to finish before reviewing tags.</string>
+</resources>

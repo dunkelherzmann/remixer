@@ -1,0 +1,35 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Icono de Herb's Remixer",
+  "text": "Herb's Remixer Versión 1.2.3 (10203) Grabaciones largas convertidas en pistas etiquetadas. Por dunkelherzmann",
+  "x": 24,
+  "y": 104,
+  "w": 363,
+  "h": 509
+ },
+ {
+  "role": "Button",
+  "label": "github.com\/dunkelherzmann\/remixer: abre la página del proyecto en el navegador",
+  "text": "github.com\/dunkelherzmann\/remixer",
+  "x": 48,
+  "y": 439,
+  "w": 315,
+  "h": 91
+ },
+ {
+  "role": "Button",
+  "text": "Cerrar",
+  "x": 262,
+  "y": 545,
+  "w": 101,
+  "h": 48
+ }
+]

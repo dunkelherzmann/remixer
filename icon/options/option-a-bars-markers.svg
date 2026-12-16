@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect x="100" y="100" width="824" height="824" rx="185" fill="#00897B"/>
+<line x1="176" y1="424" x2="176" y2="600" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="240" y1="364" x2="240" y2="660" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="304" y1="316" x2="304" y2="708" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="416" y1="344" x2="416" y2="680" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="480" y1="284" x2="480" y2="740" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="544" y1="312" x2="544" y2="712" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="608" y1="368" x2="608" y2="656" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="720" y1="332" x2="720" y2="692" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="784" y1="388" x2="784" y2="636" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<line x1="848" y1="440" x2="848" y2="584" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+<path d="M324 200 L396 200 L360 252 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+<path d="M628 200 L700 200 L664 252 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+</svg>

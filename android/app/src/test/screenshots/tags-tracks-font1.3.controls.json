@@ -1,0 +1,221 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 132,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 6 tracks",
+  "x": 56,
+  "y": 32,
+  "w": 192,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 69,
+  "w": 189,
+  "h": 48,
+  "touchW": 189,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 205,
+  "y": 69,
+  "w": 190,
+  "h": 48,
+  "touchW": 190,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 125,
+  "w": 66,
+  "h": 48,
+  "touchW": 66,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 179,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Abbey Road",
+  "x": 16,
+  "y": 189,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 124,
+  "y": 189,
+  "w": 141,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 1969 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 222,
+  "w": 271,
+  "h": 55
+ },
+ {
+  "role": "Text",
+  "text": "6 of 17 tracks · tagged as copies",
+  "x": 124,
+  "y": 277,
+  "w": 271,
+  "h": 55
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 339,
+  "w": 159,
+  "h": 48,
+  "touchW": 159,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/The Beatles\/Abbey Road (1969)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/The Beatles\/Abbey Road (1969)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 395,
+  "w": 411,
+  "h": 79
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Come Together 01 Come Together.mp3 4:20",
+  "longPress": true,
+  "x": 12,
+  "y": 478,
+  "w": 387,
+  "h": 82,
+  "touchW": 387,
+  "touchH": 82
+ },
+ {
+  "role": "Text",
+  "label": "Title: come together → Come Together",
+  "text": "Title come together  →  Come Together",
+  "x": 72,
+  "y": 565,
+  "w": 315,
+  "h": 52
+ },
+ {
+  "role": "Text",
+  "label": "Artist: Beatles → The Beatles",
+  "text": "Artist Beatles  →  The Beatles",
+  "x": 72,
+  "y": 627,
+  "w": 315,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "label": "Album: none → Abbey Road",
+  "text": "Album none  →  Abbey Road",
+  "x": 72,
+  "y": 669,
+  "w": 315,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "label": "Track: 01 → 1 of 17",
+  "text": "Track 01  →  1 of 17",
+  "x": 72,
+  "y": 710,
+  "w": 315,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "label": "Date: 2009 → 1969-09-26",
+  "text": "Date 2009  →  1969-09-26",
+  "x": 72,
+  "y": 751,
+  "w": 315,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "label": "Cover: none → 500 px, from the release",
+  "text": "Cover none  →  500 px, from the release",
+  "x": 72,
+  "y": 793,
+  "w": 315,
+  "h": 52
+ },
+ {
+  "role": "Button",
+  "label": "and 11 more: MusicBrainz IDs, label, ISRC …: shows every other tag that changes",
+  "text": "and 11 more: MusicBrainz IDs, label, ISRC …",
+  "x": 72,
+  "y": 850,
+  "w": 315,
+  "h": 87,
+  "touchW": 0,
+  "touchH": 0
+ },
+ {
+  "role": "Button",
+  "label": "Write Tags: writes the tags shown here into the files. You cannot undo this",
+  "text": "Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

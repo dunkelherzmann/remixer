@@ -1,0 +1,39 @@
+# hrx-core tests test-core.sh skips on a device: they need the Mac itself. Found on dunkelherzmann's Pixel 10, 2026-12-15.
+# One per line: TEST-PROGRAM TEST-NAME  # why
+audio bitrates_are_the_files_own  # ffprobe
+audio an_mp3_without_a_xing_header_is_measured  # ffprobe
+audio every_format_decodes  # ffprobe
+audio opus_is_probed_to_its_source_length  # ffprobe
+opus opus_decodes_as_ffmpeg_does  # ffmpeg
+audio a_flac_of_unknown_length_is_measured  # ffprobe
+audio damaged_mp3_frames_are_skipped_and_counted  # ffprobe
+cut an_m4a_with_a_picture_track_first_is_cut  # ffmpeg
+cut m4a_cuts_on_the_exact_sample_through_its_edit_list  # ffmpeg
+cut ogg_vorbis_starts_on_the_nearest_packet_boundary  # ffmpeg
+cut a_long_silence_is_cut_whole  # ffmpeg
+cut mp3_cuts_on_the_exact_sample_for_a_gapless_decoder  # ffmpeg
+cut mp3s_of_other_shapes_cut_as_exactly  # ffmpeg
+cut ogg_opus_cuts_on_the_exact_sample_after_its_pre_roll  # ffmpeg
+cut wav_cuts_on_the_exact_sample  # ffmpeg
+cut flac_cuts_on_the_nearest_frame_boundary  # ffmpeg
+identify proof_four_albums_by_their_lengths_and_names  # the repo's fixtures by their Mac path
+identify proof_a_batch_of_two_albums  # the repo's fixtures by their Mac path
+identify proof_the_slip_as_one_long_file  # the repo's fixtures by their Mac path
+jobs six_single_tracks_tagged_in_place_and_put_back  # ffmpeg
+jobs a_mixed_folder_goes_from_added_to_written_and_back  # the repo's fixtures by their Mac path
+jobs a_long_file_goes_from_added_to_written_and_back  # the repo's fixtures by their Mac path
+split detect_silence_on_the_slip_finds_its_two_real_gaps_and_a_pause  # ffprobe
+split the_slip_on_vinyl_starts_side_b_at_head_down  # ffprobe
+split the_slip_s_nine_boundaries_land_from_the_release_s_lengths  # ffprobe
+split trimming_the_slip_s_tracks_keeps_their_sound  # ffprobe
+tags other_taggers_frames_are_read_right  # Python (mutagen)
+tags every_format_round_trips_in_picards_fields  # ffmpeg
+tags undo_puts_the_old_tags_back  # Python (mutagen)
+tags id3v23_on_request  # Python (mutagen)
+tags missing_fields_are_removed_and_others_kept  # Python (mutagen)
+declick clicks_added_to_clean_music_are_found_and_repaired  # ffmpeg or host audio cache
+declick clean_music_is_changed_less_than_by_adeclick  # ffmpeg or host audio cache
+declick a_real_record_loses_most_of_its_clicks_and_keeps_its_bitrate_and_tags  # ffmpeg or host audio cache
+declick a_vbr_source_gets_its_average_bitrate  # ffmpeg or host audio cache
+declick other_formats_are_refused_and_nothing_is_written  # ffmpeg or host audio cache
+tags an_unsynchronised_tag_is_written_and_read_back  # ffmpeg and Python (mutagen)

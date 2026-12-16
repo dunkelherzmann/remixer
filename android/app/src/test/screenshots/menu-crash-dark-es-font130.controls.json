@@ -1,0 +1,33 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "text": "Herb's Remixer se cerró de forma inesperada Se guardó en este teléfono un informe de dónde se detuvo. No contiene archivos ni etiquetas. ¿Compartirlo para que se pueda arreglar el problema?",
+  "x": 24,
+  "y": 104,
+  "w": 363,
+  "h": 326
+ },
+ {
+  "role": "Button",
+  "text": "Ahora no",
+  "x": 107,
+  "y": 362,
+  "w": 101,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Compartir…",
+  "x": 216,
+  "y": 362,
+  "w": 147,
+  "h": 48
+ }
+]

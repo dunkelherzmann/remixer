@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings (R29): every setting of spec §12 with its value under its name, a sheet for each that isn't a switch,
+     click removal and Clear Cache… asking first (design/layout.md, Settings). -->
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_back_tip">Back to where you were</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_failed">Not saved: %1$s</string>
+    <string name="settings_no_picker">No app on this phone picks a folder</string>
+
+    <string name="settings_files">Files</string>
+    <string name="settings_cover_art">Cover Art</string>
+    <string name="settings_splitting">Splitting</string>
+    <string name="settings_matching">Matching</string>
+    <string name="settings_vinyl">Vinyl</string>
+    <string name="settings_lookups">Lookups</string>
+    <string name="settings_acoustid">AcoustID</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_follow">Follow the phone (%1$s)</string>
+    <string name="settings_english">English</string>
+    <string name="settings_spanish">Español</string>
+
+    <string name="settings_output">Output folder</string>
+    <string name="settings_naming">File naming</string>
+    <string name="settings_naming_field">Pattern</string>
+    <string name="settings_naming_help">Words: Artist, Album, Year, NN (track), D (disc) and Title. Each / starts a folder.</string>
+    <string name="settings_naming_no_title">The pattern needs Title, or every track gets the same name.</string>
+    <string name="settings_naming_outside">The pattern must stay inside the output folder: no / at the start and no ..</string>
+    <string name="settings_single">Single tracks</string>
+    <string name="settings_single_copies">Tagged as copies; the originals stay</string>
+    <string name="settings_single_in_place">Replace the original tags permanently</string>
+    <string name="settings_id3">ID3 version</string>
+    <string name="settings_id3_24">ID3v2.4</string>
+    <string name="settings_id3_24_line">The current version</string>
+    <string name="settings_id3_23">ID3v2.3</string>
+    <string name="settings_id3_23_line">For older players and car stereos</string>
+
+    <string name="settings_cover_size">Cover art size</string>
+    <string name="settings_cover_px">%1$d px</string>
+    <string name="settings_cover_original">Original size</string>
+    <string name="settings_cover_jpg">Save cover.jpg</string>
+    <string name="settings_cover_jpg_line">Also as a file in the album folder</string>
+
+    <string name="settings_trim">Trim silence</string>
+    <string name="settings_trim_line">At the start and end of each track</string>
+    <string name="settings_padding">Padding</string>
+    <string name="settings_padding_value">%1$s s of silence kept</string>
+    <string name="settings_threshold">Silence threshold</string>
+    <string name="settings_db">%1$s dB</string>
+    <string name="settings_min_silence">Minimum silence duration</string>
+    <string name="settings_s">%1$s s</string>
+
+    <string name="settings_best">Use the best match automatically</string>
+    <string name="settings_best_value">Score above %1$d, and %2$d ahead of the next</string>
+    <string name="settings_best_level">Score above</string>
+    <string name="settings_best_lead">Ahead of the next by</string>
+    <string name="settings_match_threshold">Match threshold</string>
+    <string name="settings_match_value">%1$d: below it a track stays Unmatched</string>
+
+    <string name="settings_clicks">Click removal</string>
+    <string name="settings_clicks_line">Re-encodes split MP3s only</string>
+    <string name="settings_clicks_ask">Turn on click removal?</string>
+    <string name="settings_clicks_body">When you split an MP3, click removal re-encodes the tracks at the original bitrate. Other formats are unaffected. This stays on until you turn it off.</string>
+    <string name="settings_clicks_yes">Turn On</string>
+
+    <string name="settings_wifi">Only on Wi-Fi</string>
+    <string name="settings_wifi_line">Lookups wait while on mobile data</string>
+    <string name="settings_cache">Clear Cache…</string>
+    <string name="settings_cache_value">%1$d MB of releases and covers</string>
+    <string name="settings_cache_empty">The cache is empty</string>
+    <string name="settings_cache_ask">Clear the cache?</string>
+    <string name="settings_cache_body">Releases and covers are fetched again when needed.</string>
+    <string name="settings_cache_yes">Clear Cache</string>
+
+    <string name="settings_key">API key</string>
+    <string name="settings_key_none">None: the app\'s own key</string>
+    <string name="settings_key_own">Your own key</string>
+    <string name="settings_key_field">Your AcoustID API key</string>
+    <string name="settings_key_help">From acoustid.org ▸ API key. Letters and digits only.</string>
+    <string name="settings_key_bad">Letters and digits only</string>
+    <string name="settings_key_show">Show the key</string>
+    <string name="settings_key_hide">Hide the key</string>
+    <string name="settings_key_app">Use the App\'s Key</string>
+</resources>

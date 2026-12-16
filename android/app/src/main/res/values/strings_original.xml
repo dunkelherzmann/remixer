@@ -1,0 +1,8 @@
+<resources>
+    <string name="original_title">Remove the original?</string>
+    <string name="original_body">The new files are ready. Deleting this original is permanent.</string>
+    <string name="original_keep">Keep original</string>
+    <string name="original_delete">Delete original permanently</string>
+    <string name="original_checking">Checking original…</string>
+    <string name="original_kept">Original kept. Check access in Files and make sure no other job needs it.</string>
+</resources>

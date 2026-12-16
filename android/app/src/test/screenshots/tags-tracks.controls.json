@@ -1,0 +1,243 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 113,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 6 tracks",
+  "x": 56,
+  "y": 28,
+  "w": 144,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 189,
+  "h": 48,
+  "touchW": 189,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 205,
+  "y": 56,
+  "w": 190,
+  "h": 48,
+  "touchW": 190,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 181,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Abbey Road",
+  "x": 16,
+  "y": 176,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 124,
+  "y": 176,
+  "w": 123,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 1969 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 206,
+  "w": 240,
+  "h": 21
+ },
+ {
+  "role": "Text",
+  "text": "6 of 17 tracks · tagged as copies",
+  "x": 124,
+  "y": 227,
+  "w": 232,
+  "h": 21
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 256,
+  "w": 132,
+  "h": 48,
+  "touchW": 132,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/The Beatles\/Abbey Road (1969)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/The Beatles\/Abbey Road (1969)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 312,
+  "w": 411,
+  "h": 40
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Come Together 01 Come Together.mp3 4:20",
+  "longPress": true,
+  "x": 12,
+  "y": 356,
+  "w": 387,
+  "h": 68,
+  "touchW": 387,
+  "touchH": 68
+ },
+ {
+  "role": "Text",
+  "label": "Title: come together → Come Together",
+  "text": "Title come together  →  Come Together",
+  "x": 72,
+  "y": 429,
+  "w": 315,
+  "h": 40
+ },
+ {
+  "role": "Text",
+  "label": "Artist: Beatles → The Beatles",
+  "text": "Artist Beatles  →  The Beatles",
+  "x": 72,
+  "y": 479,
+  "w": 315,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Album: none → Abbey Road",
+  "text": "Album none  →  Abbey Road",
+  "x": 72,
+  "y": 513,
+  "w": 315,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Track: 01 → 1 of 17",
+  "text": "Track 01  →  1 of 17",
+  "x": 72,
+  "y": 547,
+  "w": 315,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Date: 2009 → 1969-09-26",
+  "text": "Date 2009  →  1969-09-26",
+  "x": 72,
+  "y": 581,
+  "w": 315,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Cover: none → 500 px, from the release",
+  "text": "Cover none  →  500 px, from the release",
+  "x": 72,
+  "y": 615,
+  "w": 315,
+  "h": 40
+ },
+ {
+  "role": "Button",
+  "label": "and 11 more: MusicBrainz IDs, label, ISRC …: shows every other tag that changes",
+  "text": "and 11 more: MusicBrainz IDs, label, ISRC …",
+  "x": 72,
+  "y": 661,
+  "w": 315,
+  "h": 48,
+  "touchW": 315,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Something 02 Something.mp3 3:03",
+  "longPress": true,
+  "x": 0,
+  "y": 725,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "3 Maxwell's Silver Hammer 03 Maxwell's Silver Hammer.mp3 3:27",
+  "longPress": true,
+  "x": 0,
+  "y": 794,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Write Tags: writes the tags shown here into the files. You cannot undo this",
+  "text": "Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Herb’s Remixer · Linux design study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;--paper:#fff;--base:#f7f8fa;--bar:#e5e7ea;--ink:#1d242e;--sub:#505c6b;--line:#cbd1d9;--rule:#e3e7ed;--blue:#195fa5;--act:#195fa5;--tint:#dcecff;--warn:#864500;--flag:#ffbb55;--wave:#246fb8;--grid:#dce4ec;--shade:#1534590d;background:var(--base);color:var(--ink);font:14px "Ubuntu","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:990px}
+body.dark{--paper:#242628;--base:#1a1b1d;--bar:#303235;--ink:#f6f7fa;--sub:#b8c2ce;--line:#484d53;--rule:#393d43;--blue:#8dcaff;--act:#006183;--tint:#173d59;--warn:#ffbe61;--wave:#60acfa;--grid:#363f49;--shade:#0003;color-scheme:dark}
+header,nav,section,footer,button,.row,.tools,.group,.notice{display:flex;align-items:center;gap:8px}
+header{height:30px;background:var(--bar);justify-content:center;position:relative;font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
+header span{position:absolute;right:13px;display:flex;gap:21px}
+nav{height:56px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 22px;gap:5px}
+button{color:inherit;background:var(--paper);font:inherit;font-weight:550;justify-content:center;cursor:pointer;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:7px;box-shadow:0 1px 2px var(--shade);white-space:nowrap}
+nav button:nth-child(-n+3),section.tabs button,.plain{background:none;border-color:transparent;box-shadow:none}
+nav button.selected:nth-child(n){background:var(--tint);color:var(--blue)}
+nav b{font-size:12px;background:var(--base);border-radius:15px;min-width:21px;line-height:20px}
+nav .selected b{color:white;background:var(--act)}
+button.icon{padding:0;width:35px}
+button:hover:enabled{background:var(--tint);color:var(--blue)}
+button:active:enabled{transform:translateY(1px)}
+button:disabled{color:var(--sub);box-shadow:none;background:var(--base);cursor:default}
+svg{display:block;flex-shrink:0}
+.end{margin-left:auto}
+h1{font-size:22px;letter-spacing:-.4px;margin:0;font-weight:650}
+small,.small{font-size:13px;color:var(--sub)}
+main{display:flex;flex-direction:column;height:calc(100vh - 86px);min-height:574px;padding:0 22px}
+.empty{margin:auto;width:488px;text-align:center;padding:18px 0 34px}
+.empty h1{font-size:25px;margin:14px 0 21px}
+.empty>svg{margin:auto;color:var(--blue)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:11px;overflow:hidden;box-shadow:0 2px 6px var(--shade)}
+.panel button{width:100%;height:78px;border:0;border-bottom:1px solid var(--rule);border-radius:0;text-align:left;justify-content:flex-start;gap:17px;padding:0 20px;font-size:16px;box-shadow:none}
+.panel button:last-child{border:0}
+.panel small{display:block;margin-top:3px;font-weight:400;font-size:14px}
+.panel i{color:var(--blue);background:var(--tint);padding:10px;border-radius:12px}
+.notice{justify-content:center;color:var(--sub);margin-top:19px;font-size:13px}
+.job{height:56px;gap:13px}
+.tabs{gap:4px;height:36px;border-bottom:1px solid var(--line);margin-bottom:12px}
+section.tabs button{border-radius:0;padding:0 17px;border-bottom:3px solid transparent;height:37px}
+section.tabs button.selected{border-bottom-color:var(--blue);color:var(--blue);font-weight:700}
+label{display:flex;align-items:center;gap:7px}
+input{width:16px;height:16px;accent-color:var(--act)}
+.audio{background:var(--paper);border:1px solid var(--line);border-radius:9px;overflow:hidden;position:relative}
+.audio svg{width:100%}
+.audio+.audio{margin-top:8px}
+.tools{height:56px;gap:10px}
+.group{gap:0}
+.group button{border-radius:0;margin-left:-1px}
+.group button:first-child{border-radius:7px 0 0 7px;margin:0}
+.group button:last-child{border-radius:0 7px 7px 0}
+.tools .accent{color:var(--blue)}
+.list{flex:1;min-height:98px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:9px;scrollbar-width:thin}
+.row{height:31px;padding:0 18px;border-bottom:1px solid var(--rule)}
+.row>span:first-child{width:64px;color:var(--sub)}
+.row.selected{background:var(--tint);box-shadow:inset 3px 0 var(--blue);font-weight:600}
+.row.head{height:29px;font-weight:600;font-size:13px;color:var(--sub);background:var(--base);position:sticky;top:0}
+footer{height:60px;gap:14px}
+footer strong{display:flex;align-items:center;gap:7px;color:var(--warn)}
+footer button{background:var(--act);color:white;border:none;height:36px;padding:0 18px}
+details{position:absolute;right:20px;top:78px;background:var(--paper);padding:12px;box-shadow:0 6px 24px #0003;border-radius:9px;z-index:4}
+</style>
+<body><header>Herb’s Remixer<span></span></header><nav></nav><main></main>
+<script>
+const paths={
+pin:'M9 3h8l-1 3v5l4 4H4l4-4V6L7 3zM12 15v7',
+menu:'M3 5h18M3 12h18M3 19h18',
+Import:'M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5',
+Queue:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
+History:'M3 11a9 9 0 1 1 2 7M3 4v7h6M12 7v5l4 2',
+split:'M2 10v4m4-8v12m3-10v8M12 2v20m3-14v8m3-11v14m4-10v6',
+tag:'M3 3h9l10 10-9 9L3 12zM9 8a1 1 0 1 0-2 0 1 1 0 1 0 2 0',
+batch:'M2 8V5q0-1 2-1h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V8h19',
+right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',down:'M5 9l7 7 7-7',
+info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.3',
+play:'M6 3l14 9-14 9z',check:'M3 12l6 6 12-13',undo:'M9 4 3 10l6 6M4 10h10q7 0 7 9',redo:'M15 4l6 6-6 6M20 10H10q-7 0-7 9',
+warn:'M12 2 1 21h22zM12 9v5m0 3v.1',min:'M4 17h16',max:'M5 5h14v14H5z',close:'M5 5l14 14M19 5 5 19'}
+function icon(k,s=18){return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${k=='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`}
+const q=s=>document.querySelector(s),params=new URLSearchParams(location.search)
+q('header span').innerHTML=['min','max','close'].map(k=>icon(k,14)).join('')
+document.body.classList.toggle('dark',params.has('dark')?params.get('dark')=='1':matchMedia('(prefers-color-scheme:dark)').matches)
+function vinyl(){
+let a=''
+for(let i=1;i<=19;i++)for(let d of [-1,1]){
+let h=(21-i)*(.35+Math.abs(Math.sin(i*19.1)))*1.3
+a+=`<path d="M${160+d*(54+i*5)} ${55-h/2}v${h}" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" opacity="${1-i/24}"/>`}
+return `<svg width="320" height="110">${a}<g transform="translate(160 55)"><circle r="51" fill="currentColor"/>${[47,43,39,35,31,27].map(r=>`<circle r="${r}" fill="none" stroke="var(--base)" opacity=".32"/>`).join('')}<path fill="var(--base)" opacity=".18" d="M0 0-47-19A51 51 0 0 1-22-46ZM0 0 47 19A51 51 0 0 1 22 46Z"/><circle r="21" fill="var(--base)"/><circle r="5" fill="currentColor"/></g></svg>`}
+function empty(){return `<div class="empty">${vinyl()}<h1>Import audio</h1><div class="panel">${[['split','Split One Long File','Choose a recording or its CUE sheet.'],['tag','Tag Tracks','Choose one or more audio files.'],['batch','Batch','Choose a folder of recordings or tracks.']].map(([k,t,d])=>`<button><i>${icon(k,24)}</i><span>${t}<small>${d}</small></span><span class="end">${icon('right',16)}</span></button>`).join('')}</div><div class="notice">${icon('info',16)}Online identification is off. You can still use CUE sheets and edit cuts.</div></div>`}
+const tracks=['Second Hand News','Dreams','Never Going Back Again','Don’t Stop','Go Your Own Way','Songbird','The Chain','You Make Loving Fun','I Don’t Want to Know','Oh Daddy','Gold Dust Woman']
+const lengths=[167,254,122,191,218,200,270,211,195,234,428]
+const time=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+function strip(detail){
+let w=q('main').clientWidth-46,h=detail?128:60,y=detail?69:38,seed=154
+let rand=()=>((seed=seed*16807%2147483647)/2147483647)
+let marks=lengths.slice(0,-1).map((_,i)=>Math.round(w*lengths.slice(0,i+1).reduce((a,b)=>a+b)/2490))
+let svg='',a='',b=''
+function label(x,y,t,align='middle',c='sub',weight=500){return `<text x="${x}" y="${y}" text-anchor="${align}" fill="var(--${c})" font-size="12" font-weight="${weight}">${t}</text>`}
+if(detail){
+svg+=label(13,18,'A3   Never Going Back Again','start','ink',600)+label(w-13,18,'A4   Don’t Stop','end','ink',600)
+for(let j=-9;j<=9;j++){
+let x=w/2+j*w/20
+svg+=`<path d="M${x} ${j%5?97:26}V105" stroke="var(--grid)"/>`
+if(j%5==0)svg+=label(x,120,time(543+j/5), 'middle', j?'sub':'warn',600)
+}}
+for(let i=0;i<w*2;i++){
+let x=i/2,r=x/w,dist=detail?Math.abs(r-.5):Math.min(...marks.map(m=>Math.abs(x-m)))/w
+let envelope=detail?(r<.5?Math.min(1,dist*4.8):Math.min(1,Math.max(0,dist-.029)*90))*(.48+.38*Math.exp(-((r*17)%1)*4)+.17*Math.sin(52*r)+.1*Math.sin(r*150)):(.69+.14*Math.sin(x*.15)+.09*Math.cos(x*.41))*Math.min(1,dist*210)
+let amp=Math.min(1,envelope*(.6+rand()*.65)+.018)*(detail?36:17)
+a+='M'+x+' '+(y-amp).toFixed(1)+'V'+(y+amp*(.65+rand()*.5)).toFixed(1)
+b+='M'+x+' '+(y-amp*.58).toFixed(1)+'V'+(y+amp*.52).toFixed(1)}
+svg+=`<path stroke="var(--wave)" d="${a}"/><path stroke="var(--paper)" opacity=".21" d="${b}"/>`
+;(detail?[w/2]:marks).forEach((x,i)=>{
+let flag=detail||i==2
+svg+=`<g transform="translate(${x},11)"><path d="M0 6V${detail?94:h}" stroke="var(--${flag?'warn':'sub'})" stroke-width="${flag?2:1}"/>${flag?'<path d="M0-10 12 10H-12Z" fill="#ffbf56" stroke="#814500"/><text y="7" text-anchor="middle" font-size="12" font-weight="700" fill="#372000">3</text>':'<circle r="9" fill="var(--base)" stroke="var(--line)"/>'+label(0,4,i+1,'middle','ink',600)}</g>`})
+return `<div class="audio"><svg height="${h}">${svg}</svg></div>`}
+function split(){return `<section class="job"><h1>Rumours</h1><span>Fleetwood Mac</span><span class="small">Long file · 41:30</span><button class="end">Job ${icon('down',14)}</button></section>
+<section class="tabs"><button class="selected">Split</button><button>Release</button><button>Tags</button><label class="end"><input type="checkbox">Tracklist only</label></section>
+${strip(false)}${strip(true)}
+<div class="tools"><button class="accent">${icon('play',15)}Preview</button><div class="group"><button>−0.1 s</button><button>+0.1 s</button></div><button>Snap to Silence</button><button>${icon('check',16)}Mark Checked</button><button>Edit ${icon('down',14)}</button>
+<div class="group"><button class="icon" title="Undo" disabled>${icon('undo')}</button><button class="icon" title="Redo" disabled>${icon('redo')}</button></div>
+<div class="end group"><button>${icon('left',14)}Previous</button><button>Next${icon('right',14)}</button></div></div>
+<div class="list"><div class="row head"><span>Track</span>Title<span class="end">Length</span></div>${tracks.map((t,i)=>`<div class="row ${i==2?'selected':''}"><span>${i<6?'A'+(i+1):'B'+(i-5)}</span>${t}<span class="end">${time(lengths[i])}</span></div>`).join('')}</div>
+<footer><strong>${icon('warn')}Check split point 3 at 9:03.000</strong><small>Cursor 9:03.000</small><button class="end">Review Release${icon('right',15)}</button></footer>`}
+function draw(){
+let job=location.hash=='#split'
+q('nav').innerHTML=['Import','Queue','History'].map((t,i)=>`<button class="${i==+job?'selected':''}" ${i<2?'onclick="location.hash=\''+(i?'split':'import')+'\'"':''}>${icon(t)}${t}${i==1?'<b>2</b>':''}</button>`).join('')+`<button class="icon end" title="Keep on Top">${icon('pin')}</button><button class="icon" title="Main Menu">${icon('menu')}</button>`
+q('main').innerHTML=job?split():empty()}
+onhashchange=onresize=draw
+onkeydown=e=>{if(e.key=='d')document.body.classList.toggle('dark')}
+draw()
+</script></body></html>

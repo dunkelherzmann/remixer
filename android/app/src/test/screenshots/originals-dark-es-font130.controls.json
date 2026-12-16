@@ -1,0 +1,58 @@
+[
+ {
+  "role": "Text",
+  "text": "Elegir originales",
+  "x": 44,
+  "y": 140,
+  "w": 177,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Los archivos nuevos están listos. Solo se eliminarán los originales seleccionados.",
+  "x": 44,
+  "y": 180,
+  "w": 323,
+  "h": 91
+ },
+ {
+  "role": "Button",
+  "text": "Deseleccionar todo",
+  "x": 44,
+  "y": 279,
+  "w": 188,
+  "h": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Side A.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 335,
+  "w": 323,
+  "h": 62
+ },
+ {
+  "role": "Checkbox",
+  "text": "Side B.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 405,
+  "w": 323,
+  "h": 62
+ },
+ {
+  "role": "Button",
+  "text": "Conservar todos los originales",
+  "x": 44,
+  "y": 475,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Revisar selección (2)",
+  "x": 44,
+  "y": 531,
+  "w": 323,
+  "h": 48
+ }
+]

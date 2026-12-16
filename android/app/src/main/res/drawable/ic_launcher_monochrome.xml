@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The themed icon (Android 13+): the same glyph; the launcher keeps only its alpha. Written by scripts/android/icon-vectors.py from icon/adaptive-monochrome.svg: edit the drawing there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.087379" android:scaleY="0.087379" android:translateX="-458" android:translateY="-458">
+        <path android:fillColor="#FF000000" android:pathData="M224 572 L224 452 C229.7 437 246.7 370.3 258 362 C269.3 353.7 280.7 413.7 292 402 C303.3 390.3 314.7 302 326 292 C337.3 282 350.3 338.7 360 342 L360 682 C350.3 685.3 337.3 742 326 732 C314.7 722 303.3 633.7 292 622 C280.7 610.3 269.3 670.3 258 662 C246.7 653.7 229.7 587 224 572 Z" />
+        <path android:fillColor="#FF000000" android:pathData="M408 672 L408 352 C417.3 347 429.3 280.3 440 282 C450.7 283.7 461.3 366.3 472 362 C482.7 357.7 493.3 261 504 256 C514.7 251 525.3 329.3 536 332 C546.7 334.7 557.3 270.3 568 272 C578.7 273.7 590.7 333.7 600 342 L600 682 C590.7 690.3 578.7 750.3 568 752 C557.3 753.7 546.7 689.3 536 692 C525.3 694.7 514.7 773 504 768 C493.3 763 482.7 666.3 472 662 C461.3 657.7 450.7 740.3 440 742 C429.3 743.7 417.3 677 408 672 Z" />
+        <path android:fillColor="#FF000000" android:pathData="M648 692 L648 332 C658.3 328.7 673.3 292 686 302 C698.7 312 711.3 382 724 392 C736.7 402 749.3 350.3 762 362 C774.7 373.7 793.7 445.3 800 462 L800 562 C793.7 578.7 774.7 650.3 762 662 C749.3 673.7 736.7 622 724 632 C711.3 642 698.7 712 686 722 C673.3 732 658.3 695.3 648 692 Z" />
+    </group>
+</vector>

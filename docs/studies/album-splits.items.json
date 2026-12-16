@@ -1,0 +1,57 @@
+{
+  "study": "album-splits.md",
+  "slug": "remixer-album-splits",
+  "items": [
+    {
+      "id": "1",
+      "title": "Offer an explicit album split alongside keeping cuts",
+      "lens": "adapt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "desktop/src/job.rs"
+      },
+      "cost": "small",
+      "fault": {
+        "what": "One action can keep six sections",
+        "evidence": "ae3e25b desktop/src/job.rs:1088"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "take-now",
+      "reason": "Give the listener a choice",
+      "kind": "app-feature"
+    },
+    {
+      "id": "2",
+      "title": "Use cumulative timings and chosen order",
+      "lens": "transform",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "core/src/jobs/pipeline.rs"
+      },
+      "cost": "moderate",
+      "fault": {
+        "what": "Restored points block release splits",
+        "evidence": "ae3e25b core/src/jobs/pipeline.rs:178"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "take-now",
+      "reason": "Recover the chosen eleven tracks without drift from earlier adjustments",
+      "kind": "app-feature"
+    },
+    {
+      "id": "3",
+      "title": "Apply a per-file tolerance to a whole album",
+      "lens": "adopt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "core/src/split/mod.rs"
+      },
+      "cost": "small",
+      "fault": "none",
+      "licence": "Original work, no external code copied",
+      "verdict": "reject",
+      "reason": "Two seconds excludes the observed example",
+      "kind": "app-feature"
+    }
+  ]
+}

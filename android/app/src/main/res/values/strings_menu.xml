@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ☰ Menu, About, Help, Quit and crash reports (R31). menu_help_text is HELP.md (MenuWorkTest checks). -->
+    <string name="menu_title">Menu</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_help">Help</string>
+    <string name="menu_about">About Herb\'s Remixer</string>
+    <string name="menu_quit">Quit Herb\'s Remixer</string>
+    <string name="menu_cancel">Cancel</string>
+    <string name="menu_quit_do">Quit</string>
+    <string name="menu_quit_title_unknown">Quit Herb\'s Remixer?</string>
+    <string name="menu_quit_one_waiting">It waits for you. The queue stops and the notification goes. The job stays as it is until you open Herb\'s Remixer again.</string>
+    <string name="menu_quit_body_none">The queue stops and the notification goes. The jobs wait, as they are, until you open Herb\'s Remixer again.</string>
+    <string name="menu_about_version">Version %1$s (%2$s)</string>
+    <string name="menu_about_line">Long recordings into tagged tracks.</string>
+    <string name="menu_about_by">By dunkelherzmann</string>
+    <string name="menu_about_link">github.com/dunkelherzmann/remixer</string>
+    <string name="menu_about_link_tip">opens the project\'s page in the browser</string>
+    <string name="menu_about_icon">Herb\'s Remixer icon</string>
+    <string name="menu_close">Close</string>
+    <string name="menu_help_back">Back</string>
+    <string name="menu_help_back_tip">close Help</string>
+    <string name="menu_crash_title">Herb\'s Remixer closed unexpectedly</string>
+    <string name="menu_crash_body">A report of where it stopped was kept on this phone. It holds no files and no tags. Share it so the problem can be fixed?</string>
+    <string name="menu_crash_later">Not Now</string>
+    <string name="menu_crash_share">Share…</string>
+    <string name="menu_crash_subject">Herb\'s Remixer crash report</string>
+    <string name="menu_help_text"># Help\n\nHerb\'s Remixer turns long recordings into tagged tracks, and tags tracks you already have.\n\n## Add files\n\n- **Split One Long File**: an album, a vinyl side or a mix. To use a CUE sheet, pick it and the audio file together,\n  or pick the sheet first and then choose the recording it names.\n- **Tag Tracks** and **Tag a Folder** keep songs intact, even long ones.\n- **Batch Files** and **Batch** handle a mix of songs and long recordings. Use Batch for a folder and its subfolders.\n\nCheck the files you want, then tap **Start**. The button counts files. Each album goes to the Queue as a job.\n\n## Review a job\n\n- **Release**. Choose an album or continue without one.\n- **Split**. For long recordings only. Listen to the orange split points and adjust them if needed. CUE sheets open here.\n- **Tags**. Check your changes before writing. To save only times and titles, open the job menu and choose **Export Tracklist**.\n\n## Queue\n\nFinished jobs leave the queue automatically. Remixer keeps the files without saving a history. You cannot undo a completed write. After a split or copy, you can choose whether to delete the originals. Remixer keeps them by default.\n\n## Quitting\n\n**Quit Herb\'s Remixer** stops the queue. Jobs wait as they are until you open the app again.\n\n## Tips\n\nTo remove vinyl clicks when splitting MP3s, turn on **Click removal** in Settings. It re-encodes the split tracks at the original bitrate. Other formats keep their original audio.\n\nLong press any button to see what it does.</string>
+    <plurals name="menu_quit_title">
+        <item quantity="one">Quit with %d job left?</item>
+        <item quantity="other">Quit with %d jobs left?</item>
+    </plurals>
+    <plurals name="menu_quit_waiting">
+        <item quantity="one">%d of them waits for you. The queue stops and the notification goes. The jobs wait, as they are, until you open Herb\'s Remixer again.</item>
+        <item quantity="other">%d of them wait for you. The queue stops and the notification goes. The jobs wait, as they are, until you open Herb\'s Remixer again.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,33 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "text": "Herb's Remixer closed unexpectedly A report of where it stopped was kept on this phone. It holds no files and no tags. Share it so the problem can be fixed?",
+  "x": 24,
+  "y": 104,
+  "w": 363,
+  "h": 242
+ },
+ {
+  "role": "Button",
+  "text": "Not Now",
+  "x": 179,
+  "y": 278,
+  "w": 79,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Share…",
+  "x": 267,
+  "y": 278,
+  "w": 96,
+  "h": 48
+ }
+]

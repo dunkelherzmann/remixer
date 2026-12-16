@@ -1,0 +1,50 @@
+[
+ {
+  "role": "Text",
+  "text": "Queue",
+  "x": 16,
+  "y": 16,
+  "w": 58,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "No jobs",
+  "x": 171,
+  "y": 434,
+  "w": 69,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Add files on Import, then Start:\neach album becomes a job here.",
+  "x": 105,
+  "y": 466,
+  "w": 201,
+  "h": 42
+ },
+ {
+  "role": "Tab",
+  "text": "Import",
+  "x": 0,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Queue",
+  "x": 140,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Menu",
+  "x": 279,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ }
+]

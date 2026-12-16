@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window behind the Compose screens, in the Files app's background (design/references.md, Colours), so a cold
+     start shows no flash of another colour. -->
+<resources>
+    <style name="Theme.Remixer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFFFF</item>
+    </style>
+</resources>

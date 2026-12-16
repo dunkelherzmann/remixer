@@ -1,0 +1,119 @@
+[
+ {
+  "role": "Text",
+  "text": "Import",
+  "x": 16,
+  "y": 4,
+  "w": 61,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Nothing added yet",
+  "x": 16,
+  "y": 28,
+  "w": 114,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Split One Long File: an album, a vinyl side or a mix, or its CUE sheet",
+  "text": "Split One Long File An album, a vinyl side or a mix, or its CUE",
+  "longPress": true,
+  "x": 16,
+  "y": 64,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Tag Tracks: one or many single tracks that need their tags",
+  "text": "Tag Tracks One or many single tracks that need their tags",
+  "longPress": true,
+  "x": 16,
+  "y": 144,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Tag a Folder: Tag albums and loose songs without splitting",
+  "text": "Tag a Folder Tag albums and loose songs without splitting",
+  "longPress": true,
+  "x": 16,
+  "y": 224,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Batch Files: Split long recordings and tag individual songs",
+  "text": "Batch Files Split long recordings and tag individual songs",
+  "longPress": true,
+  "x": 16,
+  "y": 304,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Batch: a folder of both kinds, sorted into albums",
+  "text": "Batch A folder of both kinds, sorted into albums",
+  "longPress": true,
+  "x": 16,
+  "y": 384,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Text",
+  "text": "Or share files to Remixer from any app. What you add shows here, with what it is and the tags read from its name.",
+  "x": 56,
+  "y": 480,
+  "w": 299,
+  "h": 63
+ },
+ {
+  "role": "Tab",
+  "text": "Import",
+  "selected": true,
+  "x": 0,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Queue",
+  "selected": false,
+  "x": 140,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Menu",
+  "selected": false,
+  "x": 279,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Text",
+  "text": "Queue",
+  "x": 114,
+  "y": 792,
+  "w": 36,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "text": "The jobs at work and those waiting for you",
+  "x": 114,
+  "y": 808,
+  "w": 184,
+  "h": 32
+ }
+]

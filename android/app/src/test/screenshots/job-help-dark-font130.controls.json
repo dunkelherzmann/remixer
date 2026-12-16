@@ -1,0 +1,213 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 125,
+  "w": 79,
+  "h": 48,
+  "touchW": 79,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 150,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 263,
+  "y": 125,
+  "w": 136,
+  "h": 48,
+  "touchW": 136,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Rumours",
+  "x": 131,
+  "y": 193,
+  "w": 150,
+  "h": 150
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 148,
+  "y": 361,
+  "w": 115,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Fleetwood Mac · 1977",
+  "x": 98,
+  "y": 397,
+  "w": 215,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "text": "United Kingdom · Warner Bros. K 56344 · 12″ Vinyl · 11 tracks",
+  "x": 24,
+  "y": 431,
+  "w": 363,
+  "h": 63
+ },
+ {
+  "role": "Text",
+  "text": "Best match · score 96, ahead by 25",
+  "longPress": true,
+  "x": 24,
+  "y": 507,
+  "w": 363,
+  "h": 79
+ },
+ {
+  "role": "Text",
+  "text": "Other releases · 3",
+  "x": 24,
+  "y": 614,
+  "w": 163,
+  "h": 31
+ },
+ {
+  "role": "Button",
+  "label": "Rumours (Super Deluxe), Fleetwood Mac, 2013, 3 CD + DVD + 12-inch, 38 tracks, score 71 of 100",
+  "text": "Rumours (Super Deluxe) 2013 · 3 CD + DVD + 12″ · 38 tracks 71",
+  "x": 0,
+  "y": 651,
+  "w": 411,
+  "h": 113,
+  "touchW": 411,
+  "touchH": 113
+ },
+ {
+  "role": "Button",
+  "label": "Greatest Hits, Fleetwood Mac, 1988, CD, 16 tracks, score 34 of 100",
+  "text": "Greatest Hits 1988 · CD · 16 tracks 34",
+  "x": 0,
+  "y": 764,
+  "w": 411,
+  "h": 81,
+  "touchW": 411,
+  "touchH": 73
+ },
+ {
+  "role": "Button",
+  "label": "Compare Lengths: the release's tracks beside the file's pieces, with the lengths compared",
+  "text": "Compare Lengths",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914,
+  "touchW": 411,
+  "touchH": 914
+ },
+ {
+  "role": "Clickable",
+  "text": "A job, step by step Choose a release or continue without one. For long recordings, review the split points. CUE sheets open directly in Split. Review tags before writing. You cannot undo a completed write.",
+  "x": 24,
+  "y": 120,
+  "w": 363,
+  "h": 327,
+  "touchW": 363,
+  "touchH": 327
+ },
+ {
+  "role": "Button",
+  "text": "Close",
+  "x": 290,
+  "y": 379,
+  "w": 73,
+  "h": 48,
+  "touchW": 73,
+  "touchH": 48
+ }
+]

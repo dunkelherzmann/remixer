@@ -1,0 +1,58 @@
+[
+ {
+  "role": "Text",
+  "text": "Choose originals",
+  "x": 44,
+  "y": 140,
+  "w": 164,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "The new files are ready. Only selected originals will be deleted.",
+  "x": 44,
+  "y": 176,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Select all",
+  "x": 44,
+  "y": 232,
+  "w": 83,
+  "h": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Side A.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 288,
+  "w": 323,
+  "h": 56
+ },
+ {
+  "role": "Checkbox",
+  "text": "Side B.wav\nMusic\/Tapes",
+  "x": 44,
+  "y": 352,
+  "w": 323,
+  "h": 56
+ },
+ {
+  "role": "Button",
+  "text": "Keep all originals",
+  "x": 44,
+  "y": 416,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Review selection (0)",
+  "x": 44,
+  "y": 472,
+  "w": 323,
+  "h": 48
+ }
+]

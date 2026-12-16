@@ -1,0 +1,265 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 28,
+  "w": 140,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3 of 3",
+  "x": 181,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "A3 Never Going Back Again 03 Never Going Back Again.mp3 2:02",
+  "longPress": true,
+  "x": 0,
+  "y": 117,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 49
+ },
+ {
+  "role": "Clickable",
+  "text": "A4 Don't Stop 04 Don't Stop.mp3 3:11",
+  "longPress": true,
+  "x": 0,
+  "y": 186,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A5 Go Your Own Way 05 Go Your Own Way.mp3 3:38",
+  "longPress": true,
+  "x": 0,
+  "y": 255,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Text",
+  "text": "A6",
+  "x": 33,
+  "y": 339,
+  "w": 18,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Unmatched",
+  "x": 72,
+  "y": 337,
+  "w": 92,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Not tagged from the release",
+  "x": 72,
+  "y": 361,
+  "w": 200,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "06 Track 6.mp3",
+  "x": 72,
+  "y": 385,
+  "w": 104,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "3:44",
+  "x": 355,
+  "y": 337,
+  "w": 32,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Match to Track…: pick the release's track this file is, so it gets that track's tags",
+  "text": "Match to Track…",
+  "longPress": true,
+  "x": 233,
+  "y": 415,
+  "w": 154,
+  "h": 48,
+  "touchW": 154,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "B1 The Chain 07 The Chain.mp3 4:30",
+  "longPress": true,
+  "x": 0,
+  "y": 477,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "B2 You Make Loving Fun 08 You Make Loving Fun.mp3 3:31",
+  "longPress": true,
+  "x": 0,
+  "y": 546,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "B3 I Don't Want to Know 09 I Don't Want to Know.mp3 3:15",
+  "longPress": true,
+  "x": 0,
+  "y": 615,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "B4 Oh Daddy 10 Oh Daddy.mp3 3:54",
+  "longPress": true,
+  "x": 0,
+  "y": 684,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "B5 Gold Dust Woman 11 Gold Dust Woman.mp3 4:51",
+  "longPress": true,
+  "x": 0,
+  "y": 753,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A1 Second Hand News 01 Second Hand News.mp3 2:43",
+  "longPress": true,
+  "x": 0,
+  "y": 114,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 46
+ },
+ {
+  "role": "Clickable",
+  "text": "A2 Dreams 02 Dreams.mp3 4:14",
+  "longPress": true,
+  "x": 0,
+  "y": 183,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Button",
+  "label": "Split and Write Tags: splits the file into its tracks and writes their tags in one go; nothing is written before this",
+  "text": "Split and Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

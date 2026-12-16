@@ -1,0 +1,73 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 850
+ },
+ {
+  "role": "Clickable",
+  "text": "Menu",
+  "x": 0,
+  "y": 534,
+  "w": 411,
+  "h": 316
+ },
+ {
+  "role": "Button",
+  "text": "Settings",
+  "x": 0,
+  "y": 600,
+  "w": 411,
+  "h": 56
+ },
+ {
+  "role": "Button",
+  "text": "Help",
+  "x": 0,
+  "y": 665,
+  "w": 411,
+  "h": 56
+ },
+ {
+  "role": "Button",
+  "text": "About Herb's Remixer",
+  "x": 0,
+  "y": 721,
+  "w": 411,
+  "h": 56
+ },
+ {
+  "role": "Button",
+  "text": "Quit Herb's Remixer",
+  "x": 0,
+  "y": 786,
+  "w": 411,
+  "h": 56
+ },
+ {
+  "role": "Tab",
+  "text": "Import",
+  "x": 0,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Queue",
+  "x": 140,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ },
+ {
+  "role": "Tab",
+  "text": "Menu",
+  "x": 279,
+  "y": 856,
+  "w": 132,
+  "h": 58
+ }
+]

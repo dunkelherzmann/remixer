@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ajustes (R29). -->
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_back">Atrás</string>
+    <string name="settings_back_tip">Volver a donde estabas</string>
+    <string name="settings_cancel">Cancelar</string>
+    <string name="settings_save">Guardar</string>
+    <string name="settings_failed">No se guardó: %1$s</string>
+    <string name="settings_no_picker">Ninguna app de este teléfono elige carpetas</string>
+
+    <string name="settings_files">Archivos</string>
+    <string name="settings_cover_art">Portada</string>
+    <string name="settings_splitting">División</string>
+    <string name="settings_matching">Coincidencias</string>
+    <string name="settings_vinyl">Vinilo</string>
+    <string name="settings_lookups">Búsquedas</string>
+    <string name="settings_acoustid">AcoustID</string>
+
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_follow">El del teléfono (%1$s)</string>
+    <string name="settings_english">English</string>
+    <string name="settings_spanish">Español</string>
+
+    <string name="settings_output">Carpeta de salida</string>
+    <string name="settings_naming">Nombres de archivo</string>
+    <string name="settings_naming_field">Patrón</string>
+    <string name="settings_naming_help">Palabras: Artist, Album, Year, NN (pista), D (disco) y Title. Cada / empieza una carpeta.</string>
+    <string name="settings_naming_no_title">El patrón necesita Title, o todas las pistas tendrán el mismo nombre.</string>
+    <string name="settings_naming_outside">El patrón debe quedarse dentro de la carpeta de salida: sin / al principio y sin ..</string>
+    <string name="settings_single">Pistas sueltas</string>
+    <string name="settings_single_copies">Se etiquetan copias; los originales quedan</string>
+    <string name="settings_single_in_place">Reemplazar las etiquetas originales de forma permanente</string>
+    <string name="settings_id3">Versión de ID3</string>
+    <string name="settings_id3_24">ID3v2.4</string>
+    <string name="settings_id3_24_line">La versión actual</string>
+    <string name="settings_id3_23">ID3v2.3</string>
+    <string name="settings_id3_23_line">Para reproductores y radios de coche antiguos</string>
+
+    <string name="settings_cover_size">Tamaño de la portada</string>
+    <string name="settings_cover_px">%1$d px</string>
+    <string name="settings_cover_original">Tamaño original</string>
+    <string name="settings_cover_jpg">Guardar cover.jpg</string>
+    <string name="settings_cover_jpg_line">También como archivo en la carpeta del álbum</string>
+
+    <string name="settings_trim">Recortar silencio</string>
+    <string name="settings_trim_line">Al principio y al final de cada pista</string>
+    <string name="settings_padding">Margen</string>
+    <string name="settings_padding_value">Se conservan %1$s s de silencio</string>
+    <string name="settings_threshold">Umbral de silencio</string>
+    <string name="settings_db">%1$s dB</string>
+    <string name="settings_min_silence">Duración mínima del silencio</string>
+    <string name="settings_s">%1$s s</string>
+
+    <string name="settings_best">Usar la mejor coincidencia automáticamente</string>
+    <string name="settings_best_value">Puntuación por encima de %1$d y %2$d por delante de la siguiente</string>
+    <string name="settings_best_level">Puntuación por encima de</string>
+    <string name="settings_best_lead">Por delante de la siguiente por</string>
+    <string name="settings_match_threshold">Umbral de coincidencia</string>
+    <string name="settings_match_value">%1$d: por debajo, la pista queda Sin coincidencia</string>
+
+    <string name="settings_clicks">Quitar clics</string>
+    <string name="settings_clicks_line">Solo recodifica los MP3 al dividirlos</string>
+    <string name="settings_clicks_ask">¿Activar quitar clics?</string>
+    <string name="settings_clicks_body">Al dividir un MP3, se quitan los clics y se vuelven a codificar las pistas con la tasa de bits original. Los demás formatos no cambian. La opción sigue activa hasta que la desactives.</string>
+    <string name="settings_clicks_yes">Activar</string>
+
+    <string name="settings_wifi">Solo con Wi-Fi</string>
+    <string name="settings_wifi_line">Las búsquedas esperan mientras uses datos móviles</string>
+    <string name="settings_cache">Vaciar caché…</string>
+    <string name="settings_cache_value">%1$d MB de ediciones y portadas</string>
+    <string name="settings_cache_empty">La caché está vacía</string>
+    <string name="settings_cache_ask">¿Vaciar la caché?</string>
+    <string name="settings_cache_body">Las ediciones y portadas se vuelven a descargar cuando hagan falta.</string>
+    <string name="settings_cache_yes">Vaciar caché</string>
+
+    <string name="settings_key">Clave de API</string>
+    <string name="settings_key_none">Ninguna: la clave propia de la app</string>
+    <string name="settings_key_own">Tu propia clave</string>
+    <string name="settings_key_field">Tu clave de API de AcoustID</string>
+    <string name="settings_key_help">De acoustid.org ▸ API key. Solo letras y cifras.</string>
+    <string name="settings_key_bad">Solo letras y cifras</string>
+    <string name="settings_key_show">Mostrar la clave</string>
+    <string name="settings_key_hide">Ocultar la clave</string>
+    <string name="settings_key_app">Usar la clave de la app</string>
+</resources>

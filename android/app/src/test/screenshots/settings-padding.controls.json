@@ -1,0 +1,300 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "longPress": true,
+  "x": 4,
+  "y": 8,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Settings",
+  "x": 60,
+  "y": 19,
+  "w": 87,
+  "h": 26
+ },
+ {
+  "role": "Clickable",
+  "text": "Language Follow the phone (English)",
+  "x": 0,
+  "y": 64,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Files",
+  "x": 20,
+  "y": 144,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Output folder Music",
+  "x": 0,
+  "y": 172,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "File naming Artist\/Album (Year)\/NN Title",
+  "x": 0,
+  "y": 236,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Single tracks Tagged as copies; the originals stay",
+  "x": 0,
+  "y": 300,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "ID3 version ID3v2.4",
+  "x": 0,
+  "y": 364,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Cover Art",
+  "x": 20,
+  "y": 444,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Cover art size 500 px",
+  "x": 0,
+  "y": 472,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Switch",
+  "text": "Save cover.jpg Also as a file in the album folder",
+  "x": 0,
+  "y": 536,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Splitting",
+  "x": 20,
+  "y": 616,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Trim silence At the start and end of each track",
+  "x": 0,
+  "y": 644,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Padding 0.3 s of silence kept",
+  "x": 0,
+  "y": 708,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Silence threshold −50 dB",
+  "x": 0,
+  "y": 772,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Minimum silence duration 1.5 s",
+  "x": 0,
+  "y": 836,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Matching",
+  "x": 20,
+  "y": 916,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Use the best match automatically Score above 85, and 10 ahead of the next",
+  "x": 0,
+  "y": 944,
+  "w": 330,
+  "h": 64
+ },
+ {
+  "role": "Switch",
+  "label": "Use the best match automatically",
+  "x": 331,
+  "y": 944,
+  "w": 80,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Match threshold 60: below it a track stays Unmatched",
+  "x": 0,
+  "y": 1008,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Vinyl",
+  "x": 20,
+  "y": 1088,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Click removal Re-encodes split MP3s only",
+  "x": 0,
+  "y": 1116,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Lookups",
+  "x": 20,
+  "y": 1196,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Switch",
+  "text": "Only on Wi-Fi Lookups wait while on mobile data",
+  "x": 0,
+  "y": 1224,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Clear Cache… 214 MB of releases and covers",
+  "x": 0,
+  "y": 1288,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "AcoustID",
+  "x": 20,
+  "y": 1368,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "API key None: the app's own key",
+  "x": 0,
+  "y": 1396,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "label": "Close sheet",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Drag handle",
+  "longPress": true,
+  "x": 190,
+  "y": 648,
+  "w": 32,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Padding",
+  "x": 20,
+  "y": 696,
+  "w": 85,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "Padding",
+  "x": 20,
+  "y": 738,
+  "w": 324,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "0.3 s",
+  "x": 356,
+  "y": 738,
+  "w": 35,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Padding",
+  "x": 10,
+  "y": 764,
+  "w": 391,
+  "h": 44
+ },
+ {
+  "role": "Text",
+  "text": "0.0 s",
+  "x": 20,
+  "y": 810,
+  "w": 343,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "5.0 s",
+  "x": 363,
+  "y": 810,
+  "w": 28,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Cancel",
+  "x": 231,
+  "y": 850,
+  "w": 69,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Save",
+  "x": 311,
+  "y": 850,
+  "w": 80,
+  "h": 48
+ }
+]

@@ -1,0 +1,211 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 125,
+  "w": 66,
+  "h": 48,
+  "touchW": 66,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3 of 3",
+  "x": 179,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Rumours",
+  "x": 16,
+  "y": 189,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 124,
+  "y": 189,
+  "w": 106,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Fleetwood Mac · 1977 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 222,
+  "w": 271,
+  "h": 55
+ },
+ {
+  "role": "Text",
+  "text": "11 tracks · 1 unmatched",
+  "x": 124,
+  "y": 277,
+  "w": 222,
+  "h": 27
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 312,
+  "w": 159,
+  "h": 48,
+  "touchW": 159,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/Fleetwood Mac\/Rumours (1977)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/Fleetwood Mac\/Rumours (1977)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 368,
+  "w": 411,
+  "h": 79
+ },
+ {
+  "role": "Clickable",
+  "text": "A1 Second Hand News 01 Second Hand News.mp3 2:43",
+  "longPress": true,
+  "x": 0,
+  "y": 447,
+  "w": 411,
+  "h": 82,
+  "touchW": 411,
+  "touchH": 82
+ },
+ {
+  "role": "Clickable",
+  "text": "A2 Dreams 02 Dreams.mp3 4:14",
+  "longPress": true,
+  "x": 0,
+  "y": 530,
+  "w": 411,
+  "h": 82,
+  "touchW": 411,
+  "touchH": 82
+ },
+ {
+  "role": "Clickable",
+  "text": "A3 Never Going Back Again 03 Never Going Back Again.mp3 2:02",
+  "longPress": true,
+  "x": 0,
+  "y": 613,
+  "w": 411,
+  "h": 114,
+  "touchW": 411,
+  "touchH": 114
+ },
+ {
+  "role": "Clickable",
+  "text": "A4 Don't Stop 04 Don't Stop.mp3 3:11",
+  "longPress": true,
+  "x": 0,
+  "y": 728,
+  "w": 411,
+  "h": 82,
+  "touchW": 411,
+  "touchH": 82
+ },
+ {
+  "role": "Clickable",
+  "text": "A5 Go Your Own Way 05 Go Your Own Way.mp3 3:38",
+  "longPress": true,
+  "x": 0,
+  "y": 811,
+  "w": 411,
+  "h": 82,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Split and Write Tags: splits the file into its tracks and writes their tags in one go; nothing is written before this",
+  "text": "Split and Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

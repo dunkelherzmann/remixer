@@ -1,0 +1,35 @@
+[
+ {
+  "role": "Clickable",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Herb's Remixer icon",
+  "text": "Herb's Remixer Version 1.2.3 (10203) Long recordings into tagged tracks. By dunkelherzmann",
+  "x": 24,
+  "y": 104,
+  "w": 363,
+  "h": 416
+ },
+ {
+  "role": "Button",
+  "label": "github.com\/dunkelherzmann\/remixer: opens the project's page in the browser",
+  "text": "github.com\/dunkelherzmann\/remixer",
+  "x": 65,
+  "y": 384,
+  "w": 281,
+  "h": 52
+ },
+ {
+  "role": "Button",
+  "text": "Close",
+  "x": 278,
+  "y": 452,
+  "w": 85,
+  "h": 48
+ }
+]

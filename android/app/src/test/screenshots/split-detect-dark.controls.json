@@ -1,0 +1,574 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 28,
+  "w": 140,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Undo: nothing to undo",
+  "longPress": true,
+  "x": 247,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Redo: nothing to redo",
+  "longPress": true,
+  "x": 303,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 3",
+  "x": 155,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Next: Tags",
+  "x": 283,
+  "y": 112,
+  "w": 116,
+  "h": 48,
+  "touchW": 116,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Whole file",
+  "x": 20,
+  "y": 170,
+  "w": 337,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "text": "39:54",
+  "x": 357,
+  "y": 170,
+  "w": 34,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "label": "Whole file, 39:54, 10 split points: tap a split point to select it, or a place to zoom there; long press a split point for its menu",
+  "x": 16,
+  "y": 186,
+  "w": 379,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "3",
+  "x": 201,
+  "y": 286,
+  "w": 9,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Check Split Point",
+  "x": 226,
+  "y": 274,
+  "w": 148,
+  "h": 40,
+  "touchW": 148,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Zoomed strip, 8:57.0 to 9:09.0: drag the handle to move the split point; drag elsewhere to scroll; pinch to zoom",
+  "x": 16,
+  "y": 318,
+  "w": 379,
+  "h": 96
+ },
+ {
+  "role": "Button",
+  "label": "Previous split point: select the split point before this one",
+  "longPress": true,
+  "x": 16,
+  "y": 440,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Split point 3 · 9:03.0",
+  "x": 123,
+  "y": 440,
+  "w": 166,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "no silence within 10 s",
+  "x": 133,
+  "y": 464,
+  "w": 144,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Next split point: select the split point after this one",
+  "longPress": true,
+  "x": 347,
+  "y": 440,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Earlier by 0.1 s: move the split point a tenth of a second earlier",
+  "text": "− 0.1 s",
+  "longPress": true,
+  "x": 58,
+  "y": 498,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Play: 2 s before the split point and 2 s after, so you hear where it falls",
+  "longPress": true,
+  "x": 180,
+  "y": 492,
+  "w": 52,
+  "h": 52,
+  "touchW": 52,
+  "touchH": 52
+ },
+ {
+  "role": "Button",
+  "label": "Later by 0.1 s: move the split point a tenth of a second later",
+  "text": "+ 0.1 s",
+  "longPress": true,
+  "x": 273,
+  "y": 498,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A1 Second Hand News, 2:47",
+  "text": "A1 Second Hand News",
+  "x": 16,
+  "y": 557,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "2:47",
+  "longPress": true,
+  "x": 348,
+  "y": 559,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A2 Dreams, 4:14",
+  "text": "A2 Dreams",
+  "x": 16,
+  "y": 609,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "4:14",
+  "longPress": true,
+  "x": 348,
+  "y": 611,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A3 Never Going Back Again, 2:02",
+  "text": "A3 Never Going Back Again",
+  "x": 16,
+  "y": 661,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "2:02",
+  "longPress": true,
+  "x": 348,
+  "y": 663,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A4 Don't Stop, 3:11",
+  "text": "A4 Don't Stop",
+  "x": 16,
+  "y": 713,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:11",
+  "longPress": true,
+  "x": 348,
+  "y": 715,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A5 Go Your Own Way, 3:38",
+  "text": "A5 Go Your Own Way",
+  "x": 16,
+  "y": 765,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:38",
+  "longPress": true,
+  "x": 348,
+  "y": 767,
+  "w": 47,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A6 Songbird, 3:44, off: the release says 3:20 (24 s longer)",
+  "text": "A6 Songbird",
+  "x": 16,
+  "y": 817,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3:44",
+  "longPress": true,
+  "x": 313,
+  "y": 819,
+  "w": 82,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Add Split Point: at the playhead: the place you last tapped on the waveform",
+  "text": "Add\nSplit Point",
+  "x": 4,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Remove Split Point: join the tracks either side of split point 3; Undo puts it back",
+  "text": "Remove\nSplit Point",
+  "x": 105,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Snap to Silence: move split point 3 to the quietest point within 10 s; Undo puts it back",
+  "text": "Snap to\nSilence",
+  "x": 206,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Button",
+  "label": "Detect Silence…: find the split points again from the silences between tracks",
+  "text": "Detect\nSilence…",
+  "x": 306,
+  "y": 848,
+  "w": 101,
+  "h": 66,
+  "touchW": 101,
+  "touchH": 66
+ },
+ {
+  "role": "Clickable",
+  "label": "Close sheet",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914,
+  "touchW": 411,
+  "touchH": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Drag handle",
+  "longPress": true,
+  "x": 190,
+  "y": 440,
+  "w": 32,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Detect Silence",
+  "x": 24,
+  "y": 488,
+  "w": 150,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "Split points go in the middle of each silence",
+  "x": 24,
+  "y": 514,
+  "w": 291,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Threshold",
+  "x": 24,
+  "y": 554,
+  "w": 309,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "−50 dB",
+  "x": 333,
+  "y": 554,
+  "w": 54,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Threshold",
+  "x": 14,
+  "y": 591,
+  "w": 383,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "−70 dB",
+  "x": 24,
+  "y": 626,
+  "w": 323,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "−30 dB",
+  "x": 347,
+  "y": 626,
+  "w": 40,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Minimum duration",
+  "x": 24,
+  "y": 658,
+  "w": 325,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1.5 s",
+  "x": 349,
+  "y": 658,
+  "w": 38,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Minimum duration",
+  "x": 14,
+  "y": 695,
+  "w": 383,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "0.5 s",
+  "x": 24,
+  "y": 730,
+  "w": 346,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "5 s",
+  "x": 370,
+  "y": 730,
+  "w": 17,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Number of tracks",
+  "x": 24,
+  "y": 774,
+  "w": 131,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "from the release",
+  "x": 24,
+  "y": 798,
+  "w": 102,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Tracks",
+  "longPress": true,
+  "x": 283,
+  "y": 766,
+  "w": 104,
+  "h": 64,
+  "touchW": 104,
+  "touchH": 64
+ },
+ {
+  "role": "Button",
+  "text": "Cancel",
+  "x": 163,
+  "y": 854,
+  "w": 74,
+  "h": 40,
+  "touchW": 74,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Detect Again",
+  "x": 245,
+  "y": 852,
+  "w": 142,
+  "h": 44,
+  "touchW": 142,
+  "touchH": 48
+ }
+]

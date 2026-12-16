@@ -1,0 +1,263 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 28,
+  "w": 140,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3 of 3",
+  "x": 181,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Rumours",
+  "x": 16,
+  "y": 176,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 124,
+  "y": 176,
+  "w": 93,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "Fleetwood Mac · 1977 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 206,
+  "w": 265,
+  "h": 21
+ },
+ {
+  "role": "Text",
+  "text": "11 tracks · 1 unmatched",
+  "x": 124,
+  "y": 227,
+  "w": 172,
+  "h": 21
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 256,
+  "w": 132,
+  "h": 48,
+  "touchW": 132,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/Fleetwood Mac\/Rumours (1977)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/Fleetwood Mac\/Rumours (1977)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 312,
+  "w": 411,
+  "h": 40
+ },
+ {
+  "role": "Clickable",
+  "text": "A1 Second Hand News 01 Second Hand News.mp3 2:43",
+  "longPress": true,
+  "x": 0,
+  "y": 352,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A2 Dreams 02 Dreams.mp3 4:14",
+  "longPress": true,
+  "x": 0,
+  "y": 421,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A3 Never Going Back Again 03 Never Going Back Again.mp3 2:02",
+  "longPress": true,
+  "x": 0,
+  "y": 490,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A4 Don't Stop 04 Don't Stop.mp3 3:11",
+  "longPress": true,
+  "x": 0,
+  "y": 559,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Clickable",
+  "text": "A5 Go Your Own Way 05 Go Your Own Way.mp3 3:38",
+  "longPress": true,
+  "x": 0,
+  "y": 628,
+  "w": 411,
+  "h": 68,
+  "touchW": 411,
+  "touchH": 68
+ },
+ {
+  "role": "Text",
+  "text": "A6",
+  "x": 33,
+  "y": 712,
+  "w": 18,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Unmatched",
+  "x": 72,
+  "y": 710,
+  "w": 92,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Not tagged from the release",
+  "x": 72,
+  "y": 734,
+  "w": 200,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "06 Track 6.mp3",
+  "x": 72,
+  "y": 758,
+  "w": 104,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "3:44",
+  "x": 355,
+  "y": 710,
+  "w": 32,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Match to Track…: pick the release's track this file is, so it gets that track's tags",
+  "text": "Match to Track…",
+  "longPress": true,
+  "x": 233,
+  "y": 788,
+  "w": 154,
+  "h": 48,
+  "touchW": 154,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Split and Write Tags: splits the file into its tracks and writes their tags in one go; nothing is written before this",
+  "text": "Split and Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

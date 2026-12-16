@@ -1,0 +1,1712 @@
+mod album;
+mod manual;
+use crate::{Action, Real};
+use egui::{pos2, vec2, Button, Color32, Ui};
+use hrx_core::model::{Job, JobKind, JobState, SplitPoint, Step};
+use hrx_ffi::api::{Backend, BackendError, SplitView};
+
+fn warning_half_width(index: usize) -> f32 {
+    16. + 5. * (index + 1).ilog10() as f32
+}
+
+fn hits_split(index: usize, warning: bool, dx: f32, y: f32) -> bool {
+    dx.abs() < 12.
+        || (warning && (0.0..=22.0).contains(&y) && dx.abs() <= warning_half_width(index) * y / 22.)
+}
+
+pub(super) struct Reviewed {
+    job: Job,
+    pub(super) preview: hrx_core::model::TagPreview,
+    settings: hrx_core::model::Settings,
+    tracklist: Option<String>,
+}
+
+impl Reviewed {
+    pub(super) fn current(&self, b: &dyn Backend) -> bool {
+        let id = self.job.id;
+        self.settings == b.settings()
+            && b.job(id).is_ok_and(|j| j == self.job)
+            && b.tag_preview(id).is_ok_and(|p| p == self.preview)
+            && self
+                .tracklist
+                .as_ref()
+                .is_none_or(|t| b.export_tracklist(id).is_ok_and(|s| &s == t))
+    }
+}
+
+fn version_score(
+    index: usize,
+    primary: &str,
+    choice: Option<&str>,
+    score: u8,
+) -> (&'static str, String) {
+    if choice.is_some_and(|id| id != primary) {
+        ("Selected release", format!("Best in group {score}/100"))
+    } else {
+        (
+            if index == 0 {
+                "Best match"
+            } else {
+                "Selected release"
+            },
+            format!("{score}/100"),
+        )
+    }
+}
+
+fn searching(job: &Job) -> bool {
+    matches!(
+        job.state,
+        JobState::Waiting | JobState::LookingUp | JobState::Fingerprinting { .. }
+    )
+}
+
+#[derive(Default)]
+pub struct JobView {
+    #[cfg(feature = "pictures")]
+    pub(super) album_sample: bool,
+    pub(super) step: Option<Step>,
+    selected: Option<u64>,
+    segment: Option<usize>,
+    cursor: Option<u64>,
+    drag: Option<(u64, u64)>,
+    radius: Option<u64>,
+    manual: Option<manual::Draft>,
+    gap_count: u32,
+    hints: Option<(String, String)>,
+    compare: bool,
+    detect: bool,
+    release_id: Option<String>,
+    edit_hints: bool,
+    track: usize,
+    moving: std::collections::BTreeSet<u64>,
+}
+
+fn time(ms: u64) -> String {
+    let seconds = (ms + 500) / 1000;
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
+impl JobView {
+    // The final track shares its leading boundary with the previous track.
+    fn select_segment(&mut self, row: usize, points: &[SplitPoint]) {
+        self.segment = Some(row);
+        self.selected = points.get(row).or_else(|| points.last()).map(|p| p.id);
+        self.cursor = None;
+    }
+
+    fn selected_segment(&self, point: usize, count: usize) -> usize {
+        self.segment
+            .filter(|&row| row == count && point + 1 == count)
+            .unwrap_or(point)
+    }
+
+    pub(super) fn check_points(&mut self) {
+        self.step = Some(Step::Split);
+        self.segment = None;
+        self.selected = None;
+        self.cursor = None;
+        self.drag = None;
+    }
+
+    #[cfg(feature = "pictures")]
+    pub(super) fn manual_picture(&mut self, view: Option<SplitView>, invalid: bool) {
+        self.manual = view.map(manual::Draft::new);
+        if invalid {
+            self.manual.as_mut().unwrap().invalid_sample();
+        }
+    }
+
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        real: Option<&Real>,
+        id: u64,
+    ) -> Result<Option<Action>, BackendError> {
+        let job = b.job(id)?;
+        let long = job.kind == JobKind::SplitLongFile;
+        let mut action = None;
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .add(Button::new("‹  Queue").min_size(vec2(90., 28.)))
+                .on_hover_text("Return without cancelling this job")
+                .clicked()
+            {
+                action = Some(Action::Queue);
+            }
+            let width = ui.available_width() - if long { 245. } else { 80. };
+            ui.allocate_ui_with_layout(
+                vec2(width.max(80.), 28.),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.set_min_width(width.max(80.));
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(&job.title)
+                                .size(18.)
+                                .variation("wght", 680.),
+                        )
+                        .truncate(),
+                    )
+                },
+            )
+            .inner
+            .on_hover_text(format!("{}  ·  {}", job.title, job.subtitle));
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                |ui| -> Result<(), BackendError> {
+                    if long
+                        && ui
+                            .add(Button::new("Export Tracklist…").min_size(vec2(155., 28.)))
+                            .on_hover_text("Save track names and start times to a new text file")
+                            .clicked()
+                    {
+                        action = Some(Action::Export(
+                            "tracklist.txt".into(),
+                            b.export_tracklist(id)?,
+                        ));
+                    }
+                    ui.menu_button("Job", |ui| -> Result<(), BackendError> {
+                        if long {
+                            if ui
+                                .button("Export Cue Sheet…")
+                                .on_hover_text("Save a CUE sheet for this recording")
+                                .clicked()
+                            {
+                                ui.close();
+                                action =
+                                    Some(Action::Export("tracks.cue".into(), b.export_cue(id)?));
+                            }
+                        } else {
+                            let mut movement = None;
+                            ui.menu_button("Move to Album", |ui| {
+                                let queue = b.queue();
+                                let ids: std::collections::BTreeSet<_> =
+                                    job.files.iter().map(|f| f.id).collect();
+                                self.moving.retain(|id| ids.contains(id));
+                                if job.files.len() > 1 {
+                                    ui.horizontal(|ui| {
+                                        if ui.button("Select all").clicked() {
+                                            self.moving.clone_from(&ids);
+                                        }
+                                        if ui.button("Deselect all").clicked() {
+                                            self.moving.clear();
+                                        }
+                                    });
+                                    egui::ScrollArea::vertical()
+                                        .max_height(160.)
+                                        .show(ui, |ui| {
+                                            for file in &job.files {
+                                                let mut checked = self.moving.contains(&file.id);
+                                                if ui.checkbox(&mut checked, &file.name).changed() {
+                                                    if checked {
+                                                        self.moving.insert(file.id);
+                                                    } else {
+                                                        self.moving.remove(&file.id);
+                                                    }
+                                                }
+                                            }
+                                        });
+                                    ui.separator();
+                                } else {
+                                    self.moving = ids;
+                                }
+                                ui.add_enabled_ui(!self.moving.is_empty(), |ui| {
+                                    if job.files.len() > 1
+                                        && ui.button("Separate into individual jobs").clicked()
+                                    {
+                                        movement = Some(None);
+                                        ui.close();
+                                    }
+                                    let mut available = false;
+                                    for card in
+                                        queue.groups.iter().flat_map(|group| &group.jobs).filter(
+                                            |card| {
+                                                card.id != id
+                                                    && card.kind == JobKind::TagTracks
+                                                    && !matches!(
+                                                        card.state,
+                                                        JobState::Done { .. }
+                                                            | JobState::Writing { .. }
+                                                    )
+                                            },
+                                        )
+                                    {
+                                        available = true;
+                                        if ui
+                                            .button(format!("{} · {}", card.title, card.subtitle))
+                                            .clicked()
+                                        {
+                                            movement = Some(Some(card.id));
+                                            ui.close();
+                                        }
+                                    }
+                                    if !available {
+                                        ui.label("No other albums available.");
+                                    }
+                                });
+                            });
+                            if let Some(to) = movement {
+                                for file in std::mem::take(&mut self.moving) {
+                                    b.move_to_album(file, to)?;
+                                }
+                                action = Some(Action::Queue);
+                                ui.close();
+                            }
+                        }
+                        if ui
+                            .button(if job.paused {
+                                "Resume This Job"
+                            } else {
+                                "Pause This Job"
+                            })
+                            .clicked()
+                        {
+                            ui.close();
+                            if job.paused {
+                                b.resume_job(id)?
+                            } else {
+                                b.pause_job(id)?
+                            }
+                        }
+                        if ui
+                            .button("Cancel Job…")
+                            .on_hover_text("Stop processing this job and keep the original files")
+                            .clicked()
+                        {
+                            ui.close();
+                            action = Some(Action::Cancel(id))
+                        }
+                        if ui
+                            .button("Help")
+                            .on_hover_text("How to review a job")
+                            .clicked()
+                        {
+                            ui.close();
+                            action = Some(Action::Help)
+                        }
+                        Ok(())
+                    })
+                    .inner
+                    .transpose()?;
+                    Ok(())
+                },
+            )
+            .inner
+        })
+        .inner?;
+        let step = self.step.get_or_insert(Step::Release);
+        let albums = (*step == Step::Release
+            && !searching(&job)
+            && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }))
+        .then(|| b.candidates(id))
+        .transpose()?;
+        ui.horizontal(|ui| -> Result<(), BackendError> {
+            ui.spacing_mut().item_spacing.x = 6.;
+            let mut number = 0;
+            for (target, name) in [
+                (Step::Release, "Find album"),
+                (Step::Split, "Check cuts"),
+                (Step::Tags, "Review & save"),
+            ] {
+                if !long && target == Step::Split {
+                    continue;
+                }
+                number += 1;
+                if number > 1 {
+                    ui.weak("›");
+                }
+                let current = *step == target;
+                let label = format!("{number}   {name}");
+                if current {
+                    egui::Frame::new()
+                        .fill(crate::theme::primary_color(ui.visuals().dark_mode))
+                        .corner_radius(6.)
+                        .inner_margin(egui::Margin::symmetric(12, 5))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new(label)
+                                    .color(Color32::WHITE)
+                                    .variation("wght", 680.),
+                            );
+                        });
+                } else {
+                    ui.label(label);
+                }
+            }
+            if long
+                && albums
+                    .as_ref()
+                    .is_some_and(|view| !view.candidates.is_empty())
+            {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let label = if job.release_id.is_some() {
+                        "Review cuts"
+                    } else {
+                        "Check cuts first"
+                    };
+                    if ui
+                        .button(label)
+                        .on_hover_text("Review the current cuts without applying an album")
+                        .clicked()
+                    {
+                        *step = Step::Split;
+                    }
+                });
+            } else if *step == Step::Split && !self.detect {
+                ui.with_layout(
+                    egui::Layout::right_to_left(egui::Align::Center),
+                    |ui| -> Result<(), BackendError> {
+                        let editing = self.manual.is_some();
+                        ui.visuals_mut().disabled_alpha = 0.83;
+                        let why = if editing {
+                            "Apply or cancel the timing edits first"
+                        } else {
+                            "CUE sheets and jobs being written have fixed cuts"
+                        };
+                        let allowed = !editing
+                            && job.cue_titles.is_none()
+                            && !matches!(
+                                job.state,
+                                JobState::Writing { .. } | JobState::Done { .. }
+                            );
+                        if ui
+                            .add_enabled(
+                                allowed,
+                                Button::new("Manual timing…")
+                                    .selected(editing)
+                                    .min_size(vec2(135., 28.)),
+                            )
+                            .on_hover_text("Type the track count and exact start and end times")
+                            .on_disabled_hover_text(why)
+                            .clicked()
+                        {
+                            self.manual = Some(manual::Draft::new(b.manual_split(id)?));
+                        }
+                        if ui
+                            .add_enabled(
+                                allowed,
+                                Button::new("Detect Silence…").min_size(vec2(140., 28.)),
+                            )
+                            .on_hover_text("Review the silence settings before replacing cuts")
+                            .on_disabled_hover_text(why)
+                            .clicked()
+                        {
+                            *step = Step::Split;
+                            self.gap_count = job.split_points.len() as u32 + 1;
+                            self.detect = true;
+                        }
+                        Ok(())
+                    },
+                )
+                .inner?;
+            }
+            Ok(())
+        })
+        .inner?;
+        ui.separator();
+        if action.is_some() {
+            return Ok(action);
+        }
+        match &job.state {
+            JobState::Waiting => {
+                ui.label("Waiting in the queue");
+            }
+            JobState::LookingUp => {
+                ui.label("Finding albums…");
+            }
+            JobState::Fingerprinting { progress } => {
+                ui.label(format!(
+                    "Identifying tracks · {} of {} complete",
+                    progress.done, progress.total
+                ));
+            }
+            JobState::Failed {
+                cause, next_step, ..
+            } => {
+                ui.label(format!("{cause}  {next_step}"));
+            }
+            JobState::Writing { .. } => {
+                ui.label("Writing files…");
+                return Ok(None);
+            }
+            JobState::Done { folder } => {
+                ui.label(format!("Saved in {folder}"));
+                return Ok(None);
+            }
+            _ => {}
+        }
+        if *step == Step::Split {
+            if let Some(draft) = self.manual.as_mut() {
+                match draft.show(ui, b, id)? {
+                    manual::Action::Editing => {}
+                    manual::Action::Cancel => self.manual = None,
+                    manual::Action::Applied => {
+                        self.manual = None;
+                        self.check_points();
+                    }
+                }
+                return Ok(None);
+            }
+        }
+        match *step {
+            Step::Split if self.detect && job.cue_titles.is_none() => {
+                let s = b.settings();
+                ui.heading("Detect Silence");
+                ui.horizontal(|ui| -> Result<(), BackendError> {
+                    ui.label("Use the strongest gaps for");
+                    ui.add(
+                        egui::DragValue::new(&mut self.gap_count)
+                            .range(1..=9999)
+                            .suffix(" tracks"),
+                    );
+                    if ui.button("Find gaps for count").clicked() {
+                        b.set_track_count(id, self.gap_count)?;
+                        self.detect = false;
+                        self.check_points();
+                    }
+                    Ok(())
+                })
+                .inner?;
+                ui.separator();
+                ui.label(format!("Replace the current {} sections with cuts at gaps of at least {} ms below {} dB? You can undo this in Split.",job.split_points.len()+1,s.min_silence_ms,s.silence_threshold_db));
+                ui.horizontal(|ui| -> Result<(), BackendError> {
+                    if ui
+                        .button("Cancel")
+                        .on_hover_text("Keep the current cuts")
+                        .clicked()
+                    {
+                        self.detect = false;
+                    }
+                    if super::primary(ui, "Detect Silence")
+                        .on_hover_text("Replace the current cuts and review the result")
+                        .clicked()
+                    {
+                        b.detect_silence(id, s.silence_threshold_db, s.min_silence_ms)?;
+                        self.detect = false;
+                        self.check_points();
+                    }
+                    Ok(())
+                })
+                .inner?;
+                Ok(None)
+            }
+            Step::Split => self
+                .split(ui, b, &job)
+                .inspect_err(|_| self.back_button(ui, Step::Release)),
+            Step::Release => {
+                if let Some(view) = albums {
+                    self.release(ui, b, real, &job, view)?;
+                }
+                Ok(None)
+            }
+            Step::Tags => self.tags(ui, b, real, &job),
+        }
+    }
+
+    fn split(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        job: &Job,
+    ) -> Result<Option<Action>, BackendError> {
+        let id = job.id;
+        let view = b.split(id)?;
+        let points = &view.points;
+        let selected = points
+            .iter()
+            .position(|p| Some(p.id) == self.selected)
+            .or_else(|| points.iter().position(|p| p.check))
+            .unwrap_or(0);
+        let point = points.get(selected);
+        self.selected = point.map(|p| p.id);
+        let center = self
+            .cursor
+            .unwrap_or_else(|| point.map_or(view.length_ms / 2, |p| p.at_ms));
+        let radius = self.radius.unwrap_or(5000);
+        let ctx = ui.ctx().clone();
+        let shortcuts = self.drag.is_none()
+            && !egui::Popup::is_any_open(&ctx)
+            && ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_none());
+        let pressed =
+            |modifiers, key| shortcuts && ctx.input_mut(|i| i.consume_key(modifiers, key));
+        use egui::{Key, Modifiers};
+        let redo = pressed(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)
+            || pressed(Modifiers::COMMAND, Key::Y);
+        let undo = !redo && pressed(Modifiers::COMMAND, Key::Z);
+        self.wave(ui, b, id, &view, 0, view.length_ms, true)?;
+        self.wave(
+            ui,
+            b,
+            id,
+            &view,
+            center.saturating_sub(radius),
+            (center + radius).min(view.length_ms),
+            false,
+        )?;
+        let mut action = None;
+        ui.horizontal_wrapped(|ui| -> Result<(), BackendError> {
+            ui.spacing_mut().item_spacing.x = 4.;
+            ui.spacing_mut().button_padding.x = 6.;
+            if ui
+                .button(
+                    egui::RichText::new("Preview")
+                        .family(crate::emphasis())
+                        .color(ui.visuals().hyperlink_color),
+                )
+                .on_hover_text("Play two seconds before and after the cursor (Space)")
+                .clicked()
+                || pressed(Modifiers::NONE, Key::Space)
+            {
+                action = Some(Action::Preview(job.files[0].uri.clone(), center));
+            }
+            if let Some(p) = point {
+                for (label, offset) in [("−0.1 s", -100), ("+0.1 s", 100)] {
+                    if ui
+                        .button(label)
+                        .on_hover_text("Move the selected split point by a tenth of a second")
+                        .clicked()
+                    {
+                        b.move_split_point(id, p.id, p.at_ms.saturating_add_signed(offset))?;
+                        self.cursor = None;
+                    }
+                }
+                if ui
+                    .button("Snap to Silence")
+                    .on_hover_text("Move the selected split point to the quietest place nearby")
+                    .clicked()
+                {
+                    b.snap_to_silence(id, p.id)?;
+                    self.cursor = None
+                }
+                if p.check
+                    && ui
+                        .button("Mark Checked")
+                        .on_hover_text(
+                            "Accept this point and select the next one that needs review",
+                        )
+                        .clicked()
+                {
+                    let updated = b.mark_checked(id, p.id)?;
+                    self.segment = None;
+                    self.selected = updated
+                        .points
+                        .iter()
+                        .skip(selected + 1)
+                        .chain(updated.points.iter().take(selected))
+                        .find(|other| other.check)
+                        .map(|p| p.id)
+                        .or(Some(p.id));
+                    self.cursor = None;
+                }
+            }
+            ui.menu_button("Edit", |ui| -> Result<(), BackendError> {
+                if ui
+                    .button("Add Split Point at Cursor")
+                    .on_hover_text("Start another track at the current position")
+                    .clicked()
+                {
+                    ui.close();
+                    let new = b.add_split_point(id, center)?;
+                    self.segment = None;
+                    self.selected = new.points.iter().find(|p| p.at_ms == center).map(|p| p.id);
+                    self.cursor = None;
+                }
+                if let Some(p) = point {
+                    if ui
+                        .button("Remove Split Point")
+                        .on_hover_text("Join the tracks on either side of the selected point")
+                        .clicked()
+                    {
+                        ui.close();
+                        self.segment = None;
+                        b.remove_split_point(id, p.id)?;
+                        self.cursor = None
+                    }
+                    let mut side = p.starts_side;
+                    if ui
+                        .checkbox(&mut side, "Start a new side")
+                        .on_hover_text("Number the following tracks on a new record side")
+                        .changed()
+                    {
+                        b.set_side_start(id, p.id, side)?;
+                    }
+                }
+
+                Ok(())
+            })
+            .inner
+            .transpose()?;
+            if ui
+                .add_enabled(view.can_undo, Button::new("Undo"))
+                .on_hover_text(if cfg!(target_os = "macos") {
+                    "Undo a split edit (⌘Z)"
+                } else {
+                    "Undo a split edit (Ctrl+Z)"
+                })
+                .clicked()
+                || (undo && view.can_undo)
+            {
+                self.segment = None;
+                b.undo_split(id)?;
+                self.cursor = None
+            }
+            if ui
+                .add_enabled(view.can_redo, Button::new("Redo"))
+                .on_hover_text(if cfg!(target_os = "macos") {
+                    "Redo a split edit (⇧⌘Z)"
+                } else {
+                    "Redo a split edit (Ctrl+Shift+Z)"
+                })
+                .clicked()
+                || (redo && view.can_redo)
+            {
+                self.segment = None;
+                b.redo_split(id)?;
+                self.cursor = None
+            }
+            for (name, target, key, hint) in [
+                (
+                    "‹ Cut",
+                    selected.checked_sub(1),
+                    Key::ArrowLeft,
+                    "Previous split point (Left arrow)",
+                ),
+                (
+                    "Cut ›",
+                    Some(selected + 1),
+                    Key::ArrowRight,
+                    "Next split point (Right arrow)",
+                ),
+            ] {
+                let next = target.and_then(|i| points.get(i));
+                if ui
+                    .add_enabled(next.is_some(), Button::new(name))
+                    .on_hover_text(hint)
+                    .clicked()
+                    || (next.is_some() && pressed(Modifiers::NONE, key))
+                {
+                    self.segment = None;
+                    self.selected = next.map(|p| p.id);
+                    self.cursor = None;
+                }
+            }
+            Ok(())
+        })
+        .inner?;
+        let status = if let Some(p) = point {
+            let status = if p.check {
+                "Check split point"
+            } else {
+                "Split point"
+            };
+            format!(
+                "{status} {} at {}.{:03}   ·   Cursor {}.{:03}",
+                selected + 1,
+                time(p.at_ms / 1000 * 1000),
+                p.at_ms % 1000,
+                time(center / 1000 * 1000),
+                center % 1000
+            )
+        } else {
+            "Click a waveform, then choose Edit → Add Split Point at Cursor.".into()
+        };
+        // Keep selected track names legible at the viewport edges.
+        ui.spacing_mut().scroll.fade.strength = 0.;
+        egui::ScrollArea::vertical()
+            .id_salt("segments")
+            .auto_shrink([false, false])
+            .max_height((ui.available_height() - 62.).max(60.))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.;
+                segment_row(ui, None, false);
+                for (i, segment) in view.segments.iter().enumerate() {
+                    let active = i == self.selected_segment(selected, points.len());
+                    if segment_row(ui, Some(segment), active) {
+                        self.select_segment(i, points);
+                    }
+                }
+            });
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                |ui| -> Result<(), BackendError> {
+                    let timestamps = job.release_id.is_none() || job.tracklist_only;
+                    if super::primary(
+                        ui,
+                        if timestamps {
+                            "Next: review tracklist"
+                        } else {
+                            "Next: review tags"
+                        },
+                    )
+                    .on_hover_text("Check names and destination before saving")
+                    .clicked()
+                    {
+                        if timestamps && !job.tracklist_only {
+                            b.set_tracklist_only(id, true)?;
+                        }
+                        self.step = Some(Step::Tags);
+                    }
+                    if ui.button("‹ Back to album").clicked() {
+                        self.step = Some(Step::Release);
+                    }
+                    let text = egui::RichText::new(&status);
+                    let text = if point.is_some_and(|p| p.check) {
+                        text.family(crate::emphasis())
+                            .color(ui.visuals().warn_fg_color)
+                    } else {
+                        text
+                    };
+                    ui.add(egui::Label::new(text).truncate())
+                        .on_hover_text(status);
+                    Ok(())
+                },
+            )
+            .inner
+        })
+        .inner?;
+        Ok(action)
+    }
+
+    // Commit one edit per drag. Keep the zoom range fixed until the pointer is released.
+    #[allow(clippy::too_many_arguments)]
+    fn wave(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        id: u64,
+        v: &SplitView,
+        from: u64,
+        to: u64,
+        overview: bool,
+    ) -> Result<(), BackendError> {
+        if to <= from {
+            return Ok(());
+        }
+        // A second toolbar row must still leave room for the review action.
+        let compact = ui.ctx().content_rect().height() < 600.;
+        let height = match (overview, compact) {
+            (true, true) => 42.,
+            (false, true) => 76.,
+            (true, false) => 58.,
+            (false, false) => 108.,
+        };
+        let (r, response) = ui.allocate_exact_size(
+            vec2(ui.available_width(), height),
+            egui::Sense::click_and_drag(),
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::Role::Image,
+                ui.is_enabled(),
+                if overview {
+                    "Recording overview"
+                } else {
+                    "Zoomed waveform"
+                },
+            )
+        });
+        let w = b.waveform(id, from, to, (r.width() as u32).clamp(1, 20000))?;
+        let paint = ui.painter_at(r);
+        paint.rect_filled(r, 4., ui.visuals().extreme_bg_color);
+        let color = ui.visuals().hyperlink_color;
+        for (i, a) in w.peaks.iter().enumerate() {
+            let x = r.left() + i as f32 * r.width() / w.peaks.len() as f32;
+            let h =
+                (*a as f32 / 255. * (r.height() / 2. - if overview { 14. } else { 23. })).max(0.5);
+            paint.line_segment(
+                [pos2(x, r.center().y - h), pos2(x, r.center().y + h)],
+                (1., color),
+            );
+        }
+        let x_at =
+            |ms: u64| r.left() + r.width() * (ms.saturating_sub(from) as f32 / (to - from) as f32);
+        paint.rect_stroke(
+            r,
+            4.,
+            ui.visuals().widgets.noninteractive.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let bottom = if overview {
+            r.bottom()
+        } else {
+            r.bottom() - 21.
+        };
+        if !overview {
+            let span = to - from;
+            let tick = tick_step(span, r.width());
+            let start = from.div_ceil(tick) * tick;
+            for ms in (start..=to).step_by(tick as usize) {
+                let x = x_at(ms);
+                if x - r.left() < 45. || r.right() - x < 45. {
+                    continue;
+                }
+                let ink = ui.visuals().text_color();
+                paint.line_segment([pos2(x, bottom - 4.), pos2(x, bottom)], (1., ink));
+                paint.text(
+                    pos2(x, r.bottom() - 11.),
+                    egui::Align2::CENTER_CENTER,
+                    tick_label(ms, tick),
+                    egui::FontId::proportional(14.),
+                    ink,
+                );
+            }
+            // Label only the portions visible on either side of the selected cut.
+            if let Some((i, point)) = v
+                .points
+                .iter()
+                .enumerate()
+                .find(|(_, p)| Some(p.id) == self.selected && (from..=to).contains(&p.at_ms))
+            {
+                let padding = warning_half_width(i) + 6.;
+                for (index, left, right, align) in [
+                    (
+                        i,
+                        r.left() + 10.,
+                        x_at(point.at_ms) - padding,
+                        egui::Align2::LEFT_CENTER,
+                    ),
+                    (
+                        i + 1,
+                        x_at(point.at_ms) + padding,
+                        r.right() - 10.,
+                        egui::Align2::RIGHT_CENTER,
+                    ),
+                ] {
+                    let Some(segment) = v.segments.get(index) else {
+                        continue;
+                    };
+                    if right - left < 80. || self.drag.is_some() {
+                        continue;
+                    }
+                    // Keep the marker hit targets clear even with tightly spaced cuts.
+                    let crowded = v.points.iter().enumerate().any(|(j, p)| {
+                        j != i
+                            && (from..=to).contains(&p.at_ms)
+                            && (left - warning_half_width(j)..=right + warning_half_width(j))
+                                .contains(&x_at(p.at_ms))
+                    });
+                    if crowded {
+                        continue;
+                    }
+                    let name =
+                        egui::RichText::new(format!("{}  {}", segment.number, segment.title))
+                            .size(14.)
+                            .family(crate::emphasis());
+                    let label = egui::WidgetText::from(name).into_galley(
+                        ui,
+                        Some(egui::TextWrapMode::Truncate),
+                        right - left,
+                        egui::TextStyle::Small,
+                    );
+                    let x = if index == i { left } else { right };
+                    let rect = align.anchor_size(pos2(x, r.top() + 12.), label.size());
+                    paint.galley(rect.min, label, ui.visuals().strong_text_color());
+                }
+            }
+        }
+        if response.hovered() && !overview {
+            let scroll = ui.input(|i| i.smooth_scroll_delta().y);
+            if scroll != 0. {
+                self.radius = Some(
+                    ((self.radius.unwrap_or(5000) as f32 * (-scroll * 0.01).exp()) as u64)
+                        .clamp(250, 120000),
+                );
+            }
+        }
+        if let Some(pos) = response.interact_pointer_pos() {
+            let ms = from
+                + (((pos.x - r.left()) / r.width()).clamp(0., 1.) * (to - from) as f32).round()
+                    as u64;
+            if response.clicked() || response.drag_started() {
+                let press = ui.input(|i| i.pointer.press_origin()).unwrap_or(pos);
+                let near = v
+                    .points
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, p)| {
+                        (from..=to).contains(&p.at_ms)
+                            && hits_split(
+                                *index,
+                                p.check,
+                                press.x - x_at(p.at_ms),
+                                press.y - r.top(),
+                            )
+                    })
+                    .map(|(_, p)| p)
+                    .min_by_key(|p| (x_at(p.at_ms) - press.x).abs() as u32);
+                if let Some(p) = near {
+                    if response.drag_started() {
+                        self.drag = Some((p.id, ms));
+                    } else {
+                        self.segment = None;
+                        self.selected = Some(p.id);
+                        self.cursor = None;
+                    }
+                } else {
+                    self.cursor = Some(ms);
+                }
+            }
+            if response.dragged() {
+                if let Some((_, at)) = &mut self.drag {
+                    *at = ms;
+                }
+            }
+            if response.drag_stopped() {
+                if let Some((point, _)) = self.drag.take() {
+                    b.move_split_point(id, point, ms)?;
+                    self.segment = None;
+                    self.selected = Some(point);
+                    self.cursor = None;
+                }
+            }
+        }
+        if let Some(ms) = self.cursor.filter(|ms| (from..=to).contains(ms)) {
+            paint.line_segment(
+                [pos2(x_at(ms), r.top()), pos2(x_at(ms), bottom)],
+                (2., color),
+            );
+        }
+        for (i, p) in v.points.iter().enumerate() {
+            let ms = self
+                .drag
+                .filter(|(point, _)| *point == p.id)
+                .map_or(p.at_ms, |(_, ms)| ms);
+            if !(from..=to).contains(&ms) {
+                continue;
+            }
+            let x = x_at(ms);
+            let ink = match (p.check, ui.visuals().dark_mode) {
+                (true, false) => Color32::from_rgb(161, 52, 0),
+                (true, true) => Color32::from_rgb(255, 180, 110),
+                (false, _) => ui.visuals().text_color(),
+            };
+            paint.line_segment(
+                [pos2(x, r.top()), pos2(x, bottom)],
+                (if self.selected == Some(p.id) { 3. } else { 1. }, ink),
+            );
+            let label = (i + 1).to_string();
+            let top = pos2(x, r.top() + 10.);
+            let center = if p.check {
+                // Keep the digits in the wide part of the triangle.
+                let half = warning_half_width(i);
+                paint.add(egui::Shape::convex_polygon(
+                    vec![
+                        top + vec2(0., -10.),
+                        top + vec2(-half, 12.),
+                        top + vec2(half, 12.),
+                    ],
+                    ink,
+                    egui::Stroke::NONE,
+                ));
+                top + vec2(0., 4.)
+            } else {
+                paint.circle_filled(top, 10., ink);
+                top
+            };
+            paint.text(
+                center,
+                egui::Align2::CENTER_CENTER,
+                label,
+                egui::FontId::proportional(13.),
+                ui.visuals().extreme_bg_color,
+            );
+        }
+        response.on_hover_text("Click to set the cursor or drag a split point. Scroll over the lower waveform to zoom.");
+        Ok(())
+    }
+    fn back_button(&mut self, ui: &mut Ui, previous: Step) {
+        let label = if previous == Step::Split {
+            "‹ Back to cuts"
+        } else {
+            "‹ Back to album"
+        };
+        if ui
+            .button(label)
+            .on_hover_text("Return to the previous step")
+            .clicked()
+        {
+            self.step = Some(previous);
+        }
+    }
+
+    fn tags(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        real: Option<&Real>,
+        job: &Job,
+    ) -> Result<Option<Action>, BackendError> {
+        let previous = if job.kind == JobKind::SplitLongFile {
+            Step::Split
+        } else {
+            Step::Release
+        };
+        self.review(ui, b, real, job, previous)
+            .inspect_err(|_| self.back_button(ui, previous))
+    }
+
+    fn review(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        real: Option<&Real>,
+        job: &Job,
+        previous: Step,
+    ) -> Result<Option<Action>, BackendError> {
+        let id = job.id;
+        let long = job.kind == JobKind::SplitLongFile;
+        if long && job.release_id.is_some() {
+            let mut only = job.tracklist_only;
+            if ui
+                .checkbox(&mut only, "Tracklist only")
+                .on_hover_text("Write timestamps and leave the recording in one piece")
+                .changed()
+            {
+                b.set_tracklist_only(id, only)?;
+                return Ok(None);
+            }
+        }
+        if !job.tracklist_only && job.release_id.is_none() {
+            if ui.button("‹ Back to album").clicked() {
+                self.step = Some(Step::Release);
+            }
+            ui.label("Choose an album before writing tags.");
+            if long && ui.button("Review tracklist instead").clicked() {
+                b.set_tracklist_only(id, true)?;
+            }
+            return Ok(None);
+        }
+        if !matches!(&job.state, JobState::ReadyToWrite)
+            && !matches!(&job.state,JobState::NeedsYourPick{reason} if !matches!(reason,hrx_core::model::PickReason::Release{..}))
+        {
+            self.back_button(ui, previous);
+            return Ok(None);
+        }
+        let mut tracklist = None;
+        let preview = b.tag_preview(id)?;
+        self.track = self.track.min(preview.tracks.len().saturating_sub(1));
+        if preview.in_place {
+            ui.label("Writing changes the original files.");
+        }
+        if job.tracklist_only {
+            let text = b.export_tracklist(id)?;
+            tracklist = Some(text.clone());
+            egui::ScrollArea::vertical()
+                .id_salt("tracklist")
+                .max_height((ui.available_height() - 56.).max(60.))
+                .show(ui, |ui| {
+                    ui.label(text);
+                });
+        } else {
+            let stride = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+            let rows = (ui.available_height() * 0.43 / stride).floor().max(2.);
+            egui::ScrollArea::vertical()
+                .id_salt("tags")
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                .auto_shrink([false, false])
+                .max_height(rows * stride - ui.spacing().item_spacing.y)
+                .show(ui, |ui| {
+                    let columns = [0.35, 0.13, 0.37, 0.15];
+                    row(
+                        ui,
+                        columns,
+                        ["Track", "Length", "Output file", "Status"],
+                        true,
+                        false,
+                    );
+                    for (i, t) in preview.tracks.iter().enumerate() {
+                        let state = if t.unmatched { "Unmatched" } else { "Matched" };
+                        let frame = if i == self.track {
+                            egui::Frame::new().fill(ui.visuals().selection.bg_fill)
+                        } else {
+                            egui::Frame::new()
+                        };
+                        if frame
+                            .show(ui, |ui| {
+                                row(
+                                    ui,
+                                    columns,
+                                    [
+                                        &format!("{}  {}", t.number, t.title),
+                                        &time(t.length_ms),
+                                        &t.file_name,
+                                        state,
+                                    ],
+                                    false,
+                                    true,
+                                )
+                            })
+                            .inner
+                        {
+                            self.track = i;
+                        }
+                    }
+                });
+            if let Some(t) = preview.tracks.get(self.track) {
+                ui.horizontal(|ui| -> Result<(), BackendError> {
+                    ui.strong(format!("Changes to track {}", t.number));
+                    // An existing match can still be corrected or cleared before writing.
+                    let candidates = b.candidates(id)?;
+                    let picked = candidates.picked_release_id.as_deref();
+                    if let Some(c) = candidates.candidates.iter().find(|c| {
+                        Some(c.release.id.as_str()) == picked
+                            || c.versions
+                                .iter()
+                                .any(|v| Some(v.release_id.as_str()) == picked)
+                    }) {
+                        let version = match (real, picked) {
+                            (Some(real), Some(selected)) => {
+                                Some(real.release_details(id, selected)?)
+                            }
+                            _ => None,
+                        };
+                        let shown = version.as_ref().unwrap_or(&c.release);
+                        let mut choice = None;
+                        ui.menu_button("Match to Track", |ui| {
+                            if ui
+                                .button("Leave unmatched")
+                                .on_hover_text("Keep this track separate from the release")
+                                .clicked()
+                            {
+                                choice = Some(None);
+                                ui.close();
+                            }
+                            egui::ScrollArea::vertical()
+                                .max_height(240.)
+                                .show(ui, |ui| {
+                                    for (index, track) in shown.tracks.iter().enumerate() {
+                                        if ui
+                                            .button(format!(
+                                                "Disc {}   {}   {}",
+                                                track.disc, track.number, track.title
+                                            ))
+                                            .clicked()
+                                        {
+                                            choice = Some(Some(index));
+                                            ui.close();
+                                        }
+                                    }
+                                });
+                        });
+                        if let Some(n) = choice {
+                            if let Some(real) = real {
+                                real.match_by_index(id, self.track, &shown.id, n)?;
+                            } else {
+                                b.match_to_track(
+                                    id,
+                                    self.track as u32,
+                                    n.map(|i| shown.tracks[i].number.clone()),
+                                )?;
+                            }
+                        }
+                    }
+                    Ok(())
+                })
+                .inner?;
+                egui::ScrollArea::vertical()
+                    .id_salt("changes")
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+                    .auto_shrink([false, false])
+                    .max_height((ui.available_height() - 62.).max(85.))
+                    .show(ui, |ui| {
+                        ui.horizontal_top(|ui| {
+                            ui.vertical(|ui| {
+                                ui.set_width((ui.available_width() - 100.).max(225.));
+                                let columns = [0.23, 0.16, 0.305, 0.305];
+                                row(
+                                    ui,
+                                    columns,
+                                    ["Tag", "Change", "Original", "New"],
+                                    true,
+                                    false,
+                                );
+                                if t.changes.is_empty() {
+                                    ui.label("No tag changes.");
+                                }
+                                for change in &t.changes {
+                                    row(
+                                        ui,
+                                        columns,
+                                        [
+                                            &change.field,
+                                            tag_action(
+                                                change.old.as_deref(),
+                                                change.new.as_deref(),
+                                            ),
+                                            change.old.as_deref().unwrap_or("—"),
+                                            change.new.as_deref().unwrap_or("—"),
+                                        ],
+                                        false,
+                                        false,
+                                    );
+                                }
+                            });
+                            super::artwork::preview(
+                                ui,
+                                preview.cover_url.as_deref(),
+                                82.,
+                                preview.cover_px,
+                            );
+                        });
+                    });
+            }
+        }
+        let label = if job.tracklist_only {
+            "Write Tracklist"
+        } else if preview.splits {
+            "Split and Write Tags"
+        } else {
+            "Write Tags"
+        };
+        let unchecked = !job.tracklist_only && preview.split_points_to_check > 0;
+        ui.separator();
+        Ok(ui
+            .horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let write = super::primary(ui, label)
+                        .on_hover_text("Confirm before writing files")
+                        .clicked();
+                    self.back_button(ui, previous);
+                    ui.add(
+                        egui::Label::new(format!("Output folder   {}", preview.folder)).truncate(),
+                    )
+                    .on_hover_text(&preview.folder);
+                    write.then(|| {
+                        Action::Write(
+                            id,
+                            unchecked,
+                            Box::new(Reviewed {
+                                job: job.clone(),
+                                preview: preview.clone(),
+                                settings: b.settings(),
+                                tracklist,
+                            }),
+                        )
+                    })
+                })
+                .inner
+            })
+            .inner)
+    }
+}
+
+fn tag_action(old: Option<&str>, new: Option<&str>) -> &'static str {
+    match (old, new) {
+        (a, b) if a == b => "Keep",
+        (_, None) => "Remove",
+        (None, _) => "Add",
+        _ => "Replace",
+    }
+}
+
+fn tick_step(span: u64, width: f32) -> u64 {
+    let count = (width / 112.).floor().max(1.) as u64;
+    [
+        50, 100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 240000,
+    ]
+    .into_iter()
+    .find(|&step| step * count >= span)
+    .unwrap_or(span.max(1))
+}
+
+fn tick_label(ms: u64, tick: u64) -> String {
+    if tick >= 1000 {
+        time(ms)
+    } else {
+        format!("{}.{:03}", time(ms / 1000 * 1000), ms % 1000)
+    }
+}
+
+fn segment_row(ui: &mut Ui, segment: Option<&hrx_core::model::Segment>, active: bool) -> bool {
+    let size = vec2(ui.available_width(), 32.);
+    let (r, response) = ui.allocate_exact_size(
+        size,
+        if segment.is_some() {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
+    );
+    let visuals = ui.visuals();
+    let paint = ui.painter_at(r);
+    let mut ink = visuals.text_color();
+    let mut warning = None;
+    let (number, title, duration) = if let Some(s) = segment {
+        let style = ui.style().interact_selectable(&response, active);
+        if active || response.hovered() || response.has_focus() {
+            paint.rect_filled(r, 0., style.weak_bg_fill);
+            ink = style.text_color();
+        }
+        if active {
+            paint.vline(r.left() + 1.5, r.y_range(), (3., visuals.hyperlink_color));
+        }
+        if response.has_focus() {
+            paint.rect_stroke(r, 2., style.fg_stroke, egui::StrokeKind::Inside);
+        }
+        if s.length_differs() {
+            warning = s
+                .release_length_ms
+                .map(|ms| format!("Release {}", time(ms)));
+        }
+        (&s.number[..], &s.title[..], time(s.length_ms))
+    } else {
+        paint.rect_filled(r, 0., visuals.faint_bg_color);
+        ("Track", "Title", "Length".to_owned())
+    };
+    let label = format!("{number}   {title}   {duration}");
+    let role = if segment.is_some() {
+        egui::Role::Button
+    } else {
+        egui::Role::Label
+    };
+    response.widget_info(|| egui::WidgetInfo::selected(role, response.enabled(), active, &label));
+    let font = if active || segment.is_none() {
+        egui::FontId::new(15., crate::emphasis())
+    } else {
+        egui::FontId::proportional(15.)
+    };
+    let y = r.center().y;
+    paint.text(
+        pos2(r.left() + 14., y),
+        egui::Align2::LEFT_CENTER,
+        number,
+        font.clone(),
+        ink,
+    );
+    paint.text(
+        pos2(r.right() - 14., y),
+        egui::Align2::RIGHT_CENTER,
+        duration,
+        font.clone(),
+        ink,
+    );
+    let mut end = r.right() - 102.;
+    if let Some(warning) = warning {
+        let area = paint.text(
+            pos2(end, y),
+            egui::Align2::RIGHT_CENTER,
+            warning,
+            font.clone(),
+            visuals.warn_fg_color,
+        );
+        end = area.left() - 16.;
+    }
+    let start = r.left() + 84.;
+    let galley = egui::WidgetText::from(egui::RichText::new(title).font(font)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Truncate),
+        (end - start).max(1.),
+        egui::TextStyle::Body,
+    );
+    paint.galley(pos2(start, y - galley.size().y / 2.), galley, ink);
+    paint.hline(
+        r.x_range(),
+        r.bottom() - 0.5,
+        visuals.widgets.noninteractive.bg_stroke,
+    );
+    let hint = if let Some(s) = segment.filter(|s| s.length_differs()) {
+        format!(
+            "{label}   Length differs by {} seconds",
+            s.release_length_ms
+                .unwrap_or_default()
+                .abs_diff(s.length_ms)
+                / 1000
+        )
+    } else {
+        label
+    };
+    response.on_hover_text(hint).clicked()
+}
+
+fn row<const N: usize>(
+    ui: &mut Ui,
+    widths: [f32; N],
+    values: [&str; N],
+    header: bool,
+    selectable: bool,
+) -> bool {
+    let mut clicked = false;
+    let mut frame = egui::Frame::new();
+    if header {
+        frame = frame.fill(ui.visuals().faint_bg_color);
+    }
+    frame.show(ui, |ui| {
+        ui.horizontal(|ui| {
+            let width = ui.available_width() - ui.spacing().item_spacing.x * (N - 1) as f32;
+            for (i, (ratio, text)) in widths.into_iter().zip(values).enumerate() {
+                let mut value = egui::RichText::new(text);
+                if header || i == 0 {
+                    value = value.family(crate::emphasis()).strong();
+                }
+                let sense = if selectable {
+                    egui::Sense::click()
+                } else {
+                    egui::Sense::hover()
+                };
+                let label = egui::Label::new(value).truncate().sense(sense);
+                let response = ui
+                    .add_sized([width * ratio, ui.spacing().interact_size.y], label)
+                    .on_hover_text(text);
+                clicked |= response.clicked();
+            }
+        });
+    });
+    clicked
+}
+
+fn details(
+    year: Option<u16>,
+    country: &Option<String>,
+    media: &str,
+    label: &Option<String>,
+    barcode: &Option<String>,
+) -> String {
+    let country = match country.as_deref() {
+        Some("XW") => Some("Worldwide"),
+        other => other,
+    };
+    let date = year.map(|n| n.to_string());
+    [
+        date.as_deref(),
+        country,
+        Some(media),
+        label.as_deref(),
+        barcode.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|s| !s.is_empty())
+    .collect::<Vec<_>>()
+    .join("   ·   ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zoom_scale_keeps_subsecond_ticks_distinct_across_a_minute() {
+        let step = tick_step(500, 960.);
+        assert_eq!(step, 100);
+        assert_eq!(tick_label(59900, step), "0:59.900");
+        assert_eq!(tick_label(60000, step), "1:00.000");
+        assert_eq!(tick_label(90000, tick_step(240000, 900.)), "1:30");
+    }
+
+    #[test]
+    fn tag_action_distinguishes_removal_from_an_empty_original() {
+        assert_eq!(tag_action(Some("a"), None), "Remove");
+        assert_eq!(tag_action(None, Some("a")), "Add");
+        assert_eq!(tag_action(Some("a"), Some("b")), "Replace");
+        assert_eq!(tag_action(Some("a"), Some("a")), "Keep");
+    }
+
+    #[test]
+    fn two_digit_warning_drags_from_either_corner_but_not_outside_the_triangle() {
+        for dx in [-16., 16.] {
+            assert!(hits_split(9, true, dx, 20.));
+            assert!(!hits_split(9, true, dx, 12.));
+            assert!(!hits_split(9, true, dx, 23.));
+            assert!(!hits_split(9, false, dx, 20.));
+        }
+        assert!(!hits_split(9, true, 22., 22.));
+    }
+
+    #[test]
+    fn alternative_version_does_not_inherit_the_best_match_label() {
+        assert_eq!(
+            version_score(0, "first", Some("first"), 97),
+            ("Best match", "97/100".into())
+        );
+        assert_eq!(
+            version_score(0, "first", Some("bonus"), 97),
+            ("Selected release", "Best in group 97/100".into())
+        );
+    }
+
+    #[test]
+    fn rematching_invalidates_a_pending_write() {
+        let b = hrx_ffi::api::fake_backend();
+        let mut job = b.job(2).unwrap();
+        let reviewed = Reviewed {
+            job: job.clone(),
+            preview: b.tag_preview(2).unwrap(),
+            settings: b.settings(),
+            tracklist: None,
+        };
+        assert!(reviewed.current(b.as_ref()));
+        job.state = JobState::LookingUp;
+        assert!(searching(&job));
+        b.match_to_track(2, 5, Some("A1".into())).unwrap();
+        assert!(!reviewed.current(b.as_ref()));
+    }
+
+    #[test]
+    fn match_menu_survives_choosing_correcting_and_clearing_a_track() {
+        let backend = hrx_ffi::api::fake_backend();
+        let id = 2; // The sample vinyl recording has an unmatched sixth track.
+        let mut view = JobView {
+            track: 5,
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        assert!(backend.tag_preview(id).unwrap().tracks[5].unmatched);
+        for choice in [Some("A1"), Some("A6"), None] {
+            let preview = backend
+                .match_to_track(id, 5, choice.map(str::to_owned))
+                .unwrap();
+            let track = &preview.tracks[5];
+            assert_eq!(track.unmatched, choice.is_none());
+            if let Some(number) = choice {
+                assert_eq!(track.number, number);
+            }
+            let job = backend.job(id).unwrap();
+            let mut frame = ctx.run_ui(Default::default(), |ui| {
+                view.tags(ui, backend.as_ref(), None, &job).unwrap();
+            });
+            frame.textures_delta.clear();
+            assert!(frame.shapes.iter().any(|shape| matches!(
+                &shape.shape, egui::Shape::Text(text) if text.galley.text().contains("Match to Track")
+            )));
+        }
+    }
+
+    #[test]
+    fn back_from_review_preserves_later_cut_even_after_preview_error_and_retry() {
+        let backend = hrx_ffi::api::fake_backend();
+        let job = backend.job(2).unwrap();
+        assert!(backend.tag_preview(2).unwrap().split_points_to_check > 0);
+        let points = backend.split(2).unwrap().points;
+        let last = points.last().unwrap();
+        assert!(points[..points.len() - 1].iter().any(|p| p.check));
+        let mut view = JobView::default();
+        view.select_segment(points.len(), &points);
+        view.cursor = Some(last.at_ms + 100);
+        for failed in [true, false] {
+            view.step = Some(Step::Tags);
+            let mut active = job.clone();
+            if failed {
+                active.id = u64::MAX; // Force tag_preview to fail.
+            }
+            let ctx = egui::Context::default();
+            crate::theme::configure(&ctx);
+            let mut frame = |events| {
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        events,
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(900., 600.),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        let result = view.tags(ui, backend.as_ref(), None, &active);
+                        assert_eq!(result.is_err(), failed);
+                    },
+                );
+                output.textures_delta.clear();
+                output
+            };
+            let output = frame(vec![]);
+            let button = |label: &str| {
+                output.shapes.iter().find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text() == label => {
+                        Some(t.visual_bounding_rect().center())
+                    }
+                    _ => None,
+                })
+            };
+            assert_eq!(button("Split and Write Tags").is_some(), !failed);
+            let pos = button("‹ Back to cuts").expect("Back to cuts should always be available");
+            for pressed in [true, false] {
+                let _ = frame(vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: Default::default(),
+                    },
+                ]);
+            }
+            assert_eq!(view.step, Some(Step::Split));
+            assert_eq!(view.selected, Some(last.id));
+            assert_eq!(view.segment, Some(points.len()));
+            assert_eq!(view.cursor, Some(last.at_ms + 100));
+        }
+    }
+
+    #[test]
+    fn switching_views_keeps_job_and_compact_actions_visible() {
+        let backend = hrx_ffi::api::fake_backend();
+        let before = backend.job(2).unwrap();
+        let mut view = JobView::default();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for (step, button) in [
+            (Step::Release, "Next: check cuts"),
+            (Step::Split, "Next: review tags"),
+            (Step::Tags, "Split and Write Tags"),
+            (Step::Release, "Next: check cuts"),
+        ] {
+            view.step = Some(step);
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(760., 520.),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                ui.set_max_size(vec2(680., 385.));
+                assert!(view.show(ui, backend.as_ref(), None, 2).unwrap().is_none());
+            });
+            output.textures_delta.clear();
+            assert_eq!(before, backend.job(2).unwrap());
+            let mut found = false;
+            for shape in &output.shapes {
+                if let egui::Shape::Text(text) = &shape.shape {
+                    if step == Step::Release
+                        && matches!(text.galley.text(), "Track" | "Second Hand News" | "Dreams")
+                    {
+                        assert!(
+                            text.visual_bounding_rect().left() < 70.,
+                            "{}",
+                            text.galley.text()
+                        );
+                    }
+                    if text.galley.text() == button {
+                        let bounds = text.visual_bounding_rect();
+                        assert!(
+                            bounds.right() < 680. && bounds.bottom() < 385.,
+                            "{button}: {bounds:?}"
+                        );
+                        found = true;
+                    }
+                }
+            }
+            assert!(found, "missing {button}");
+        }
+    }
+
+    #[test]
+    fn both_tracks_can_be_selected_around_one_split_point() {
+        let points = [SplitPoint {
+            id: 7,
+            at_ms: 20_000,
+            check: false,
+            starts_side: false,
+        }];
+        let mut job = JobView::default();
+        for row in [0, 1, 0] {
+            job.select_segment(row, &points);
+            assert_eq!(job.selected, Some(7));
+            assert_eq!(job.selected_segment(0, points.len()), row);
+        }
+    }
+}

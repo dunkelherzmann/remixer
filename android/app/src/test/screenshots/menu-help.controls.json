@@ -1,0 +1,202 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: close Help",
+  "x": 4,
+  "y": 8,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Help",
+  "x": 60,
+  "y": 19,
+  "w": 48,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "Herb's Remixer turns long recordings into tagged tracks, and tags tracks you already have.",
+  "x": 20,
+  "y": 70,
+  "w": 371,
+  "h": 44
+ },
+ {
+  "role": "Text",
+  "text": "Add files",
+  "x": 20,
+  "y": 140,
+  "w": 75,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 174,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Split One Long File: an album, a vinyl side or a mix. To use a CUE sheet, pick it and the audio file together, or pick the sheet first and then choose the recording it names.",
+  "x": 38,
+  "y": 174,
+  "w": 353,
+  "h": 88
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 270,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Tag Tracks and Tag a Folder keep songs intact, even long ones.",
+  "x": 38,
+  "y": 270,
+  "w": 353,
+  "h": 44
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 322,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Batch Files and Batch handle a mix of songs and long recordings. Use Batch for a folder and its subfolders.",
+  "x": 38,
+  "y": 322,
+  "w": 353,
+  "h": 66
+ },
+ {
+  "role": "Text",
+  "text": "Check the files you want, then tap Start. The button counts files. Each album goes to the Queue as a job.",
+  "x": 20,
+  "y": 398,
+  "w": 371,
+  "h": 66
+ },
+ {
+  "role": "Text",
+  "text": "Review a job",
+  "x": 20,
+  "y": 490,
+  "w": 107,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 524,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Release. Choose an album or continue without one.",
+  "x": 38,
+  "y": 524,
+  "w": 353,
+  "h": 44
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 576,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Split. For long recordings only. Listen to the orange split points and adjust them if needed. CUE sheets open here.",
+  "x": 38,
+  "y": 576,
+  "w": 353,
+  "h": 66
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 650,
+  "w": 18,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "Tags. Check your changes before writing. To save only times and titles, open the job menu and choose Export Tracklist.",
+  "x": 38,
+  "y": 650,
+  "w": 353,
+  "h": 66
+ },
+ {
+  "role": "Text",
+  "text": "Queue",
+  "x": 20,
+  "y": 740,
+  "w": 54,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Finished jobs leave the queue automatically. Remixer keeps the files without saving a history. You cannot undo a completed write. After a split or copy, you can choose whether to delete the originals. Remixer keeps them by default.",
+  "x": 20,
+  "y": 776,
+  "w": 371,
+  "h": 110
+ },
+ {
+  "role": "Text",
+  "text": "Quitting",
+  "x": 20,
+  "y": 912,
+  "w": 68,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Quit Herb's Remixer stops the queue. Jobs wait as they are until you open the app again.",
+  "x": 20,
+  "y": 948,
+  "w": 371,
+  "h": 44
+ },
+ {
+  "role": "Text",
+  "text": "Tips",
+  "x": 20,
+  "y": 1018,
+  "w": 37,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "To remove vinyl clicks when splitting MP3s, turn on Click removal in Settings. It re-encodes the split tracks at the original bitrate. Other formats keep their original audio.",
+  "x": 20,
+  "y": 1054,
+  "w": 371,
+  "h": 88
+ },
+ {
+  "role": "Text",
+  "text": "Long press any button to see what it does.",
+  "x": 20,
+  "y": 1154,
+  "w": 302,
+  "h": 22
+ }
+]

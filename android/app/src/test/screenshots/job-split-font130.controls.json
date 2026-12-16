@@ -1,0 +1,116 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Undo: put back the last change to the split points",
+  "longPress": true,
+  "x": 247,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Redo: nothing to redo",
+  "longPress": true,
+  "x": 303,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": false,
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "selected": true,
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": false,
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 125,
+  "w": 66,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 3",
+  "x": 142,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Tags",
+  "x": 261,
+  "y": 125,
+  "w": 138,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Split step stand-in",
+  "x": 119,
+  "y": 528,
+  "w": 173,
+  "h": 30
+ }
+]

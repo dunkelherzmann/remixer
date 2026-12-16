@@ -1,0 +1,1165 @@
+//! The real backend on the real core, with lookups answered from memory (no network) and WAVs made on the spot.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use hrx_core::acoustid::{self, Recording};
+use hrx_core::model::{JobState, PickReason, QueueSection};
+use hrx_core::musicbrainz as mb;
+
+use super::*;
+
+const RATE: u32 = 11_025;
+const REL: &str = "11111111-1111-1111-1111-111111111111";
+
+/// A mono 16-bit WAV of `parts`: (tone in Hz or 0 for silence, seconds).
+fn wav(path: &Path, parts: &[(f32, f32)]) {
+    let mut samples: Vec<i16> = Vec::new();
+    for &(hz, secs) in parts {
+        let n = (secs * RATE as f32) as usize;
+        for i in 0..n {
+            let t = i as f32 / RATE as f32;
+            let v = if hz == 0.0 {
+                0.0
+            } else {
+                (t * hz * std::f32::consts::TAU).sin() * 0.5 + (t * hz * 2.7).sin() * 0.2
+            };
+            samples.push((v * 32767.0) as i16);
+        }
+    }
+    let data = samples.len() as u32 * 2;
+    let mut b = Vec::new();
+    b.extend_from_slice(b"RIFF");
+    b.extend_from_slice(&(36 + data).to_le_bytes());
+    b.extend_from_slice(b"WAVEfmt ");
+    b.extend_from_slice(&16u32.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&1u16.to_le_bytes());
+    b.extend_from_slice(&RATE.to_le_bytes());
+    b.extend_from_slice(&(RATE * 2).to_le_bytes());
+    b.extend_from_slice(&2u16.to_le_bytes());
+    b.extend_from_slice(&16u16.to_le_bytes());
+    b.extend_from_slice(b"data");
+    b.extend_from_slice(&data.to_le_bytes());
+    for s in samples {
+        b.extend_from_slice(&s.to_le_bytes());
+    }
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, b).unwrap();
+}
+
+fn release() -> mb::Release {
+    mb::Release {
+        id: REL.into(),
+        title: "Album One".into(),
+        artist: "Band".into(),
+        artists: vec![],
+        release_group: mb::ReleaseGroup {
+            id: "g1".into(),
+            title: Some("Album One".into()),
+            kind: Some("Album".into()),
+            secondary_kinds: vec![],
+            first_release_date: Some("2008".into()),
+        },
+        date: Some("2008-05-05".into()),
+        year: Some(2008),
+        country: Some("XW".into()),
+        status: Some("Official".into()),
+        barcode: None,
+        labels: vec![],
+        media: vec![mb::Medium {
+            position: 1,
+            format: Some("Digital Media".into()),
+            title: None,
+            track_count: 1,
+            tracks: vec![mb::Track {
+                id: "t-a".into(),
+                recording_id: "a".into(),
+                position: 1,
+                number: "1".into(),
+                title: "Alpha".into(),
+                artist: "Band".into(),
+                artists: vec![],
+                length_ms: Some(21_000),
+                isrcs: vec![],
+            }],
+        }],
+        genres: vec![],
+        tags: vec![],
+        has_front_cover: Some(false),
+        score: None,
+    }
+}
+
+/// Lookups from memory: a recording of 15–28 s is track 1 of Album One; nothing else is known.
+#[derive(Default)]
+struct Fake {
+    #[cfg(not(target_os = "android"))]
+    musicbrainz: AtomicBool,
+    applied: Mutex<Vec<(Option<String>, bool)>>,
+}
+
+impl Lookups for Fake {
+    fn acoustid(&self, _: &str, duration_s: u32) -> Result<Vec<Match>, IdentifyError> {
+        if !(15..=28).contains(&duration_s) {
+            return Ok(vec![]);
+        }
+        Ok(vec![Match {
+            id: "a-a".into(),
+            score: 0.95,
+            recordings: vec![Recording {
+                id: "a".into(),
+                title: Some("Alpha".into()),
+                duration_ms: None,
+                artists: vec![],
+                release_groups: vec![acoustid::ReleaseGroup {
+                    id: "g1".into(),
+                    title: Some("Album One".into()),
+                    kind: Some("Album".into()),
+                    secondary_kinds: vec![],
+                    artists: vec![],
+                    releases: vec![acoustid::Release {
+                        id: REL.into(),
+                        country: None,
+                        year: None,
+                        track_count: Some(1),
+                        medium_count: Some(1),
+                    }],
+                }],
+            }],
+        }])
+    }
+    fn release(&self, id: &str) -> Result<mb::Release, IdentifyError> {
+        if id == REL {
+            Ok(release())
+        } else {
+            Err(IdentifyError::MusicBrainz(mb::MusicBrainzError::NotFound {
+                id: id.into(),
+            }))
+        }
+    }
+    fn search(&self, _: Option<&str>, _: Option<&str>) -> Result<Vec<mb::Release>, IdentifyError> {
+        Ok(vec![])
+    }
+    fn toc_lookup(&self, _: &[u64]) -> Result<Vec<mb::Release>, IdentifyError> {
+        Ok(vec![])
+    }
+}
+
+impl Outside for Fake {}
+
+impl Keyed for Fake {
+    #[cfg(not(target_os = "android"))]
+    fn musicbrainz(&self) -> &AtomicBool {
+        &self.musicbrainz
+    }
+    fn apply(&self, s: &Settings) {
+        self.applied
+            .lock()
+            .unwrap()
+            .push((s.acoustid_api_key.clone(), s.wifi_only));
+    }
+}
+
+struct Env {
+    dir: PathBuf,
+    fake: Arc<Fake>,
+    real: Real,
+}
+
+impl Drop for Env {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+impl Env {
+    fn new(name: &str) -> Env {
+        let dir = std::env::temp_dir().join(format!("hrx-real-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let fake = Arc::new(Fake::default());
+        let f = fake.clone();
+        let real = Real::open_with(dir.join("app"), dir.join("shared"), move |_| f).unwrap();
+        Env { dir, fake, real }
+    }
+
+    fn file(&self, rel: &str, parts: &[(f32, f32)]) -> String {
+        let p = self.dir.join("in").join(rel);
+        wav(&p, parts);
+        p.display().to_string()
+    }
+
+    /// Waits for job `id` to reach a state `done` accepts.
+    fn wait(&self, id: u64, done: impl Fn(&JobState) -> bool) -> Job {
+        let until = Instant::now() + Duration::from_secs(60);
+        loop {
+            let job = self.real.job(id).unwrap();
+            if done(&job.state) {
+                return job;
+            }
+            assert!(Instant::now() < until, "still {:?}", job.state);
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// A long file of four tones with 2 s of silence between them, 3 s of silence at each end.
+    fn long_job(&self) -> u64 {
+        let tone = |hz| (hz, 20.0);
+        let parts = [
+            (0.0, 3.0),
+            tone(440.0),
+            (0.0, 2.0),
+            tone(550.0),
+            (0.0, 2.0),
+            tone(660.0),
+            (0.0, 2.0),
+            tone(770.0),
+            (0.0, 3.0),
+        ];
+        let f = self.file("Band - Long (2008).wav", &parts);
+        self.real.add(vec![f], AddWay::SplitLongFile).unwrap();
+        let ids = self.real.start().unwrap();
+        self.real.pause_job(ids[0]).unwrap();
+        ids[0]
+    }
+}
+
+struct Seen(Mutex<Vec<Change>>, AtomicBool);
+
+impl Listener for Seen {
+    fn changed(&self, change: Change) {
+        self.1.store(true, Ordering::SeqCst);
+        self.0.lock().unwrap().push(change);
+    }
+}
+
+#[test]
+fn add_reads_each_file_and_start_makes_the_jobs() {
+    let env = Env::new("add");
+    let seen = Arc::new(Seen(Mutex::new(vec![]), AtomicBool::new(false)));
+    env.real.set_listener(Some(seen.clone()));
+    let a = env.file("Band - Album One/01 Alpha.wav", &[(440.0, 21.0)]);
+    let b = env.file("Band - Album One/02 Beta.wav", &[(550.0, 4.0)]);
+    let items = env
+        .real
+        .add(
+            vec![format!("file://{}", a.replace(' ', "%20")), b],
+            AddWay::TagTracks,
+        )
+        .unwrap();
+    assert_eq!(items.len(), 1);
+    let item = &items[0];
+    assert_eq!(item.what, AddedWhat::Tracks { count: 2 });
+    assert_eq!(item.files[0].name, "01 Alpha.wav");
+    assert_eq!(item.files[0].kind, FileKind::Track);
+    assert!(item.files[0].length_ms.abs_diff(21_000) < 50);
+    assert_eq!(
+        item.length_ms,
+        item.files[0].length_ms + item.files[1].length_ms
+    );
+    assert_eq!(
+        item.hints.artist.as_ref().map(|g| g.text.as_str()),
+        Some("Band"),
+        "the folder's name gives the artist"
+    );
+    assert_eq!(item.label, "Album One");
+    assert_ne!(item.files[0].id, item.files[1].id);
+    assert_eq!(env.real.added(), items);
+    assert!(seen.0.lock().unwrap().contains(&Change::Added));
+
+    let ids = env.real.start().unwrap();
+    assert_eq!(ids.len(), 1);
+    assert!(env.real.added().is_empty());
+    let job = env.real.job(ids[0]).unwrap();
+    assert_eq!(job.kind, JobKind::TagTracks);
+    assert!(env.real.split(ids[0]).is_err());
+    assert_eq!(job.files.len(), 2);
+    assert!(env.real.start().is_err(), "nothing left to start");
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn failed_and_unstarted_imports_leave_no_input_manifests() {
+    let env = Env::new("pending-proofs");
+    let good = env.file("good.wav", &[(440.0, 1.0)]);
+    let bad = env.dir.join("in/bad.wav");
+    fs::write(&bad, b"not audio").unwrap();
+    let outputs = env.dir.join("app/outputs");
+    let no_manifests = || {
+        if outputs.exists() {
+            assert!(fs::read_dir(&outputs).unwrap().all(|entry| !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".input.json")));
+        }
+    };
+    assert!(env
+        .real
+        .add(vec![good.clone(), bad.display().to_string()], AddWay::Batch)
+        .is_err());
+    assert!(env.real.side().proofs.is_empty());
+    no_manifests();
+    let item = env
+        .real
+        .add(vec![good], AddWay::TagTracks)
+        .unwrap()
+        .remove(0);
+    assert!(env.real.side().proofs.contains_key(&item.files[0].id));
+    no_manifests();
+    env.real.remove_added(item.id).unwrap();
+    assert!(env.real.side().proofs.is_empty());
+}
+
+#[test]
+fn add_refuses_what_it_cant_open() {
+    let env = Env::new("refuse");
+    let e = env
+        .real
+        .add(
+            vec!["content://media/external/audio/1".into()],
+            AddWay::TagTracks,
+        )
+        .unwrap_err();
+    assert!(matches!(e, BackendError::Invalid { .. }), "{e:?}");
+    let junk = env.dir.join("in/junk.mp3");
+    fs::create_dir_all(junk.parent().unwrap()).unwrap();
+    fs::write(&junk, b"not audio").unwrap();
+    let e = env
+        .real
+        .add(vec![junk.display().to_string()], AddWay::TagTracks)
+        .unwrap_err();
+    assert!(e.to_string().contains("junk.mp3"), "{e}");
+    assert!(env.real.add(vec![], AddWay::TagTracks).is_err());
+    assert!(env.real.added().is_empty());
+    assert!(matches!(
+        env.real.remove_added(7),
+        Err(BackendError::NotFound { .. })
+    ));
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_tag_folder_keeps_long_songs_whole_while_batch_splits_them() {
+    let env = Env::new("folder_modes");
+    let song = env.file("Collection/Band - Album One/01 Alpha.wav", &[(440., 3.)]);
+    let long = env.file("Collection/Other - Album Two/01 Live.wav", &[]);
+    // A sparse 16-minute WAV avoids synthesising millions of silent samples.
+    let mut header = fs::read(&long).unwrap();
+    let size = RATE * 16 * 60 * 2;
+    header[4..8].copy_from_slice(&(size + 36).to_le_bytes());
+    header[40..44].copy_from_slice(&size.to_le_bytes());
+    fs::write(&long, header).unwrap();
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&long)
+        .unwrap()
+        .set_len(u64::from(size + 44))
+        .unwrap();
+    let dir = env.dir.join("in/Collection").display().to_string();
+    let paths = vec![dir, song];
+    let tags = env
+        .real
+        .add(paths.clone(), AddWay::TagTracks)
+        .unwrap()
+        .remove(0);
+    assert_eq!(tags.what, AddedWhat::Tracks { count: 2 });
+    assert!(tags.files.iter().all(|f| f.kind == FileKind::Track));
+    assert!(tags.files[1].length_ms > LONG_FILE_MS);
+    assert_eq!(tags.label, "Collection");
+    assert!(tags.hints.album.is_none());
+    assert!(tags.hints.artist.is_none());
+    env.real.clear_added();
+
+    let batch = env.real.add(paths, AddWay::Batch).unwrap().remove(0);
+    assert_eq!(
+        batch.what,
+        AddedWhat::Batch {
+            tracks: 1,
+            long_files: 1,
+            folders: 1
+        }
+    );
+    assert_eq!(batch.files[1].kind, FileKind::LongFile);
+    env.real.pause_all();
+    let ids = env.real.start().unwrap();
+    assert_eq!(ids.len(), 2);
+    assert_eq!(env.real.job(ids[0]).unwrap().files[0].uri, long);
+    assert_eq!(env.real.job(ids[1]).unwrap().files[0].kind, FileKind::Track);
+}
+
+#[test]
+fn a_batch_walks_its_folder_and_sorts_long_files_from_tracks() {
+    let env = Env::new("batch");
+    env.file("Batch/A/01 One.wav", &[(440.0, 3.0)]);
+    env.file("Batch/A/02 Two.wav", &[(550.0, 3.0)]);
+    env.file("Batch/.hidden/x.wav", &[(550.0, 3.0)]);
+    fs::write(env.dir.join("in/Batch/A/cover.jpg"), b"jpg").unwrap();
+    let dir = env.dir.join("in/Batch").display().to_string();
+    let items = env.real.add(vec![dir], AddWay::Batch).unwrap();
+    assert_eq!(
+        items[0].what,
+        AddedWhat::Batch {
+            tracks: 2,
+            long_files: 0,
+            folders: 1
+        }
+    );
+    assert_eq!(items[0].label, "Batch");
+    let empty = env.dir.join("in/Empty");
+    fs::create_dir_all(&empty).unwrap();
+    assert!(env
+        .real
+        .add(vec![empty.display().to_string()], AddWay::Batch)
+        .is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn batch_skips_links_and_rejects_lossy_names() {
+    use std::os::unix::fs::symlink;
+    let env = Env::new("batch-links");
+    let source = env.file("Music/File.wav", &[(440.0, 3.0)]);
+    let dir = env.dir.join("in/Music");
+    symlink(&dir, dir.join("loop")).unwrap();
+    symlink(&source, dir.join("linked.wav")).unwrap();
+    let mut found = Vec::new();
+    audio_in(&dir, &mut found, &mut Vec::new()).unwrap();
+    assert_eq!(found, vec![PathBuf::from(&source)]);
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let malformed = dir.join(std::ffi::OsStr::from_bytes(b"invalid-\xff.wav"));
+        fs::copy(source, malformed).unwrap();
+        assert!(env
+            .real
+            .add(vec![dir.display().to_string()], AddWay::Batch)
+            .is_err());
+    }
+    assert!(path_of("file:///bad-%ff.wav").is_err());
+}
+
+fn written_copy(env: &Env) -> (u64, PathBuf, String, Vec<u8>) {
+    let src = env.file("Band - Album One/01 Alpha.wav", &[(440.0, 21.0)]);
+    let before = fs::read(&src).unwrap();
+    env.real.add(vec![src.clone()], AddWay::TagTracks).unwrap();
+    let id = env.real.start().unwrap()[0];
+    let job = env.wait(id, |s| {
+        matches!(
+            s,
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. } | JobState::Failed { .. }
+        )
+    });
+    if let JobState::NeedsYourPick {
+        reason: PickReason::Release { .. },
+    } = job.state
+    {
+        let v = env.real.candidates(id).unwrap();
+        assert_eq!(v.candidates[0].release.id, REL);
+        env.real.use_release(id, REL.into()).unwrap();
+        env.wait(id, |s| matches!(s, JobState::ReadyToWrite));
+    } else {
+        assert_eq!(job.state, JobState::ReadyToWrite);
+    }
+    let queue = env.real.queue();
+    assert!(queue.groups.iter().all(|g| !g.jobs.is_empty()));
+    let preview = env.real.tag_preview(id).unwrap();
+    assert_eq!(preview.tracks[0].title, "Alpha");
+    let pairs = env.real.compare_lengths(id, REL.into()).unwrap();
+    assert_eq!(pairs[0].release_ms, Some(21_000));
+    assert!(env.real.match_by_index(id, 0, "stale", Some(0)).is_err());
+    assert!(env.real.match_by_index(id, 0, REL, Some(1)).is_err());
+
+    let out = env.real.write(id, false).unwrap();
+    assert_eq!(out.files, 1);
+    assert!(
+        out.folder.starts_with("Music/Band/Album One"),
+        "{}",
+        out.folder
+    );
+    let written = env
+        .dir
+        .join("shared")
+        .join(&out.folder)
+        .join("01 Alpha.wav");
+    assert!(written.exists(), "{}", written.display());
+    assert_eq!(
+        fs::read(&src).unwrap(),
+        before,
+        "the source is never changed"
+    );
+    assert_eq!(env.real.history()[0].id, out.history_id);
+    assert_eq!(
+        env.real
+            .queue()
+            .groups
+            .iter()
+            .find(|g| g.section == QueueSection::Done)
+            .map(|g| g.jobs.len()),
+        Some(1)
+    );
+
+    assert!(
+        matches!(
+            env.real.export_history_cue(out.history_id),
+            Err(BackendError::Invalid { .. })
+        ),
+        "tagged tracks have no cue sheet"
+    );
+    assert!(matches!(
+        env.real.export_history_cue(4242),
+        Err(BackendError::NotFound { .. })
+    ));
+    (id, written, src, before)
+}
+
+#[test]
+fn a_track_is_identified_tagged_and_written_as_a_copy() {
+    let env = Env::new("write");
+    let (id, written, src, before) = written_copy(&env);
+    env.real.undo(id).unwrap();
+    assert!(!written.exists(), "Undo removes the copy");
+    assert_eq!(fs::read(src).unwrap(), before);
+    assert!(!env.real.history()[0].can_undo());
+}
+
+#[test]
+fn removing_a_job_keeps_the_source_and_only_deletes_outputs_on_request() {
+    for delete in [false, true] {
+        let env = Env::new(if delete {
+            "delete-output"
+        } else {
+            "keep-output"
+        });
+        let (id, written, src, before) = written_copy(&env);
+        env.real.remove_job(id, delete).unwrap();
+        assert!(env.real.job(id).is_err());
+        assert!(env.real.queue().groups.is_empty());
+        assert_eq!(written.exists(), !delete);
+        assert_eq!(fs::read(&src).unwrap(), before);
+        assert_eq!(env.real.history()[0].can_undo(), !delete);
+        if !delete {
+            env.real.undo(id).unwrap();
+            assert!(!written.exists());
+            assert_eq!(fs::read(src).unwrap(), before);
+        }
+    }
+}
+
+#[test]
+fn manual_cuts_use_decoded_duration_even_before_a_lookup() {
+    let env = Env::new("manual-duration");
+    env.real.pause_all();
+    let path = env.file("Mix.wav", &[(440.0, 21.0)]);
+    env.real.add(vec![path], AddWay::SplitLongFile).unwrap();
+    // Simulate a container claiming more audio than its decoder delivers.
+    env.real.side().added[0].files[0].length_ms = 25_000;
+    let id = env.real.start().unwrap()[0];
+    assert_eq!(env.real.job(id).unwrap().files[0].length_ms, 25_000);
+    assert_eq!(env.real.split(id).unwrap().length_ms, 25_000);
+    // Taps and drags while a waveform is pending must not start another decode.
+    let added = env.real.add_split_point(id, 5000).unwrap();
+    assert_eq!(added.length_ms, 25_000);
+    let point = added.points[0].id;
+    let moved = env.real.move_split_point(id, point, 8000).unwrap();
+    assert_eq!(moved.length_ms, 25_000);
+    env.real.remove_split_point(id, point).unwrap();
+    let view = env.real.manual_split(id).unwrap();
+    assert_eq!(view.length_ms, 21_000);
+    assert_eq!(view.segments[0].length_ms, view.length_ms);
+    assert!(env
+        .real
+        .set_manual_cuts(id, view.clone(), vec![22_000])
+        .is_err());
+    assert_eq!(env.real.split(id).unwrap(), view);
+    let current = env
+        .real
+        .set_manual_cuts(id, view.clone(), vec![12_000])
+        .unwrap();
+    assert_eq!(current.segments[1].length_ms, 9000);
+    assert!(env.real.set_manual_cuts(id, view, vec![]).is_err());
+    assert_eq!(env.real.split(id).unwrap(), current);
+}
+
+#[test]
+fn manual_cuts_are_one_edit_and_invalid_lists_leave_history_alone() {
+    let env = Env::new("manual");
+    let id = env.long_job();
+    let whole = env
+        .real
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .unwrap();
+    assert!(env.real.job(id).unwrap().hand_points);
+    assert_eq!(whole.segments.len(), 1);
+    assert!(whole.can_undo);
+    env.real.undo_split(id).unwrap();
+    assert!(!env.real.job(id).unwrap().hand_points);
+    assert_eq!(env.real.redo_split(id).unwrap(), whole);
+    assert!(env.real.job(id).unwrap().hand_points);
+    let view = env
+        .real
+        .set_manual_cuts(id, whole, vec![12345, 45678])
+        .unwrap();
+    assert_eq!(view.segments[1].length_ms, 33333);
+    assert_eq!(view.segments[2].start_ms, 45678);
+    assert!(view.points.iter().all(|p| !p.check));
+    assert_eq!(
+        env.real
+            .set_manual_cuts(id, view.clone(), vec![12345, 45678])
+            .unwrap(),
+        view
+    );
+    let undone = env.real.undo_split(id).unwrap();
+    assert!(undone.points.is_empty() && undone.can_redo && undone.can_undo);
+    for bad in [
+        vec![0],
+        vec![view.length_ms],
+        vec![u64::MAX],
+        vec![55, 55],
+        vec![55, 54],
+        (1..=9999).collect(),
+    ] {
+        assert!(env.real.set_manual_cuts(id, undone.clone(), bad).is_err());
+        assert_eq!(env.real.split(id).unwrap(), undone);
+    }
+    assert_eq!(env.real.redo_split(id).unwrap(), view);
+    let side = view.points[1].id;
+    env.real.set_side_start(id, side, true).unwrap();
+    let moved = env
+        .real
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![12345, 46000])
+        .unwrap();
+    assert_eq!(moved.points[1].id, side);
+    assert!(moved.points[1].starts_side);
+    let inserted = env
+        .real
+        .set_manual_cuts(id, moved.clone(), vec![12345, 12346, 46000])
+        .unwrap();
+    assert_eq!(inserted.points[2], moved.points[1]);
+    assert_eq!(inserted.segments[1].length_ms, 1);
+}
+
+#[test]
+fn manual_cuts_reach_the_written_tracks() {
+    let env = Env::new("manual-write");
+    env.real
+        .set_settings(Settings {
+            trim_silence: false,
+            ..env.real.settings()
+        })
+        .unwrap();
+    let id = env.long_job();
+    env.real
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![30200])
+        .unwrap();
+    env.real.resume_job(id).unwrap();
+    let wait = |s: &JobState| {
+        matches!(
+            s,
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. } | JobState::Failed { .. }
+        )
+    };
+    env.wait(id, wait);
+    env.real.use_release(id, REL.into()).unwrap();
+    env.wait(id, wait);
+    let output = env.real.write(id, false).unwrap();
+    assert_eq!(output.files, 2);
+    let mut lengths: Vec<_> = fs::read_dir(env.dir.join("shared").join(output.folder))
+        .unwrap()
+        .filter_map(|file| {
+            probe_path(&file.unwrap().path())
+                .ok()
+                .map(|info| info.length_ms)
+        })
+        .collect();
+    lengths.sort_unstable();
+    // The test WAV's 11025 Hz rate places this cut between samples.
+    assert_eq!(lengths.len(), 2);
+    assert!(
+        lengths[0].abs_diff(30200) <= 1 && lengths[1].abs_diff(61800) <= 1,
+        "{lengths:?}"
+    );
+    let cue = env.real.export_history_cue(id).unwrap();
+    assert!(cue.contains("INDEX 01 00:30:15"), "{cue}");
+    assert!(env
+        .real
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .is_err());
+}
+
+#[test]
+fn split_edits_undo_and_redo() {
+    let env = Env::new("split");
+    let id = env.long_job();
+    let v = env.real.split(id).unwrap();
+    assert!(v.length_ms.abs_diff(92_000) < 50);
+    assert!(!v.can_undo);
+
+    let v = env.real.detect_silence(id, -50, 1500).unwrap();
+    let at: Vec<u64> = v.points.iter().map(|p| p.at_ms).collect();
+    assert_eq!(at.len(), 3, "{at:?}");
+    for (got, want) in at.iter().zip([24_000, 46_000, 68_000]) {
+        assert!(got.abs_diff(want) < 100, "{at:?}");
+    }
+    assert!(v.can_undo);
+    assert_eq!(v.segments.len(), 4);
+
+    let v = env.real.set_track_count(id, 3).unwrap();
+    assert_eq!(v.points.len(), 2);
+    assert!(env.real.set_track_count(id, 9).is_err(), "only 4 tracks");
+
+    let first = v.points[0].id;
+    let v = env.real.move_split_point(id, first, 30_000).unwrap();
+    assert_eq!(v.points[0].at_ms, 30_000);
+    let v = env.real.snap_to_silence(id, first).unwrap();
+    assert!(v.points[0].at_ms.abs_diff(24_000) < 100, "{:?}", v.points);
+    assert!(env
+        .real
+        .add_split_point(id, v.points[0].at_ms + 500)
+        .is_err());
+    assert!(env.real.add_split_point(id, 0).is_err());
+    let v = env.real.add_split_point(id, 10_000).unwrap();
+    assert_eq!(v.points.len(), 3);
+    let added = v.points[0].id;
+    let v = env.real.set_side_start(id, added, true).unwrap();
+    assert!(v.points[0].starts_side);
+    let v = env.real.remove_split_point(id, added).unwrap();
+    assert_eq!(v.points.len(), 2);
+
+    // A change that changes nothing isn't a step.
+    let before = env.real.split(id).unwrap();
+    let v = env.real.mark_checked(id, first).unwrap();
+    assert_eq!(v, before);
+
+    let v = env.real.undo_split(id).unwrap();
+    assert_eq!(v.points.len(), 3, "the side start back");
+    assert!(v.can_redo);
+    let v = env.real.redo_split(id).unwrap();
+    assert_eq!(v.points.len(), 2);
+    assert!(!v.can_redo);
+    while env.real.split(id).unwrap().can_undo {
+        env.real.undo_split(id).unwrap();
+    }
+    assert!(env.real.split(id).unwrap().points.is_empty());
+    assert!(env.real.undo_split(id).is_err());
+
+    let w = env.real.waveform(id, 0, 92_000, 100).unwrap();
+    assert_eq!(w.peaks.len(), 100);
+    assert!(w.peaks[0] < 5 && w.peaks[10] > 100, "{:?}", &w.peaks[..12]);
+    assert!(env.real.waveform(id, 5_000, 5_000, 10).is_err());
+
+    let tracks = env.long_job_tracks_only(id);
+    assert!(tracks.is_err(), "a job of tracks has no split points");
+}
+
+impl Env {
+    fn long_job_tracks_only(&self, _long: u64) -> Result<SplitView, BackendError> {
+        let f = self.file("x/01 T.wav", &[(440.0, 3.0)]);
+        self.real.add(vec![f], AddWay::TagTracks).unwrap();
+        let id = self.real.start().unwrap()[0];
+        self.real.split(id)
+    }
+}
+
+#[test]
+fn settings_are_checked_and_reach_the_lookups() {
+    let env = Env::new("settings");
+    let mut s = env.real.settings();
+    assert_eq!(s, Settings::default());
+    s.padding_ms = 1_000_000;
+    assert!(matches!(
+        env.real.set_settings(s),
+        Err(BackendError::Invalid { .. })
+    ));
+    let mut s = env.real.settings();
+    s.acoustid_api_key = Some("UserKey1".into());
+    s.wifi_only = true;
+    env.real.set_settings(s.clone()).unwrap();
+    assert_eq!(env.real.settings(), s);
+    assert_eq!(
+        env.fake.applied.lock().unwrap().last(),
+        Some(&(Some("UserKey1".into()), true))
+    );
+}
+
+#[test]
+fn clear_cache_empties_the_lookup_cache() {
+    let env = Env::new("clear-cache");
+    let cache = env.real.runner.cache_dir();
+    fs::create_dir_all(cache.join("mb")).unwrap();
+    fs::write(cache.join("mb/x.json"), [0u8; 100]).unwrap();
+    assert_eq!(env.real.cache_bytes(), 100);
+    env.real.clear_cache();
+    assert_eq!(env.real.cache_bytes(), 0);
+}
+
+#[test]
+fn errors_name_their_cause() {
+    let env = Env::new("errors");
+    assert!(matches!(
+        env.real.job(42),
+        Err(BackendError::NotFound { .. })
+    ));
+    assert!(matches!(
+        env.real.split(42),
+        Err(BackendError::NotFound { .. })
+    ));
+    assert!(matches!(
+        env.real.undo(42),
+        Err(BackendError::NotFound { .. })
+    ));
+    assert!(path_of("file:///a%20b/c.mp3").unwrap() == Path::new("/a b/c.mp3"));
+}
+
+#[test]
+fn the_fake_exports_a_cue_sheet_from_history() {
+    let fake = crate::fake::Fake::new();
+    let split = fake
+        .history()
+        .into_iter()
+        .find(|h| matches!(h.what, Done::Split { .. }))
+        .unwrap();
+    let cue = fake.export_history_cue(split.id).unwrap();
+    assert!(cue.contains(&format!("TITLE \"{}\"", split.title)), "{cue}");
+    assert!(cue.contains("TRACK 01 AUDIO"), "{cue}");
+    let tagged = fake
+        .history()
+        .into_iter()
+        .find(|h| matches!(h.what, Done::TaggedAsCopies { .. }))
+        .unwrap();
+    assert!(fake.export_history_cue(tagged.id).is_err());
+}
+
+const SHEET: &str = r#"FILE "Mix.wav" WAVE
+  TRACK 01 AUDIO
+    TITLE "Opening"
+    INDEX 01 00:00:00
+  TRACK 02 AUDIO
+    TITLE "Finale"
+    INDEX 01 00:20:15
+"#;
+
+#[test]
+fn cue_cuts_and_titles_survive_identification_and_write() {
+    let env = Env::new("cue-pair");
+    let audio = env.file("recording/Mix.wav", &[(440.0, 42.0)]);
+    let sheet = env.dir.join("in/playlist.cue");
+    fs::write(&sheet, SHEET).unwrap();
+    let rows = env
+        .real
+        .add(
+            vec![audio, sheet.display().to_string()],
+            AddWay::SplitLongFile,
+        )
+        .unwrap();
+    assert_eq!(rows[0].files.len(), 1);
+    let id = env.real.start().unwrap()[0];
+    let view = env.real.split(id).unwrap();
+    assert_eq!(view.points.len(), 1);
+    assert!(env
+        .real
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .is_err());
+    assert_eq!(view.points[0].at_ms, 20200);
+    assert_eq!(view.segments[0].title, "Opening");
+    assert_eq!(view.segments[1].title, "Finale");
+    let wait = |s: &JobState| {
+        matches!(
+            s,
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. } | JobState::Failed { .. }
+        )
+    };
+    env.wait(id, wait);
+    env.real.use_release(id, REL.into()).unwrap();
+    env.wait(id, wait);
+    let preview = env.real.tag_preview(id).unwrap();
+    assert_eq!(preview.album, "Album One");
+    assert_eq!(preview.tracks[0].title, "Opening");
+    assert_eq!(preview.tracks[1].title, "Finale");
+    assert!(env.real.export_tracklist(id).unwrap().contains("Finale"));
+    let out = env.real.write(id, false).unwrap();
+    assert_eq!(out.files, 2);
+    let cue = env.real.export_history_cue(id).unwrap();
+    assert!(cue.contains("INDEX 01 00:20:15"), "{cue}");
+    assert!(cue.contains("TITLE \"Finale\""), "{cue}");
+}
+
+#[test]
+fn cue_siblings_work_from_either_pick_and_invalid_pairs_leave_no_row() {
+    let env = Env::new("cue-sibling");
+    let audio = env.file("Mix.wav", &[(440.0, 42.0)]);
+    let sheet = env.dir.join("in/Mix.CUE");
+    fs::write(&sheet, SHEET).unwrap();
+    let path = sheet.display().to_string();
+    for pick in [&audio, &path] {
+        env.real
+            .add(vec![pick.clone()], AddWay::SplitLongFile)
+            .unwrap();
+        let id = env.real.start().unwrap()[0];
+        assert_eq!(env.real.split(id).unwrap().segments[1].title, "Finale");
+    }
+    for bad in [
+        SHEET.replace("20:15", "59:15"),
+        SHEET.replace("Mix.wav", "Other.wav"),
+        SHEET.repeat(2),
+        String::from("invalid"),
+    ] {
+        fs::write(&sheet, bad).unwrap();
+        assert!(env
+            .real
+            .add(vec![path.clone(), audio.clone()], AddWay::SplitLongFile)
+            .is_err());
+        assert!(env.real.added().is_empty());
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_musicbrainz_opt_in_is_session_only_and_never_enables_acoustid() {
+    struct Offline(AtomicBool);
+    impl Connectivity for Offline {
+        fn network(&self) -> Network {
+            self.0.store(true, Ordering::Relaxed);
+            Network::None
+        }
+    }
+    let env = Env::new("opt_in");
+    let offline = Arc::new(Offline(AtomicBool::new(false)));
+    let open = || {
+        Real::open(
+            env.dir.join("public"),
+            env.dir.join("out"),
+            "",
+            offline.clone(),
+        )
+        .unwrap()
+    };
+    let real = open();
+    assert!(!real.musicbrainz_enabled());
+    assert!(real
+        .live
+        .search(Some("Band"), Some("Album"))
+        .unwrap()
+        .is_empty());
+    assert!(real.live.toc_lookup(&[120_000]).unwrap().is_empty());
+    assert!(real.artwork(REL, CoverSize::Px1200).unwrap().is_none());
+    assert!(real.live.release(REL).is_err());
+    assert!(!offline.0.load(Ordering::Relaxed));
+
+    real.set_musicbrainz_enabled(true);
+    assert!(real.musicbrainz_enabled());
+    assert!(real.live.acoustid("test", 120).unwrap().is_empty());
+    assert!(!offline.0.load(Ordering::Relaxed));
+    assert!(real.live.search(Some("Band"), Some("Album")).is_err());
+    assert!(offline.0.swap(false, Ordering::Relaxed));
+    assert!(real.live.toc_lookup(&[120_000]).is_err());
+    assert!(offline.0.swap(false, Ordering::Relaxed));
+    real.set_musicbrainz_enabled(false);
+    assert!(real.live.search(None, Some("Album")).unwrap().is_empty());
+    assert!(!offline.0.load(Ordering::Relaxed));
+    real.set_musicbrainz_enabled(true);
+    drop(real);
+    assert!(!open().musicbrainz_enabled());
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_scan_skips_verified_outputs_but_keeps_originals_and_explicit_picks() {
+    let env = Env::new("scan_outputs");
+    let (id, written, src, _) = written_copy(&env);
+    env.real.remove_job(id, false).unwrap();
+    let folder = written.parent().unwrap();
+    let original = folder.join("original.wav");
+    fs::copy(&src, &original).unwrap();
+    let root = env.dir.join("shared").display().to_string();
+    let pick = written.display().to_string();
+
+    let items = env.real.add(vec![root.clone()], AddWay::Batch).unwrap();
+    assert_eq!(items[0].files.len(), 1);
+    assert_eq!(items[0].files[0].name, "original.wav");
+    let warnings = Backend::take_import_warnings(&env.real);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains(&pick));
+    env.real.clear_added();
+
+    let items = env
+        .real
+        .add(vec![root.clone(), pick], AddWay::TagTracks)
+        .unwrap();
+    assert_eq!(items[0].files.len(), 2);
+    assert!(env.real.take_import_warnings().is_empty());
+    env.real.clear_added();
+
+    // A user file at a former output path is not a Remixer output.
+    fs::copy(&src, &written).unwrap();
+    let items = env.real.add(vec![root], AddWay::TagTracks).unwrap();
+    assert_eq!(items[0].files.len(), 2);
+    assert!(env.real.take_import_warnings().is_empty());
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_scan_reports_broken_audio_and_explicit_errors_still_abort() {
+    let env = Env::new("scan_broken");
+    env.file("Music/good.wav", &[(440., 3.)]);
+    let root = env.dir.join("in/Music");
+    let broken = root.join("broken.mp3");
+    fs::write(&broken, b"bad").unwrap();
+    let dir = root.display().to_string();
+    let pick = broken.display().to_string();
+    let items = env.real.add(vec![dir.clone()], AddWay::Batch).unwrap();
+    assert_eq!(items[0].files.len(), 1);
+    let warnings = Backend::take_import_warnings(&env.real);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains(&pick));
+    assert!(env.real.take_import_warnings().is_empty());
+    env.real.clear_added();
+    assert!(env
+        .real
+        .add(vec![dir.clone(), pick], AddWay::Batch)
+        .is_err());
+    assert!(env.real.added().is_empty());
+    fs::remove_file(root.join("good.wav")).unwrap();
+    assert!(env.real.add(vec![dir], AddWay::TagTracks).is_err());
+    assert_eq!(env.real.take_import_warnings().len(), 1);
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_start_selected_preserves_other_files_proofs_and_cues_even_on_failure() {
+    let env = Env::new("start_selected");
+    let a = env.file("Collection/First.wav", &[(440., 4.)]);
+    let b = env.file("Collection/Second.wav", &[(550., 3.)]);
+    let mix = env.file("Mix.wav", &[(440., 42.)]);
+    fs::write(env.dir.join("in/Mix.cue"), SHEET).unwrap();
+    let real = &env.real;
+    real.pause_all();
+    let batch = real.add(vec![a, b], AddWay::Batch).unwrap().remove(0);
+    let cue = real
+        .add(vec![mix], AddWay::SplitLongFile)
+        .unwrap()
+        .remove(0);
+    let before = real.added();
+    let first = batch.files[0].id;
+    let second = batch.files[1].id;
+    let selected = BTreeSet::from([first]);
+    assert!(real.start_selected(&BTreeSet::new()).is_err());
+    assert!(real.start_selected(&BTreeSet::from([first, 0])).is_err());
+    let outputs = env.dir.join("app/outputs");
+    fs::create_dir_all(&outputs).unwrap();
+    let blocker = outputs.join(format!("{first}.input.json"));
+    fs::create_dir(&blocker).unwrap();
+    assert!(real.start_selected(&selected).is_err());
+    assert_eq!(real.added(), before);
+    assert_eq!(real.side().proofs.len(), 3);
+    assert!(real.queue().groups.is_empty());
+    fs::remove_dir(&blocker).unwrap();
+
+    let ids = Backend::start_selected(real, vec![first]).unwrap();
+    assert_eq!(ids.len(), 1);
+    assert_eq!(
+        real.job(ids[0]).unwrap().files,
+        vec![batch.files[0].clone()]
+    );
+    let pending = real.added();
+    assert_eq!(pending.len(), 2);
+    assert_eq!(
+        pending[0].what,
+        AddedWhat::Batch {
+            tracks: 1,
+            long_files: 0,
+            folders: 0
+        }
+    );
+    assert_eq!(pending[0].id, batch.id);
+    assert_eq!(pending[0].length_ms, batch.files[1].length_ms);
+    assert_eq!(pending[0].files[0].id, second);
+    assert_eq!(pending[1], cue);
+    assert_eq!(real.side().proofs.len(), 2);
+    assert!(real.side().cues.contains_key(&cue.files[0].id));
+    assert!(!outputs.join(format!("{second}.input.json")).exists());
+    let rest = real.start().unwrap();
+    assert_eq!(rest.len(), 2);
+    assert!(outputs.join(format!("{second}.input.json")).exists());
+    assert_eq!(real.split(rest[1]).unwrap().segments[1].title, "Finale");
+    assert_eq!(
+        real.queued_files()
+            .into_iter()
+            .map(|file| file.id)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([first, second, cue.files[0].id])
+    );
+    assert!(real.added().is_empty());
+}
+
+#[cfg(all(unix, not(target_os = "android")))]
+#[test]
+fn desktop_scan_skips_unreadable_descendants_but_explicit_picks_are_strict() {
+    use std::os::unix::fs::PermissionsExt;
+    let env = Env::new("scan_permissions");
+    env.file("Music/good.wav", &[(440., 3.)]);
+    let denied = env.file("Music/denied.wav", &[(440., 3.)]);
+    env.file("Music/private/hidden.wav", &[(440., 3.)]);
+    let dir = env.dir.join("in/Music");
+    let private = dir.join("private");
+    let private = private.display().to_string();
+    let root = dir.display().to_string();
+    fs::set_permissions(&denied, fs::Permissions::from_mode(0o000)).unwrap();
+    fs::set_permissions(&private, fs::Permissions::from_mode(0o000)).unwrap();
+    // Privileged test runners can read even mode 000.
+    let restricted = fs::File::open(&denied).is_err() && fs::read_dir(&private).is_err();
+    let result = env.real.add(vec![root.clone()], AddWay::Batch);
+    let warnings = env.real.take_import_warnings();
+    env.real.clear_added();
+    let file_pick = env
+        .real
+        .add(vec![root.clone(), denied.clone()], AddWay::TagTracks);
+    let folder_pick = env.real.add(vec![root, private.clone()], AddWay::Batch);
+    fs::set_permissions(&private, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::set_permissions(&denied, fs::Permissions::from_mode(0o600)).unwrap();
+    if restricted {
+        let items = result.unwrap();
+        assert_eq!(items[0].files.len(), 1);
+        assert_eq!(items[0].files[0].name, "good.wav");
+        assert_eq!(warnings.len(), 2);
+        for path in [&denied, &private] {
+            assert!(warnings.iter().any(|w| w.contains(path)), "{warnings:?}");
+        }
+        assert!(file_pick.is_err());
+        assert!(folder_pick.is_err());
+        assert!(env.real.added().is_empty());
+    }
+}
+
+#[test]
+fn forget_completed_after_restart_or_prompt_keeps_audio_and_excludes_only_exact_outputs() {
+    for restart in [false, true] {
+        let env = Env::new("forget");
+        let (id, output, src, before) = written_copy(&env);
+        let bytes = fs::read(&output).unwrap();
+        assert!(env.real.outputs_intact(id));
+        if !restart {
+            Backend::forget_completed(&env.real).unwrap();
+            assert!(env.real.queue().groups.is_empty());
+            assert!(env.real.history().is_empty());
+        }
+        env.real.runner.stop();
+        let other = Real::open_with(env.dir.join("app"), env.dir.join("shared"), |_| {
+            env.fake.clone()
+        })
+        .unwrap();
+        assert!(other.queue().groups.is_empty());
+        assert!(other.history().is_empty());
+        assert!(other.undo(id).is_err());
+        assert_eq!(fs::read(src).unwrap(), before);
+        assert_eq!(fs::read(&output).unwrap(), bytes);
+        let copy = output.with_file_name("copy.wav");
+        fs::copy(&output, &copy).unwrap();
+        let filter = other.runner.generated_audio_filter();
+        assert!(filter(&output, None));
+        assert!(!filter(&copy, None));
+        fs::write(&output, b"replaced").unwrap();
+        assert!(!filter(&output, None));
+        assert!(!env.dir.join(format!("app/outputs/{id}.json")).exists());
+    }
+}

@@ -1,0 +1,8 @@
+<resources>
+    <string name="original_title">¿Eliminar el original?</string>
+    <string name="original_body">Los archivos nuevos están listos. Si eliminas el original, no podrás recuperarlo.</string>
+    <string name="original_keep">Conservar original</string>
+    <string name="original_delete">Eliminar original definitivamente</string>
+    <string name="original_checking">Comprobando el original…</string>
+    <string name="original_kept">Se conserva el original. Comprueba el acceso en Archivos y si otro trabajo lo necesita.</string>
+</resources>

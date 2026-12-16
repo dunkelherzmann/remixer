@@ -1,0 +1,50 @@
+[
+ {
+  "role": "Text",
+  "text": "¿Quitar estos trabajos?",
+  "x": 44,
+  "y": 140,
+  "w": 256,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Se detendrán los trabajos pendientes. Se conservan los archivos. Los trabajos que estén escribiendo archivos seguirán en la cola.",
+  "x": 44,
+  "y": 180,
+  "w": 323,
+  "h": 152
+ },
+ {
+  "role": "Text",
+  "text": "Kind of Blue\nMiles Davis · 2 caras",
+  "x": 44,
+  "y": 352,
+  "w": 176,
+  "h": 54
+ },
+ {
+  "role": "Text",
+  "text": "Rumours\nFleetwood Mac",
+  "x": 44,
+  "y": 422,
+  "w": 131,
+  "h": 54
+ },
+ {
+  "role": "Button",
+  "text": "Cancelar",
+  "x": 44,
+  "y": 488,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Quitar de la cola",
+  "x": 44,
+  "y": 544,
+  "w": 323,
+  "h": 48
+ }
+]

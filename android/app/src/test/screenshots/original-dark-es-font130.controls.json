@@ -1,0 +1,42 @@
+[
+ {
+  "role": "Text",
+  "text": "Selecciona el original que quieres eliminar",
+  "x": 44,
+  "y": 140,
+  "w": 323,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Los archivos nuevos están listos. Si eliminas el original, no podrás recuperarlo.",
+  "x": 44,
+  "y": 212,
+  "w": 323,
+  "h": 91
+ },
+ {
+  "role": "Checkbox",
+  "text": "Concierto en directo, primera cara.wav",
+  "x": 44,
+  "y": 319,
+  "w": 323,
+  "h": 62
+ },
+ {
+  "role": "Button",
+  "text": "Conservar original",
+  "x": 44,
+  "y": 389,
+  "w": 323,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Revisar selección (0)",
+  "x": 44,
+  "y": 445,
+  "w": 323,
+  "h": 48
+ }
+]

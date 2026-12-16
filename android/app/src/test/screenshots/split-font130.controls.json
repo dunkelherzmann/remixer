@@ -1,0 +1,390 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Undo: nothing to undo",
+  "longPress": true,
+  "x": 247,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Redo: nothing to redo",
+  "longPress": true,
+  "x": 303,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 125,
+  "w": 66,
+  "h": 48,
+  "touchW": 66,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 3",
+  "x": 142,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Tags",
+  "x": 261,
+  "y": 125,
+  "w": 138,
+  "h": 48,
+  "touchW": 138,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Whole file",
+  "x": 20,
+  "y": 183,
+  "w": 326,
+  "h": 21
+ },
+ {
+  "role": "Text",
+  "text": "39:54",
+  "x": 346,
+  "y": 183,
+  "w": 45,
+  "h": 21
+ },
+ {
+  "role": "Text",
+  "label": "Whole file, 39:54, 10 split points: tap a split point to select it, or a place to zoom there; long press a split point for its menu",
+  "x": 16,
+  "y": 204,
+  "w": 379,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "3",
+  "x": 200,
+  "y": 302,
+  "w": 11,
+  "h": 28
+ },
+ {
+  "role": "Button",
+  "text": "Check Split Point",
+  "x": 226,
+  "y": 292,
+  "w": 168,
+  "h": 40,
+  "touchW": 168,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Zoomed strip, 8:57.0 to 9:09.0: drag the handle to move the split point; drag elsewhere to scroll; pinch to zoom",
+  "x": 16,
+  "y": 336,
+  "w": 379,
+  "h": 96
+ },
+ {
+  "role": "Button",
+  "label": "Previous split point: select the split point before this one",
+  "longPress": true,
+  "x": 16,
+  "y": 463,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Split point 3 · 9:03.0",
+  "x": 105,
+  "y": 456,
+  "w": 202,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "text": "no silence within 10 s",
+  "x": 109,
+  "y": 486,
+  "w": 193,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Next split point: select the split point after this one",
+  "longPress": true,
+  "x": 347,
+  "y": 463,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Earlier by 0.1 s: move the split point a tenth of a second earlier",
+  "text": "− 0.1 s",
+  "longPress": true,
+  "x": 58,
+  "y": 526,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Play: 2 s before the split point and 2 s after, so you hear where it falls",
+  "longPress": true,
+  "x": 180,
+  "y": 520,
+  "w": 52,
+  "h": 52,
+  "touchW": 52,
+  "touchH": 52
+ },
+ {
+  "role": "Button",
+  "label": "Later by 0.1 s: move the split point a tenth of a second later",
+  "text": "+ 0.1 s",
+  "longPress": true,
+  "x": 273,
+  "y": 526,
+  "w": 80,
+  "h": 40,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A1 Second Hand News, 2:47",
+  "text": "A1 Second Hand News",
+  "x": 16,
+  "y": 585,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "2:47",
+  "longPress": true,
+  "x": 341,
+  "y": 587,
+  "w": 54,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A2 Dreams, 4:14",
+  "text": "A2 Dreams",
+  "x": 16,
+  "y": 637,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "4:14",
+  "longPress": true,
+  "x": 341,
+  "y": 639,
+  "w": 54,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A3 Never Going Back Again, 2:02",
+  "text": "A3 Never Going Back Again",
+  "x": 16,
+  "y": 689,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "2:02",
+  "longPress": true,
+  "x": 341,
+  "y": 691,
+  "w": 54,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A4 Don't Stop, 3:11",
+  "text": "A4 Don't Stop",
+  "x": 16,
+  "y": 741,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Text",
+  "text": "3:11",
+  "longPress": true,
+  "x": 341,
+  "y": 743,
+  "w": 54,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "A5 Go Your Own Way, 3:38",
+  "text": "A5 Go Your Own Way",
+  "x": 16,
+  "y": 793,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "3:38",
+  "longPress": true,
+  "x": 341,
+  "y": 795,
+  "w": 54,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Add Split Point: at the playhead: the place you last tapped on the waveform",
+  "text": "Add\nSplit Point",
+  "x": 4,
+  "y": 838,
+  "w": 101,
+  "h": 76,
+  "touchW": 101,
+  "touchH": 76
+ },
+ {
+  "role": "Button",
+  "label": "Remove Split Point: join the tracks either side of split point 3; Undo puts it back",
+  "text": "Remove\nSplit Point",
+  "x": 105,
+  "y": 838,
+  "w": 101,
+  "h": 76,
+  "touchW": 101,
+  "touchH": 76
+ },
+ {
+  "role": "Button",
+  "label": "Snap to Silence: move split point 3 to the quietest point within 10 s; Undo puts it back",
+  "text": "Snap to\nSilence",
+  "x": 206,
+  "y": 838,
+  "w": 101,
+  "h": 76,
+  "touchW": 101,
+  "touchH": 76
+ },
+ {
+  "role": "Button",
+  "label": "Detect Silence…: find the split points again from the silences between tracks",
+  "text": "Detect\nSilence…",
+  "x": 306,
+  "y": 838,
+  "w": 101,
+  "h": 76,
+  "touchW": 101,
+  "touchH": 76
+ }
+]

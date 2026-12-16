@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El paso Lanzamiento (R25): los lanzamientos candidatos de un trabajo (spec §5.3, §10.3, design/candidates.png). -->
+<resources>
+    <string name="release_cant_read">No se pueden mostrar los lanzamientos: %s</string>
+    <string name="release_gone">Ese trabajo o lanzamiento ya no está: se cambió en otro sitio</string>
+    <string name="release_cover">Portada de %s</string>
+    <string name="release_artist_year">%1$s · %2$s</string>
+    <string name="release_best">Mejor coincidencia · puntuación\u00a0%1$d, %2$d\u00a0por delante</string>
+    <string name="release_best_alone">Mejor coincidencia · puntuación\u00a0%d</string>
+    <string name="release_best_tip">elegido solo: superó el nivel de mejor coincidencia y le sacó bastante al siguiente (Ajustes). Toca otro lanzamiento abajo para elegir ese</string>
+    <string name="release_others">Otros lanzamientos · %d</string>
+    <string name="release_other_tip">abre todos los lanzamientos, con este abierto, para elegirlo o elegir una de sus versiones</string>
+    <string name="release_hints">Etiquetas del nombre del archivo</string>
+    <string name="release_artist">Artista</string>
+    <string name="release_album">Álbum</string>
+    <string name="release_hints_tip">lo que dice el nombre del archivo; cámbialo y se vuelven a buscar los lanzamientos</string>
+    <string name="release_searching">Buscando de nuevo…</string>
+    <plurals name="release_count">
+        <item quantity="one">%d lanzamiento · tócalo para abrir sus versiones</item>
+        <item quantity="many">%d lanzamientos, el mejor primero · toca uno para elegirlo</item>
+        <item quantity="other">%d lanzamientos, el mejor primero · toca uno para elegirlo</item>
+    </plurals>
+    <string name="release_pick_one">Elige uno: ningún lanzamiento destaca lo bastante</string>
+    <string name="release_none">No se encontró ningún lanzamiento: corrige el artista o el álbum de arriba</string>
+    <string name="release_score_of">de 100</string>
+    <string name="release_open">abierto</string>
+    <string name="release_in_use">en uso</string>
+    <string name="release_versions">Elige la versión · %d versiones</string>
+    <string name="release_compare">Comparar duraciones</string>
+    <string name="release_compare_tip">las pistas del lanzamiento junto a las partes del archivo, con las duraciones comparadas</string>
+    <string name="release_use">Usar este lanzamiento</string>
+    <string name="release_use_tip">etiqueta las pistas con este lanzamiento y versión; los puntos de corte se ajustan a sus duraciones</string>
+    <string name="release_close">Cerrar</string>
+    <string name="release_sheet_title">%1$s · %2$s</string>
+    <string name="release_reasons">Puntuación %1$d · duraciones %2$d de %3$d a menos de 10\u00a0s</string>
+    <string name="release_col_track">Pista</string>
+    <string name="release_col_release">Disco</string>
+    <string name="release_col_file">Archivo</string>
+    <string name="release_col_off">Desvío</string>
+    <string name="release_side">Cara %s</string>
+    <string name="release_close_enough">a menos de 10\u00a0s</string>
+    <string name="release_off_row">%1$s %2$s: el lanzamiento dice %3$s, este archivo %4$s</string>
+    <string name="release_missing">sin parte</string>
+    <string name="release_compare_failed">No se pueden comparar las duraciones: %s</string>
+    <string name="release_worldwide">Todo el mundo</string>
+    <string name="release_europe">Europa</string>
+    <string name="release_used">Usando %s</string>
+    <plurals name="release_tracks">
+        <item quantity="one">%d\u00a0pista</item>
+        <item quantity="many">%d\u00a0pistas</item>
+        <item quantity="other">%d\u00a0pistas</item>
+    </plurals>
+    <string name="release_media_vinyl">vinilo</string>
+    <string name="release_media_cd">CD</string>
+    <string name="release_media_cassette">casete</string>
+    <string name="release_media_digital">digital</string>
+    <string name="release_field_label">%1$s, del nombre del archivo: %2$s; un cambio vuelve a buscar</string>
+    <string name="release_score_label">puntuación %d de 100</string>
+    <string name="release_inch">de %s pulgadas</string>
+    <string name="release_confirm_version">¿Usar esta versión?</string>
+    <string name="release_skip">Continuar sin lanzamiento</string>
+    <string name="release_keep">Mantener la versión actual</string>
+    <string name="release_apply_next">Usar y continuar</string>
+</resources>

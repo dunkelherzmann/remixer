@@ -1,0 +1,11 @@
+.investigation/
+/target/
+/.build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/build/
+android/app/build/
+
+# Python test discovery
+__pycache__/

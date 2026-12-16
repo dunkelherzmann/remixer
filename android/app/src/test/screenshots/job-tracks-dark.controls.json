@@ -1,0 +1,80 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 113,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 6 tracks",
+  "x": 56,
+  "y": 28,
+  "w": 144,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": false,
+  "x": 16,
+  "y": 56,
+  "w": 189,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": true,
+  "x": 205,
+  "y": 56,
+  "w": 190,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 181,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tags step stand-in",
+  "x": 135,
+  "y": 525,
+  "w": 140,
+  "h": 24
+ }
+]

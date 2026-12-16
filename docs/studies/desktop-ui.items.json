@@ -1,0 +1,114 @@
+{
+  "study": "desktop-ui.md",
+  "slug": "remixer-desktop-ui",
+  "items": [
+    {
+      "id": "1",
+      "title": "Adapt the desktop theme approach",
+      "lens": "adapt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "main.rs"
+      },
+      "cost": "small",
+      "fault": {
+        "what": "Weak headings",
+        "evidence": "95f846d desktop/src/main.rs:390"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "take-now",
+      "reason": "Clear type roles within the current layout",
+      "kind": "app-feature"
+    },
+    {
+      "id": "2",
+      "title": "Transform the split markers",
+      "lens": "transform",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "job.rs"
+      },
+      "cost": "small",
+      "fault": {
+        "what": "Warning number competes with punctuation",
+        "evidence": "95f846d desktop/src/job.rs:707"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "take-now",
+      "reason": "Keep a single numbered grip",
+      "kind": "app-feature"
+    },
+    {
+      "id": "3",
+      "title": "Transform Import and Split",
+      "lens": "transform",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "views.rs and job.rs"
+      },
+      "cost": "medium",
+      "fault": {
+        "what": "Input explanations hidden in tooltips",
+        "evidence": "95f846d desktop/src/views.rs:532"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "park",
+      "reason": "dunkelherzmann is reviewing the concept",
+      "kind": "app-feature"
+    },
+    {
+      "id": "4",
+      "title": "Adapt Picard\u2019s change cues",
+      "lens": "adapt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "job.rs"
+      },
+      "cost": "small",
+      "fault": {
+        "what": "Dashes can be ambiguous",
+        "evidence": "95f846d desktop/src/job.rs:1160"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "park",
+      "reason": "Decide how changes should read in context",
+      "kind": "app-feature"
+    },
+    {
+      "id": "5",
+      "title": "Adapt Rerun\u2019s hover checks",
+      "lens": "adapt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "pictures.rs"
+      },
+      "cost": "medium",
+      "fault": {
+        "what": "Tour has no deliberate hover snapshots",
+        "evidence": "95f846d desktop/src/pictures.rs:65"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "park",
+      "reason": "Needs a separate set of interaction fixtures",
+      "kind": "how-we-work"
+    },
+    {
+      "id": "6",
+      "title": "Reject adopting the mobile implementation recipe",
+      "lens": "adopt",
+      "target": {
+        "repo": "herbs-remixer",
+        "area": "desktop"
+      },
+      "cost": "high",
+      "fault": {
+        "what": "Phone baseline competes with desktop controls",
+        "evidence": "95f846d desktop/src/job.rs:641"
+      },
+      "licence": "Original work, no external code copied",
+      "verdict": "reject",
+      "reason": "Adds a second UI stack and reduces visible rows",
+      "kind": "app-feature"
+    }
+  ]
+}

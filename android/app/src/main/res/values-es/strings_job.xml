@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La pantalla de un trabajo (R23): barra superior, pasos, ⋮, Cancelar trabajo…, Ayuda, las hojas de exportar. -->
+<resources>
+    <string name="job_label">%1$s: %2$s</string>
+    <string name="job_back">Atrás</string>
+    <string name="job_back_tip">a la Cola; el trabajo conserva su sitio</string>
+    <string name="job_undo">Deshacer</string>
+    <string name="job_undo_tip">devolver el último cambio de los puntos de corte</string>
+    <string name="job_undo_none">nada que deshacer</string>
+    <string name="job_redo">Rehacer</string>
+    <string name="job_redo_tip">volver a hacer lo que Deshacer quitó</string>
+    <string name="job_redo_none">nada que rehacer</string>
+    <string name="job_menu">Este trabajo</string>
+    <string name="job_menu_tip">exportarlo, pausarlo, cancelarlo; ayuda</string>
+    <plurals name="job_to_check">
+        <item quantity="one">%d punto de corte por revisar</item>
+        <item quantity="many">%d puntos de corte por revisar</item>
+        <item quantity="other">%d puntos de corte por revisar</item>
+    </plurals>
+    <string name="job_all_checked">todos los puntos de corte revisados</string>
+    <string name="job_paused_line">En pausa · %s</string>
+    <string name="job_step_split">Cortar</string>
+    <string name="job_step_release">Edición</string>
+    <string name="job_step_tags">Etiquetas</string>
+    <string name="job_step_label">Paso %s</string>
+    <string name="job_step_split_flagged">Paso Cortar, un punto de corte por revisar</string>
+    <string name="job_export_tracklist">Exportar lista de pistas…</string>
+    <string name="job_export_cue">Exportar hoja CUE…</string>
+    <string name="job_pause">Pausar este trabajo</string>
+    <string name="job_resume">Reanudar este trabajo</string>
+    <string name="job_cancel_job_dots">Cancelar trabajo…</string>
+    <string name="job_help">Ayuda</string>
+    <string name="job_cancel_title">¿Cancelar %s?</string>
+    <string name="job_cancel_body">Sale de la Cola y no se escribe nada. Sus archivos quedan como están.</string>
+    <string name="job_cancel">Cancelar</string>
+    <string name="job_cancel_job">Cancelar trabajo</string>
+    <string name="job_help_title">Un trabajo, paso a paso</string>
+    <string name="job_help_body">Elige la edición o avanza sin elegirla. Para una grabación larga, revisa los cortes. Si usas CUE, se abre directamente Cortar. Revisa las etiquetas antes de escribir. No se puede deshacer la escritura.</string>
+    <string name="job_close">Cerrar</string>
+    <string name="job_tracklist_title">Exportar lista de pistas</string>
+    <string name="job_cue_title">Exportar hoja CUE</string>
+    <plurals name="job_lines">
+        <item quantity="one">%d línea</item>
+        <item quantity="many">%d líneas</item>
+        <item quantity="other">%d líneas</item>
+    </plurals>
+    <plurals name="job_tracks">
+        <item quantity="one">%d pista</item>
+        <item quantity="many">%d pistas</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <string name="job_two">%1$s · %2$s</string>
+    <string name="job_tracklist_unknown">%1$s · %2$s · las partes sin coincidencia dicen Unknown</string>
+    <string name="job_more">… %d más</string>
+    <string name="job_tracklist_only">Solo la lista: sin archivos cortados</string>
+    <string name="job_copy">Copiar</string>
+    <string name="job_share">Compartir…</string>
+    <string name="job_save">Guardar en Archivos…</string>
+    <string name="job_export_failed">No se pudo hacer: %s</string>
+    <string name="job_save_failed">No se pudo guardar: %s</string>
+    <string name="job_previous">Atrás</string>
+    <string name="job_progress">%1$d de %2$d</string>
+    <string name="job_next_split">Ir a Cortar</string>
+    <string name="job_next_tags">Ir a Etiquetas</string>
+</resources>

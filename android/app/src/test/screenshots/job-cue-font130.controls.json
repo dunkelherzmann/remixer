@@ -1,0 +1,203 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": true,
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "selected": false,
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": false,
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 125,
+  "w": 79,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 150,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 263,
+  "y": 125,
+  "w": 136,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Release step stand-in",
+  "x": 103,
+  "y": 528,
+  "w": 205,
+  "h": 30
+ },
+ {
+  "role": "Clickable",
+  "label": "Close sheet",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Drag handle",
+  "longPress": true,
+  "x": 190,
+  "y": 437,
+  "w": 32,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Export Cue Sheet",
+  "x": 24,
+  "y": 485,
+  "w": 205,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Rumours.cue · 1 track",
+  "x": 24,
+  "y": 518,
+  "w": 178,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "PERFORMER \"Fleetwood Mac\"",
+  "x": 28,
+  "y": 566,
+  "w": 268,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "TITLE \"Rumours\"",
+  "x": 28,
+  "y": 598,
+  "w": 149,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "FILE \"Rumours.mp3\" MP3",
+  "x": 28,
+  "y": 631,
+  "w": 227,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "  TRACK 01 AUDIO",
+  "x": 28,
+  "y": 663,
+  "w": 163,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "    TITLE \"Second Hand News\"",
+  "x": 28,
+  "y": 695,
+  "w": 264,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "    INDEX 01 00:04:00",
+  "x": 28,
+  "y": 728,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "text": "Copy",
+  "x": 16,
+  "y": 794,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Share…",
+  "x": 209,
+  "y": 794,
+  "w": 186,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Save to Files…",
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 48
+ }
+]

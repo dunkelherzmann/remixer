@@ -1,0 +1,935 @@
+use super::*;
+// Use the same proportional widths for heading and body, including narrow windows.
+fn cell(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
+    ui.allocate_ui_with_layout(
+        egui::vec2(width, 32.),
+        egui::Layout::top_down(egui::Align::Min),
+        |ui| {
+            ui.set_width(width);
+            contents(ui);
+        },
+    );
+}
+fn column_width(ui: &Ui, n: usize) -> f32 {
+    ui.available_width() - ui.spacing().item_spacing.x * (n - 1) as f32
+}
+fn headings(ui: &mut Ui, cols: &[(&str, f32)]) {
+    let width = column_width(ui, cols.len());
+    let rect = egui::Rect::from_min_size(
+        ui.next_widget_position(),
+        egui::vec2(ui.available_width(), 32.),
+    );
+    ui.painter()
+        .rect_filled(rect, 3., ui.visuals().faint_bg_color);
+    ui.horizontal(|ui| {
+        for &(name, part) in cols {
+            cell(ui, width * part, |ui| {
+                ui.add_space(6.);
+                ui.label(
+                    egui::RichText::new(name)
+                        .family(emphasis())
+                        .variation("wght", 680.)
+                        .strong(),
+                );
+            });
+        }
+    });
+}
+fn right(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
+}
+fn import_record(ui: &mut Ui, diameter: f32) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(diameter * 3., diameter), egui::Sense::hover());
+    let p = ui.painter();
+    let center = r.center();
+    let blue = ui.visuals().selection.stroke.color;
+    let paper = ui.visuals().panel_fill;
+    let scale = diameter / 102.;
+    for i in 1..=19 {
+        let i = i as f32;
+        let h = (21. - i) * (0.35 + (i * 19.1).sin().abs()) * 0.65 * scale;
+        for side in [-1., 1.] {
+            let mid = center + egui::vec2(side * (54. + i * 5.) * scale, 0.);
+            let dy = egui::vec2(0., h);
+            p.line_segment(
+                [mid - dy, mid + dy],
+                egui::Stroke::new(2.7 * scale, blue.gamma_multiply(1. - i / 24.)),
+            );
+        }
+    }
+    p.circle_filled(center, diameter / 2., blue);
+    for groove in 0..6 {
+        p.circle_stroke(
+            center,
+            (47. - groove as f32 * 4.) * scale,
+            egui::Stroke::new(1.5 * scale, paper.gamma_multiply(0.38)),
+        );
+    }
+    p.circle_filled(center, 21. * scale, paper);
+    p.circle_filled(center, 5. * scale, blue);
+}
+
+fn import_icon(ui: &mut Ui, way: AddWay) {
+    let (r, _) = ui.allocate_exact_size(egui::Vec2::splat(42.), egui::Sense::hover());
+    let p = ui.painter();
+    let accent = ui.visuals().selection;
+    p.rect_filled(r, 10., accent.bg_fill);
+    let at = |x, y| r.center() + egui::vec2(x, y);
+    let stroke = egui::Stroke::new(1.7, accent.stroke.color);
+    match way {
+        AddWay::SplitLongFile => {
+            for (i, h) in [3., 7., 4., 10., 5., 7., 2.].into_iter().enumerate() {
+                let x = i as f32 * 3. - 9.;
+                p.line_segment([at(x, -h), at(x, h)], stroke);
+            }
+        }
+        AddWay::TagTracks => {
+            p.add(egui::Shape::closed_line(
+                vec![
+                    at(-10., -10.),
+                    at(-1., -10.),
+                    at(10., 1.),
+                    at(1., 10.),
+                    at(-10., -1.),
+                ],
+                stroke,
+            ));
+            p.circle_filled(at(-5., -5.), 1.8, accent.stroke.color);
+        }
+        AddWay::Batch => {
+            p.add(egui::Shape::closed_line(
+                vec![
+                    at(-10., -8.),
+                    at(-3., -8.),
+                    at(0., -5.),
+                    at(10., -5.),
+                    at(10., 8.),
+                    at(-10., 8.),
+                ],
+                stroke,
+            ));
+            p.line_segment([at(-10., -2.), at(10., -2.)], stroke);
+        }
+    }
+}
+
+fn icon(ui: &Ui, r: &egui::Response, pin: bool) {
+    let label = if pin { "Keep on Top" } else { "Main menu" };
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, r.enabled(), label));
+    let center = r.rect.center();
+    let stroke = egui::Stroke::new(1.7, ui.visuals().text_color());
+    let line = |x1: f32, y1: f32, x2: f32, y2: f32| {
+        ui.painter().line_segment(
+            [center + egui::vec2(x1, y1), center + egui::vec2(x2, y2)],
+            stroke,
+        );
+    };
+    if pin {
+        line(-6., -7., 6., -7.);
+        line(-7., 3., 7., 3.);
+        for d in [-1., 1.] {
+            line(4. * d, -7., 4. * d, 0.);
+            line(4. * d, 0., 7. * d, 3.);
+        }
+        line(0., 3., 0., 9.);
+    } else {
+        for y in [-5., 0., 5.] {
+            line(-8., y, 8., y);
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        self.poll();
+        let ctx = ui.ctx().clone();
+        ctx.request_repaint_after(Duration::from_millis(300));
+        if !self.closing
+            && ctx.input(|i| {
+                i.viewport().close_requested()
+                    || (i.modifiers.command && i.key_pressed(egui::Key::Q))
+            })
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            if self.running.is_none() {
+                self.pending = Some(Action::Quit)
+            }
+        }
+        if self.running.is_some() {
+            egui::CentralPanel::default().show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(&self.message);
+                });
+                original::show(ui);
+            });
+            return;
+        }
+        self.navigation(ui);
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::central_panel(ui.style())
+                    .inner_margin(egui::Margin::symmetric(16, 10)),
+            )
+            .show(ui, |ui| {
+                if self.running.is_some() {
+                    return;
+                }
+                if !self.message.is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button("Dismiss").clicked() {
+                            self.message.clear()
+                        }
+                        ui.label(&self.message);
+                    });
+                }
+                let response = egui::ScrollArea::vertical()
+                    .id_salt(("content", self.page))
+                    .show(ui, |ui| self.content(ui));
+                match response.inner {
+                    Ok(Some(a)) => self.act(a),
+                    Err(e) => self.message = e.to_string(),
+                    _ => {}
+                }
+            });
+        self.confirm(ui);
+    }
+}
+impl App {
+    pub(super) fn header(&mut self, ui: &mut Ui, compact: bool) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.;
+            for (folder, label) in [(false, "+ Add Files"), (true, "Add Folder")] {
+                ui.menu_button(label, |ui| {
+                    for way in [AddWay::SplitLongFile, AddWay::TagTracks, AddWay::Batch] {
+                        self.pick_sources(ui, way, true, Some(folder));
+                    }
+                })
+                .response
+                .on_hover_text(if folder {
+                    "Choose how to process folders"
+                } else {
+                    "Choose how to process files"
+                });
+            }
+            if compact {
+                for (page, name) in [(Page::Import, "Import"), (Page::Queue, "Queue")] {
+                    if ui
+                        .selectable_label(page == self.page.destination(), name)
+                        .clicked()
+                    {
+                        self.page = page;
+                        self.message.clear();
+                    }
+                }
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let menu = ui
+                    .menu_button("    ", |ui| {
+                        for (label, p) in [
+                            ("Settings", Page::Settings),
+                            ("Help", Page::Help),
+                            ("About Herb’s Remixer", Page::About),
+                        ] {
+                            if ui.button(label).clicked() {
+                                if matches!(self.page, Page::Import | Page::Queue | Page::Job(_)) {
+                                    self.previous = self.page
+                                }
+                                self.page = p;
+
+                                ui.close();
+                            }
+                        }
+                        ui.separator();
+                        if ui
+                            .button(if cfg!(windows) {
+                                "Exit"
+                            } else if cfg!(target_os = "macos") {
+                                "Quit Herb’s Remixer    ⌘Q"
+                            } else {
+                                "Quit    Ctrl+Q"
+                            })
+                            .clicked()
+                        {
+                            self.pending = Some(Action::Quit);
+                            ui.close();
+                        }
+                    })
+                    .response
+                    .on_hover_text("Main menu");
+                icon(ui, &menu, false);
+                let pin = ui
+                    .add(egui::Button::new("    ").selected(self.pinned))
+                    .on_hover_text("Keep on Top");
+                icon(ui, &pin, true);
+                if pin.clicked() {
+                    self.pinned = !self.pinned;
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::WindowLevel(if self.pinned {
+                            egui::WindowLevel::AlwaysOnTop
+                        } else {
+                            egui::WindowLevel::Normal
+                        }));
+                }
+            });
+        });
+    }
+    fn content(&mut self, ui: &mut Ui) -> Result<Option<Action>, BackendError> {
+        let b = self.backend.clone();
+        let mut action = None;
+        match self.page {
+            Page::Job(id) => return self.job.show(ui, b.as_ref(), self.real.as_deref(), id),
+            Page::Import => self.import(ui)?,
+            Page::Queue => {
+                let q = b.queue();
+                ui.horizontal(|ui| {
+                    ui.heading("Queue");
+                    right(ui, |ui| {
+                        if ui
+                            .button(if q.paused { "Resume All" } else { "Pause All" })
+                            .on_hover_text("Pause or resume the whole queue")
+                            .clicked()
+                        {
+                            if q.paused {
+                                b.resume_all()
+                            } else {
+                                b.pause_all()
+                            }
+                        }
+                    });
+                });
+                let cards: Vec<_> = q
+                    .groups
+                    .iter()
+                    .flat_map(|g| &g.jobs)
+                    .filter(|card| !matches!(card.state, JobState::Done { .. }))
+                    .collect();
+                action = self.selection.toolbar(ui, &cards);
+                if cards.is_empty() {
+                    self.empty(ui, "No jobs in the queue.");
+                    return Ok(None);
+                }
+                let next = cards
+                    .iter()
+                    .find(|c| {
+                        matches!(
+                            c.state,
+                            JobState::NeedsYourPick { .. }
+                                | JobState::ReadyToWrite
+                                | JobState::Failed { .. }
+                        )
+                    })
+                    .or_else(|| cards.first());
+                let mut next_title = "";
+                let mut result = Ok(());
+                headings(
+                    ui,
+                    &[
+                        ("Job", 0.31),
+                        ("Tracks", 0.11),
+                        ("Status", 0.33),
+                        ("", 0.25),
+                    ],
+                );
+                egui::ScrollArea::vertical()
+                    .id_salt("jobs")
+                    .auto_shrink([false, false])
+                    .max_height((ui.available_height() - 64.).max(128.))
+                    .show(ui, |ui| {
+                        for &card in &cards {
+                            let count = b
+                                .job(card.id)
+                                .ok()
+                                .map(|j| match j.kind {
+                                    JobKind::SplitLongFile => j.split_points.len() + 1,
+                                    JobKind::TagTracks => j.files.len(),
+                                })
+                                .filter(|n| *n > 0);
+                            let (title, subtitle) =
+                                queue_labels(&card.title, &card.subtitle, count);
+                            if next.is_some_and(|job| job.id == card.id) {
+                                next_title = title;
+                            }
+                            let w = column_width(ui, 4);
+                            ui.horizontal(|ui| {
+                                cell(ui, w * 0.31, |ui| {
+                                    self.selection.row(ui, card, title);
+                                    if !subtitle.is_empty() {
+                                        ui.label(egui::RichText::new(subtitle).small().weak());
+                                    }
+                                });
+                                cell(ui, w * 0.11, |ui| {
+                                    ui.label(
+                                        count.map(|n| n.to_string()).unwrap_or_else(|| "—".into()),
+                                    );
+                                });
+                                cell(ui, w * 0.33, |ui| {
+                                    let status = if card.paused {
+                                        "Paused".into()
+                                    } else {
+                                        state(&card.state)
+                                    };
+                                    let tint = match card.state {
+                                        _ if card.paused => ui.visuals().weak_text_color(),
+                                        JobState::Failed { .. } => ui.visuals().warn_fg_color,
+                                        JobState::NeedsYourPick { .. } | JobState::ReadyToWrite => {
+                                            ui.visuals().hyperlink_color
+                                        }
+                                        _ => ui.visuals().text_color(),
+                                    };
+                                    ui.colored_label(tint, status);
+                                    if let JobState::Fingerprinting { progress }
+                                    | JobState::Writing { progress } = &card.state
+                                    {
+                                        ui.add(
+                                            egui::ProgressBar::new(
+                                                progress.done as f32 / progress.total.max(1) as f32,
+                                            )
+                                            .fill(theme::primary_color(ui.visuals().dark_mode))
+                                            .desired_height(4.),
+                                        );
+                                    }
+                                });
+                                right(ui, |ui| {
+                                    ui.menu_button("More", |ui| {
+                                        if ui
+                                            .button(if card.paused { "Resume" } else { "Pause" })
+                                            .clicked()
+                                        {
+                                            result = if card.paused {
+                                                b.resume_job(card.id)
+                                            } else {
+                                                b.pause_job(card.id)
+                                            };
+                                            ui.close();
+                                        }
+                                        if ui.button("Cancel Job…").clicked() {
+                                            action = Some(Action::Cancel(card.id));
+                                            ui.close();
+                                        }
+                                    })
+                                    .response
+                                    .on_hover_text("Job actions");
+                                    if ui.button("Open").on_hover_text("Review this job").clicked()
+                                    {
+                                        action = Some(Action::Open(card.id));
+                                    }
+                                });
+                            });
+                            ui.separator();
+                        }
+                    });
+                result?;
+                ui.horizontal(|ui| {
+                    ui.label(format!("{} waiting for review", navigation::reviews(&q)));
+                    right(ui, |ui| {
+                        if let Some(card) = next {
+                            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                            if primary(ui, &format!("Open {next_title}"))
+                                .on_hover_text(next_title)
+                                .clicked()
+                            {
+                                action = Some(Action::Open(card.id));
+                            }
+                        }
+                    });
+                });
+            }
+            Page::Settings => {
+                if self.settings.show(ui, b.as_ref())? {
+                    self.settings = Default::default();
+                    self.page = self.previous
+                }
+            }
+            Page::Help | Page::About => {
+                if self.page == Page::About {
+                    ui.add_space(28.);
+                    ui.vertical_centered(|ui| {
+                        artwork::logo(ui);
+                        ui.heading("Herb’s Remixer");
+                        ui.label(format!(
+                            "Version {} · Testing build",
+                            hrx_ffi::core_version()
+                        ));
+                        ui.add_space(6.);
+                        ui.weak("Chromaprint · AcoustID · MusicBrainz · Cover Art Archive");
+                        #[cfg(not(target_os = "macos"))]
+                        ui.collapsing("Inter font license", |ui| {
+                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
+                        });
+                        ui.add_space(14.);
+                        if ui.button("Close").clicked() {
+                            self.page = self.previous
+                        }
+                    });
+                    return Ok(None);
+                } else {
+                    ui.heading("How to use Remixer");
+                    ui.add_space(4.);
+                    for (title, body) in [
+                        ("Import", "Choose Split One Long File for a recording. If you have a CUE sheet, select both together. For songs, choose Files or Folders under Tag Tracks. Batch splits recordings of 15 minutes or more and tags shorter songs."),
+                        ("Queue", "Choose Next: analyze. One job opens directly. For a batch, choose a recording from the queue."),
+                        ("Review", "Choose Find album. If the lengths match, split by album or keep your cuts. Choose how to split the recording, check the cuts, then review the names and output folder before saving. Without a match you can save a tracklist."),
+                        ("After writing", "Completed jobs leave the queue automatically. You can’t undo a finished write. Keep a copy of your originals."),
+                    ] {
+                        ui.horizontal_top(|ui| {
+                            ui.add_sized([92.,20.],egui::Label::new(egui::RichText::new(title).family(emphasis()).variation("wght",680.).color(ui.visuals().hyperlink_color)));
+                            ui.vertical(|ui| {
+                                ui.set_width(ui.available_width().min(660.));
+                                ui.label(body);
+                            });
+                        });
+                        ui.separator();
+                    }
+                }
+                if ui.button("Close").clicked() {
+                    self.page = self.previous
+                }
+            }
+        }
+        Ok(action)
+    }
+    fn empty(&mut self, ui: &mut Ui, text: &str) {
+        ui.label(text);
+        if ui.button("Import files").clicked() {
+            self.page = Page::Import
+        }
+    }
+    fn picker(&mut self, ui: &mut Ui, in_menu: bool) {
+        let modes = [
+            (
+                AddWay::SplitLongFile,
+                "Split One Long File",
+                "Open a recording or its CUE sheet.",
+            ),
+            (
+                AddWay::TagTracks,
+                "Tag Tracks",
+                "Keep songs from one or more albums intact.",
+            ),
+            (
+                AddWay::Batch,
+                "Batch",
+                "Split files of 15 min or more. Tag shorter songs.",
+            ),
+        ];
+        for (index, (way, title, detail)) in modes.into_iter().enumerate() {
+            if in_menu {
+                self.pick_sources(ui, way, true, None);
+                continue;
+            }
+            if index != 0 {
+                ui.separator();
+            }
+            let height = if ui.clip_rect().height() < 480. {
+                58.
+            } else {
+                72.
+            };
+            ui.allocate_ui_with_layout(
+                egui::vec2(ui.available_width(), height),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.set_min_height(height);
+                    import_icon(ui, way);
+                    let width = (ui.available_width() - 194.).max(180.);
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width, 42.),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.set_width(width);
+                            ui.spacing_mut().item_spacing.y = 3.;
+                            ui.label(
+                                egui::RichText::new(title)
+                                    .family(emphasis())
+                                    .variation("wght", 680.)
+                                    .strong()
+                                    .size(17.),
+                            );
+                            ui.label(
+                                egui::RichText::new(detail)
+                                    .small()
+                                    .color(ui.visuals().weak_text_color()),
+                            );
+                        },
+                    );
+                    self.pick_sources(ui, way, false, None);
+                },
+            );
+        }
+    }
+
+    fn pick_sources(&mut self, ui: &mut Ui, way: AddWay, in_menu: bool, folders: Option<bool>) {
+        for folder in [false, true] {
+            if folders.is_some_and(|f| f != folder) {
+                continue;
+            }
+            let (label, help) = match (way, folder) {
+                (AddWay::SplitLongFile, true) => continue,
+                (AddWay::SplitLongFile, false) => (
+                    "Split One Long File…",
+                    "Choose a recording or its CUE sheet",
+                ),
+                (AddWay::TagTracks, false) => {
+                    ("Tag Tracks…", "Choose songs from one or several albums")
+                }
+                (AddWay::TagTracks, true) => (
+                    "Tag Folder…",
+                    "Keep every song in the folders and subfolders intact, including long songs",
+                ),
+                (AddWay::Batch, false) => (
+                    "Batch Files…",
+                    "Sort selected recordings and songs by length",
+                ),
+                (AddWay::Batch, true) => (
+                    "Batch Folders…",
+                    "Scan folders and subfolders for recordings and songs",
+                ),
+            };
+            let response = if in_menu {
+                ui.button(label)
+            } else {
+                let (name, width) = if way == AddWay::SplitLongFile {
+                    ("Choose file…", 184.)
+                } else if folder {
+                    ("Folders…", 92.)
+                } else {
+                    ("Files…", 82.)
+                };
+                let response = ui.add_sized([width, 34.], egui::Button::new(name));
+                response.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, response.enabled(), label)
+                });
+                if response.has_focus() {
+                    ui.painter().rect_stroke(
+                        response.rect.expand(2.),
+                        7.,
+                        egui::Stroke::new(2., ui.visuals().selection.stroke.color),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+                response
+            };
+            if response.on_hover_text(help).clicked() {
+                if in_menu {
+                    ui.close();
+                }
+                let picker = rfd::FileDialog::new().set_title(label);
+                let paths = if folder {
+                    picker.pick_folders()
+                } else {
+                    picker.pick_files()
+                };
+                if let Some(paths) = paths {
+                    self.add_files(paths, way)
+                }
+                return;
+            }
+        }
+    }
+
+    fn search_option(&self, ui: &mut Ui) {
+        if client_key().trim().is_empty() {
+            let mut enabled = self.real.as_ref().is_some_and(|b| b.musicbrainz_enabled());
+            if ui.checkbox(&mut enabled, "Search MusicBrainz this session using artist, album and track lengths")
+                .on_hover_text("Allow release searches and cover downloads before starting jobs. Audio stays on this computer. Fingerprinting requires an AcoustID application key.")
+                .changed() {
+                if let Some(b) = &self.real {
+                    b.set_musicbrainz_enabled(enabled);
+                }
+            }
+        }
+    }
+
+    fn import_start(&mut self, ui: &mut Ui) {
+        let height = ui.available_height();
+        let compact = height < 480.;
+        let diameter = if compact { 52. } else { 92. };
+        let content = diameter + if compact { 326. } else { 368. };
+        ui.add_space(((height - content) * 0.45).max(0.));
+        ui.vertical_centered(|ui| {
+            ui.set_width(ui.available_width().min(660.));
+            import_record(ui, diameter);
+            ui.heading(egui::RichText::new("Import audio").size(if compact { 22. } else { 25. }));
+            if !compact { ui.add_space(6.); }
+            egui::Frame::new()
+                .fill(ui.visuals().window_fill())
+                .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+                .corner_radius(10.)
+                .inner_margin(egui::Margin::symmetric(16, 5))
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(10., 2.);
+                    self.picker(ui, false);
+                });
+            self.search_option(ui);
+            ui.label(egui::RichText::new("Files already in Music get new copies. You can decide later whether to keep the originals.")
+                .small().color(ui.visuals().weak_text_color()));
+        });
+    }
+
+    fn import(&mut self, ui: &mut Ui) -> Result<(), BackendError> {
+        let items = self.backend.added();
+        let ids: std::collections::BTreeSet<_> = items
+            .iter()
+            .flat_map(|i| i.files.iter().map(|f| f.id))
+            .collect();
+        self.excluded.retain(|id| ids.contains(id));
+        if items.is_empty() {
+            self.import_start(ui);
+            return Ok(());
+        }
+        ui.horizontal(|ui| {
+            ui.heading("Files to process");
+            if ids.len() > 1 {
+                if ui.button("Select all").clicked() {
+                    self.excluded.clear();
+                }
+                if ui.button("Deselect all").clicked() {
+                    self.excluded.clone_from(&ids);
+                }
+            }
+            right(ui, |ui| {
+                ui.menu_button("+ Add", |ui| self.picker(ui, true))
+                    .response
+                    .on_hover_text("Add recordings or folders");
+            });
+        });
+        self.search_option(ui);
+        let count = items.len();
+        let duration: u64 = items.iter().map(|i| i.length_ms).sum();
+        headings(
+            ui,
+            &[
+                ("File", 0.37),
+                ("Type", 0.16),
+                ("Artist", 0.20),
+                ("Length", 0.12),
+                ("", 0.15),
+            ],
+        );
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .id_salt("recordings")
+            .max_height((ui.available_height() - 64.).max(128.))
+            .show(ui, |ui| -> Result<(), BackendError> {
+                for item in items {
+                    use hrx_core::model::AddedWhat;
+                    let width = column_width(ui, 5);
+                    let remove = ui
+                        .horizontal(|ui| {
+                            cell(ui, width * 0.37, |ui| {
+                                let mut checked =
+                                    item.files.iter().all(|f| !self.excluded.contains(&f.id));
+                                let partial = !checked
+                                    && item.files.iter().any(|f| !self.excluded.contains(&f.id));
+                                if ui
+                                    .add(
+                                        egui::Checkbox::new(&mut checked, &item.label)
+                                            .indeterminate(partial),
+                                    )
+                                    .changed()
+                                {
+                                    for file in &item.files {
+                                        if checked {
+                                            self.excluded.remove(&file.id);
+                                        } else {
+                                            self.excluded.insert(file.id);
+                                        }
+                                    }
+                                }
+                            });
+                            cell(ui, width * 0.16, |ui| {
+                                ui.label(match item.what {
+                                    AddedWhat::LongFile => "Long file".to_owned(),
+                                    AddedWhat::Sides { count } => format!("{count} sides"),
+                                    AddedWhat::Tracks { count: 1 } => "Track".to_owned(),
+                                    AddedWhat::Tracks { count } => format!("{count} tracks"),
+                                    AddedWhat::Batch {
+                                        tracks, long_files, ..
+                                    } => format!("{tracks} songs, {long_files} long"),
+                                });
+                            });
+                            cell(ui, width * 0.20, |ui| {
+                                ui.label(
+                                    item.hints
+                                        .artist
+                                        .as_ref()
+                                        .map(|a| a.text.as_str())
+                                        .unwrap_or("—"),
+                                );
+                            });
+                            cell(ui, width * 0.12, |ui| {
+                                ui.label(time(item.length_ms));
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.button("Remove")
+                                    .on_hover_text("Remove from this list only")
+                                    .clicked()
+                            })
+                            .inner
+                        })
+                        .inner;
+                    if remove {
+                        self.backend.remove_added(item.id)?;
+                    }
+                    ui.separator();
+                    if item.files.len() > 1 {
+                        egui::CollapsingHeader::new(format!(
+                            "{} files in {}",
+                            item.files.len(),
+                            item.label
+                        ))
+                        .id_salt(item.id)
+                        .default_open(
+                            item.files.iter().any(|f| self.excluded.contains(&f.id))
+                                && item.files.iter().any(|f| !self.excluded.contains(&f.id)),
+                        )
+                        .show(ui, |ui| {
+                            for f in item.files {
+                                let mut selected = !self.excluded.contains(&f.id);
+                                if ui
+                                    .checkbox(
+                                        &mut selected,
+                                        format!("{}    {}", f.name, time(f.length_ms)),
+                                    )
+                                    .changed()
+                                {
+                                    if selected {
+                                        self.excluded.remove(&f.id);
+                                    } else {
+                                        self.excluded.insert(f.id);
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+                Ok(())
+            })
+            .inner?;
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(format!(
+                "{count} {}   ·   {} total   ·   {} selected",
+                if count == 1 { "item" } else { "items" },
+                time(duration),
+                ids.len() - self.excluded.len()
+            ));
+            right(ui, |ui| {
+                if ui
+                    .add_enabled_ui(ids.len() > self.excluded.len(), |ui| {
+                        primary(ui, "Next: analyze")
+                    })
+                    .inner
+                    .on_hover_text("Analyze selected files before reviewing and writing")
+                    .clicked()
+                {
+                    let selected = ids.difference(&self.excluded).copied().collect();
+                    self.run("Starting jobs…", move |b| {
+                        let jobs = b.start_selected(selected).map_err(err)?;
+                        if let [id] = jobs.as_slice() {
+                            return Ok((Page::Job(*id), String::new()));
+                        }
+                        Ok((
+                            Page::Queue,
+                            format!("{} jobs added. Choose one to review.", jobs.len()),
+                        ))
+                    });
+                }
+                if ui
+                    .button("Clear All")
+                    .on_hover_text("Clear this list and keep the original files")
+                    .clicked()
+                {
+                    self.backend.clear_added()
+                }
+            });
+        });
+        Ok(())
+    }
+    fn add_files(&mut self, paths: Vec<PathBuf>, way: AddWay) {
+        self.run("Reading recordings…", move |b| {
+            let paths = paths
+                .into_iter()
+                .map(|p| {
+                    p.into_os_string()
+                        .into_string()
+                        .map_err(|_| "Unsupported file name")
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let result = b.add(paths, way).map_err(err);
+            let warnings = b.take_import_warnings();
+            let message = warnings.first().map_or_else(String::new, |first| {
+                format!(
+                    "Skipped {}. {}",
+                    warnings.len(),
+                    first.chars().take(180).collect::<String>()
+                )
+            });
+            result.map_err(|reason| format!("{reason} {message}"))?;
+            Ok((Page::Import, message))
+        });
+    }
+}
+pub(super) fn queue_labels<'a>(
+    title: &'a str,
+    subtitle: &'a str,
+    count: Option<usize>,
+) -> (&'a str, &'a str) {
+    let (Some(n), Some((detail, suffix))) = (count, subtitle.rsplit_once(" · ")) else {
+        return (title, subtitle);
+    };
+    if n == 1 && title == "1 track" && suffix.contains(':') {
+        return (detail, suffix);
+    }
+    let unit = if n == 1 { "track" } else { "tracks" };
+    if suffix == format!("{n} {unit}") {
+        (title, detail)
+    } else {
+        (title, subtitle)
+    }
+}
+
+pub(super) fn state(s: &JobState) -> String {
+    match s {
+        JobState::Waiting => "Waiting".into(),
+        JobState::Fingerprinting { progress } => {
+            format!("Identifying {} of {}", progress.done, progress.total)
+        }
+        JobState::LookingUp => "Looking up releases…".into(),
+        JobState::NeedsYourPick { .. } => "Needs review".into(),
+        JobState::ReadyToWrite => "Ready to write".into(),
+        JobState::Writing { progress } => {
+            format!("Writing {} of {}", progress.done, progress.total)
+        }
+        JobState::Done { folder } => format!("Finished in {folder}"),
+        JobState::Failed {
+            cause, next_step, ..
+        } => format!("{cause}. {next_step}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn queue_labels_keep_artist_year_and_file_without_repeating_the_track_count() {
+        assert_eq!(
+            queue_labels("Blue", "Joni Mitchell · 10 tracks", Some(10)),
+            ("Blue", "Joni Mitchell")
+        );
+        assert_eq!(
+            queue_labels("Blue", "Joni Mitchell · 1971", Some(10)),
+            ("Blue", "Joni Mitchell · 1971")
+        );
+        assert_eq!(
+            queue_labels("1 track", "track07.mp3 · 3:58", Some(1)),
+            ("track07.mp3", "3:58")
+        );
+        assert_eq!(
+            queue_labels("1 track", "Artist", Some(1)),
+            ("1 track", "Artist")
+        );
+    }
+}

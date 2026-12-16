@@ -1,0 +1,341 @@
+{
+ "results": [
+  {
+   "id": "3494e656-e2c4-45b4-a2a0-a392c7ee4713",
+   "recordings": [
+    {
+     "artists": [
+      {
+       "id": "9c070e4f-28c1-4b98-b371-d8514c31ba55",
+       "name": "Brad Sucks"
+      }
+     ],
+     "duration": 234.146,
+     "id": "3a770701-6663-4034-80d3-85577bf5fa88",
+     "releasegroups": [
+      {
+       "artists": [
+        {
+         "id": "9c070e4f-28c1-4b98-b371-d8514c31ba55",
+         "name": "Brad Sucks"
+        }
+       ],
+       "id": "16f30346-886a-3144-9377-cbfceb32fd34",
+       "releases": [
+        {
+         "country": "CA",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "49f17519-45ae-4ad9-bc7a-28afd7e97141",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "CA",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "064dbf15-3ef8-3fe2-8b56-3b9287c61e17",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 10,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "08fe1f6f-fcc3-394e-b27c-07d1a8e2edd9",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 10,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 23,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "516f82b8-7f57-49a9-adce-8815de24ed24",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 23,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "4949426a-9aa2-48b5-909c-8a3283e5a917",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        }
+       ],
+       "title": "Out of It",
+       "type": "Album"
+      },
+      {
+       "id": "382716f7-cc2f-4db1-8eb9-f6296c4b8491",
+       "releases": [
+        {
+         "country": "XW",
+         "date": {
+          "day": 17,
+          "month": 11,
+          "year": 2017
+         },
+         "id": "ac4a9895-d282-4d0f-a8ed-cf16dbdf8a55",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 17,
+            "month": 11,
+            "year": 2017
+           }
+          }
+         ],
+         "track_count": 11
+        }
+       ],
+       "secondarytypes": [
+        "Compilation"
+       ],
+       "title": "Better Than Nothing",
+       "type": "Album"
+      }
+     ],
+     "title": "Bad Sign"
+    }
+   ],
+   "score": 0.97320014
+  },
+  {
+   "id": "6aebe0ce-fd92-477d-b789-b31f13e8dc57",
+   "recordings": [
+    {
+     "artists": [
+      {
+       "id": "9c070e4f-28c1-4b98-b371-d8514c31ba55",
+       "name": "Brad Sucks"
+      }
+     ],
+     "duration": 234.146,
+     "id": "3a770701-6663-4034-80d3-85577bf5fa88",
+     "releasegroups": [
+      {
+       "artists": [
+        {
+         "id": "9c070e4f-28c1-4b98-b371-d8514c31ba55",
+         "name": "Brad Sucks"
+        }
+       ],
+       "id": "16f30346-886a-3144-9377-cbfceb32fd34",
+       "releases": [
+        {
+         "country": "CA",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "49f17519-45ae-4ad9-bc7a-28afd7e97141",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "CA",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "064dbf15-3ef8-3fe2-8b56-3b9287c61e17",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 10,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "08fe1f6f-fcc3-394e-b27c-07d1a8e2edd9",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 10,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 23,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "516f82b8-7f57-49a9-adce-8815de24ed24",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 23,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        },
+        {
+         "country": "XW",
+         "date": {
+          "day": 8,
+          "month": 9,
+          "year": 2008
+         },
+         "id": "4949426a-9aa2-48b5-909c-8a3283e5a917",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 8,
+            "month": 9,
+            "year": 2008
+           }
+          }
+         ],
+         "track_count": 10
+        }
+       ],
+       "title": "Out of It",
+       "type": "Album"
+      },
+      {
+       "id": "382716f7-cc2f-4db1-8eb9-f6296c4b8491",
+       "releases": [
+        {
+         "country": "XW",
+         "date": {
+          "day": 17,
+          "month": 11,
+          "year": 2017
+         },
+         "id": "ac4a9895-d282-4d0f-a8ed-cf16dbdf8a55",
+         "medium_count": 1,
+         "releaseevents": [
+          {
+           "country": "XW",
+           "date": {
+            "day": 17,
+            "month": 11,
+            "year": 2017
+           }
+          }
+         ],
+         "track_count": 11
+        }
+       ],
+       "secondarytypes": [
+        "Compilation"
+       ],
+       "title": "Better Than Nothing",
+       "type": "Album"
+      }
+     ],
+     "title": "Bad Sign"
+    }
+   ],
+   "score": 0.9593882
+  }
+ ],
+ "status": "ok"
+}

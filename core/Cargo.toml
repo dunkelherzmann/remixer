@@ -1,0 +1,36 @@
+[package]
+name = "hrx-core"
+description = "Herb's Remixer's core: decoding, fingerprints, lookups, split points, cutting, tags and the job queue."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Every crate the core's pieces need is listed here once (the crew plan: no piece but the skeleton edits this file).
+[dependencies]
+# Exclusive publication across Linux, Android and macOS without hard links.
+rustix = { version = "1.1.6", features = ["fs"] }
+# Decoding MP3, FLAC, M4A/AAC, Ogg Vorbis and WAV (docs/proof.md); as in proof/rust.
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "flac", "aac", "isomp4", "vorbis", "ogg", "wav", "pcm"] }
+# Decoding Opus, which Symphonia 0.6 lacks (R03b; core/src/opus says why this one).
+opus-pure = "0.2.6"
+# Chromaprint fingerprints, pinned: docs/proof.md's risk note (a small, in-progress port).
+rusty-chromaprint = "=0.3.0"
+# Reading and writing tags in every format (R13).
+lofty = "0.22"
+# Encoding MP3 for click removal (R11), the one re-encode: pure Rust, Apache-2.0, CBR at the source's bitrate.
+rusty_mp3 = "1.2.5"
+# HTTP for AcoustID, MusicBrainz and the Cover Art Archive (R05), blocking, rustls.
+ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1"
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]

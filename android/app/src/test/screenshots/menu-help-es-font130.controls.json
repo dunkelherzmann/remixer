@@ -1,0 +1,202 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás: cierra la Ayuda",
+  "x": 4,
+  "y": 8,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Ayuda",
+  "x": 60,
+  "y": 17,
+  "w": 73,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Herb's Remixer convierte grabaciones largas en pistas etiquetadas y etiqueta las pistas que ya tienes.",
+  "x": 20,
+  "y": 70,
+  "w": 371,
+  "h": 86
+ },
+ {
+  "role": "Text",
+  "text": "Añadir archivos",
+  "x": 20,
+  "y": 182,
+  "w": 158,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 221,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Dividir un archivo largo: un álbum, una cara de vinilo o una mezcla. Para usar una hoja CUE, elige la hoja y el audio juntos, o elige primero la hoja y luego la grabación que indica.",
+  "x": 38,
+  "y": 221,
+  "w": 353,
+  "h": 143
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 372,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Etiquetar pistas y Etiquetar carpeta conservan cada canción entera, incluso las largas.",
+  "x": 38,
+  "y": 372,
+  "w": 353,
+  "h": 86
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 466,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Lote de archivos y Lote admiten tanto canciones como grabaciones largas. Usa Lote para una carpeta y sus subcarpetas.",
+  "x": 38,
+  "y": 466,
+  "w": 353,
+  "h": 115
+ },
+ {
+  "role": "Text",
+  "text": "Marca los archivos que quieras y toca Iniciar. El botón indica cuántos archivos has elegido. Cada álbum pasa a la cola como un trabajo.",
+  "x": 20,
+  "y": 591,
+  "w": 371,
+  "h": 115
+ },
+ {
+  "role": "Text",
+  "text": "Revisar un trabajo",
+  "x": 20,
+  "y": 732,
+  "w": 185,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 771,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Edición. Elige el álbum o avanza sin elegirlo.",
+  "x": 38,
+  "y": 771,
+  "w": 353,
+  "h": 57
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 836,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Cortar. Solo para grabaciones largas. Revisa los cortes naranjas. Las hojas CUE se abren en este paso.",
+  "x": 38,
+  "y": 836,
+  "w": 353,
+  "h": 86
+ },
+ {
+  "role": "Text",
+  "text": "•",
+  "x": 20,
+  "y": 930,
+  "w": 18,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Etiquetas. Comprueba los cambios antes de escribir. Para guardar solo los tiempos y títulos, abre el menú del trabajo y elige Exportar lista de pistas.",
+  "x": 38,
+  "y": 930,
+  "w": 353,
+  "h": 143
+ },
+ {
+  "role": "Text",
+  "text": "Cola",
+  "x": 20,
+  "y": 1097,
+  "w": 45,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Cuando termina un trabajo, desaparece de la cola. Remixer conserva los archivos sin guardar el historial. No se pueden deshacer los cambios después de escribirlos. Después de cortar o copiar, puedes elegir si quieres eliminar los originales. Por defecto se conservan.",
+  "x": 20,
+  "y": 1138,
+  "w": 371,
+  "h": 229
+ },
+ {
+  "role": "Text",
+  "text": "Salir",
+  "x": 20,
+  "y": 1394,
+  "w": 46,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Salir de Herb's Remixer detiene la cola. Los trabajos esperan tal como están hasta que vuelvas a abrir la aplicación.",
+  "x": 20,
+  "y": 1435,
+  "w": 371,
+  "h": 86
+ },
+ {
+  "role": "Text",
+  "text": "Consejos",
+  "x": 20,
+  "y": 1547,
+  "w": 94,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Para quitar clics de vinilo al dividir archivos MP3, activa Quitar clics en Ajustes. Las pistas se vuelven a codificar con la tasa de bits original. Los demás formatos conservan el audio original.",
+  "x": 20,
+  "y": 1588,
+  "w": 371,
+  "h": 172
+ },
+ {
+  "role": "Text",
+  "text": "Mantén pulsado cualquier botón para ver qué hace.",
+  "x": 20,
+  "y": 1772,
+  "w": 371,
+  "h": 57
+ }
+]

@@ -1,0 +1,258 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 28,
+  "w": 140,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 112,
+  "w": 65,
+  "h": 48,
+  "touchW": 65,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 159,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 285,
+  "y": 112,
+  "w": 114,
+  "h": 48,
+  "touchW": 114,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tags from the file name",
+  "x": 24,
+  "y": 174,
+  "w": 282,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1977 · vinyl",
+  "x": 306,
+  "y": 174,
+  "w": 81,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "label": "Artist, from the file name: Fleetwood Mac; a change searches again",
+  "text": "Artist",
+  "longPress": true,
+  "x": 16,
+  "y": 204,
+  "w": 183,
+  "h": 64,
+  "touchW": 183,
+  "touchH": 64
+ },
+ {
+  "role": "Clickable",
+  "label": "Album, from the file name: Rumours; a change searches again",
+  "text": "Album",
+  "longPress": true,
+  "x": 211,
+  "y": 204,
+  "w": 184,
+  "h": 64,
+  "touchW": 184,
+  "touchH": 64
+ },
+ {
+  "role": "Text",
+  "text": "Pick one: no release is far enough ahead",
+  "x": 24,
+  "y": 286,
+  "w": 289,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Rumours, Fleetwood Mac, 1977, 12-inch vinyl, 11 tracks, score 96 of 100",
+  "text": "Rumours Fleetwood Mac · 1977 12″ Vinyl · 11 tracks",
+  "x": 16,
+  "y": 320,
+  "w": 379,
+  "h": 106,
+  "touchW": 379,
+  "touchH": 106
+ },
+ {
+  "role": "Text",
+  "text": "Pick the version · 4 versions",
+  "x": 32,
+  "y": 441,
+  "w": 203,
+  "h": 24
+ },
+ {
+  "role": "RadioButton",
+  "label": "United Kingdom, 1977, Warner Bros. K 56344, 12-inch vinyl",
+  "text": "United Kingdom · 1977 · Warner Bros. K 56344 12″ Vinyl",
+  "x": 16,
+  "y": 469,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "RadioButton",
+  "label": "United States, 1977, Warner Bros. BSK 3010, 12-inch vinyl",
+  "text": "United States · 1977 · Warner Bros. BSK 3010 12″ Vinyl",
+  "x": 16,
+  "y": 521,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "RadioButton",
+  "label": "Germany, 1977, Warner Bros. WB 56 344, 12-inch vinyl",
+  "text": "Germany · 1977 · Warner Bros. WB 56 344 12″ Vinyl",
+  "x": 16,
+  "y": 573,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "RadioButton",
+  "label": "United States, 1987, Warner Bros. 3010-2, CD",
+  "text": "United States · 1987 · Warner Bros. 3010-2 CD",
+  "x": 16,
+  "y": 625,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Button",
+  "label": "Rumours (Super Deluxe), Fleetwood Mac, 2013, 3 CD + DVD + 12-inch, 38 tracks, score 71 of 100",
+  "text": "Rumours (Super Deluxe) Fleetwood Mac · 2013 3 CD + DVD + 12″ · 38 tracks",
+  "x": 16,
+  "y": 697,
+  "w": 379,
+  "h": 106,
+  "touchW": 379,
+  "touchH": 106
+ },
+ {
+  "role": "Button",
+  "label": "Greatest Hits, Fleetwood Mac, 1988, CD, 16 tracks, score 34 of 100",
+  "text": "Greatest Hits Fleetwood Mac · 1988 CD · 16 tracks",
+  "x": 16,
+  "y": 815,
+  "w": 379,
+  "h": 106,
+  "touchW": 379,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Compare Lengths: the release's tracks beside the file's pieces, with the lengths compared",
+  "text": "Compare Lengths",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 175,
+  "h": 52,
+  "touchW": 175,
+  "touchH": 52
+ },
+ {
+  "role": "Button",
+  "label": "Use This Release: tag the tracks from this release and version; the split points move to its track lengths",
+  "text": "Use This Release",
+  "longPress": true,
+  "x": 203,
+  "y": 850,
+  "w": 192,
+  "h": 52,
+  "touchW": 192,
+  "touchH": 52
+ }
+]
