@@ -14,7 +14,7 @@ nothing else on it.
 
 | File | What it is |
 |---|---|
-| `icon.svg` | The master, 1024 × 1024: an 824-unit rounded tile (rx 185) centred on the canvas, as in dunkelherzmann's other apps. Used above 48 px and in the About dialog. |
+| `icon.svg` | The master, 1024 × 1024: an 824-unit rounded tile (rx 185) centred on the canvas, as in my other apps. Used above 48 px and in the About dialog. |
 | `icon-small.svg` | 48 px and under: the same three pieces as solid stepped shapes, with every edge on the 64-unit grid (whole pixels at 16, 32 and 48 px). The curves of the master blur at these sizes. |
 | `adaptive-background.svg` | Android adaptive icon, background layer: the teal, full bleed, 108 dp. |
 | `adaptive-foreground.svg` | Foreground layer: the master's glyph, its 824-unit tile mapped onto the 72 dp the launcher shows. Its farthest point is 25.6 dp from the centre, inside the 66 dp safe circle, so no launcher mask cuts it. |
@@ -48,7 +48,7 @@ and read as fur at launcher size, so the outline was made broader.
 
 ## Sources studied (ideas only, nothing copied)
 
-- **dunkelherzmann's references** (`owner-preferences/references/app-icons/`): *squircle-flat* gave the style: one
+- **My references** (`owner-preferences/references/app-icons/`): *squircle-flat* gave the style: one
   flat white glyph on one saturated tile, with no gradients, rims or shadows. *Hyper Dark* and *iPeach Black* show the
   same single-glyph rule on dark tiles. The Hyper Dark recorder (a bar waveform with a red playhead) is a look to
   stay clear of.
@@ -56,11 +56,11 @@ and read as fur at launcher size, so the outline was made broader.
   audio apps Audacity, Tenacity, Kwave, ocenaudio, mp3splt-gtk, Sound Juicer, and the taggers Kid3, EasyTAG and
   MusicBrainz Picard. Taken: flat shapes, few colours, small details dropped at small sizes. Avoided: Kwave's white bar
   waveform on a tile, Picard's purple, and a tag shape like Kid3's and EasyTAG's (it would make a second glyph).
-- **His own icons:** Gallery Syncer's `icon.svg` and `icon-small.svg` (the same flat style, and a separate small
+- **My own icons:** Gallery Syncer's `icon.svg` and `icon-small.svg` (the same flat style, and a separate small
   drawing on the 64-unit grid). Herb's Download Manager's Android `res/` (adaptive icon with a monochrome layer, the
   824-unit tile mapped onto 72 dp). Herb's Cash Flow (the tile grid).
-- **Colour:** teal (#00897B), because the other hues are taken by his apps or nearby ones: blue (his Download
-  Manager and Gallery Syncer, Kwave), green (his Cash Flow, Spotify), purple (Picard), and orange (a white waveform
+- **Colour:** teal (#00897B), because the other hues are taken by my apps or nearby ones: blue (my Download
+  Manager and Gallery Syncer, Kwave), green (my Cash Flow, Spotify), purple (Picard), and orange (a white waveform
   on orange is SoundCloud's logo). White on this teal has a contrast of about 4.5 : 1.
 
 ## Rendering the PNGs
@@ -72,7 +72,7 @@ Microsoft Edge into `icon/preview/`, as `design/render.sh` does. On this Mac, Im
 `magick` only crops and checks the shots. Each icon PNG comes from an `<img>` drawn at its true size, not shrunk from
 a larger picture, so 48 and 32 px show exactly what a launcher draws. Edge sometimes leaves part of a page
 unpainted, so each shot is retaken until two in a row match. The launcher pictures take the neighbouring icons from
-dunkelherzmann's other repos when they sit beside this one (`~/Projects/gallery-syncer`, `herbs-download-manager`,
+my other repos when they sit beside this one (`~/Projects/gallery-syncer`, `herbs-download-manager`,
 `herbs-cash-flow`). Apps without a monochrome layer keep their colours on a themed home screen, as Android shows them.
 
 To render one size by hand:

@@ -1,7 +1,7 @@
 """Writes the HTML pages that render.sh screenshots into icon/preview/. Run by render.sh; argument: the output folder.
 
 launcher-light / launcher-dark: a phone home screen (360 dp wide), the plain icon beside the themed one (Android 13+,
-monochrome layer in the wallpaper's tones), next to dunkelherzmann's other apps' icons when their repos are beside this one.
+monochrome layer in the wallpaper's tones), next to my other apps' icons when their repos are beside this one.
 masks: the adaptive layers, the 66 dp safe circle, and the icon under the common launcher masks.
 """
 import os, re, sys
@@ -12,7 +12,7 @@ PROJECTS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.pa
     if "/.claude/worktrees/" in HERE else os.path.dirname(os.path.dirname(HERE))
 url = lambda p: "file://" + p
 
-# Neighbours: his other apps, cropped to their tile (their SVGs carry the desktop margin). Apps without a monochrome
+# Neighbours: my other apps, cropped to their tile (their SVGs carry the desktop margin). Apps without a monochrome
 # layer keep their colours on a themed home screen, as Android does.
 def neighbour(repos, name, mono_xml=None):
     repo = next((r for r in repos.split("|") if os.path.exists(os.path.join(PROJECTS, r, "icon", "icon.svg"))), None)

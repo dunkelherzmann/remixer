@@ -1,10 +1,10 @@
 # Working in Herb's Remixer
 
 Notes for coding agents. The spec is `SPECIFICATION.md`; the stack was chosen in `docs/proof.md`; outside facts are
-in `docs/research.md`. `enhancements.md` and `bugs.md` are at the root. The work is local only (dunkelherzmann, 2026-12-14):
+in `docs/research.md`. `enhancements.md` and `bugs.md` are at the root. Keep all work local (2026-12-14):
 commits go on a branch and land with `land.sh` on the Mac's trunk (`origin`, `~/Git/herbs-remixer.git`), and Linux gets
-them over the local network. The GitHub repo (remote `github`, dunkelherzmann/remixer) exists and is public, his choice
-of 2026-12-06; nothing goes there or comes from there until a release he asks for.
+them over the local network. The GitHub repo (remote `github`, dunkelherzmann/remixer) exists and has been public since
+2026-12-06; nothing goes there or comes from there until a release I request.
 
 ## Layout
 
@@ -59,17 +59,17 @@ it into the repo, a log or a test; without the file the app still builds, with l
 - A `Modifier.weight` given to Material's `TooltipBox` doesn't reach the Row: wrap it as `Box(Modifier.weight(..)) { TooltipBox … }`.
   Otherwise one button takes the row and its sibling, squeezed to 0 dp, grows tall over the content, and test taps
   never arrive. When a test's clicks do nothing, read the picture's NAME.controls.json widths first.
-- On a device (dunkelherzmann, 2026-12-14): everything that runs on Android goes to his Pixel on the Mac's USB first, and to
+- On a device (2026-12-14): everything that runs on Android goes to my Pixel on the Mac's USB first, and to
   the Mac's emulator `hdm-test` when the phone is busy, unplugged, hot or locked. `sh scripts/android/test-app.sh`
   runs the instrumented tests (`android/app/src/androidTest/`, connectedDebugAndroidTest), `sh scripts/android/test-core.sh`
   hrx-core's tests built for arm64, skipping those `core-host-only.txt` lists. Both wait in slot.py's `android-any`
   (`slot-lane.sh`) and say which device ran them; `HRX_DEVICE=emulator` or `phone` asks for one. Linux keeps
-  `scripts/check.sh` (the phone can't build or draw the pictures). On the phone: never ask for or enter his PIN (a
-  locked phone sends the run to the emulator), touch only Herb's Remixer (with his own copy installed the run goes to
+  `scripts/check.sh` (the phone can't build or draw the pictures). On the phone: never ask for or enter my PIN (a
+  locked phone sends the run to the emulator), touch only Herb's Remixer (with my own copy installed the run goes to
   the emulator), and the test app and copied files leave it when the run ends. Never call plain
   `./gradlew connectedDebugAndroidTest`: without `ANDROID_SERIAL` it installs on every device adb lists.
 - Notification tests in the shade (UiAutomator, QueueServiceTest): read the shade before `device.sleep()` (a PIN
   phone locks then, and a test never unlocks it); a channel below IMPORTANCE_DEFAULT sits collapsed under Silent; open
   your own row by its `android:id/expand_button` and scroll to each button (`scrollUntil`); on a miss dump the
-  hierarchy to `additionalTestOutputDir`. Pictures of his shade show his other notifications: delete them once seen.
+  hierarchy to `additionalTestOutputDir`. Pictures of my shade show my other notifications: delete them once seen.
 - Gradle and adb need `. scripts/android/env.sh` first.

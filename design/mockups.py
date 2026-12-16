@@ -852,12 +852,12 @@ Pic.g = _g
 
 NAVB = 64                  # the bottom navigation bar: an icon over its word
 DESTS = [("dl", "Import"), ("queue", "Queue"), ("history", "History"), ("menu", "Menu")]
-WAITING = 2                # jobs that wait for him: the Queue's badge
+WAITING = 2                # jobs that need input: the Queue's badge
 
 
 def nav_bar(p, X, Y, sel=0, waiting=WAITING):
     """The bottom navigation bar on the three main screens [1]: Import · Queue · History · ☰ Menu, each an icon over
-    its word, the one in sight on a tinted pill; the Queue's amber badge counts the jobs that wait for him [2]."""
+    its word, the one in sight on a tinted pill; the Queue's amber badge counts the jobs that need input [2]."""
     c = p.c
     row_y = Y + PH - NAV - NAVB
     slot = PW / 4

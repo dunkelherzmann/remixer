@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs hrx-core's tests on dunkelherzmann's Pixel, or on the emulator hdm-test when the phone is busy, unplugged or hot
+# Runs hrx-core's tests on my Pixel, or on the emulator hdm-test when the phone is busy, unplugged or hot
 # (slot-lane.sh; a locked phone is fine: no screen is used). Builds them for arm64 (cargo-ndk), copies each test program
 # and the test files the Mac has cached (~/Library/Caches/herbs-remixer: test-audio, test-tags) into /data/local/tmp/hrx, runs
 # them, and exits 1 if any failed. Arguments go to every test program (a name filter, --exact, ...).

@@ -31,7 +31,7 @@ Slip" as archive.org's MP3s and as one long 320 kb/s MP3 made from them by ffmpe
 reader (MediaMetadataRetriever), not the core's.
 
 Device: hdm-test, the Mac's emulator (Android 16, arm64, `sdk_gphone64_arm64`). The brief named it, and the tests
-write into the shared Music and Documents folders, which dunkelherzmann's Pixel should not get.
+write into the shared Music and Documents folders, which my Pixel should not get.
 
 | Test (`android/app/src/androidTest/…/EndToEndTest.kt`) | What it proves | Result |
 |---|---|---|

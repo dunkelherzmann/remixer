@@ -1,6 +1,6 @@
 # Desktop Queue selection
 
-Detail of [Queue](queue.png), [reference 3](references.md). dunkelherzmann asked to clear the queue with Select all and Deselect all. Keep the existing header, row actions, progress, error strip and footer.
+Detail of [Queue](queue.png), [reference 3](references.md). I asked to clear the queue with Select all and Deselect all. Keep the existing header, row actions, progress, error strip and footer.
 
 ```text
 Queue                                                          [Pause All]

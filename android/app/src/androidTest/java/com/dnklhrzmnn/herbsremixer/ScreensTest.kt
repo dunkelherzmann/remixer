@@ -50,7 +50,7 @@ class ScreensTest {
         for (dir in OUTPUTS) File(shared, dir).deleteRecursively()
     }
 
-    /** Set once the test audio is there: a skipped run (another device, dunkelherzmann's phone) touches nothing. */
+    /** Set once the test audio is there: a skipped run (another device, my phone) touches nothing. */
     private var ran = false
     private val imports = mutableSetOf<ULong>()
     private val jobs = mutableSetOf<ULong>()

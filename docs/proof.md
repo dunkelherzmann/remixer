@@ -184,13 +184,13 @@ limits, release scoring and tag writing. Not cy745/fpcalc. Why:
    silence detection, cut snapping and the waveform editor, so each file is decoded once.
 3. **Cleaner licences**: MIT and MPL 2.0 instead of LGPL 2.1 with prebuilt FFmpeg static libraries we can't inspect;
    no C++ or JNI of our own.
-4. **His principles**: one shared Rust core ("own code over outside tools when as good, proved by tests"), and a
+4. **My principles**: one shared Rust core ("own code over outside tools when as good, proved by tests"), and a
    desktop version later could reuse it whole.
 
 Risks and what to do about them: rusty-chromaprint is a small project (one author; 47 stars and last push 2026-03-13 per GitHub's API on 2026-12-06)
 that calls itself an in-progress port, so the core pins it and keeps a test that fingerprints a test track and
 compares it with the one stored from this proof; Symphonia needs its `aac`/`isomp4` features for M4A files. The
-app also needs its own AcoustID application key (registering it is an outward step for dunkelherzmann to approve) and, from
+app also needs its own AcoustID application key (registering it is an outward step for me to approve) and, from
 1 January 2027, a way for the user to connect their own AcoustID user key.
 
 ## Reproduce

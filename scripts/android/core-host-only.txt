@@ -1,4 +1,4 @@
-# hrx-core tests test-core.sh skips on a device: they need the Mac itself. Found on dunkelherzmann's Pixel 10, 2026-12-15.
+# hrx-core tests test-core.sh skips on a device: they need the Mac itself. Found on my Pixel 10, 2026-12-15.
 # One per line: TEST-PROGRAM TEST-NAME  # why
 audio bitrates_are_the_files_own  # ffprobe
 audio an_mp3_without_a_xing_header_is_measured  # ffprobe

@@ -7,7 +7,7 @@ both cuts, so it reads as one recording become three tracks (README.md).
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TILE = "#00897B"   # teal: free of his other apps' blue and green, Picard's purple, Kwave's blue, SoundCloud's orange
+TILE = "#00897B"   # teal: free of my other apps' blue and green, Picard's purple, Kwave's blue, SoundCloud's orange
 GLYPH = "#FFFFFF"
 
 # The waveform's outline: (x, half-height) knots on the 1024 grid, centred on y = 512. A cut is the gap between two

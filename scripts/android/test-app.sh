@@ -1,8 +1,8 @@
 #!/bin/sh
-# Runs the app's instrumented tests (connectedDebugAndroidTest) on dunkelherzmann's Pixel, or on the emulator hdm-test when
+# Runs the app's instrumented tests (connectedDebugAndroidTest) on my Pixel, or on the emulator hdm-test when
 # the phone is busy, unplugged, hot or locked (slot-lane.sh), and prints each failure's first lines. Arguments go to
 # Gradle: `test-app.sh -Pandroid.testInstrumentationRunnerArguments.class=…VersionTest`.
-# On the phone it touches only Herb's Remixer: with a copy already installed (dunkelherzmann's own, with his jobs) the run goes
+# On the phone it touches only Herb's Remixer: with a copy already installed (my own, with my jobs) the run goes
 # to the emulator, and the app and its tests are uninstalled when the run ends, however it ends.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"

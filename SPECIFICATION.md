@@ -1,6 +1,6 @@
 # Herb's Remixer: specification
 
-Approved by dunkelherzmann, 2026-12-06 (with the mockups in `design/` and the four defaults in §13). Herb's Remixer is an Android app that turns a long recording (an album saved as one file, a vinyl
+I approved this on 2026-12-06 (with the mockups in `design/` and the four defaults in §13). Herb's Remixer is an Android app that turns a long recording (an album saved as one file, a vinyl
 side, a DJ mix) into separate, correctly tagged tracks, and tags single tracks and whole batches the same way. It
 finds the release by fingerprinting, track lengths and the hints in file names and tags, using only free tools
 and databases: Chromaprint, AcoustID, MusicBrainz and the Cover Art Archive. It uses no paid recognition service.
@@ -9,7 +9,7 @@ This file describes what the app does and how it looks. The code stack is not de
 (`docs/proof.md`) decides it. Facts about outside services rest on `docs/research.md` (researcher, 2026-12-06) and are
 marked [R]; anything still unproved is marked **unproved** and listed in §13.
 
-**Two names** (dunkelherzmann, 2026-12-06): **Herb's Remixer** is the long name, used wherever the full name shows (the app's
+**Two names** (2026-12-06): **Herb's Remixer** is the long name, used wherever the full name shows (the app's
 own screens: About, the ☰ menu's About and Quit, its messages; this spec and the docs). **Remixer** is the short
 name: Android's app label, so it is what Android shows on the home screen, in the app drawer, in the app's
 notifications, in Recents, in the Share sheet and in Settings ▸ Apps. Wherever the app's text points at one of these Android lists, it
@@ -31,7 +31,7 @@ Every request in `enhancements.md` maps to a section here; the map is in §14.
   from another app (Android's Share sheet). A file on the phone's storage that the app may read there is read in
   place; any other (another app's, a cloud drive's) is copied into the app's storage first, and the copy goes once
   no job uses it.
-- **Formats:** MP3 first (dunkelherzmann's files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
+- **Formats:** MP3 first (my files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
   their own format. **Never transcoded:** a track is whole frames or packets copied from the source, so it keeps
   the source's quality (measured in `docs/cut-proof.md`). WAV, MP3, M4A and Opus play from and to the exact sample;
   FLAC is cut at the nearest frame (within about 50 ms at the usual 4096 samples a frame), and Vorbis starts at the nearest packet (about 12 ms). Opus decodes through opus-pure, a pure-Rust
@@ -39,7 +39,7 @@ Every request in `enhancements.md` maps to a section here; the map is in §14.
   click removal (§4.5), which must re-encode and says so before it runs.
 - Splitting writes new files. Tagging writes copies unless the user enables in-place edits. Keep backups.
 
-## 2. Tags from the file name (dunkelherzmann's addition)
+## 2. Tags from the file name (my addition)
 
 A long file's name, its folder's name or its own tags often hold the artist, the album, or both, in part or in full
 ("Pink Floyd - The Wall (1979) [Full Album].mp3", "01 Side A.mp3" in a folder named after the album).
@@ -191,7 +191,7 @@ any segment's recordings appear on, from:
   and copes with no network: the job waits in the queue and says so.
 - Answers are cached on the phone (releases, recordings, cover art) so the same release isn't fetched twice.
 
-## 6. Single tracks and batches grouped by album (dunkelherzmann's addition)
+## 6. Single tracks and batches grouped by album (my addition)
 
 Single tracks and a bunch of tracks may belong to one album or to several.
 
@@ -266,7 +266,7 @@ numbered name for a collision and never overwrite an existing file. Android also
 ## 10. Screens (phone, portrait)
 
 Laid out from the best-rated phone apps in this niche and the nearest ones (audio cutters, tag editors, song
-finders, stem splitters: `design/references.md` names them with their store ratings), adjusted to dunkelherzmann's
+finders, stem splitters: `design/references.md` names them with their store ratings), adjusted to my
 rules, not ported from the desktop. A bottom navigation bar on the two main screens: **Import**, **Queue** (with
 the count of jobs that wait for the user), then **☰ Menu** as its last item, glyph the size of the
 others. A job opens as its own full screen from its Queue card, with ← back and its own ⋮ menu; Settings
@@ -334,13 +334,13 @@ originals. Leave files alone when their identity or the new output cannot be ver
   phone and offered at the next start.
 - English and Spanish.
 
-## 13. Open questions and dunkelherzmann's decisions
+## 13. Open questions and my decisions
 
 - **Proof (W1, `docs/proof.md`):** identification is proved; cutting without re-encoding is proved for every
   format (`docs/cut-proof.md`); still open: the fingerprinter's licence.
 - **AcoustID user key from 2027-01-01:** whether every user must register for their own key, or the app key is
   enough for an open-source non-commercial app; until checked, Settings has the field.
-- **Decided by dunkelherzmann** ("Approve recommendations", 2026-12-06):
+- **My decision** ("Approve recommendations", 2026-12-06):
   1. Click removal stays, off by default, and asks before it is turned on, since it re-encodes (§4.5).
   2. Single tracks are tagged as copies by default; "Tag files in place" is a setting (§1, §12).
   3. In the "Split anyway?" question, **Split Anyway** is the filled button, after Cancel and Check Split Point

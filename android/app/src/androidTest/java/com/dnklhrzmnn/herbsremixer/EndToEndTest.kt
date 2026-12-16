@@ -48,7 +48,7 @@ class EndToEndTest {
         tidy()
     }
 
-    /** Set once the test audio is there: a skipped run (another device, dunkelherzmann's phone) touches nothing. */
+    /** Set once the test audio is there: a skipped run (another device, my phone) touches nothing. */
     private var ran = false
 
     @After fun tearDown() {

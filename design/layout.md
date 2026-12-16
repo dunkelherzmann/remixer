@@ -2,7 +2,7 @@
 
 # Android layout (phone, portrait)
 
-Approved by dunkelherzmann, 2026-12-06 (rough mockups; the built app is judged again). The layout comes from the best-rated phone apps in the niche, and every word is the one those
+I approved this on 2026-12-06 (rough mockups; the built app is judged again). The layout comes from the best-rated phone apps in the niche, and every word is the one those
 apps or the audio industry use (`references.md`, Terms).
 Arrangement and proportions only: the colours are Android's own, from its Files app (`references.md`, Colours), and the glyphs
 stand in for Material Symbols. Numbers in brackets are rows of `references.md` and the orange badges in the pictures. `sh design/render.sh`
@@ -170,7 +170,7 @@ Track…, **Move to Album…** [37] (the other albums of the batch, or On its ow
    **Next**, **Done today**. One card per job (one album): cover (the release's, or a note before one is known),
    title, artist and what it is ("2 sides", "long file", "6 tracks"; a lone track "1 track", its file name under it), and **one** state [34]: Needs
    your pick: 3 versions · 1 split point to check (until none is flagged; then Ready to write) · Fingerprinting 4 of 6
-   (with a bar) · Waiting · No network: waits to retry · Done · written to …. A card that waits for him has one
+   (with a bar) · Waiting · No network: waits to retry · Done · written to …. A card that needs input has one
    button: **Pick…** or **Open**. A tap opens the job's screen; long press: Open, Pause / Resume, Cancel Job…, Move
    to Album… (single tracks).
 3. The navigation bar, Queue's item with Android's count badge of the jobs that wait [2].
@@ -338,7 +338,7 @@ Drawn: + Add, Queue in the bar, ☰ Menu, Snap to Silence (`bar-tooltips.png`); 
 ## Commands with no place yet (gaps)
 
 - The spec has no command-line or MCP commands for this app, so none are placed.
-- Click removal (§4.5): dunkelherzmann kept it as the Settings switch with its question, applying to every MP3 split
+- Click removal (§4.5): I kept it as the Settings switch with its question, applying to every MP3 split
   while it is on, so it has no switch on a job (a per-job switch would be a new feature, not drawn).
 - No Clear History: History keeps every job (and its kept old tags) until the phone's data is cleared. If it grows,
   Clear History… belongs in History's top bar, asking first, since it ends Undo for those jobs.

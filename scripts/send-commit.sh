@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sends a commit from this checkout to a worker machine's herbs-remixer clone over the local network, as REF there,
-# through Master Control (mc-exec). Nothing goes through GitHub: the project is local until a release (dunkelherzmann,
+# through Master Control (mc-exec). Nothing goes through GitHub: the project is local until a release (since
 # 2026-12-14). Taken from Herb's Download Manager.
 #
 #   scripts/send-commit.sh MACHINE SHA REF

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Id;
 
-/// The three ways to add files (spec §1; dunkelherzmann kept all three).
+/// The three ways to add files (spec §1; I kept all three).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AddWay {
     /// Split One Long File: one file, or its CUE sheet.

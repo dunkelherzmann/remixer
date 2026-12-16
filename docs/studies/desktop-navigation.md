@@ -23,7 +23,7 @@ These are observations from Remixer at 1e2545a, the listed source revisions and 
 
 [Mp3tag](https://docs.mp3tag.de/tag-sources/import/) moves from the search result to a preview. [Yate](https://2manyrobots.com/YateResources/InAppHelp/MusicBrainzMapping.html) names the release as the destination of Back. Use a numbered sequence with named Back buttons. For a long file, put cut review between matching and the final tag preview. Show a tracklist path if matching fails. For separate songs omit cut review.
 
-[fre:ac](https://www.freac.org/manual/en/beginner.html) removes finished songs from its job list. Follow that convention and dunkelherzmann's request to retain no History. A single job opens directly. Keep the queue available to switch jobs during a batch. Finishing a write leaves the files in place. Undo applies only to edits before saving.
+[fre:ac](https://www.freac.org/manual/en/beginner.html) removes finished songs from its job list. Follow that convention and my request to retain no History. A single job opens directly. Keep the queue available to switch jobs during a batch. Finishing a write leaves the files in place. Undo applies only to edits before saving.
 
 ## Checks before shipping
 

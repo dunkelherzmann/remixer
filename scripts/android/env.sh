@@ -17,10 +17,10 @@ if [ -z "${ANDROID_SERIAL:-}" ]; then
         if [ "$(adb -s "$d" emu avd name 2>/dev/null | head -1 | tr -d '\r')" = hdm-test ]; then export ANDROID_SERIAL="$d"; fi
     done
 fi
-# Which device a run uses (RX1, dunkelherzmann's Pixel first): slot.py's android-any lane sets SLOT_LANE (phone or emulator)
+# Which device a run uses (RX1, my Pixel first): slot.py's android-any lane sets SLOT_LANE (phone or emulator)
 # and ANDROID_SERIAL; HRX_DEVICE=emulator or phone asks for one lane, HRX_DEVICE=SERIAL a device by its serial.
 # Outside a lane only the emulator hdm-test is taken by itself (above): Gradle's connected tests run on every device
-# adb lists when ANDROID_SERIAL is empty, dunkelherzmann's phone among them.
+# adb lists when ANDROID_SERIAL is empty, my phone among them.
 case "${HRX_DEVICE:-}" in ''|emulator|phone) ;; *) export ANDROID_SERIAL="$HRX_DEVICE" ;; esac
 if [ "${HRX_DEVICE:-}" = phone ] && [ -z "${SLOT_LANE:-}" ]; then
     _phones=$(adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ { print $1 }')

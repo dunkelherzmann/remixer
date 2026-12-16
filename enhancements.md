@@ -1,6 +1,6 @@
 # Enhancements
 
-dunkelherzmann's requests, in order. Ticked once shipped.
+My requests in order. Ticked once shipped.
 
 ## 2026-12-06: the app, Herb's Remixer
 
@@ -12,37 +12,37 @@ dunkelherzmann's requests, in order. Ticked once shipped.
   - [x] Android
 - [x] Works with a single track, a bundle of tracks, or one long album track that needs splitting and then tagging.
   - [x] Android
-- [x] All the suggested features (dunkelherzmann, "Yes, all of them", 2026-12-06): candidate releases with scores to pick from; preview before writing tags, low-confidence tracks marked unmatched; cut points re-snapped to silence near the matched release's track offsets; waveform editor for cuts; vinyl sides and multi-disc sets; MusicBrainz IDs in the tags; cover art embedded at a chosen size; CUE sheet import/export; rate-limited request queue running large batches in the background; gap/silence trimming and optional vinyl click removal; timestamped tracklist export for DJ mixes. No paid recognition services (cost). Shipped and proven on the emulator (R40, docs/test-results.md). The December 15 update adds CUE input and optional click removal for MP3 splits.
+- [x] All the suggested features ("Yes, all of them", 2026-12-06): candidate releases with scores to pick from; preview before writing tags, low-confidence tracks marked unmatched; cut points re-snapped to silence near the matched release's track offsets; waveform editor for cuts; vinyl sides and multi-disc sets; MusicBrainz IDs in the tags; cover art embedded at a chosen size; CUE sheet import/export; rate-limited request queue running large batches in the background; gap/silence trimming and optional vinyl click removal; timestamped tracklist export for DJ mixes. No paid recognition services (cost). Shipped and proven on the emulator (R40, docs/test-results.md). The December 15 update adds CUE input and optional click removal for MP3 splits.
   - [x] Android
 - [x] A long track's file name (or tags) may hold the artist and album name in part or in full: use it when useful to find the release.
   - [x] Android
 - [x] Single tracks and a bunch of tracks may belong to the same album or to several: group them by album and identify each group.
   - [x] Android
-- [x] Approve the recommended defaults (dunkelherzmann, "Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
-- [x] Two names (dunkelherzmann, "Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
+- [x] Approve the recommended defaults ("Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
+- [x] Two names ("Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
   - [x] Android
-- [x] Wherever text points at an Android list (Share sheet, launcher, Settings ▸ Apps), it says "Remixer", as the list does: the Import hint becomes "Or share files to Remixer from any app." (the Commander settling the Designer's weigh for dunkelherzmann's two names, 2026-12-06).
+- [x] Wherever text points at an Android list (Share sheet, launcher, Settings ▸ Apps), it says "Remixer", as the list does: the Import hint becomes "Or share files to Remixer from any app." (the Commander settling the Designer's weigh for my two names, 2026-12-06).
   - [x] Android
 
 ## 2026-12-07: checks
 
-- [x] Check runs use every worker (dunkelherzmann, through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
+- [x] Check runs use every worker (through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
 - [x] **Core: cutting without re-encoding (crew piece R10)** (branch feat/r10-cut, 2026-12-14). `core/src/cut` writes a track from the source between two points in its own format, its packets copied: WAV, MP3, M4A and Opus on the exact sample, FLAC at the nearest frame, Vorbis from the nearest packet. Proved against ffmpeg's and Apple's decoders (`docs/cut-proof.md`, `core/tests/cut.rs`).
   - [x] Android
-- [x] The work is local only (dunkelherzmann, 2026-12-14: "begin local-only - no github work of mixer"): `scripts/check.sh` sends the commit under test to the Linux clone over the local network (`scripts/send-commit.sh`) instead of having Linux fetch it from GitHub, and makes the clone the same way when it's missing. Branches are committed, not pushed, and land on the Mac's trunk with land.sh.
-- [x] Tests on the Pixel (dunkelherzmann, 2026-12-14: "why not run tests on my pixel instead of the linux worker?"): `scripts/android/test-app.sh` (instrumented tests) and `test-core.sh` (hrx-core's tests built for arm64) run on his Pixel on the Mac's USB, and on the Mac's emulator when the phone is busy, unplugged, hot or locked (slot.py's `android-any`, `slot-lane.sh`). They never enter his PIN, touch only Herb's Remixer, and remove the test app and copied files afterwards. Linux keeps `scripts/check.sh`.
+- [x] The work is local only (2026-12-14: "begin local-only - no github work of mixer"): `scripts/check.sh` sends the commit under test to the Linux clone over the local network (`scripts/send-commit.sh`) instead of having Linux fetch it from GitHub, and makes the clone the same way when it's missing. Branches are committed, not pushed, and land on the Mac's trunk with land.sh.
+- [x] Tests on the Pixel (2026-12-14: "why not run tests on my pixel instead of the linux worker?"): `scripts/android/test-app.sh` (instrumented tests) and `test-core.sh` (hrx-core's tests built for arm64) run on my Pixel on the Mac's USB, and on the Mac's emulator when the phone is busy, unplugged, hot or locked (slot.py's `android-any`, `slot-lane.sh`). They never enter my PIN, touch only Herb's Remixer, and remove the test app and copied files afterwards. Linux keeps `scripts/check.sh`.
   - [x] Android
 
-- [x] Finish Herb's Remixer (dunkelherzmann, 2026-12-15), including CUE import and click removal.
+- [x] Finish Herb's Remixer (2026-12-15), including CUE import and click removal.
   - [x] Android
-- [x] Remove Back Up and Restore from Backup (dunkelherzmann, 2026-12-15). The later request below also retires Trash.
+- [x] Remove Back Up and Restore from Backup (2026-12-15). The later request below also retires Trash.
   - [x] Android
-- [x] Remove from Queue for finished jobs (dunkelherzmann, 2026-12-15). Keep History and offer the file choice below.
+- [x] Remove from Queue for finished jobs (2026-12-15). Keep History and offer the file choice below.
   - [x] Android
 
-- [x] Remove the Trash bin (dunkelherzmann, 2026-12-15). When removing a finished job, ask whether to Keep files or Delete files permanently. Cancel leaves everything in place. Only files generated by that job can be deleted here.
+- [x] Remove the Trash bin (2026-12-15). When removing a finished job, ask whether to Keep files or Delete files permanently. Cancel leaves everything in place. Only files generated by that job can be deleted here.
   - [x] Android
-- [x] After a successful job, ask whether to remove the original source file (dunkelherzmann, 2026-12-15). Keep the original unless the user explicitly chooses removal. Protect in-place edits and originals still needed by another job.
+- [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless the user explicitly chooses removal. Protect in-place edits and originals still needed by another job.
   - [x] Android
 - [x] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** [Version 0.1.311](https://github.com/dunkelherzmann/remixer/releases/tag/v0.1.311) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
   - [x] Android
@@ -117,7 +117,7 @@ dunkelherzmann's requests, in order. Ticked once shipped.
   - [x] Linux
   - [x] macOS
   - [x] Windows
-- [x] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of dunkelherzmann's other desktop apps.
+- [x] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of my other desktop apps.
   - [x] Linux
   - [x] macOS
   - [x] Windows

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs a test script on a device, through slot.py (RX1, from Herb's Download Manager's phone lane): dunkelherzmann's Pixel on
+# Runs a test script on a device, through slot.py (RX1, from Herb's Download Manager's phone lane): my Pixel on
 # the Mac's USB first, the Mac's emulator hdm-test when the phone is busy, unplugged or hot (slot.py's android-any) or
 # locked (the script exits 3; this runs it again on the emulator). HRX_DEVICE=emulator or phone asks for one lane.
 #   slot-lane.sh lane                      the slot.py resource to wait in

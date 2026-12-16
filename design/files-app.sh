@@ -1,6 +1,6 @@
 #!/bin/sh
 # Takes pictures of Android's Files app (DocumentsUI) on the shared test emulator (hdm-test: Pixel 8, Android 16),
-# light and dark, so the mockups' colours come from the real app (dunkelherzmann's rule: a platform's own colours, from
+# light and dark, so the mockups' colours come from the real app (use a platform's own colours, from
 # pictures of its apps, never from memory). Holds the machine-wide `emulator` slot. The pictures are Google's and stay
 # out of git: they go to .investigation/files-app/. Night mode is put back afterwards, and an emulator this script
 # started is shut down again.

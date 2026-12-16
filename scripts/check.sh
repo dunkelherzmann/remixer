@@ -16,7 +16,7 @@
 #   ~/.cache/hrx-check-target, kept between runs; the full logs stay in ~/.cache/hrx-check-logs/hrx-check-BRANCH/ there
 #   until the branch's next run. Linux has no AcoustID key file, so its APK is built with lookups off; the check needs
 #   none.
-# - Linux marked down (`slot.py down linux`, from the agent queue's crew-slots.json: dunkelherzmann's rule, when a machine
+# - Linux marked down (`slot.py down linux`, from the agent queue's crew-slots.json: when a machine
 #   stops answering, reroute and don't hold work for it): scripts/check-here.sh runs here in the Mac's slot instead,
 #   on the checkout as it is. A Linux that isn't marked down but doesn't answer fails the check: no fallback.
 #

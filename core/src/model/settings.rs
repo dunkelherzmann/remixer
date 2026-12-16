@@ -48,7 +48,7 @@ pub struct Settings {
     pub output_folder: String,
     /// The file naming pattern (§7), in the words Settings shows: Artist, Album, Year, NN (track), D (disc), Title.
     pub file_naming: String,
-    /// "Tag files in place": off, so single tracks are tagged as copies (dunkelherzmann's choice) and the originals stay.
+    /// "Tag files in place": off, so single tracks are tagged as copies (my choice) and the originals stay.
     pub tag_in_place: bool,
     pub id3_version: Id3Version,
     pub cover_size: CoverSize,
