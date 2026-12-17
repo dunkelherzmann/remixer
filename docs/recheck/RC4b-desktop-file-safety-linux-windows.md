@@ -6,7 +6,7 @@ Windows ran `prove.py head` and both mutant sets at `7b92b38`; B208's test then 
 
 Not proved on Windows: B57, B126, B172, B204 and B244. Each has a clause whose only test is Unix-only (a symbolic link and a pipe, a hard link, an extended attribute, a file mode, a read-only folder); proposed as RC4c-desktop-file-safety-windows-tests. Their Windows sub-boxes stay open.
 
-B210's copy fallback is now reached (`queued_copy_fallback_is_private`, through a test-only switch in `jobs/publication.rs`), and it fails under M-B210b on the Mac too (`macos/mut-rc4b.json`), so B210's macOS sub-box, left open by RC4, is ticked as well. Android sub-boxes stay open: this piece checked the desktop only.
+`queued_copy_fallback_is_private` reaches B210's copy fallback through a test-only switch in `jobs/publication.rs` and fails under M-B210b on the Mac too (`macos/mut-rc4b.json`), so B210's macOS sub-box, left open by RC4, is ticked as well. Android sub-boxes stay open: this piece checked the desktop only.
 
 Counts: Linux met 34, Linux superseded 1, Windows met 25, Windows not proved 5, Windows superseded 1
 

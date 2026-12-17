@@ -133,8 +133,8 @@ NOTES = [
     "link and a pipe, a hard link, an extended attribute, a file mode, a read-only folder); proposed as "
     "RC4c-desktop-file-safety-windows-tests. Their Windows sub-boxes stay open.",
     "",
-    "B210's copy fallback is now reached (`queued_copy_fallback_is_private`, through a test-only switch in "
-    "`jobs/publication.rs`), and it fails under M-B210b on the Mac too (`macos/mut-rc4b.json`), so B210's macOS "
+    "`queued_copy_fallback_is_private` reaches B210's copy fallback through a test-only switch in "
+    "`jobs/publication.rs` and fails under M-B210b on the Mac too (`macos/mut-rc4b.json`), so B210's macOS "
     "sub-box, left open by RC4, is ticked as well. Android sub-boxes stay open: this piece checked the desktop only.",
 ]
 
