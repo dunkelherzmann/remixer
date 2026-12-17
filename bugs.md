@@ -48,8 +48,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
   I still need the Windows check: the Windows worker was unreachable, and this fix has no test yet (RC4b).
 
-- [ ] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
-  - [ ] Android
+- [x] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
+  - [x] Android
 
 - [ ] The menu button shows a missing character on Windows.
   - [ ] Windows
@@ -107,8 +107,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
-- [ ] The screenshot test leaves its sample Import and Queue entries behind, so the queue service test fails when both run together.
-  - [ ] Android
+- [x] The screenshot test leaves its sample Import and Queue entries behind, so the queue service test fails when both run together.
+  - [x] Android
 - [ ] Replacing a reviewed recording can apply old cuts to new audio and offer to remove the replacement. Verify the input before writing.
   - [ ] Linux
   - [x] macOS
@@ -238,8 +238,8 @@ Bug reports, in order. Ticked once fixed.
   - [x] macOS
   - [ ] Windows
   I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
-- [ ] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
-  - [ ] Android
+- [x] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
+  - [x] Android
 - [ ] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
   - [ ] Linux
   - [x] macOS
@@ -358,8 +358,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Android refused to load the original-file prompt after adding bulk selection. The generated method name was invalid.
-  - [ ] Android
+- [x] Android refused to load the original-file prompt after adding bulk selection. The generated method name was invalid.
+  - [x] Android
 - [ ] A finished album with an already removed source can block cleanup for another album.
   - [ ] Linux
   - [x] macOS
@@ -368,32 +368,32 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] A single Android source could be deleted without the second confirmation.
-  - [ ] Android
-- [ ] Undo after album grouping can leave extra jobs for tracks it returned to Import.
-  - [ ] Android
-- [ ] Android counts picks as files and some selection actions are too small or hard to read.
-  - [ ] Android
+- [x] A single Android source could be deleted without the second confirmation.
+  - [x] Android
+- [x] Undo after album grouping can leave extra jobs for tracks it returned to Import.
+  - [x] Android
+- [x] Android counts picks as files and some selection actions are too small or hard to read.
+  - [x] Android
 - [ ] On Windows the Keep originals button needs visible focus.
   - [ ] Windows
-- [ ] Android Help still describes three import choices and counts jobs. The queue selection icon lacks a long-press explanation.
-  - [ ] Android
-- [ ] One unreadable document in an Android provider folder can block readable songs.
-  - [ ] Android
-- [ ] Switching tabs resets unchecked Android imports.
-  - [ ] Android
-- [ ] Undo on a changed folder can cancel a job without restoring its file. Opening a large folder during Undo can freeze Queue.
-  - [ ] Android
-- [ ] Double-tapping Review selection on Android can immediately confirm deletion.
-  - [ ] Android
-- [ ] Undo after Remove or Clear All can accept changed folder contents or block the Android interface during a slow transfer.
-  - [ ] Android
-- [ ] Undo after removing a folder or clearing Import can reselect unchecked Android songs when their file IDs change.
-  - [ ] Android
-- [ ] Clearing Import or removing a job during Android Start can discard the staged copy of an unchecked recording.
-  - [ ] Android
-- [ ] Android cleanup can miss a newly grouped song when it reads job IDs and their files separately.
-  - [ ] Android
+- [x] Android Help still describes three import choices and counts jobs. The queue selection icon lacks a long-press explanation.
+  - [x] Android
+- [x] One unreadable document in an Android provider folder can block readable songs.
+  - [x] Android
+- [x] Switching tabs resets unchecked Android imports.
+  - [x] Android
+- [x] Undo on a changed folder can cancel a job without restoring its file. Opening a large folder during Undo can freeze Queue.
+  - [x] Android
+- [x] Double-tapping Review selection on Android can immediately confirm deletion.
+  - [x] Android
+- [x] Undo after Remove or Clear All can accept changed folder contents or block the Android interface during a slow transfer.
+  - [x] Android
+- [x] Undo after removing a folder or clearing Import can reselect unchecked Android songs when their file IDs change.
+  - [x] Android
+- [x] Clearing Import or removing a job during Android Start can discard the staged copy of an unchecked recording.
+  - [x] Android
+- [x] Android cleanup can miss a newly grouped song when it reads job IDs and their files separately.
+  - [x] Android
 - [ ] Desktop Help names Tag Folder on the initial Import screen, where the choice is Folders under Tag Tracks.
   - [ ] Linux
   - [x] macOS
@@ -452,8 +452,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Desktop split instructions in the phone help source break the Android help consistency test.
-  - [ ] Android
+- [x] Desktop split instructions in the phone help source break the Android help consistency test.
+  - [x] Android
 - [ ] A cached track list with repeated or skipped positions within a disc can qualify on duration.
   - [ ] Linux
   - [x] macOS
@@ -473,8 +473,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Android Queue confirmation puts Remove above Cancel, contrary to the safe default.
-  - [ ] Android
+- [x] Android Queue confirmation puts Remove above Cancel, contrary to the safe default.
+  - [x] Android
 - [ ] Back to album and Next can replace manual track matches for the same album.
   - [ ] Linux
   - [ ] macOS
@@ -489,8 +489,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Selected cut text fades below readable contrast on compact Linux.
   - [ ] Linux
-- [ ] Android Queue and Next controls under the wizard steps measure less than 48 dp.
-  - [ ] Android
+- [x] Android Queue and Next controls under the wizard steps measure less than 48 dp.
+  - [x] Android
 - [ ] Returning to the same album can switch Tracklist only back to audio output.
   - [ ] Linux
   - [ ] macOS
@@ -536,23 +536,23 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
   - [ ] Android
   I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
-- [ ] Next silently drops a different pressing selected in the album picker and can show tags for the previous release.
-  - [ ] Android
-- [ ] Large text reverses the pressing confirmation buttons and the question opens too low.
-  - [ ] Android
-- [ ] Clearing a partial selection of jobs or originals requires selecting everything first.
-  - [ ] Android
-- [ ] Separate songs can advance to an unusable tag preview without choosing a release.
-  - [ ] Android
-- [ ] After skipping a release to check cuts, a recording can still reach Tags without a required match.
-  - [ ] Android
-- [ ] The prompt to choose a release touches Back and Next in the Android split editor.
-  - [ ] Android
-- [ ] After a paused job reopens with a saved release ID, Tags can show an identification error even after lookup finishes.
-  - [ ] Android
+- [x] Next silently drops a different pressing selected in the album picker and can show tags for the previous release.
+  - [x] Android
+- [x] Large text reverses the pressing confirmation buttons and the question opens too low.
+  - [x] Android
+- [x] Clearing a partial selection of jobs or originals requires selecting everything first.
+  - [x] Android
+- [x] Separate songs can advance to an unusable tag preview without choosing a release.
+  - [x] Android
+- [x] After skipping a release to check cuts, a recording can still reach Tags without a required match.
+  - [x] Android
+- [x] The prompt to choose a release touches Back and Next in the Android split editor.
+  - [x] Android
+- [x] After a paused job reopens with a saved release ID, Tags can show an identification error even after lookup finishes.
+  - [x] Android
 
-- [ ] At 130% text size, Undo and Redo leave too little room for the number of cuts to check.
-  - [ ] Android
+- [x] At 130% text size, Undo and Redo leave too little room for the number of cuts to check.
+  - [x] Android
 - [ ] A lookup in progress can replace a manually confirmed single track.
   - [ ] Linux
   - [ ] macOS
@@ -591,8 +591,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Reading split metadata on a paused job started decoding the recording on the UI thread in the development build.
-  - [ ] Android
+- [x] Reading split metadata on a paused job started decoding the recording on the UI thread in the development build.
+  - [x] Android
 - [ ] After a failed lookup, picking a release or editing hints can bring back the previous track lengths.
   - [ ] Linux
   - [x] macOS
@@ -601,8 +601,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Adding or moving an ordinary split point can start a second decode while the waveform is loading in the development build.
-  - [ ] Android
+- [x] Adding or moving an ordinary split point can start a second decode while the waveform is loading in the development build.
+  - [x] Android
 - [x] The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
   - [x] macOS
 - [ ] Automatic cuts can turn into manual cuts on restart. Undo can leave the tracklist in manual mode after confirming the same times.
