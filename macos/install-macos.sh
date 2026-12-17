@@ -68,19 +68,28 @@ if [ -e "$dest" ] || [ -L "$dest" ]; then
 ObjC.import('AppKit')
 function run(argv) {
     const apps = $.NSRunningApplication.runningApplicationsWithBundleIdentifier('org.herbsremixer.app')
-    let state = 'no'
+    let pids = []
     for (let i = 0; i < apps.count; ++i) {
         const app = apps.objectAtIndex(i)
         if (ObjC.unwrap(app.bundleURL.path) !== argv[0]) continue
-        state = 'yes'
+        pids.push(app.processIdentifier)
         app.terminate
-        for (let j = 0; j < 120 && !app.isTerminated; ++j) delay(0.25)
-        if (!app.isTerminated) throw Error('Close Remixer and retry.')
     }
-    return state
+    return pids.join(' ') || 'no'
 }
 JS
 )
+    if [ "$running" != no ]; then
+        echo "Confirm closing Remixer to continue."
+        for pid in $running; do
+            count=0
+            while kill -0 "$pid" 2>/dev/null; do
+                [ "$count" -lt 60 ] || fail "Close Remixer and retry."
+                sleep 1
+                count=$((count + 1))
+            done
+        done
+    fi
     move "$dest" "$stage/previous.app"
 fi
 if ! move -n "$app" "$dest" || [ -d "$app" ]; then
@@ -94,7 +103,11 @@ if ! move -n "$app" "$dest" || [ -d "$app" ]; then
     fail "Could not install Remixer."
 fi
 echo "Installed $dest"
-if [ "$running" = yes ]; then
+if [ -d "$stage/previous.app" ]; then
+    # Stay in the private staging directory even if its parent is renamed.
+    (cd "$stage" && { rm -rf previous.app 2>/dev/null || privileged /bin/rm -rf previous.app; })
+fi
+if [ "$running" != no ]; then
     echo "Reopening Remixer"
     open "$dest"
 fi

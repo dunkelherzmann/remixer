@@ -40,11 +40,15 @@ echo "Verified $name"
 flatpak ps --columns=application,child-pid > "$stage/apps"
 pids=$(awk -v app="$id" '$1 == app && $2 ~ /^[1-9][0-9]*$/ {print $2}' "$stage/apps")
 for pid in $pids; do
-    echo "Requesting shutdown of Remixer ($pid)"
-    kill -TERM "$pid"
+    echo "Please close Remixer and confirm quitting. Waiting up to a minute."
+    # Wayland may hide the window. Never bypass Remixer's busy check.
+    if command -v wmctrl >/dev/null && wmctrl -lp > "$stage/windows" 2>/dev/null; then
+        window=$(awk -v pid="$pid" '$3 == pid {print $1; exit}' "$stage/windows")
+        if [ -n "$window" ]; then wmctrl -ic "$window" || :; fi
+    fi
     count=0
     while kill -0 "$pid" 2>/dev/null; do
-        [ "$count" -lt 30 ] || fail "Close Remixer and try again."
+        [ "$count" -lt 60 ] || fail "Close Remixer and try again."
         sleep 1
         count=$((count + 1))
     done

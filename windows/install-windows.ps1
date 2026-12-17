@@ -79,6 +79,10 @@ function Install-HerbsRemixer {
         if (!$dir) { $dir = Join-Path $root 'Herbs Remixer' }
         $exe = Join-Path $dir 'herbs-remixer.exe'
         $running = @(Get-Process herbs-remixer -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
+        $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+        if ($running | Where-Object { $_.SessionId -ne $session }) {
+            throw 'Remixer is open in another session. Ask that user to close it and retry.'
+        }
         foreach ($app in $running) {
             Write-Host 'Asking Remixer to close.'
             if (!$app.CloseMainWindow() -or !$app.WaitForExit(30000)) { throw 'Close Remixer and retry.' }
