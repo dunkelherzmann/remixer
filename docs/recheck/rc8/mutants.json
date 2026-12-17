@@ -1,0 +1,54 @@
+[
+ {
+  "id": "M-B359-wrote",
+  "entries": [
+   "B359"
+  ],
+  "file": "desktop/src/main.rs",
+  "old": "        quantity(files, \"file\", \"files\")\n    )",
+  "new": "        format!(\"{files} files\")\n    )",
+  "tests": [
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular"
+  ],
+  "why": "the footer reports a single output as Wrote 1 files"
+ },
+ {
+  "id": "M-B359-batch",
+  "entries": [
+   "B359"
+  ],
+  "file": "desktop/src/views.rs",
+  "old": "format!(\"{}, {long_files} long\", quantity(tracks, \"song\", \"songs\"))",
+  "new": "format!(\"{tracks} songs, {long_files} long\")",
+  "tests": [
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular"
+  ],
+  "why": "the Import table shows a batch with one song as 1 songs"
+ },
+ {
+  "id": "M-tab",
+  "entries": [
+   "E112"
+  ],
+  "file": "desktop/src/theme.rs",
+  "old": "pub(super) fn selected_section(visuals: &egui::Visuals) -> Color32 {\n    visuals.strong_text_color()",
+  "new": "pub(super) fn selected_section(visuals: &egui::Visuals) -> Color32 {\n    visuals.hyperlink_color",
+  "tests": [
+   "herbs-remixer:a_selected_settings_section_is_readable_in_both_themes"
+  ],
+  "why": "the selected Settings section is drawn in link blue on the selection fill again"
+ },
+ {
+  "id": "M-band",
+  "entries": [
+   "B73"
+  ],
+  "file": "desktop/src/views.rs",
+  "old": "    ui.add_space((rect.height() + 3. + ui.spacing().item_spacing.y - used).max(0.));\n",
+  "new": "",
+  "tests": [
+   "herbs-remixer:the_first_row_starts_below_the_heading_band"
+  ],
+  "why": "the heading row reserves only its label's height, so the first row starts inside the band"
+ }
+]
