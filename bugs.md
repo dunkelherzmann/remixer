@@ -2,555 +2,555 @@
 
 Bug reports, in order. Ticked once fixed.
 
-- [x] 2026-12-07 (Mac): **A burst could break a host's request limit.** *Found in testing*: R05's `a_burst_keeps_the_host_limit` failed once in check.sh under load, with two requests 84.3 ms apart against a 100 ms limit. The queue booked each request's slot ahead, so a thread that woke late from its wait went closer to the next one than the limit allows; each request now goes at least the interval after the one before it really went, and the test server stamps requests as it accepts them. #15
-- [x] **check.sh breaks on a branch name with a single quote** (*found* 2026-12-07 by the Reviewer on #14). The branch name goes to the Linux worker inside single quotes, so a `'` in it (git allows one) breaks the command there. The check then fails loudly; it can't pass falsely. Branches here are `claude/…` and `feat/…`. Fix: refuse names with characters outside `A-Za-z0-9/._-` before building the command, with a case in `scripts/tests/test_check.py`. **Fixed:** check.sh refuses such a name (exit 2) before taking any slot; `test_a_branch_name_the_worker_command_cannot_quote_is_refused`.
-- [x] **Agents ran check.sh bare and lost a whole check** (*found* 2026-12-07 by the Sage, R09; seen in 2 sessions). They ran `sh scripts/check.sh` to a file, so pr-land.sh had no check-log record at the head, exited 11, and the check ran again. CLAUDE.md's Build and test line didn't say to go through check-log.py. **Fixed:** that line now says to run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`.
-- [x] **check.sh's security step failed on serde_json 1.0.154** (*found* 2026-12-14 by W1 in RL1's check). Three RustSec advisories of 2026-12-06 (RUSTSEC-2026-0649, 0650 and 0659; one lets untrusted JSON overflow the stack) blocked every landing. **Fixed:** serde_json 1.0.157 in `Cargo.lock`.
-- [x] **Tags written over an unsynchronised ID3v2.3 tag can't be read back** (*found* 2026-12-14 by R16 in its end-to-end test). archive.org's MP3s (The Slip's tracks) start with an ID3v2.3 tag whose header has the unsynchronisation flag (0x80). After `tags::write` (in place or `tag_copy`), the file's ID3v2.4 tag keeps the flag and `tags::read` finds no title or any other field. my files are MP3s, so tagging such a file loses its tags as far as other players are concerned. R16's test copies the tracks through ffmpeg first; the fix belongs in `core/src/tags` (a follow-up to R13), with a test on such a file. **Fixed (R40):** lofty kept the tag's unsynchronisation flag but wrote its frames plain; the flag is cleared before writing. `core/tests/tags.rs` `an_unsynchronised_tag_is_written_and_read_back` (archive.org's own file; failed before the fix), R16's six-track test now uses archive.org's files as they are, and on the emulator the six Slip tracks were tagged as copies and read back by Android's own reader.
-- [x] **check.sh failed a passing Linux run as "no rust line"** (*found* 2026-12-14 by R22 in its check at 42e88d0). The worker's log came back with a hole of NUL bytes just before `rust: passed` (the file cut while another writer still held it further on), so the Mac's grep took it for a binary file, missed both phase lines and failed a run whose Rust and Android checks had passed. **Fixed:** check.sh strips NUL bytes from the worker's log before reading it; `test_nul_bytes_before_a_phase_line_still_count_it`.
-- [x] **History has no Export Cue Sheet… for a finished long file** (*found* 2026-12-14 by R28; the Designer asked for it to be recorded). design/history.png's long-press menu offers Export Cue Sheet… on long files, but the contract's `export_cue(job_id)` needs a live job and a `HistoryEntry` names none, so R28's menu leaves the item out. Fix: a follow-up contract piece adds a History-entry variant (for example `export_cue_for_history(history_id)`, or the job id on `HistoryEntry`); then History's menu gets the item between Change Release… and the divider, for Split and Tracklist only. Fixed by R20: `export_history_cue(history_id)` in the contract; History's long press offers Export Cue Sheet… for Split and Tracklist only entries, in the job screen's export sheet (Designer PASS 2026-12-15).
-- [x] **Back Up… is not in the Share sheet** (*found* 2026-12-14 by R31). It goes through Files only: the Share sheet needs a FileProvider in the manifest, which the service piece (R21) adds with the Share sheet's files; then Back Up… offers Share… beside Save to Files…. *R40:* still open: it needs a small sheet (Save to Files… / Share…) with its own mockup, which is a design change for its own piece. I retired backup and restore, including sharing backups.
-- [x] **Restore's safety copy is given to the backend as a file:// address** (*found* 2026-12-14 by the Reviewer on R31). Restore from Backup… first saves the current data with back_up(file://…/backups/before-restore-….hrxbackup); api.rs speaks of a file the Share sheet or Files gave. If the real backend (R20) opens only content:// addresses, every Restore stops at that first save (safely: nothing is restored). R20 or R40 to confirm. Fixed by R20: the real backend takes `file://` addresses (escapes decoded) as well as paths; ffi's back_up_and_restore test backs up to one.
-- [x] **The menu's notes and its dialogs in dark at 130% unseen** (*found* 2026-12-15 by the Designer on R31). The backup notes (failed, Backup saved, Restored from the backup) are Toasts the JVM pictures can't draw, and Quit, Restore, the crash offer and Help have no dark picture at 130%: R40's emulator run to take them, checking that the failure note says what broke and what to do. *R40:* Quit, About and Help were taken dark at 130% on hdm-test (ScreensTest) and judged by the Designer; the backup Toasts are still unseen (Back Up… goes through Files' picker, which the test doesn't drive). The backup messages and Restore dialog went away with backup and restore.
-- [x] **Tracklist only and Save cover.jpg can't write into the Music folder** (*found* 2026-12-15 by R20 on hdm-test, Android 16). Android lets an app create only audio files in the shared Music folder by path: `cover.jpg`, `cover.png`, `.cue`, `.txt` and any temporary name without an audio extension are refused with EPERM (a probe test, without storage permissions). R20 gave the core's temporary files their audio extension, so tracks are written; a tracklist (.txt) and cover.jpg still fail there. Fix: write those through the output folder's tree grant (Settings ▸ Output folder) or MediaStore, or put them beside in Documents. **Fixed (R40):** a tracklist or cover.jpg the shared folder refuses goes to the same place under Documents (`Music/Artist/Album/cover.jpg` → `Documents/Artist/Album/cover.jpg`), History names that folder, and Undo takes it back. Proven on hdm-test (EndToEndTest) and in `core/src/jobs/tests.rs` with a read-only Music folder.
-- [x] **Screens call the backend on the main thread** (*found* 2026-12-15 by R20). The fake answered at once; on the real backend Import's Add (which copies a file the app can't read by path), Write Tags, Detect Silence…, the waveform's first read of a long file and Restore run for seconds on the main thread, so a big file can freeze the screen (ANR). Fix: each screen runs these calls off the main thread (R40 sees it on the emulator). **Fixed (R40):** Import's Add, the Share sheet's add, Back Up… and Restore now run on one background worker in order (`ui/OffMain.kt`); Write Tags, Detect Silence…, the waveform and the release search already did.
-- [x] **Picked files are copied into the app's storage** (*found* 2026-12-15 by R20). Without a storage permission an app can't read another app's audio by path (Android 11+), so `LocalFiles` copies what the picker gives into `files/imports/` (a 2-hour long file is about 1 GB); a copy leaves once no job or Import row uses it, but a finished job stays in the queue, so its copy stays too. Fix to choose: ask for READ_MEDIA_AUDIO (READ_EXTERNAL_STORAGE before Android 13) so files are read where they are, and drop a finished job's copy. *R40:* left open on purpose: a finished job's copy is what Change Release… splits again, and reading in place means asking for READ_MEDIA_AUDIO and, to tag in place, a MediaStore write request each time; that is a choice for me. Removing a finished job releases its private copies when no other job or Import row needs them. Keeping a job still allows Change Release without broad storage access.
-- [x] **After a restart a finished job's cue sheet and tracklist lose their titles** (*found* 2026-12-15 by R20). The runner keeps a job's lookups (its matches) in memory only, so once the app restarts, History's Export Cue Sheet… (and a reopened job's exports) name the parts without their matched titles. Fix: keep the matched titles with the job in the store. **Fixed (R40):** the cue sheet is kept with its History entry when the job is written (`a_written_jobs_cue_sheet_keeps_its_titles_after_a_restart`); History's Export Cue Sheet… and a written job's export read it from there.
-- [x] **The fake backend keeps the queue's notification on while the app is open** (*found in testing* 2026-12-15 by R21). Its sample Greatest Hits waits as the next job and no fake job moves by itself, so with the fake the service starts whenever the window opens and stays until Pause All or Quit. It goes once R20's real backend runs the queue; check then that the service stops when the queue empties. *R40:* not checked: the e2e tests run their own backends, not the app's queue service. On the Pixel the service updated its notification after a screen-off write. Both stopped when the queue emptied.
-- [x] **Files from the Share sheet may become unreadable before their job runs** (*found* 2026-12-15 by R21). Most apps share a file without a lasting grant: the grant may end when the window's task closes, and at the latest when the app's process ends or the phone restarts, so a queued job made from shared files can lose them; Files' own picks keep theirs. The real backend (R20) should copy or re-ask for such a file before a restart loses it. **Fixed (R40):** R20's `LocalFiles` already copies a file the app can't read by path at the moment it is added, while the Share's grant lasts; R40 moved that add off the main thread, onto the worker that also runs Back Up and Restore, so a copy can now start a moment later; a Share of a file the app can't read by path was not tried on a device.
-- [x] **A CUE sheet can't be added to split a long file** (*found* 2026-12-15 by R40). Split One Long File's picker offers .cue files and `core/src/cue` parses them, but neither the core's jobs nor the real backend uses a picked .cue: no job takes its track times and titles. Fix: an added .cue names its audio file and gives the job its split points and titles. The picker pairs a CUE sheet with its audio and the job uses its titles and split points.
-- [x] **An undone job's Queue card still says "Done · written to …"** (*found* 2026-12-15 by the Designer on R40's emulator pictures). After Undo, History greys the entry and the Trash holds its files, but the job's card under Done today still says the files were written to `Music/Brad Sucks/Out of It (2008)`. Fix: an undone job's card says it was undone (or leaves Done today). An undone job leaves Done today. Its History entry shows when it was undone.
-- [x] **Track lengths differ by a second between screens** (*found* 2026-12-15 by the Designer on R40). The Slip's track 1 is 1:25 on Import and Split but 1:24 on Tags: two causes, found by the Adversary: Import cuts the seconds off (`ui/importscreen/ImportShell.kt` `ms / 1000u`) while Split and Tags round (`ui/job/split/SplitModel.kt` `(ms + 500) / 1000`), and Tags shows the track's length after Trim Silence (`core/src/jobs/write.rs`, `e - s`) while Split shows the untrimmed part. Fix: one rounding for every screen, and Tags either says the length is trimmed or shows the same span as Split. All three screens round the same span before trimming.
-- [x] **Quit's question reads oddly with one job left** (*found* 2026-12-15 by the Designer on R40): "Quit with 1 job left? 1 of them waits for you." Fix: "It waits for you." for a single job (English and Spanish). Quit uses singular wording in English and Spanish.
-- [x] **Release shows MusicBrainz's raw country code and breaks before a dot** (*found* 2026-12-15 by the Designer on R40): "XW · The Null Corporation HALO 27 · Digital Media" then "· 10 tracks" on its own line; Other releases rows too ("2008 · Digital Media" then "· 11 tracks" at 130%). Fix: XW as "Worldwide" (country names, not codes) and break lines between items, never before a separator. Release now uses country names and wraps between items.
-- [x] **Settings' off switches hardly show** (*found* 2026-12-15 by the Designer on R40): the off knob and edge (#BDC1C6 on #ECEEF0) measure 1.56:1 in light, 2.66:1 in dark; the mockup's off switch has a dark knob. Fix: at least 3:1, as the mockup. The off state now uses a darker outline and knob in light mode and a lighter pair in dark mode.
-- [x] **A tall empty band between the status bar and each screen's title** (*found* 2026-12-15 by the Designer on R40's emulator pictures): about 60 dp on Import, Queue, History, Settings, Trash and the job screen, where the mockups put the title right under the status bar. Fix: the top bar as tall as the mockup's. The screens now apply the status bar inset once.
-- [x] **Trash's Restore uses History's clock glyph** (*found* 2026-12-14 by the Designer on R30, seen again on R40's emulator pictures). The mockup has a plain circular restore arrow. I removed Trash and its Restore action.
-- [x] **Split's Undo and Redo glyphs aren't the mockup's** (*found* 2026-12-15 by the Designer on R40): Material's hooked arrows, where design/waveform.png draws circular ones. Fix: the mockup's glyphs, or record Material's as chosen. Split now uses circular arrows.
-- [x] **A one-track job's Queue card is titled with its album over the raw file name** (*found* 2026-12-15 by the Designer on R40): "Out of It" over "Brad_Sucks_-_04_-_Bad_Sign.mp3 · 3:52", the same title as the album job above it; the mockup titles it "1 track". Fix: "1 track", or the album with the tagged title instead of the file name. Single tracks now show the track count as the title.
-- [x] **Trash's bottom actions crowd at 130%** (*found* 2026-12-15 by the Designer on R40): "Delete Forever…" and "Empty Trash…" about 12 dp apart, the second running to the edge. Fix: two-line labels as Split's toolbar. I removed Trash and its bottom actions.
+- [ ] 2026-12-07 (Mac): **A burst could break a host's request limit.** *Found in testing*: R05's `a_burst_keeps_the_host_limit` failed once in check.sh under load, with two requests 84.3 ms apart against a 100 ms limit. The queue booked each request's slot ahead, so a thread that woke late from its wait went closer to the next one than the limit allows; each request now goes at least the interval after the one before it really went, and the test server stamps requests as it accepts them. #15
+- [ ] **check.sh breaks on a branch name with a single quote** (*found* 2026-12-07 by the Reviewer on #14). The branch name goes to the Linux worker inside single quotes, so a `'` in it (git allows one) breaks the command there. The check then fails loudly; it can't pass falsely. Branches here are `claude/…` and `feat/…`. Fix: refuse names with characters outside `A-Za-z0-9/._-` before building the command, with a case in `scripts/tests/test_check.py`. **Fixed:** check.sh refuses such a name (exit 2) before taking any slot; `test_a_branch_name_the_worker_command_cannot_quote_is_refused`.
+- [ ] **Agents ran check.sh bare and lost a whole check** (*found* 2026-12-07 by the Sage, R09; seen in 2 sessions). They ran `sh scripts/check.sh` to a file, so pr-land.sh had no check-log record at the head, exited 11, and the check ran again. CLAUDE.md's Build and test line didn't say to go through check-log.py. **Fixed:** that line now says to run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`.
+- [ ] **check.sh's security step failed on serde_json 1.0.154** (*found* 2026-12-14 by W1 in RL1's check). Three RustSec advisories of 2026-12-06 (RUSTSEC-2026-0649, 0650 and 0659; one lets untrusted JSON overflow the stack) blocked every landing. **Fixed:** serde_json 1.0.157 in `Cargo.lock`.
+- [ ] **Tags written over an unsynchronised ID3v2.3 tag can't be read back** (*found* 2026-12-14 by R16 in its end-to-end test). archive.org's MP3s (The Slip's tracks) start with an ID3v2.3 tag whose header has the unsynchronisation flag (0x80). After `tags::write` (in place or `tag_copy`), the file's ID3v2.4 tag keeps the flag and `tags::read` finds no title or any other field. my files are MP3s, so tagging such a file loses its tags as far as other players are concerned. R16's test copies the tracks through ffmpeg first; the fix belongs in `core/src/tags` (a follow-up to R13), with a test on such a file. **Fixed (R40):** lofty kept the tag's unsynchronisation flag but wrote its frames plain; the flag is cleared before writing. `core/tests/tags.rs` `an_unsynchronised_tag_is_written_and_read_back` (archive.org's own file; failed before the fix), R16's six-track test now uses archive.org's files as they are, and on the emulator the six Slip tracks were tagged as copies and read back by Android's own reader.
+- [ ] **check.sh failed a passing Linux run as "no rust line"** (*found* 2026-12-14 by R22 in its check at 42e88d0). The worker's log came back with a hole of NUL bytes just before `rust: passed` (the file cut while another writer still held it further on), so the Mac's grep took it for a binary file, missed both phase lines and failed a run whose Rust and Android checks had passed. **Fixed:** check.sh strips NUL bytes from the worker's log before reading it; `test_nul_bytes_before_a_phase_line_still_count_it`.
+- [ ] **History has no Export Cue Sheet… for a finished long file** (*found* 2026-12-14 by R28; the Designer asked for it to be recorded). design/history.png's long-press menu offers Export Cue Sheet… on long files, but the contract's `export_cue(job_id)` needs a live job and a `HistoryEntry` names none, so R28's menu leaves the item out. Fix: a follow-up contract piece adds a History-entry variant (for example `export_cue_for_history(history_id)`, or the job id on `HistoryEntry`); then History's menu gets the item between Change Release… and the divider, for Split and Tracklist only. Fixed by R20: `export_history_cue(history_id)` in the contract; History's long press offers Export Cue Sheet… for Split and Tracklist only entries, in the job screen's export sheet (Designer PASS 2026-12-15).
+- [ ] **Back Up… is not in the Share sheet** (*found* 2026-12-14 by R31). It goes through Files only: the Share sheet needs a FileProvider in the manifest, which the service piece (R21) adds with the Share sheet's files; then Back Up… offers Share… beside Save to Files…. *R40:* still open: it needs a small sheet (Save to Files… / Share…) with its own mockup, which is a design change for its own piece. I retired backup and restore, including sharing backups.
+- [ ] **Restore's safety copy is given to the backend as a file:// address** (*found* 2026-12-14 by the Reviewer on R31). Restore from Backup… first saves the current data with back_up(file://…/backups/before-restore-….hrxbackup); api.rs speaks of a file the Share sheet or Files gave. If the real backend (R20) opens only content:// addresses, every Restore stops at that first save (safely: nothing is restored). R20 or R40 to confirm. Fixed by R20: the real backend takes `file://` addresses (escapes decoded) as well as paths; ffi's back_up_and_restore test backs up to one.
+- [ ] **The menu's notes and its dialogs in dark at 130% unseen** (*found* 2026-12-15 by the Designer on R31). The backup notes (failed, Backup saved, Restored from the backup) are Toasts the JVM pictures can't draw, and Quit, Restore, the crash offer and Help have no dark picture at 130%: R40's emulator run to take them, checking that the failure note says what broke and what to do. *R40:* Quit, About and Help were taken dark at 130% on hdm-test (ScreensTest) and judged by the Designer; the backup Toasts are still unseen (Back Up… goes through Files' picker, which the test doesn't drive). The backup messages and Restore dialog went away with backup and restore.
+- [ ] **Tracklist only and Save cover.jpg can't write into the Music folder** (*found* 2026-12-15 by R20 on hdm-test, Android 16). Android lets an app create only audio files in the shared Music folder by path: `cover.jpg`, `cover.png`, `.cue`, `.txt` and any temporary name without an audio extension are refused with EPERM (a probe test, without storage permissions). R20 gave the core's temporary files their audio extension, so tracks are written; a tracklist (.txt) and cover.jpg still fail there. Fix: write those through the output folder's tree grant (Settings ▸ Output folder) or MediaStore, or put them beside in Documents. **Fixed (R40):** a tracklist or cover.jpg the shared folder refuses goes to the same place under Documents (`Music/Artist/Album/cover.jpg` → `Documents/Artist/Album/cover.jpg`), History names that folder, and Undo takes it back. Proven on hdm-test (EndToEndTest) and in `core/src/jobs/tests.rs` with a read-only Music folder.
+- [ ] **Screens call the backend on the main thread** (*found* 2026-12-15 by R20). The fake answered at once; on the real backend Import's Add (which copies a file the app can't read by path), Write Tags, Detect Silence…, the waveform's first read of a long file and Restore run for seconds on the main thread, so a big file can freeze the screen (ANR). Fix: each screen runs these calls off the main thread (R40 sees it on the emulator). **Fixed (R40):** Import's Add, the Share sheet's add, Back Up… and Restore now run on one background worker in order (`ui/OffMain.kt`); Write Tags, Detect Silence…, the waveform and the release search already did.
+- [ ] **Picked files are copied into the app's storage** (*found* 2026-12-15 by R20). Without a storage permission an app can't read another app's audio by path (Android 11+), so `LocalFiles` copies what the picker gives into `files/imports/` (a 2-hour long file is about 1 GB); a copy leaves once no job or Import row uses it, but a finished job stays in the queue, so its copy stays too. Fix to choose: ask for READ_MEDIA_AUDIO (READ_EXTERNAL_STORAGE before Android 13) so files are read where they are, and drop a finished job's copy. *R40:* left open on purpose: a finished job's copy is what Change Release… splits again, and reading in place means asking for READ_MEDIA_AUDIO and, to tag in place, a MediaStore write request each time; that is a choice for me. Removing a finished job releases its private copies when no other job or Import row needs them. Keeping a job still allows Change Release without broad storage access.
+- [ ] **After a restart a finished job's cue sheet and tracklist lose their titles** (*found* 2026-12-15 by R20). The runner keeps a job's lookups (its matches) in memory only, so once the app restarts, History's Export Cue Sheet… (and a reopened job's exports) name the parts without their matched titles. Fix: keep the matched titles with the job in the store. **Fixed (R40):** the cue sheet is kept with its History entry when the job is written (`a_written_jobs_cue_sheet_keeps_its_titles_after_a_restart`); History's Export Cue Sheet… and a written job's export read it from there.
+- [ ] **The fake backend keeps the queue's notification on while the app is open** (*found in testing* 2026-12-15 by R21). Its sample Greatest Hits waits as the next job and no fake job moves by itself, so with the fake the service starts whenever the window opens and stays until Pause All or Quit. It goes once R20's real backend runs the queue; check then that the service stops when the queue empties. *R40:* not checked: the e2e tests run their own backends, not the app's queue service. On the Pixel the service updated its notification after a screen-off write. Both stopped when the queue emptied.
+- [ ] **Files from the Share sheet may become unreadable before their job runs** (*found* 2026-12-15 by R21). Most apps share a file without a lasting grant: the grant may end when the window's task closes, and at the latest when the app's process ends or the phone restarts, so a queued job made from shared files can lose them; Files' own picks keep theirs. The real backend (R20) should copy or re-ask for such a file before a restart loses it. **Fixed (R40):** R20's `LocalFiles` already copies a file the app can't read by path at the moment it is added, while the Share's grant lasts; R40 moved that add off the main thread, onto the worker that also runs Back Up and Restore, so a copy can now start a moment later; a Share of a file the app can't read by path was not tried on a device.
+- [ ] **A CUE sheet can't be added to split a long file** (*found* 2026-12-15 by R40). Split One Long File's picker offers .cue files and `core/src/cue` parses them, but neither the core's jobs nor the real backend uses a picked .cue: no job takes its track times and titles. Fix: an added .cue names its audio file and gives the job its split points and titles. The picker pairs a CUE sheet with its audio and the job uses its titles and split points.
+- [ ] **An undone job's Queue card still says "Done · written to …"** (*found* 2026-12-15 by the Designer on R40's emulator pictures). After Undo, History greys the entry and the Trash holds its files, but the job's card under Done today still says the files were written to `Music/Brad Sucks/Out of It (2008)`. Fix: an undone job's card says it was undone (or leaves Done today). An undone job leaves Done today. Its History entry shows when it was undone.
+- [ ] **Track lengths differ by a second between screens** (*found* 2026-12-15 by the Designer on R40). The Slip's track 1 is 1:25 on Import and Split but 1:24 on Tags: two causes, found by the Adversary: Import cuts the seconds off (`ui/importscreen/ImportShell.kt` `ms / 1000u`) while Split and Tags round (`ui/job/split/SplitModel.kt` `(ms + 500) / 1000`), and Tags shows the track's length after Trim Silence (`core/src/jobs/write.rs`, `e - s`) while Split shows the untrimmed part. Fix: one rounding for every screen, and Tags either says the length is trimmed or shows the same span as Split. All three screens round the same span before trimming.
+- [ ] **Quit's question reads oddly with one job left** (*found* 2026-12-15 by the Designer on R40): "Quit with 1 job left? 1 of them waits for you." Fix: "It waits for you." for a single job (English and Spanish). Quit uses singular wording in English and Spanish.
+- [ ] **Release shows MusicBrainz's raw country code and breaks before a dot** (*found* 2026-12-15 by the Designer on R40): "XW · The Null Corporation HALO 27 · Digital Media" then "· 10 tracks" on its own line; Other releases rows too ("2008 · Digital Media" then "· 11 tracks" at 130%). Fix: XW as "Worldwide" (country names, not codes) and break lines between items, never before a separator. Release now uses country names and wraps between items.
+- [ ] **Settings' off switches hardly show** (*found* 2026-12-15 by the Designer on R40): the off knob and edge (#BDC1C6 on #ECEEF0) measure 1.56:1 in light, 2.66:1 in dark; the mockup's off switch has a dark knob. Fix: at least 3:1, as the mockup. The off state now uses a darker outline and knob in light mode and a lighter pair in dark mode.
+- [ ] **A tall empty band between the status bar and each screen's title** (*found* 2026-12-15 by the Designer on R40's emulator pictures): about 60 dp on Import, Queue, History, Settings, Trash and the job screen, where the mockups put the title right under the status bar. Fix: the top bar as tall as the mockup's. The screens now apply the status bar inset once.
+- [ ] **Trash's Restore uses History's clock glyph** (*found* 2026-12-14 by the Designer on R30, seen again on R40's emulator pictures). The mockup has a plain circular restore arrow. I removed Trash and its Restore action.
+- [ ] **Split's Undo and Redo glyphs aren't the mockup's** (*found* 2026-12-15 by the Designer on R40): Material's hooked arrows, where design/waveform.png draws circular ones. Fix: the mockup's glyphs, or record Material's as chosen. Split now uses circular arrows.
+- [ ] **A one-track job's Queue card is titled with its album over the raw file name** (*found* 2026-12-15 by the Designer on R40): "Out of It" over "Brad_Sucks_-_04_-_Bad_Sign.mp3 · 3:52", the same title as the album job above it; the mockup titles it "1 track". Fix: "1 track", or the album with the tagged title instead of the file name. Single tracks now show the track count as the title.
+- [ ] **Trash's bottom actions crowd at 130%** (*found* 2026-12-15 by the Designer on R40): "Delete Forever…" and "Empty Trash…" about 12 dp apart, the second running to the edge. Fix: two-line labels as Split's toolbar. I removed Trash and its bottom actions.
 
 ## 2026-12-16
 
-- [x] With lookups disabled, a CUE tracklist fails because Remixer still asks AcoustID for a match. A build without an application key should use the local recording and sheet.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
+- [ ] With lookups disabled, a CUE tracklist fails because Remixer still asks AcoustID for a match. A build without an application key should use the local recording and sheet.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
 
-- [x] Windows denies access when saving a recovery journal or flushing a staged file through a read-only handle.
-  - [x] Windows
+- [ ] Windows denies access when saving a recovery journal or flushing a staged file through a read-only handle.
+  - [ ] Windows
 
-- [x] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
-  - [x] Android
+- [ ] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
+  - [ ] Android
 
-- [x] The menu button shows a missing character on Windows.
-  - [x] Windows
+- [ ] The menu button shows a missing character on Windows.
+  - [ ] Windows
 
-- [x] Building a Flatpak against the Linux host can link a newer libc than the runtime provides.
-  - [x] Linux
+- [ ] Building a Flatpak against the Linux host can link a newer libc than the runtime provides.
+  - [ ] Linux
 
-- [x] The desktop editor can show the wrong release after choosing a reissue, and duplicate track numbers on different discs can assign the wrong track.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Review Tags leads to a dead end when there are no release matches.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Saving settings clears the Wi-Fi restriction. Check the default connection before restricted lookups.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] History labels local times as UTC.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The first desktop window clipped tag details and lacked the planned tables, artwork, queue progress, pin and action placement. Dark release text was hard to read.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The Linux picker test could interrupt the desktop document portal. Give it a private runtime directory.
-  - [x] Linux
-- [x] A slow route check or a large routing table can leave lookups waiting. Check both IP families, drain command output and stop a stalled check.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The batch filename test tried to create an invalid name on a Mac filesystem that rejects it. Exercise those bytes on Linux.
-  - [x] macOS
-  - [x] Linux
-- [x] A temporary connection failure can leave the artwork blank until restart. Retry failed downloads after 30 seconds.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Preview and waveform loading can hang if a named pipe replaces a queued recording.
-  - [x] Linux
-  - [x] macOS
-- [x] A named pipe can also block CUE import, tag preview, source checks or a write. Reject it even if the recording changes after import.
-  - [x] Linux
-  - [x] macOS
-- [x] The screenshot test leaves its sample Import and Queue entries behind, so the queue service test fails when both run together.
-  - [x] Android
-- [x] Replacing a reviewed recording can apply old cuts to new audio and offer to remove the replacement. Verify the input before writing.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Removing an in-place or undone job offers to delete files it did not generate or has already removed.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] History offers Change Release after the job has left Queue.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The last track in a split recording cannot be selected separately from the previous one.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A recording replaced midway through a batch can receive another file's tags.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Editing a hard-linked recording changes every linked copy.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A failed or abandoned import can leave a record of the file on disk.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Undo can overwrite new tags or change another library through a hard link.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Choosing a track hides the menu needed to correct or clear the match.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles.
-  - [x] Windows
-- [x] Interrupting an album edit can leave earlier tracks changed and let a retry overwrite the recovery journal.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] After Undo fails midway, Remixer can reject the restored files on the next attempt.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Undo can lose its place if Remixer closes immediately after restoring a recording.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Replacing a temporary Undo file can overwrite the recording with unrelated data.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Change Release can accept a recording swapped while other tracks are being restored.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Replacing a destination while Remixer checks the temporary file can overwrite the new recording.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Stopping an edit before its recovery record is saved can leave an original partly written.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Saving tags can change a replacement file at a temporary path or overwrite a concurrent edit to the same recording.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Editing tags in place can lose file attributes such as Finder tags.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Removing an output during the final check can leave the original eligible for deletion.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Temporary copies of private recordings can be readable by others in a shared folder.
-  - [x] Linux
-  - [x] macOS
-- [x] A same-size edit that preserves the modification time can escape the final deletion check on Unix.
-  - [x] Linux
-  - [x] macOS
-- [x] An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Change Release can remove outputs after an original disappears during verification. Interrupted Undo can leave a hidden audio copy.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Undoing two successive edits to one recording can leave the earlier tags inaccessible.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Recovery can overlook an interrupted repeat of the same edit, blocking retry and earlier Undo.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
-  - [x] Android
-- [x] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
-  - [x] Windows
-- [x] Queued copies can expose private recordings through temporary files or fallback copies in shared folders.
-  - [x] Linux
-  - [x] macOS
-  - [x] Android
-- [x] Other local users can read settings and temporary audio if the desktop data folder is accessible to them.
-  - [x] Linux
-  - [x] macOS
-- [x] A release lookup can change the tags or split points between preview and confirmation.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The Release tab can keep showing the previous selection after you correct the artist or album.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] After a filename conflict, moving the existing file still leaves the job unable to write.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The interrupted Undo test skips the identity check that accounts for a file rename on macOS.
-  - [x] macOS
-- [x] A blocked output folder can send a tracklist or cover image to Documents without asking.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Changing the cover size after matching can still write artwork from the previous setting.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
-- [x] Tags shows a 250 px thumbnail even when the chosen cover is different or unavailable.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Undo and recovery can remove an empty folder that belonged to the user before the write.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
-- [x] A 3000 px original cover can appear to be missing even when Remixer can embed it.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Choosing a different version can make the best score in the group look like that version's own score.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Cancelling a batch as it splits into albums can prevent the remaining albums from writing.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Split numbers overlap warning symbols and ordinary points have no visible grips.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Queue repeats track counts, shows conflicting counts for the sample album Blue and leaves the target of Open Job unclear. The offline example reads awkwardly.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Headings and labels look too similar to body text. Artist and settings details are small and About omits the app icon.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Dragging the corner of a wide split warning sets the cursor instead of moving the point.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The Linux window test misses Write and Undo after the font change moves both confirmation buttons.
-  - [x] Linux
-- [x] Private test executables include local build paths. Strip those paths from release binaries.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Release packaging can pick up an AcoustID key from the build environment. Clear it before compiling.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Spaces in build paths can split the compiler options into separate arguments. Pass each option intact.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A mixed import can use another album's artist and title when searching for a release. Keep search hints with their recordings.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Tag Tracks rejected folders and overlapping folder selections could queue the same file twice.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Downloads without a bundled AcoustID key could not search MusicBrainz even with artist and album names, blocking tagged audio writes.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Import counts picked rows instead of their contents in sample data. Queue confirmation needs the intended placement and visible Cancel focus on Windows.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A damaged recording can prevent the rest of a music folder from loading. A second scan can include tracks Remixer wrote earlier.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Android refused to load the original-file prompt after adding bulk selection. The generated method name was invalid.
-  - [x] Android
-- [x] A finished album with an already removed source can block cleanup for another album.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] An inaccessible descendant can stop importing the rest of a music folder.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A single Android source could be deleted without the second confirmation.
-  - [x] Android
-- [x] Undo after album grouping can leave extra jobs for tracks it returned to Import.
-  - [x] Android
-- [x] Android counts picks as files and some selection actions are too small or hard to read.
-  - [x] Android
-- [x] On Windows the Keep originals button needs visible focus.
-  - [x] Windows
-- [x] Android Help still describes three import choices and counts jobs. The queue selection icon lacks a long-press explanation.
-  - [x] Android
-- [x] One unreadable document in an Android provider folder can block readable songs.
-  - [x] Android
-- [x] Switching tabs resets unchecked Android imports.
-  - [x] Android
-- [x] Undo on a changed folder can cancel a job without restoring its file. Opening a large folder during Undo can freeze Queue.
-  - [x] Android
-- [x] Double-tapping Review selection on Android can immediately confirm deletion.
-  - [x] Android
-- [x] Undo after Remove or Clear All can accept changed folder contents or block the Android interface during a slow transfer.
-  - [x] Android
-- [x] Undo after removing a folder or clearing Import can reselect unchecked Android songs when their file IDs change.
-  - [x] Android
-- [x] Clearing Import or removing a job during Android Start can discard the staged copy of an unchecked recording.
-  - [x] Android
-- [x] Android cleanup can miss a newly grouped song when it reads job IDs and their files separately.
-  - [x] Android
-- [x] Desktop Help names Tag Folder on the initial Import screen, where the choice is Folders under Tag Tracks.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] At 760 by 520 the Split toolbar wraps and Review Release falls below the visible window.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] History can lose its headings and clip the first job in the Mac window tour.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A single output says Wrote 1 files. History also uses plurals for one track or entry.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Disabled selection controls in light mode have 3.14 to 1 contrast on the Mac.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Forgotten Gods stays at six tracks after choosing the 11-track release. Restored points and Detect Silence can block the new timing plan.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Opening a saved long recording with search off reports No network despite a cached release. Restore its track list from disk without sending a request.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The compact Windows Release view clips the first alternative above the footer.
-  - [x] Windows
-- [x] A restored album without a new match score shows Best match and 0/100. Label it as a saved choice.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Undo on a long recording shows track zero while identification starts. Display the completed count.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Keeping cuts for the same album can swap titles when a quiet gap shifts the first track length.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Detect Silence or Set Track Count can reuse album order after replacing every point with the same number of new cuts.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Keeping one track across a restart can bring back automatic silence cuts.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] An incomplete album listing can offer a split that fails when clicked.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A cached track list with missing or repeated disc numbers can qualify for an album split on its subtotal.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Desktop split instructions in the phone help source break the Android help consistency test.
-  - [x] Android
-- [x] A cached track list with repeated or skipped positions within a disc can qualify on duration.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The Linux window test can exit with Directory not empty during temporary session cleanup after both input checksums pass. The same binary passed on retry.
-  - [x] Linux
-- [x] Desktop navigation hides the way back from a job. Its colours, type and window layout differ from my other apps.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A recording can jump back to album matching after checking cuts or skip straight to tags when keeping cuts. The next step is unclear.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Ready to write counted as needing review in the sidebar but showed no pending reviews in the status bar.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Android Queue confirmation puts Remove above Cancel, contrary to the safe default.
-  - [x] Android
-- [x] Back to album and Next can replace manual track matches for the same album.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Album results block checking detected cuts before choosing a release.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The open job loses the Queue highlight and the footer omits write status.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Selected cut text fades below readable contrast on compact Linux.
-  - [x] Linux
-- [x] Android Queue and Next controls under the wizard steps measure less than 48 dp.
-  - [x] Android
-- [x] Returning to the same album can switch Tracklist only back to audio output.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] An interrupted cleanup can leave an input path after removing its completed job.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
-- [x] When there is no album match, two different buttons offer the same cut review.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Keeping the current cuts after Back to album resets the selected track and playback cursor.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The compact toolbar loses the active Queue colour inside a job.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Selected cuts need higher contrast even without a fade in the compact table.
-  - [x] Linux
-  - [x] macOS
-- [x] Back from tag review jumps to the first flagged cut instead of keeping the listening position.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A tag preview error leaves no way back when the output folder is unavailable.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Cleanup can erase evidence needed to recover a second edit when the recording is unavailable after restart.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
-- [x] A temporary read error can lose the list of generated files and let Remixer import them again.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-  - [x] Android
-- [x] Next silently drops a different pressing selected in the album picker and can show tags for the previous release.
-  - [x] Android
-- [x] Large text reverses the pressing confirmation buttons and the question opens too low.
-  - [x] Android
-- [x] Clearing a partial selection of jobs or originals requires selecting everything first.
-  - [x] Android
-- [x] Separate songs can advance to an unusable tag preview without choosing a release.
-  - [x] Android
-- [x] After skipping a release to check cuts, a recording can still reach Tags without a required match.
-  - [x] Android
-- [x] The prompt to choose a release touches Back and Next in the Android split editor.
-  - [x] Android
-- [x] After a paused job reopens with a saved release ID, Tags can show an identification error even after lookup finishes.
-  - [x] Android
+- [ ] The desktop editor can show the wrong release after choosing a reissue, and duplicate track numbers on different discs can assign the wrong track.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Review Tags leads to a dead end when there are no release matches.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Saving settings clears the Wi-Fi restriction. Check the default connection before restricted lookups.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] History labels local times as UTC.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The first desktop window clipped tag details and lacked the planned tables, artwork, queue progress, pin and action placement. Dark release text was hard to read.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The Linux picker test could interrupt the desktop document portal. Give it a private runtime directory.
+  - [ ] Linux
+- [ ] A slow route check or a large routing table can leave lookups waiting. Check both IP families, drain command output and stop a stalled check.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The batch filename test tried to create an invalid name on a Mac filesystem that rejects it. Exercise those bytes on Linux.
+  - [ ] macOS
+  - [ ] Linux
+- [ ] A temporary connection failure can leave the artwork blank until restart. Retry failed downloads after 30 seconds.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Preview and waveform loading can hang if a named pipe replaces a queued recording.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] A named pipe can also block CUE import, tag preview, source checks or a write. Reject it even if the recording changes after import.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] The screenshot test leaves its sample Import and Queue entries behind, so the queue service test fails when both run together.
+  - [ ] Android
+- [ ] Replacing a reviewed recording can apply old cuts to new audio and offer to remove the replacement. Verify the input before writing.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Removing an in-place or undone job offers to delete files it did not generate or has already removed.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] History offers Change Release after the job has left Queue.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The last track in a split recording cannot be selected separately from the previous one.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A recording replaced midway through a batch can receive another file's tags.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Editing a hard-linked recording changes every linked copy.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A failed or abandoned import can leave a record of the file on disk.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Undo can overwrite new tags or change another library through a hard link.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Choosing a track hides the menu needed to correct or clear the match.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles.
+  - [ ] Windows
+- [ ] Interrupting an album edit can leave earlier tracks changed and let a retry overwrite the recovery journal.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] After Undo fails midway, Remixer can reject the restored files on the next attempt.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Undo can lose its place if Remixer closes immediately after restoring a recording.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Replacing a temporary Undo file can overwrite the recording with unrelated data.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Change Release can accept a recording swapped while other tracks are being restored.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Replacing a destination while Remixer checks the temporary file can overwrite the new recording.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Stopping an edit before its recovery record is saved can leave an original partly written.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Saving tags can change a replacement file at a temporary path or overwrite a concurrent edit to the same recording.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Editing tags in place can lose file attributes such as Finder tags.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Removing an output during the final check can leave the original eligible for deletion.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Temporary copies of private recordings can be readable by others in a shared folder.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] A same-size edit that preserves the modification time can escape the final deletion check on Unix.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Change Release can remove outputs after an original disappears during verification. Interrupted Undo can leave a hidden audio copy.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Undoing two successive edits to one recording can leave the earlier tags inaccessible.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Recovery can overlook an interrupted repeat of the same edit, blocking retry and earlier Undo.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
+  - [ ] Android
+- [ ] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
+  - [ ] Windows
+- [ ] Queued copies can expose private recordings through temporary files or fallback copies in shared folders.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Android
+- [ ] Other local users can read settings and temporary audio if the desktop data folder is accessible to them.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] A release lookup can change the tags or split points between preview and confirmation.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The Release tab can keep showing the previous selection after you correct the artist or album.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] After a filename conflict, moving the existing file still leaves the job unable to write.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The interrupted Undo test skips the identity check that accounts for a file rename on macOS.
+  - [ ] macOS
+- [ ] A blocked output folder can send a tracklist or cover image to Documents without asking.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Changing the cover size after matching can still write artwork from the previous setting.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
+- [ ] Tags shows a 250 px thumbnail even when the chosen cover is different or unavailable.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Undo and recovery can remove an empty folder that belonged to the user before the write.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
+- [ ] A 3000 px original cover can appear to be missing even when Remixer can embed it.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Choosing a different version can make the best score in the group look like that version's own score.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Cancelling a batch as it splits into albums can prevent the remaining albums from writing.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Split numbers overlap warning symbols and ordinary points have no visible grips.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Queue repeats track counts, shows conflicting counts for the sample album Blue and leaves the target of Open Job unclear. The offline example reads awkwardly.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Headings and labels look too similar to body text. Artist and settings details are small and About omits the app icon.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Dragging the corner of a wide split warning sets the cursor instead of moving the point.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The Linux window test misses Write and Undo after the font change moves both confirmation buttons.
+  - [ ] Linux
+- [ ] Private test executables include local build paths. Strip those paths from release binaries.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Release packaging can pick up an AcoustID key from the build environment. Clear it before compiling.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Spaces in build paths can split the compiler options into separate arguments. Pass each option intact.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A mixed import can use another album's artist and title when searching for a release. Keep search hints with their recordings.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Tag Tracks rejected folders and overlapping folder selections could queue the same file twice.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Downloads without a bundled AcoustID key could not search MusicBrainz even with artist and album names, blocking tagged audio writes.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Import counts picked rows instead of their contents in sample data. Queue confirmation needs the intended placement and visible Cancel focus on Windows.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A damaged recording can prevent the rest of a music folder from loading. A second scan can include tracks Remixer wrote earlier.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Android refused to load the original-file prompt after adding bulk selection. The generated method name was invalid.
+  - [ ] Android
+- [ ] A finished album with an already removed source can block cleanup for another album.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] An inaccessible descendant can stop importing the rest of a music folder.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A single Android source could be deleted without the second confirmation.
+  - [ ] Android
+- [ ] Undo after album grouping can leave extra jobs for tracks it returned to Import.
+  - [ ] Android
+- [ ] Android counts picks as files and some selection actions are too small or hard to read.
+  - [ ] Android
+- [ ] On Windows the Keep originals button needs visible focus.
+  - [ ] Windows
+- [ ] Android Help still describes three import choices and counts jobs. The queue selection icon lacks a long-press explanation.
+  - [ ] Android
+- [ ] One unreadable document in an Android provider folder can block readable songs.
+  - [ ] Android
+- [ ] Switching tabs resets unchecked Android imports.
+  - [ ] Android
+- [ ] Undo on a changed folder can cancel a job without restoring its file. Opening a large folder during Undo can freeze Queue.
+  - [ ] Android
+- [ ] Double-tapping Review selection on Android can immediately confirm deletion.
+  - [ ] Android
+- [ ] Undo after Remove or Clear All can accept changed folder contents or block the Android interface during a slow transfer.
+  - [ ] Android
+- [ ] Undo after removing a folder or clearing Import can reselect unchecked Android songs when their file IDs change.
+  - [ ] Android
+- [ ] Clearing Import or removing a job during Android Start can discard the staged copy of an unchecked recording.
+  - [ ] Android
+- [ ] Android cleanup can miss a newly grouped song when it reads job IDs and their files separately.
+  - [ ] Android
+- [ ] Desktop Help names Tag Folder on the initial Import screen, where the choice is Folders under Tag Tracks.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] At 760 by 520 the Split toolbar wraps and Review Release falls below the visible window.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] History can lose its headings and clip the first job in the Mac window tour.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A single output says Wrote 1 files. History also uses plurals for one track or entry.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Disabled selection controls in light mode have 3.14 to 1 contrast on the Mac.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Forgotten Gods stays at six tracks after choosing the 11-track release. Restored points and Detect Silence can block the new timing plan.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Opening a saved long recording with search off reports No network despite a cached release. Restore its track list from disk without sending a request.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The compact Windows Release view clips the first alternative above the footer.
+  - [ ] Windows
+- [ ] A restored album without a new match score shows Best match and 0/100. Label it as a saved choice.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Undo on a long recording shows track zero while identification starts. Display the completed count.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Keeping cuts for the same album can swap titles when a quiet gap shifts the first track length.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Detect Silence or Set Track Count can reuse album order after replacing every point with the same number of new cuts.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Keeping one track across a restart can bring back automatic silence cuts.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] An incomplete album listing can offer a split that fails when clicked.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A cached track list with missing or repeated disc numbers can qualify for an album split on its subtotal.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Desktop split instructions in the phone help source break the Android help consistency test.
+  - [ ] Android
+- [ ] A cached track list with repeated or skipped positions within a disc can qualify on duration.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The Linux window test can exit with Directory not empty during temporary session cleanup after both input checksums pass. The same binary passed on retry.
+  - [ ] Linux
+- [ ] Desktop navigation hides the way back from a job. Its colours, type and window layout differ from my other apps.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A recording can jump back to album matching after checking cuts or skip straight to tags when keeping cuts. The next step is unclear.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Ready to write counted as needing review in the sidebar but showed no pending reviews in the status bar.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Android Queue confirmation puts Remove above Cancel, contrary to the safe default.
+  - [ ] Android
+- [ ] Back to album and Next can replace manual track matches for the same album.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Album results block checking detected cuts before choosing a release.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The open job loses the Queue highlight and the footer omits write status.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Selected cut text fades below readable contrast on compact Linux.
+  - [ ] Linux
+- [ ] Android Queue and Next controls under the wizard steps measure less than 48 dp.
+  - [ ] Android
+- [ ] Returning to the same album can switch Tracklist only back to audio output.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] An interrupted cleanup can leave an input path after removing its completed job.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
+- [ ] When there is no album match, two different buttons offer the same cut review.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Keeping the current cuts after Back to album resets the selected track and playback cursor.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The compact toolbar loses the active Queue colour inside a job.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Selected cuts need higher contrast even without a fade in the compact table.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] Back from tag review jumps to the first flagged cut instead of keeping the listening position.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A tag preview error leaves no way back when the output folder is unavailable.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Cleanup can erase evidence needed to recover a second edit when the recording is unavailable after restart.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
+- [ ] A temporary read error can lose the list of generated files and let Remixer import them again.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+  - [ ] Android
+- [ ] Next silently drops a different pressing selected in the album picker and can show tags for the previous release.
+  - [ ] Android
+- [ ] Large text reverses the pressing confirmation buttons and the question opens too low.
+  - [ ] Android
+- [ ] Clearing a partial selection of jobs or originals requires selecting everything first.
+  - [ ] Android
+- [ ] Separate songs can advance to an unusable tag preview without choosing a release.
+  - [ ] Android
+- [ ] After skipping a release to check cuts, a recording can still reach Tags without a required match.
+  - [ ] Android
+- [ ] The prompt to choose a release touches Back and Next in the Android split editor.
+  - [ ] Android
+- [ ] After a paused job reopens with a saved release ID, Tags can show an identification error even after lookup finishes.
+  - [ ] Android
 
-- [x] At 130% text size, Undo and Redo leave too little room for the number of cuts to check.
-  - [x] Android
-- [x] A lookup in progress can replace a manually confirmed single track.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] A damaged recording can accept cut times beyond its decoded end and produce too few tracks.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Tracklist preview and export collapse adjacent manually cut tracks with unknown titles into a single line.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The cached waveform can still appear after the recording path becomes an unreadable pipe.
-  - [x] Linux
-  - [x] macOS
-- [x] Opening Check cuts before an offline restart can prevent the saved release from loading.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Marking a split checked during lookup can unnecessarily restart identification.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Applying a timing draft can accept stale cuts after another recording replaces the queued file.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Apple's AAC decoder gave a sample mismatch on intermittent Mac test runs. The same test passed on its own. Investigate repeatability.
-  - [x] macOS
-- [x] Manual timing loses its mode label, dims Apply too far and can give an upper limit past the next cut.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] Export Tracklist can be empty or use old cuts while lookup is paused after a manual edit.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
+- [ ] At 130% text size, Undo and Redo leave too little room for the number of cuts to check.
+  - [ ] Android
+- [ ] A lookup in progress can replace a manually confirmed single track.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] A damaged recording can accept cut times beyond its decoded end and produce too few tracks.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Tracklist preview and export collapse adjacent manually cut tracks with unknown titles into a single line.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The cached waveform can still appear after the recording path becomes an unreadable pipe.
+  - [ ] Linux
+  - [ ] macOS
+- [ ] Opening Check cuts before an offline restart can prevent the saved release from loading.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Marking a split checked during lookup can unnecessarily restart identification.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Applying a timing draft can accept stale cuts after another recording replaces the queued file.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Apple's AAC decoder gave a sample mismatch on intermittent Mac test runs. The same test passed on its own. Investigate repeatability.
+  - [ ] macOS
+- [ ] Manual timing loses its mode label, dims Apply too far and can give an upper limit past the next cut.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] Export Tracklist can be empty or use old cuts while lookup is paused after a manual edit.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
 - [ ] Reading split metadata on a paused job started decoding the recording on the UI thread in the development build.
   - [ ] Android
-- [x] After a failed lookup, picking a release or editing hints can bring back the previous track lengths.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
-- [x] The split API accepts an album of separate files in the development build.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
+- [ ] After a failed lookup, picking a release or editing hints can bring back the previous track lengths.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [ ] The split API accepts an album of separate files in the development build.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
 - [ ] Adding or moving an ordinary split point can start a second decode while the waveform is loading in the development build.
   - [ ] Android
-- [x] The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
-  - [x] macOS
-- [x] Automatic cuts can turn into manual cuts on restart. Undo can leave the tracklist in manual mode after confirming the same times.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
+- [ ] The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
+  - [ ] macOS
+- [ ] Automatic cuts can turn into manual cuts on restart. Undo can leave the tracklist in manual mode after confirming the same times.
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
