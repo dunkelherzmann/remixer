@@ -48,7 +48,7 @@ My requests in order. Ticked once shipped.
   in part superseded by E124 (2026-12-16): the Keep/Delete files question went with it.
 - [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
   - [x] Android
-- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** [Version 0.1.311](https://github.com/dunkelherzmann/remixer/releases/tag/v0.1.311) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
+- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
   - [ ] Android
   I have the local tag only. I still need to verify the published APK, checksum and instructions.
 
@@ -156,9 +156,9 @@ My requests in order. Ticked once shipped.
   - [ ] Android
   - [ ] Windows
   - [ ] macOS
-- [ ] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carries the old ID `com.oldname.*`. Waits on my word to republish.
-  - [ ] Android
-  I have no verified public APK with the new ID. Republication waits for my approval.
+- [x] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carried the old app ID. "Retire the old releases carrying my name; publish the latest version under the new naming convention."
+  - [x] Android
+  The latest release ships every platform with `com.dnklhrzmnn.herbsremixer` on Android. I retired v0.1.311 ([retired releases](docs/releases-retired.md)).
 
 - [ ] 2026-12-17 **Update itself from GitHub.** "make immich2 capable of checking for updates on my github profile and to update itself using the latest newest release available on my github", then "in fact, this request applies to all of our apps". Immich² first, then this app, with the wording and steps of Herb's Download Manager's Check for Updates.
   - [ ] Mac
@@ -166,3 +166,5 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
   - [ ] Android
   I could not verify an update flow on any platform. Immich² comes first.
+- [ ] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Flatpak keeps `org.herbsremixer.app` for now; moving it means carrying my queue and settings over from the old `~/.var/app` folder.
+  - [ ] Linux

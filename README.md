@@ -27,12 +27,13 @@ See the [desktop guide](desktop/README.md) for automatic identification and file
   blocks it, leave that protection on.
 
 Check downloads against `SHA256SUMS.txt` from the same release. The Windows installer checksum
-applies to the file inside the zip. For Android, use the [Android release](https://github.com/dunkelherzmann/remixer/releases/tag/v0.1.311).
+applies to the file inside the zip. For Android, use the APK in the [latest release](https://github.com/dunkelherzmann/remixer/releases/latest).
 
 ## Android
 
-Builds from this source use the Android app ID `com.dnklhrzmnn.herbsremixer`. Android installs them
-separately from v0.1.311. Your settings and queue stay with the earlier installation.
+The [latest release](https://github.com/dunkelherzmann/remixer/releases/latest) and builds from this source use the
+Android app ID `com.dnklhrzmnn.herbsremixer`. Android installs them separately from the 0.1.311 test build, whose
+release I [retired](docs/releases-retired.md). Your settings and queue stay with that earlier installation.
 
 The Android app turns a long recording (an album saved as one file, a vinyl side, a DJ mix) into separate,
 correctly tagged tracks, and tags single tracks and whole batches the same way. It finds the release by
