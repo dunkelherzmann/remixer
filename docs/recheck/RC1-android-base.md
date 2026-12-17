@@ -8,6 +8,8 @@ Runs behind the proof:
 - `HRX_DEVICE=emulator sh scripts/android/test-app.sh` at cfdaf43 (0.1.439): 15 tests, 0 failed, none skipped.
   EndToEndTest's six run against the real AcoustID, MusicBrainz and Cover Art Archive with The Slip and Brad Sucks.
   ScreensTest took the device pictures named below.
+- At 78f87a3, after the fixes below: `HRX_DEVICE=emulator sh scripts/android/test-app.sh`: 16 tests, 0 failed
+  (LabelTest added); `./gradlew :app:recordRoborazziDebug` ran every Android unit test: 0 failed.
 - `cargo test -p hrx-core -p hrx-ffi --no-fail-fast` on the Mac at cfdaf43: 404 passed, 0 failed, 4 ignored.
 - By hand on hdm-test with a debug build: the Share sheet, Settings ▸ Apps, a picked file, the original-file
   question and click removal.
@@ -54,4 +56,5 @@ Runs behind the proof:
 | B31 | superseded | by E43 |
 
 Found while checking (new bug, in `bugs.d/recheck-rc1-android-base.md`): the version list shows MusicBrainz's
-placeholders "[no label]" and "[no label] [none]".
+placeholders "[no label]" and "[no label] [none]". Fixed: `ReleaseModelTest.musicBrainzPlaceholderLabelsAreLeftOut` failed before and passes
+after.

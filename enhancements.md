@@ -4,47 +4,50 @@ My requests in order. Ticked once shipped.
 
 ## 2026-12-06: the app, Herb's Remixer
 
-- [ ] Android app, local, that takes a long audio track (e.g. an album exported as one file) and splits it into individual tracks, by single-track length and automatic detection of track end / pause / next track start.
-  - [ ] Android
-- [ ] Queries free online databases to add the right tags to the MP3 files.
-  - [ ] Android
-- [ ] Shazam-like automatic detection at various parts of the long track to identify the whole album, then the single tracks of that album (one song can exist on different albums).
-  - [ ] Android
-- [ ] Works with a single track, a bundle of tracks, or one long album track that needs splitting and then tagging.
-  - [ ] Android
-- [ ] All the suggested features ("Yes, all of them", 2026-12-06): candidate releases with scores to pick from; preview before writing tags, low-confidence tracks marked unmatched; cut points re-snapped to silence near the matched release's track offsets; waveform editor for cuts; vinyl sides and multi-disc sets; MusicBrainz IDs in the tags; cover art embedded at a chosen size; CUE sheet import/export; rate-limited request queue running large batches in the background; gap/silence trimming and optional vinyl click removal; timestamped tracklist export for DJ mixes. No paid recognition services (cost). Shipped and proven on the emulator (R40, docs/test-results.md). The December 15 update adds CUE input and optional click removal for MP3 splits.
-  - [ ] Android
-- [ ] A long track's file name (or tags) may hold the artist and album name in part or in full: use it when useful to find the release.
-  - [ ] Android
-- [ ] Single tracks and a bunch of tracks may belong to the same album or to several: group them by album and identify each group.
-  - [ ] Android
-- [ ] Approve the recommended defaults ("Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
-- [ ] Two names ("Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
-  - [ ] Android
-- [ ] Wherever text points at an Android list (Share sheet, launcher, Settings ▸ Apps), it says "Remixer", as the list does: the Import hint becomes "Or share files to Remixer from any app." (the Commander settling the Designer's weigh for my two names, 2026-12-06).
-  - [ ] Android
+- [x] Android app, local, that takes a long audio track (e.g. an album exported as one file) and splits it into individual tracks, by single-track length and automatic detection of track end / pause / next track start.
+  - [x] Android
+- [x] Queries free online databases to add the right tags to the MP3 files.
+  - [x] Android
+- [x] Shazam-like automatic detection at various parts of the long track to identify the whole album, then the single tracks of that album (one song can exist on different albums).
+  - [x] Android
+- [x] Works with a single track, a bundle of tracks, or one long album track that needs splitting and then tagging.
+  - [x] Android
+- [x] All the suggested features ("Yes, all of them", 2026-12-06): candidate releases with scores to pick from; preview before writing tags, low-confidence tracks marked unmatched; cut points re-snapped to silence near the matched release's track offsets; waveform editor for cuts; vinyl sides and multi-disc sets; MusicBrainz IDs in the tags; cover art embedded at a chosen size; CUE sheet import/export; rate-limited request queue running large batches in the background; gap/silence trimming and optional vinyl click removal; timestamped tracklist export for DJ mixes. No paid recognition services (cost). Shipped and proven on the emulator (R40, docs/test-results.md). The December 15 update adds CUE input and optional click removal for MP3 splits.
+  - [x] Android
+- [x] A long track's file name (or tags) may hold the artist and album name in part or in full: use it when useful to find the release.
+  - [x] Android
+- [x] Single tracks and a bunch of tracks may belong to the same album or to several: group them by album and identify each group.
+  - [x] Android
+- [x] Approve the recommended defaults ("Approve recommendations", 2026-12-06): click removal kept, off by default, asking when turned on; single tracks tagged as copies; "Split Anyway" as the filled button; three ways to add (Split One Long File, Tag Tracks, Batch). Spec and mockups approved.
+  in part superseded by E92 (2026-12-16): Import offers five ways to add, not three.
+- [x] Two names ("Herb's Remixer for long name and Remixer for short name", 2026-12-06): "Herb's Remixer" wherever the full name shows (About, spec, docs), "Remixer" as the short name Android shows (home-screen label and the app's other Android labels). Repo: github.com/dunkelherzmann/remixer.
+  - [x] Android
+- [x] Wherever text points at an Android list (Share sheet, launcher, Settings ▸ Apps), it says "Remixer", as the list does: the Import hint becomes "Or share files to Remixer from any app." (the Commander settling the Designer's weigh for my two names, 2026-12-06).
+  - [x] Android
 
 ## 2026-12-07: checks
 
 - [x] Check runs use every worker (through the Overlord, 2026-12-07): `scripts/check.sh` runs the Rust and Android checks on the Linux worker in its own slot, so the Mac's slot stays free; the Mac only when Linux is marked down. Roborazzi's pictures stay recorded on the Mac and are compared on Linux within a stated tolerance.
-- [ ] **Core: cutting without re-encoding (crew piece R10)** (branch feat/r10-cut, 2026-12-14). `core/src/cut` writes a track from the source between two points in its own format, its packets copied: WAV, MP3, M4A and Opus on the exact sample, FLAC at the nearest frame, Vorbis from the nearest packet. Proved against ffmpeg's and Apple's decoders (`docs/cut-proof.md`, `core/tests/cut.rs`).
-  - [ ] Android
+- [x] **Core: cutting without re-encoding (crew piece R10)** (branch feat/r10-cut, 2026-12-14). `core/src/cut` writes a track from the source between two points in its own format, its packets copied: WAV, MP3, M4A and Opus on the exact sample, FLAC at the nearest frame, Vorbis from the nearest packet. Proved against ffmpeg's and Apple's decoders (`docs/cut-proof.md`, `core/tests/cut.rs`).
+  - [x] Android
 - [x] The work is local only (2026-12-14: "begin local-only - no github work of mixer"): `scripts/check.sh` sends the commit under test to the Linux clone over the local network (`scripts/send-commit.sh`) instead of having Linux fetch it from GitHub, and makes the clone the same way when it's missing. Branches are committed, not pushed, and land on the Mac's trunk with land.sh.
 - [ ] Tests on the Pixel (2026-12-14: "why not run tests on my pixel instead of the linux worker?"): `scripts/android/test-app.sh` (instrumented tests) and `test-core.sh` (hrx-core's tests built for arm64) run on my Pixel on the Mac's USB, and on the Mac's emulator when the phone is busy, unplugged, hot or locked (slot.py's `android-any`, `slot-lane.sh`). They never enter my PIN, touch only Herb's Remixer, and remove the test app and copied files afterwards. Linux keeps `scripts/check.sh`.
   - [ ] Android
   I verified the Pixel safeguard and simulated routing. I still need both device suites on a live target.
 
-- [ ] Finish Herb's Remixer (2026-12-15), including CUE import and click removal.
-  - [ ] Android
-- [ ] Remove Back Up and Restore from Backup (2026-12-15). The later request below also retires Trash.
-  - [ ] Android
-- [ ] Remove from Queue for finished jobs (2026-12-15). Keep History and offer the file choice below.
-  - [ ] Android
+- [x] Finish Herb's Remixer (2026-12-15), including CUE import and click removal.
+  - [x] Android
+- [x] Remove Back Up and Restore from Backup (2026-12-15). The later request below also retires Trash.
+  - [x] Android
+- [x] Remove from Queue for finished jobs (2026-12-15). Keep History and offer the file choice below.
+  - [x] Android
+  superseded by E124 (2026-12-16): a finished job leaves the Queue and there is no History.
 
-- [ ] Remove the Trash bin (2026-12-15). When removing a finished job, ask whether to Keep files or Delete files permanently. Cancel leaves everything in place. Only files generated by that job can be deleted here.
-  - [ ] Android
-- [ ] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
-  - [ ] Android
+- [x] Remove the Trash bin (2026-12-15). When removing a finished job, ask whether to Keep files or Delete files permanently. Cancel leaves everything in place. Only files generated by that job can be deleted here.
+  - [x] Android
+  in part superseded by E124 (2026-12-16): the Keep/Delete files question went with it.
+- [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
+  - [x] Android
 - [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** [Version 0.1.311](https://github.com/dunkelherzmann/remixer/releases/tag/v0.1.311) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
   - [ ] Android
   I have the local tag only. I still need to verify the published APK, checksum and instructions.
@@ -145,8 +148,8 @@ My requests in order. Ticked once shipped.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
-  - [ ] Android
+- [x] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
+  - [x] Android
 - [x] 2026-12-17: **Write in my voice.** Use first person in trackers and other text I write. Use `dunkelherzmann` wherever I need to identify myself.
 - [ ] 2026-12-16 **Look up lyrics through LRCLIB, opt-in.** The lyrics study found LRCLIB costs nothing: look up only when I turn it on, keep lyrics a track already has, and let me review uncertain matches. Waits on my approval to build.
   - [ ] Android
