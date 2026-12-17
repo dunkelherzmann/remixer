@@ -1423,6 +1423,9 @@ fn interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal
     outputs::save_edits(&root, id, &proofs[..1]).unwrap();
     let edited = fs::read(&b).unwrap();
     assert_ne!(second, edited);
+    // Before any restart the job still looks writable: only the leftover journal stops a retry.
+    assert!(r.write(id, false).is_err());
+    assert_eq!(write::left_journals(&root), vec![(id, journal.clone())]);
     drop(r);
     let r = env.runner();
     assert_eq!(fs::read(&a).unwrap(), original);

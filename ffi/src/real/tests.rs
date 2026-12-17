@@ -423,6 +423,13 @@ fn batch_skips_links_and_rejects_lossy_names() {
     let dir = env.dir.join("in/Music");
     symlink(&dir, dir.join("loop")).unwrap();
     symlink(&source, dir.join("linked.wav")).unwrap();
+    let pipe = std::process::Command::new("mkfifo")
+        .arg(dir.join("pipe.wav"))
+        .status();
+    assert!(
+        pipe.unwrap().success(),
+        "a pipe must not be queued or opened"
+    );
     let mut found = Vec::new();
     audio_in(&dir, &mut found, &mut Vec::new()).unwrap();
     assert_eq!(found, vec![PathBuf::from(&source)]);
@@ -750,6 +757,24 @@ fn split_edits_undo_and_redo() {
 
     let tracks = env.long_job_tracks_only(id);
     assert!(tracks.is_err(), "a job of tracks has no split points");
+}
+
+// B514: a waveform cached from the recording must not appear once its path is a pipe.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn cached_waveform_is_refused_after_the_recording_becomes_a_pipe() {
+    let env = Env::new("waveform-pipe");
+    let id = env.long_job();
+    assert!(env.real.waveform(id, 0, 92_000, 100).is_ok());
+    let path = env.dir.join("in").join("Band - Long (2008).wav");
+    fs::remove_file(&path).unwrap();
+    let made = std::process::Command::new("mkfifo").arg(&path).status();
+    assert!(made.unwrap().success());
+    // The check opens without blocking, so no writer is needed.
+    assert!(
+        env.real.waveform(id, 0, 92_000, 100).is_err(),
+        "the cached waveform was shown"
+    );
 }
 
 impl Env {

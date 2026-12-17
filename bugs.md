@@ -46,6 +46,7 @@ Bug reports, in order. Ticked once fixed.
 
 - [ ] Windows denies access when saving a recovery journal or flushing a staged file through a read-only handle.
   - [ ] Windows
+  I still need the Windows check: the Windows worker was unreachable, and this fix has no test yet (RC4b).
 
 - [ ] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
   - [ ] Android
@@ -63,8 +64,9 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md. Paths that display alike can only happen on Linux.
 - [ ] Review Tags leads to a dead end when there are no release matches.
   - [ ] Linux
   - [ ] macOS
@@ -99,20 +101,24 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Preview and waveform loading can hang if a named pipe replaces a queued recording.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A named pipe can also block CUE import, tag preview, source checks or a write. Reject it even if the recording changes after import.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] The screenshot test leaves its sample Import and Queue entries behind, so the queue service test fails when both run together.
   - [ ] Android
 - [ ] Replacing a reviewed recording can apply old cuts to new audio and offer to remove the replacement. Verify the input before writing.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
-- [ ] Removing an in-place or undone job offers to delete files it did not generate or has already removed.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
+- [x] Removing an in-place or undone job offers to delete files it did not generate or has already removed.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+  Superseded by E124 (2026-12-16): finished jobs leave the queue, and removing one no longer offers to delete files.
 - [ ] History offers Change Release after the job has left Queue.
   - [ ] Linux
   - [x] macOS
@@ -124,107 +130,133 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] A recording replaced midway through a batch can receive another file's tags.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Editing a hard-linked recording changes every linked copy.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A failed or abandoned import can leave a record of the file on disk.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Undo can overwrite new tags or change another library through a hard link.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Choosing a track hides the menu needed to correct or clear the match.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
 - [ ] On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles.
   - [ ] Windows
+  I still need the Windows check: the Windows worker was unreachable, and no Windows test covers it yet (RC4b).
 - [ ] Interrupting an album edit can leave earlier tracks changed and let a retry overwrite the recovery journal.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] After Undo fails midway, Remixer can reject the restored files on the next attempt.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Undo can lose its place if Remixer closes immediately after restoring a recording.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Replacing a temporary Undo file can overwrite the recording with unrelated data.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Change Release can accept a recording swapped while other tracks are being restored.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Replacing a destination while Remixer checks the temporary file can overwrite the new recording.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Stopping an edit before its recovery record is saved can leave an original partly written.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Saving tags can change a replacement file at a temporary path or overwrite a concurrent edit to the same recording.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Editing tags in place can lose file attributes such as Finder tags.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Removing an output during the final check can leave the original eligible for deletion.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Temporary copies of private recordings can be readable by others in a shared folder.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A same-size edit that preserves the modification time can escape the final deletion check on Unix.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Change Release can remove outputs after an original disappears during verification. Interrupted Undo can leave a hidden audio copy.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Undoing two successive edits to one recording can leave the earlier tags inaccessible.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Recovery can overlook an interrupted repeat of the same edit, blocking retry and earlier Undo.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
   - [ ] Android
 - [ ] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
   - [ ] Windows
+  I still need the Windows check: the Windows worker was unreachable, and no Windows test covers it yet (RC4b).
 - [ ] Queued copies can expose private recordings through temporary files or fallback copies in shared folders.
   - [ ] Linux
   - [ ] macOS
   - [ ] Android
+  Not proved yet: the private temporary file is, but no test reaches the fallback copy (`copy_new`), so a revert of it goes unnoticed. It needs a test hook.
 - [ ] Other local users can read settings and temporary audio if the desktop data folder is accessible to them.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A release lookup can change the tags or split points between preview and confirmation.
   - [ ] Linux
   - [ ] macOS
@@ -235,8 +267,9 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] After a filename conflict, moving the existing file still leaves the job unable to write.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [x] The interrupted Undo test skips the identity check that accounts for a file rename on macOS.
   - [x] macOS
 - [ ] A blocked output folder can send a tracklist or cover image to Documents without asking.
@@ -254,9 +287,10 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Undo and recovery can remove an empty folder that belonged to me before the write.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
+  I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A 3000 px original cover can appear to be missing even when Remixer can embed it.
   - [ ] Linux
   - [ ] macOS
@@ -463,9 +497,10 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] An interrupted cleanup can leave an input path after removing its completed job.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
+  I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] When there is no album match, two different buttons offer the same cut review.
   - [ ] Linux
   - [ ] macOS
@@ -491,14 +526,16 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Cleanup can erase evidence needed to recover a second edit when the recording is unavailable after restart.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
+  I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A temporary read error can lose the list of generated files and let Remixer import them again.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
+  I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Next silently drops a different pressing selected in the album picker and can show tags for the previous release.
   - [ ] Android
 - [ ] Large text reverses the pressing confirmation buttons and the question opens too low.
@@ -530,7 +567,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] The cached waveform can still appear after the recording path becomes an unreadable pipe.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Opening Check cuts before an offline restart can prevent the saved release from loading.
   - [ ] Linux
   - [ ] macOS
@@ -565,8 +603,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Adding or moving an ordinary split point can start a second decode while the waveform is loading in the development build.
   - [ ] Android
-- [ ] The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
-  - [ ] macOS
+- [x] The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
+  - [x] macOS
 - [ ] Automatic cuts can turn into manual cuts on restart. Undo can leave the tracklist in manual mode after confirming the same times.
   - [ ] Linux
   - [ ] macOS

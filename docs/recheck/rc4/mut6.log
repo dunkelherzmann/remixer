@@ -1,0 +1,1130 @@
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- undo_rejects_replaced_recordings_even_when_the_audio_matches  (exit 0)
+
+running 1 test
+test jobs::tests::undo_rejects_replaced_recordings_even_when_the_audio_matches ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.70s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.14s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- undo_rejects_replaced_recordings_even_when_the_audio_matches  (exit 101)
+
+running 1 test
+test jobs::tests::undo_rejects_replaced_recordings_even_when_the_audio_matches ... FAILED
+
+failures:
+
+---- jobs::tests::undo_rejects_replaced_recordings_even_when_the_audio_matches stdout ----
+
+thread 'jobs::tests::undo_rejects_replaced_recordings_even_when_the_audio_matches' (2288896) panicked at core/src/jobs/tests.rs:1501:5:
+assertion failed: r.undo(id).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jobs::tests::undo_rejects_replaced_recordings_even_when_the_audio_matches
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.85s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.13s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+error: test failed, to rerun pass `-p hrx-core --lib`
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+error: 1 target failed:
+    `-p hrx-core --lib`
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- rollback_leaves_newly_linked_opus_comments_alone  (exit 0)
+
+running 1 test
+test jobs::tests::rollback_leaves_newly_linked_opus_comments_alone ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.14s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- rollback_leaves_newly_linked_opus_comments_alone  (exit 101)
+
+running 1 test
+test jobs::tests::rollback_leaves_newly_linked_opus_comments_alone ... FAILED
+
+failures:
+
+---- jobs::tests::rollback_leaves_newly_linked_opus_comments_alone stdout ----
+
+thread 'jobs::tests::rollback_leaves_newly_linked_opus_comments_alone' (2295736) panicked at core/src/jobs/tests.rs:1557:5:
+assertion failed: write::undo_files(&root, 1, &journal).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jobs::tests::rollback_leaves_newly_linked_opus_comments_alone
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.10s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.81s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+error: test failed, to rerun pass `-p hrx-core --lib`
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+error: 1 target failed:
+    `-p hrx-core --lib`
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal  (exit 0)
+
+running 1 test
+test jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.72s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.75s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal  (exit 101)
+
+running 1 test
+test jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal ... FAILED
+
+failures:
+
+---- jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal stdout ----
+
+thread 'jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal' (2302990) panicked at core/src/jobs/tests.rs:1433:5:
+assertion failed: matches!(state(&r, id), JobState::Failed { retries: false, .. })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.69s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.70s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+error: test failed, to rerun pass `-p hrx-core --lib`
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+error: 1 target failed:
+    `-p hrx-core --lib`
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- queued_tagged_copy_is_private  (exit 0)
+
+running 1 test
+test jobs::tests::queued_tagged_copy_is_private ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.43s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.68s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- queued_tagged_copy_is_private  (exit 0)
+
+running 1 test
+test jobs::tests::queued_tagged_copy_is_private ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.43s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.73s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal  (exit 0)
+
+running 1 test
+test jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.71s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.30s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+
+$ timeout 900 cargo test --no-fail-fast -p hrx-core -- interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal  (exit 101)
+
+running 1 test
+test jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal ... FAILED
+
+failures:
+
+---- jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal stdout ----
+
+thread 'jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal' (2322814) panicked at core/src/jobs/tests.rs:1427:5:
+assertion failed: r.write(id, false).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    jobs::tests::interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 160 filtered out; finished in 1.16s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling hrx-core v0.1.0 (~/Projects/wt-hrx-rc4/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.62s
+     Running unittests src/lib.rs (target/debug/deps/hrx_core-72dab88e7e0a6c6a)
+error: test failed, to rerun pass `-p hrx-core --lib`
+     Running tests/acoustid.rs (target/debug/deps/acoustid-c608d3112a94f451)
+     Running tests/audio.rs (target/debug/deps/audio-9fefca89b9faf2bd)
+     Running tests/cue.rs (target/debug/deps/cue-d288c9034305277b)
+     Running tests/cut.rs (target/debug/deps/cut-ec898611040a0226)
+     Running tests/declick.rs (target/debug/deps/declick-4a80dec7059e76ac)
+     Running tests/fingerprint.rs (target/debug/deps/fingerprint-1b98a9b5a47dc4b2)
+     Running tests/hints.rs (target/debug/deps/hints-02f37b307f0c43e2)
+     Running tests/identify.rs (target/debug/deps/identify-fc7eac7098d19a9e)
+     Running tests/jobs.rs (target/debug/deps/jobs-fe7df073b9312294)
+     Running tests/musicbrainz.rs (target/debug/deps/musicbrainz-7dae740082c54571)
+     Running tests/net.rs (target/debug/deps/net-f45daa6fe27a777e)
+     Running tests/opus.rs (target/debug/deps/opus-bb4e189a38fedc20)
+     Running tests/split.rs (target/debug/deps/split-a5b9b556c11bd50b)
+     Running tests/store.rs (target/debug/deps/store-44e659fb10e9b511)
+     Running tests/tags.rs (target/debug/deps/tags-c1632e538325aacd)
+   Doc-tests hrx_core
+error: 1 target failed:
+    `-p hrx-core --lib`
+
