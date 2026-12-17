@@ -3236,3 +3236,24 @@ fn queued_copy_fallback_is_private() {
         );
     }
 }
+
+/// B208: Undo writes the recording's old tags into a temporary file and puts it over the recording. Windows replaces
+/// a file (ReplaceFileW) only with a temporary file nobody holds open for writing, so Undo lets go of its own handle
+/// first.
+#[test]
+fn undo_lets_go_of_its_temporary_file_before_replacing_the_recording() {
+    let env = Env::new("undo-replace");
+    let r = env.runner();
+    let a = env.track("a", 300.0, 21.0);
+    let before = std::fs::read(&a).unwrap();
+    let mut settings = r.settings();
+    settings.tag_in_place = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    r.write_verified(id, false).unwrap();
+    assert_ne!(std::fs::read(&a).unwrap(), before, "tagged in place");
+    r.undo(id).unwrap();
+    assert_eq!(std::fs::read(&a).unwrap(), before);
+}

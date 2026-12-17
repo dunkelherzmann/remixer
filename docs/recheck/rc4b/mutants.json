@@ -62,7 +62,7 @@
   "tests": [
    "hrx-core:undo_lets_go_of_its_temporary_file_before_replacing_the_recording"
   ],
-  "why": "Undo keeps its write handle on the temporary file while ReplaceFileW needs exclusive access to it (sharing violation)"
+  "why": "Undo (the desktop path, through publish_restore) keeps its write handle on the temporary file while ReplaceFileW needs exclusive access to it (sharing violation)"
  },
  {
   "id": "M-B210b",

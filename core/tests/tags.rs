@@ -547,25 +547,6 @@ fn missing_fields_are_removed_and_others_kept() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// B208: Undo writes the old tags into a temporary file and puts it over the recording. Windows replaces a file only
-/// with a temporary file nobody holds open for writing, so Undo lets go of its own handle first.
-#[test]
-fn undo_lets_go_of_its_temporary_file_before_replacing_the_recording() {
-    let dir = scratch();
-    let file = copy_to(&tone("wav"), &dir);
-    let before = std::fs::read(&file).unwrap();
-    let old = tag_in_place(&file, &values(), None, Id3Version::V24).unwrap();
-    assert_ne!(std::fs::read(&file).unwrap(), before);
-    undo(&file, &old).unwrap();
-    assert_eq!(std::fs::read(&file).unwrap(), before);
-    let left: Vec<_> = std::fs::read_dir(&dir)
-        .unwrap()
-        .map(|e| e.unwrap().file_name())
-        .collect();
-    assert_eq!(left, [file.file_name().unwrap().to_owned()]);
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
 /// Tagging in place keeps the old tags, and Undo puts them back: the very same bytes where the audio doesn't move
 /// with the tags, the same tags and audio in Ogg.
 #[test]
