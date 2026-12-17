@@ -30,7 +30,8 @@ Every request in `enhancements.md` maps to a section here; the map is in §14.
 - Files are picked with Android's file picker or a whole folder (the system's folder picker), or shared into the app
   from another app (Android's Share sheet). A file on the phone's storage that the app may read there is read in
   place; any other (another app's, a cloud drive's) is copied into the app's storage first, and the copy goes once
-  no job uses it.
+  no job uses it. Picked files are listed, and become jobs, in the order of their names, each shown by its own
+  folder and name, never the copy's.
 - **Formats:** MP3 first (my files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
   their own format. **Never transcoded:** a track is whole frames or packets copied from the source, so it keeps
   the source's quality (measured in `docs/cut-proof.md`). WAV, MP3, M4A and Opus play from and to the exact sample;
