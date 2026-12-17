@@ -1,0 +1,39 @@
+B41: Windows denies access when saving a recovery journal or flushing a staged file through a read-only handle.
+B57: Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
+B90: Preview and waveform loading can hang if a named pipe replaces a queued recording.
+B93: A named pipe can also block CUE import, tag preview, source checks or a write. Reject it even if the recording changes after import.
+B98: Replacing a reviewed recording can apply old cuts to new audio and offer to remove the replacement. Verify the input before writing.
+B102: Removing an in-place or undone job offers to delete files it did not generate or has already removed.
+B114: A recording replaced midway through a batch can receive another file's tags.
+B118: Editing a hard-linked recording changes every linked copy.
+B122: A failed or abandoned import can leave a record of the file on disk.
+B126: Undo can overwrite new tags or change another library through a hard link.
+B134: On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles.
+B136: Interrupting an album edit can leave earlier tracks changed and let a retry overwrite the recovery journal.
+B140: After Undo fails midway, Remixer can reject the restored files on the next attempt.
+B144: An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries.
+B148: Undo can lose its place if Remixer closes immediately after restoring a recording.
+B152: Replacing a temporary Undo file can overwrite the recording with unrelated data.
+B156: Change Release can accept a recording swapped while other tracks are being restored.
+B160: Replacing a destination while Remixer checks the temporary file can overwrite the new recording.
+B164: Stopping an edit before its recovery record is saved can leave an original partly written.
+B168: Saving tags can change a replacement file at a temporary path or overwrite a concurrent edit to the same recording.
+B172: Editing tags in place can lose file attributes such as Finder tags.
+B176: Removing an output during the final check can leave the original eligible for deletion.
+B180: Temporary copies of private recordings can be readable by others in a shared folder.
+B183: A same-size edit that preserves the modification time can escape the final deletion check on Unix.
+B186: An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy.
+B190: Change Release can remove outputs after an original disappears during verification. Interrupted Undo can leave a hidden audio copy.
+B194: Undoing two successive edits to one recording can leave the earlier tags inaccessible.
+B198: Recovery can overlook an interrupted repeat of the same edit, blocking retry and earlier Undo.
+B204: Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
+B208: Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
+B210: Queued copies can expose private recordings through temporary files or fallback copies in shared folders.
+B214: Other local users can read settings and temporary audio if the desktop data folder is accessible to them.
+B225: After a filename conflict, moving the existing file still leaves the job unable to write.
+B244: Undo and recovery can remove an empty folder that belonged to the user before the write.
+B447: An interrupted cleanup can leave an input path after removing its completed job.
+B475: Cleanup can erase evidence needed to recover a second edit when the recording is unavailable after restart.
+B480: A temporary read error can lose the list of generated files and let Remixer import them again.
+B514: The cached waveform can still appear after the recording path becomes an unreadable pipe.
+B551: The Mac file picker can add access metadata after import. Apply and writing a tracklist then reject an unchanged recording.
