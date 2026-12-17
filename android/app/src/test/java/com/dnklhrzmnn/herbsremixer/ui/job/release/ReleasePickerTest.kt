@@ -22,6 +22,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.dnklhrzmnn.herbsremixer.core.BackendException
+import com.dnklhrzmnn.herbsremixer.core.InvalidCode
 import com.dnklhrzmnn.herbsremixer.core.CandidatesView
 import com.dnklhrzmnn.herbsremixer.core.Guess
 import com.dnklhrzmnn.herbsremixer.core.LengthPair
@@ -97,7 +98,7 @@ class ReleasePickerTest {
         }
         override fun use(releaseId: String) {
             log += "use $releaseId"
-            refuseUse?.let { throw BackendException.Invalid(it) }
+            refuseUse?.let { throw BackendException.Invalid(InvalidCode.Other, it) }
             view = view.copy(pickedReleaseId = releaseId, autoPicked = false)
         }
         override fun bestMatchLevel() = 85

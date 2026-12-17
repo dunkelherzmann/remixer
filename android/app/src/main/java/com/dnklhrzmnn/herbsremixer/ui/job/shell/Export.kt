@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.dnklhrzmnn.herbsremixer.R
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** What an export sheet's buttons do: the job's ⋮ ▸ Export… and History's Export Cue Sheet…. */
 interface ExportActions {
@@ -58,6 +59,6 @@ private fun write(context: Context, uri: android.net.Uri, text: String) {
         out.use { it.write(text.toByteArray()) }
     }
     done.exceptionOrNull()?.let { e ->
-        Toast.makeText(context, context.getString(R.string.job_save_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.job_save_failed, failureText(e, context.resources)), Toast.LENGTH_LONG).show()
     }
 }

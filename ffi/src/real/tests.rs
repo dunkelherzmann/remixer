@@ -321,7 +321,16 @@ fn add_refuses_what_it_cant_open() {
             AddWay::TagTracks,
         )
         .unwrap_err();
-    assert!(matches!(e, BackendError::Invalid { .. }), "{e:?}");
+    assert!(
+        matches!(
+            &e,
+            BackendError::Invalid {
+                code: InvalidCode::NotAFile { uri },
+                ..
+            } if uri == "content://media/external/audio/1"
+        ),
+        "{e:?}"
+    );
     let junk = env.dir.join("in/junk.mp3");
     fs::create_dir_all(junk.parent().unwrap()).unwrap();
     fs::write(&junk, b"not audio").unwrap();
@@ -330,7 +339,14 @@ fn add_refuses_what_it_cant_open() {
         .add(vec![junk.display().to_string()], AddWay::TagTracks)
         .unwrap_err();
     assert!(e.to_string().contains("junk.mp3"), "{e}");
-    assert!(env.real.add(vec![], AddWay::TagTracks).is_err());
+    assert!(
+        matches!(&e, BackendError::Invalid { code: InvalidCode::Unreadable { name }, .. } if name == "junk.mp3"),
+        "{e:?}"
+    );
+    assert_eq!(
+        env.real.add(vec![], AddWay::TagTracks).unwrap_err(),
+        BackendError::coded(InvalidCode::NothingPicked)
+    );
     assert!(env.real.added().is_empty());
     assert!(matches!(
         env.real.remove_added(7),
@@ -408,10 +424,12 @@ fn a_batch_walks_its_folder_and_sorts_long_files_from_tracks() {
     assert_eq!(items[0].label, "Batch");
     let empty = env.dir.join("in/Empty");
     fs::create_dir_all(&empty).unwrap();
-    assert!(env
-        .real
-        .add(vec![empty.display().to_string()], AddWay::Batch)
-        .is_err());
+    assert_eq!(
+        env.real
+            .add(vec![empty.display().to_string()], AddWay::Batch)
+            .unwrap_err(),
+        BackendError::coded(InvalidCode::NoAudioInFolder)
+    );
 }
 
 #[cfg(unix)]
@@ -1228,4 +1246,25 @@ fn forget_completed_after_restart_or_prompt_keeps_audio_and_excludes_only_exact_
         assert!(!filter(&output, None));
         assert!(!env.dir.join(format!("app/outputs/{id}.json")).exists());
     }
+}
+
+#[test]
+fn a_coded_refusal_says_its_code_in_english() {
+    let e = BackendError::coded(InvalidCode::TracksMissing {
+        found: 3,
+        missing: 2,
+    });
+    assert_eq!(
+        e.to_string(),
+        "Only 3 tracks found: add the other 2 split points by hand"
+    );
+    let e = BackendError::other("that was undone already");
+    assert!(matches!(
+        &e,
+        BackendError::Invalid {
+            code: InvalidCode::Other,
+            ..
+        }
+    ));
+    assert_eq!(e.to_string(), "that was undone already");
 }

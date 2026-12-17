@@ -121,6 +121,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** What the strip is centred on: a split point (by its place in the list) or a place the user tapped. */
 private sealed interface Focus {
@@ -361,13 +362,11 @@ fun SplitEditor(
     }
 }
 
-/** What a refusal says: the backend's reason, not the binding's "reason=…". */
+/** What a refusal says, in the phone's language: never the binding's "reason=…". */
 internal fun says(e: Throwable, res: android.content.res.Resources): String = when (e) {
-    is BackendException.Invalid -> e.reason
-    is BackendException.Io -> e.reason
     is BackendException.NotFound -> res.getString(R.string.split_gone)
     is BackendException.SplitPointsToCheck -> res.getQuantityString(R.plurals.split_to_check, e.count.toInt(), e.count.toInt())
-    else -> e.message ?: e.toString()
+    else -> failureText(e, res)
 }
 
 /** The decimal mark of the screen's language ("1.2 s", "1,2 s"). */

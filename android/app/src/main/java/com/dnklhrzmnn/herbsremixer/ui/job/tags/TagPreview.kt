@@ -108,6 +108,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 private const val SEP = " · "
 /** The field labels' column in an open row. */
@@ -260,10 +261,8 @@ internal fun dotted(parts: List<String>): String =
 
 /** What a refusal says on the screen. */
 internal fun says(e: Throwable, res: android.content.res.Resources): String = when (e) {
-    is BackendException.Invalid -> e.reason
-    is BackendException.Io -> e.reason
     is BackendException.NotFound -> res.getString(R.string.tags_gone)
-    else -> e.message ?: e.toString()
+    else -> failureText(e, res)
 }
 
 // ---- the list

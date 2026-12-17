@@ -26,6 +26,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.dnklhrzmnn.herbsremixer.core.BackendException
+import com.dnklhrzmnn.herbsremixer.core.InvalidCode
 import com.dnklhrzmnn.herbsremixer.core.Segment
 import com.dnklhrzmnn.herbsremixer.core.SplitPoint
 import com.dnklhrzmnn.herbsremixer.core.SplitView
@@ -137,7 +138,7 @@ class SplitEditorTest {
         }
         override fun snap(id: ULong): SplitView {
             log += "snap $id"
-            if (failSnap) throw BackendException.Invalid("No quiet point within 10 s: move it by hand")
+            if (failSnap) throw BackendException.Invalid(InvalidCode.NoQuietPoint, "No quiet point within 10 s: move it by hand")
             return change { points.map { if (it.id == id) it.copy(atMs = it.atMs + 1_200uL, check = false) else it } }
         }
         override fun sideStart(id: ULong, on: Boolean) = change {

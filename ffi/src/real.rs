@@ -31,8 +31,8 @@ use hrx_core::store::StoreError;
 use hrx_core::tags;
 
 use crate::api::{
-    Backend, BackendError, CandidatesView, Change, JobCard, LengthPair, Listener, QueueGroup,
-    QueueView, SplitView, Waveform, WriteOutcome,
+    Backend, BackendError, CandidatesView, Change, InvalidCode, JobCard, LengthPair, Listener,
+    QueueGroup, QueueView, SplitView, Waveform, WriteOutcome,
 };
 
 /// A file in a batch this long or longer is a long file to split; shorter ones are tracks. An LP side runs 15–25
@@ -248,10 +248,8 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-fn invalid(reason: impl Into<String>) -> BackendError {
-    BackendError::Invalid {
-        reason: reason.into(),
-    }
+fn invalid(code: InvalidCode) -> BackendError {
+    BackendError::coded(code)
 }
 
 fn not_found(what: &str) -> BackendError {
@@ -262,14 +260,12 @@ impl From<JobError> for BackendError {
     fn from(e: JobError) -> BackendError {
         match e {
             JobError::NotFound(what) => BackendError::NotFound { what },
-            JobError::Invalid(reason) => BackendError::Invalid { reason },
+            JobError::Invalid(reason) => BackendError::other(reason),
             JobError::SplitPointsToCheck(count) => BackendError::SplitPointsToCheck { count },
             JobError::Store(StoreError::NotFound(id)) => BackendError::NotFound {
                 what: format!("Entry {id}"),
             },
-            JobError::Store(StoreError::Invalid(bad)) => BackendError::Invalid {
-                reason: bad.to_string(),
-            },
+            JobError::Store(StoreError::Invalid(bad)) => BackendError::other(bad.to_string()),
             other => BackendError::Io {
                 reason: other.to_string(),
             },
@@ -283,9 +279,9 @@ fn path_of(uri: &str) -> Result<PathBuf, BackendError> {
         return Ok(PathBuf::from(decode(rest)?));
     }
     if uri.contains("://") {
-        return Err(invalid(format!(
-            "{uri} isn't a file the app can open: add it again"
-        )));
+        return Err(invalid(InvalidCode::NotAFile {
+            uri: uri.to_string(),
+        }));
     }
     Ok(PathBuf::from(uri))
 }
@@ -309,7 +305,7 @@ fn decode(s: &str) -> Result<String, BackendError> {
             }
         }
     }
-    String::from_utf8(out).map_err(|_| invalid("Choose a file with a UTF-8 path"))
+    String::from_utf8(out).map_err(|_| invalid(InvalidCode::NotUtf8Path))
 }
 
 fn name_of(path: &Path) -> String {
@@ -463,7 +459,7 @@ impl Real {
         let (original, mut cues, mut proofs, mut roots) = {
             let mut side = self.side();
             if side.added.is_empty() {
-                return Err(invalid("Nothing to start: add files first"));
+                return Err(invalid(InvalidCode::NothingToStart));
             }
             if let Some(ids) = selected {
                 let found = side
@@ -473,7 +469,7 @@ impl Real {
                     .filter(|f| ids.contains(&f.id))
                     .count();
                 if ids.is_empty() || found != ids.len() {
-                    return Err(invalid("Select files in the current import list"));
+                    return Err(invalid(InvalidCode::NotInImportList));
                 }
             }
             (
@@ -656,7 +652,7 @@ impl Real {
     fn long_job(&self, job_id: u64) -> Result<Job, BackendError> {
         let job = self.runner.job(job_id)?;
         if job.kind != JobKind::SplitLongFile || job.files.is_empty() {
-            return Err(invalid("Only a long file has split points"));
+            return Err(invalid(InvalidCode::NotLongFile));
         }
         Ok(job)
     }
@@ -664,7 +660,7 @@ impl Real {
     fn split_view(&self, job_id: u64) -> Result<SplitView, BackendError> {
         let (job, segments) = self.runner.split_snapshot(job_id)?;
         if job.kind != JobKind::SplitLongFile || job.files.is_empty() {
-            return Err(invalid("Only a long file has split points"));
+            return Err(invalid(InvalidCode::NotLongFile));
         }
         let length_ms = segments.last().map_or(0, |s| s.start_ms + s.length_ms);
         let side = self.side();
@@ -734,9 +730,9 @@ impl Real {
             let from = if undo { &mut e.undo } else { &mut e.redo };
             from.pop().ok_or_else(|| {
                 invalid(if undo {
-                    "Nothing to undo"
+                    InvalidCode::NothingToUndo
                 } else {
-                    "Nothing to redo"
+                    InvalidCode::NothingToRedo
                 })
             })?
         };
@@ -765,7 +761,10 @@ impl Real {
     ) -> Result<(AudioFile, ExistingTags), BackendError> {
         let name = name_of(path);
         let id = self.new_id();
-        let info = probe_path(path).map_err(|e| invalid(format!("{name}: {e}")))?;
+        let info = probe_path(path).map_err(|e| BackendError::Invalid {
+            code: InvalidCode::Unreadable { name: name.clone() },
+            reason: format!("{name}: {e}"),
+        })?;
         let kind = kind.unwrap_or(if info.length_ms >= LONG_FILE_MS {
             FileKind::LongFile
         } else {
@@ -774,7 +773,7 @@ impl Real {
         let existing = tags::existing(path).unwrap_or_default();
         let uri = path
             .to_str()
-            .ok_or_else(|| invalid("Choose a file with a UTF-8 path"))?
+            .ok_or_else(|| invalid(InvalidCode::NotUtf8Path))?
             .to_owned();
         let hints = hints::read(kind, &uri, &existing);
         Ok((
@@ -831,7 +830,7 @@ impl Real {
         track: Option<usize>,
     ) -> Result<(), BackendError> {
         if self.runner.job(job_id)?.release_id.as_deref() != Some(release_id) {
-            return Err(invalid("The chosen release changed. Choose a track again."));
+            return Err(invalid(InvalidCode::ReleaseChanged));
         }
         if let Some(t) = track {
             if t >= self.release_details(job_id, release_id)?.tracks.len() {
@@ -867,7 +866,7 @@ impl Backend for Real {
     fn add(&self, uris: Vec<String>, way: AddWay) -> Result<Vec<AddedItem>, BackendError> {
         self.side().import_warnings.clear();
         if uris.is_empty() {
-            return Err(invalid("No files were picked"));
+            return Err(invalid(InvalidCode::NothingPicked));
         }
         let mut paths = uris
             .iter()
@@ -960,11 +959,11 @@ impl Backend for Real {
         if !warnings.is_empty() {
             self.side().import_warnings = warnings;
             if files.is_empty() {
-                return Err(invalid("All audio files in this folder were skipped"));
+                return Err(invalid(InvalidCode::AllSkipped));
             }
         }
         if files.is_empty() {
-            return Err(invalid("No audio files in that folder"));
+            return Err(invalid(InvalidCode::NoAudioInFolder));
         }
         let count = files.len() as u32;
         let names = || {
@@ -1194,9 +1193,7 @@ impl Backend for Real {
         let a = self.analysis(&self.long_job(job_id)?)?;
         let to_ms = to_ms.min(a.length_ms());
         if from_ms >= to_ms || buckets == 0 || buckets > 20_000 {
-            return Err(invalid(
-                "The waveform's span or bucket count is out of range",
-            ));
+            return Err(invalid(InvalidCode::WaveformRange));
         }
         Ok(Waveform {
             from_ms,
@@ -1214,7 +1211,7 @@ impl Backend for Real {
         let job = self.long_job(job_id)?;
         let length = self.analysis(&job)?.length_ms();
         if job.split_points != original.points || length != original.length_ms {
-            return Err(invalid("Cuts changed. Cancel and reopen Manual timing."));
+            return Err(invalid(InvalidCode::CutsChanged));
         }
         let points = crate::api::manual_points(&job, length, &cuts_ms, || self.new_id())?;
         if !cfg!(target_os = "android") {
@@ -1278,7 +1275,7 @@ impl Backend for Real {
             let from = if i == 0 { 0 } else { points[i - 1].at_ms };
             let to = points.get(i + 1).map_or(a.length_ms(), |p| p.at_ms);
             let at = split::snap_point(&a, points[i].at_ms, threshold, from..to)
-                .ok_or_else(|| invalid("No quiet point within 10 s: move it by hand"))?;
+                .ok_or_else(|| invalid(InvalidCode::NoQuietPoint))?;
             points[i].at_ms = at;
             points[i].check = false;
             Ok(())
@@ -1315,7 +1312,9 @@ impl Backend for Real {
             min_silence_ms,
             ..Settings::default()
         };
-        probe.validate().map_err(|e| invalid(e.to_string()))?;
+        probe
+            .validate()
+            .map_err(|e| BackendError::other(e.to_string()))?;
         let job = self.long_job(job_id)?;
         let a = self.analysis(&job)?;
         let found = split::detect_silence(&a, threshold_db, min_silence_ms as u64);
@@ -1338,7 +1337,7 @@ impl Backend for Real {
 
     fn set_track_count(&self, job_id: u64, count: u32) -> Result<SplitView, BackendError> {
         if count == 0 {
-            return Err(invalid("A file has at least 1 track"));
+            return Err(invalid(InvalidCode::AtLeastOneTrack));
         }
         let job = self.long_job(job_id)?;
         let a = self.analysis(&job)?;
@@ -1352,10 +1351,10 @@ impl Backend for Real {
         let gaps = split::gaps(&a, threshold, min as u64);
         let (kept, missing) = split::strongest(&gaps, count);
         if missing > 0 {
-            return Err(invalid(format!(
-                "Only {} tracks found: add the other {missing} split points by hand",
-                count - missing
-            )));
+            return Err(invalid(InvalidCode::TracksMissing {
+                found: (count - missing) as u32,
+                missing: missing as u32,
+            }));
         }
         let ids: Vec<u64> = kept.iter().map(|_| self.new_id()).collect();
         self.edit_points(job_id, |_, points| {
@@ -1476,7 +1475,7 @@ impl Backend for Real {
                 let v = self.runner.candidates(job_id)?;
                 let picked = v
                     .picked_release_id
-                    .ok_or_else(|| invalid("No release picked yet"))?;
+                    .ok_or_else(|| invalid(InvalidCode::NoRelease))?;
                 let release = v
                     .candidates
                     .into_iter()
@@ -1529,7 +1528,7 @@ impl Backend for Real {
             .find(|h| h.id == history_id)
             .ok_or_else(|| not_found("History entry"))?;
         if !matches!(entry.what, Done::Split { .. } | Done::TracklistOnly { .. }) {
-            return Err(invalid("Only a long file has a cue sheet"));
+            return Err(invalid(InvalidCode::NoCueSheet));
         }
         // The history entry keeps the job's ID even after the job leaves the queue.
         Ok(self.runner.export_cue(history_id)?)
@@ -1562,7 +1561,9 @@ impl Backend for Real {
     }
 
     fn set_settings(&self, settings: Settings) -> Result<(), BackendError> {
-        settings.validate().map_err(|e| invalid(e.to_string()))?;
+        settings
+            .validate()
+            .map_err(|e| BackendError::other(e.to_string()))?;
         self.runner.set_settings(settings.clone())?;
         self.live.apply(&settings);
         Ok(())
@@ -1590,7 +1591,7 @@ impl Backend for Real {
 
 fn inside(length_ms: u64, at_ms: u64) -> Result<(), BackendError> {
     if at_ms == 0 || at_ms >= length_ms {
-        return Err(invalid("A split point must be inside the file"));
+        return Err(invalid(InvalidCode::PointOutside));
     }
     Ok(())
 }
@@ -1601,7 +1602,7 @@ fn clear_of(points: &[SplitPoint], moving: Option<u64>, at_ms: u64) -> Result<()
         .iter()
         .any(|p| Some(p.id) != moving && p.at_ms.abs_diff(at_ms) < 1_000)
     {
-        return Err(invalid("There's already a split point within 1 s"));
+        return Err(invalid(InvalidCode::PointTooClose));
     }
     Ok(())
 }

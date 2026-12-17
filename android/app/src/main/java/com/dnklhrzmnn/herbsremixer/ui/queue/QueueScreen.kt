@@ -18,6 +18,7 @@ import com.dnklhrzmnn.herbsremixer.nav.Navigator
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.ImportWork
 import com.dnklhrzmnn.herbsremixer.ui.job.release.WebCovers
 import com.dnklhrzmnn.herbsremixer.ui.job.shell.CoreLink
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** The changes that alter what the Queue shows. */
 private fun Change.touchesQueue() = this is Change.Queue || this is Change.Job || this is Change.History
@@ -71,7 +72,7 @@ fun QueueScreen(nav: Navigator, work: QueueWork? = QueueWork.app, start: ImportW
 
     fun <T> said(r: Result<T>): Result<T> {
         r.exceptionOrNull()?.let { e ->
-            Toast.makeText(context, context.getString(R.string.queue_failed_call, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.queue_failed_call, failureText(e, context.resources)), Toast.LENGTH_LONG).show()
         }
         reads++
         return r

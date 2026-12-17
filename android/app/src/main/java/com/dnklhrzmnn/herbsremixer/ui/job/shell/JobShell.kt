@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.scale
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -89,6 +90,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.DialogProperties
 import com.dnklhrzmnn.herbsremixer.R
 import com.dnklhrzmnn.herbsremixer.theme.Remixer
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** A job's steps (§10): Split (the waveform), Release (the candidates) and Tags (the tag preview). */
 enum class JobStep { Split, Release, Tags }
@@ -528,7 +530,7 @@ internal fun ExportSheet(
                         )
                     }
                     if (!ok) {
-                        val why = made.exceptionOrNull()?.message.orEmpty()
+                        val why = made.exceptionOrNull()?.let { failureText(it, LocalContext.current.resources) }.orEmpty()
                         Text(stringResource(R.string.job_export_failed, why), fontSize = 14.sp, color = scheme.error)
                     }
                     if (lines.size > SHOWN) {

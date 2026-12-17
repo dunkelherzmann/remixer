@@ -464,15 +464,182 @@ pub enum BackendError {
     /// The job, item or entry is gone (cancelled, emptied, undone).
     #[error("{what} not found")]
     NotFound { what: String },
-    /// The call doesn't fit the job's state or its values are out of range.
+    /// The call doesn't fit the job's state or its values are out of range. `code` names which, so a screen can say
+    /// it in the phone's language; `reason` is the same in English (the desktop shows it, and a screen falls back to it
+    /// for `InvalidCode::Other`).
     #[error("{reason}")]
-    Invalid { reason: String },
+    Invalid { code: InvalidCode, reason: String },
     /// Split and Write Tags while split points are still marked: the screen asks "Split anyway?".
     #[error("{count} split points not checked")]
     SplitPointsToCheck { count: u32 },
     /// Reading or writing a file failed.
     #[error("{reason}")]
     Io { reason: String },
+}
+
+/// Which refusal an `Invalid` is. Stable: screens map each to their own words. `Other` carries the core's own text.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum InvalidCode {
+    /// A refusal the core words itself (its text is the reason).
+    Other,
+    /// A content URI the app can't open as a file.
+    NotAFile {
+        uri: String,
+    },
+    /// A path that isn't UTF-8.
+    NotUtf8Path,
+    /// Start with nothing in the import list.
+    NothingToStart,
+    /// Start with a selection that isn't in the import list.
+    NotInImportList,
+    /// Split points asked of a job that isn't a long file.
+    NotLongFile,
+    /// A cue sheet asked of a job that isn't a long file.
+    NoCueSheet,
+    NothingToUndo,
+    NothingToRedo,
+    /// A picked file can't be read as audio.
+    Unreadable {
+        name: String,
+    },
+    /// The release changed under the track choice.
+    ReleaseChanged,
+    /// Add with no files.
+    NothingPicked,
+    /// A folder whose audio files were all skipped.
+    AllSkipped,
+    /// A folder with no audio files.
+    NoAudioInFolder,
+    /// A waveform span or bucket count out of range.
+    WaveformRange,
+    /// The cuts changed while Manual timing was open.
+    CutsChanged,
+    /// No quiet point within 10 s of a split point.
+    NoQuietPoint,
+    /// A track count below 1.
+    AtLeastOneTrack,
+    /// Fewer gaps than tracks asked for.
+    TracksMissing {
+        found: u32,
+        missing: u32,
+    },
+    /// Write before a release is picked.
+    NoRelease,
+    /// A split point outside the file.
+    PointOutside,
+    /// A split point within 1 s of another.
+    PointTooClose,
+    /// A CUE sheet that can't be read or parsed.
+    CueUnreadable {
+        name: String,
+    },
+    CueTooBig,
+    /// A CUE sheet picked alone that names more than one file.
+    CuePickTogether,
+    /// A CUE sheet picked alone whose audio file isn't beside it.
+    CuePickWithAudio {
+        name: String,
+    },
+    /// More than one sheet or more than one audio file picked with a sheet.
+    CuePickOnePair,
+    /// The sheet doesn't name the picked audio file.
+    CueNoMatch {
+        name: String,
+    },
+    /// The sheet names the audio file more than once.
+    CueManyMatches {
+        name: String,
+    },
+    CueNoTracks,
+    /// The sheet's track times are out of order or past the end.
+    CueTimes,
+    /// Manual timing on a job whose CUE sheet sets the times.
+    CueSetsTimes,
+    /// Manual timing after writing started.
+    WritingStarted,
+    /// Manual timing with 9999 or more cuts.
+    TrackCountRange,
+    /// Manual timing with cuts out of order or outside the file.
+    CutsOrder,
+}
+
+impl InvalidCode {
+    /// The English words for this refusal (`Other` has none of its own).
+    pub fn text(&self) -> String {
+        match self {
+            InvalidCode::Other => "Not possible now".into(),
+            InvalidCode::NotAFile { uri } => {
+                format!("{uri} isn't a file the app can open: add it again")
+            }
+            InvalidCode::NotUtf8Path => "Choose a file with a UTF-8 path".into(),
+            InvalidCode::NothingToStart => "Nothing to start: add files first".into(),
+            InvalidCode::NotInImportList => "Select files in the current import list".into(),
+            InvalidCode::NotLongFile => "Only a long file has split points".into(),
+            InvalidCode::NoCueSheet => "Only a long file has a cue sheet".into(),
+            InvalidCode::NothingToUndo => "Nothing to undo".into(),
+            InvalidCode::NothingToRedo => "Nothing to redo".into(),
+            InvalidCode::Unreadable { name } => format!("{name} can't be read as audio"),
+            InvalidCode::ReleaseChanged => {
+                "The chosen release changed. Choose a track again.".into()
+            }
+            InvalidCode::NothingPicked => "No files were picked".into(),
+            InvalidCode::AllSkipped => "All audio files in this folder were skipped".into(),
+            InvalidCode::NoAudioInFolder => "No audio files in that folder".into(),
+            InvalidCode::WaveformRange => {
+                "The waveform's span or bucket count is out of range".into()
+            }
+            InvalidCode::CutsChanged => "Cuts changed. Cancel and reopen Manual timing.".into(),
+            InvalidCode::NoQuietPoint => "No quiet point within 10 s: move it by hand".into(),
+            InvalidCode::AtLeastOneTrack => "A file has at least 1 track".into(),
+            InvalidCode::TracksMissing { found, missing } => {
+                format!("Only {found} tracks found: add the other {missing} split points by hand")
+            }
+            InvalidCode::NoRelease => "No release picked yet".into(),
+            InvalidCode::PointOutside => "A split point must be inside the file".into(),
+            InvalidCode::PointTooClose => "There's already a split point within 1 s".into(),
+            InvalidCode::CueUnreadable { name } => format!("{name} can't be read as a CUE sheet"),
+            InvalidCode::CueTooBig => "CUE sheet exceeds 4 MiB".into(),
+            InvalidCode::CuePickTogether => {
+                "Pick the CUE sheet and one of its audio files together".into()
+            }
+            InvalidCode::CuePickWithAudio { name } => {
+                format!("Pick the CUE sheet together with its audio file ({name})")
+            }
+            InvalidCode::CuePickOnePair => "Pick one CUE sheet and one audio file".into(),
+            InvalidCode::CueNoMatch { name } => {
+                format!("The CUE sheet does not name {name}. Pick the matching audio file")
+            }
+            InvalidCode::CueManyMatches { name } => {
+                format!("More than one CUE file entry matches {name}")
+            }
+            InvalidCode::CueNoTracks => "No audio tracks in the CUE sheet".into(),
+            InvalidCode::CueTimes => {
+                "The CUE track times must be in order and inside the audio file".into()
+            }
+            InvalidCode::CueSetsTimes => "The CUE sheet supplies the track times".into(),
+            InvalidCode::WritingStarted => "Writing has already started".into(),
+            InvalidCode::TrackCountRange => "Choose between 1 and 9999 tracks".into(),
+            InvalidCode::CutsOrder => "Cuts must be in increasing order inside the file".into(),
+        }
+    }
+}
+
+impl BackendError {
+    /// A coded refusal, its reason the code's English words.
+    pub fn coded(code: InvalidCode) -> BackendError {
+        BackendError::Invalid {
+            reason: code.text(),
+            code,
+        }
+    }
+
+    /// A refusal the core words itself.
+    pub fn other(reason: impl Into<String>) -> BackendError {
+        BackendError::Invalid {
+            code: InvalidCode::Other,
+            reason: reason.into(),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -638,23 +805,21 @@ pub(crate) fn manual_points(
     cuts: &[u64],
     mut new_id: impl FnMut() -> u64,
 ) -> Result<Vec<SplitPoint>, BackendError> {
-    let invalid = |reason: &str| BackendError::Invalid {
-        reason: reason.into(),
-    };
+    let invalid = BackendError::coded;
     if job.cue_titles.is_some() {
-        return Err(invalid("The CUE sheet supplies the track times"));
+        return Err(invalid(InvalidCode::CueSetsTimes));
     }
     if matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }) {
-        return Err(invalid("Writing has already started"));
+        return Err(invalid(InvalidCode::WritingStarted));
     }
     if cuts.len() >= 9999 {
-        return Err(invalid("Choose between 1 and 9999 tracks"));
+        return Err(invalid(InvalidCode::TrackCountRange));
     }
     if length_ms == 0
         || cuts.iter().any(|&at| at == 0 || at >= length_ms)
         || cuts.windows(2).any(|w| w[0] >= w[1])
     {
-        return Err(invalid("Cuts must be in increasing order inside the file"));
+        return Err(invalid(InvalidCode::CutsOrder));
     }
     let old = &job.split_points;
     Ok(cuts
