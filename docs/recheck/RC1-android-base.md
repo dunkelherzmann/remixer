@@ -36,7 +36,7 @@ Runs behind the proof:
 | B13 | superseded | by E38 |
 | B14 | met | `quit-dark-130.png`, `help-dark-130.png`, `about-dark-130.png` from ScreensTest; the backup notes went with E38 |
 | B15 | met | `jobs::tests::a_tracklist_the_music_folder_refuses_goes_to_documents`; on the device `aMixGetsATracklist` (Documents/…tracklist.txt) and the long-file test (Documents/Nine Inch Nails/The Slip (2008)/cover.jpg) |
-| B16 | open | not proved yet: needs a test that fails when Add runs on the main thread (see the hand-over) |
+| B16 | met | `ImportOffMainTest.addRunsOffTheMainThread` (fails when Add runs on the main thread) |
 | B17 | met | a shared file's private copy (files/imports/…/Bad_Sign.mp3) was gone once its job was written |
 | B18 | met | `jobs::tests::a_written_jobs_cue_sheet_keeps_its_titles_after_a_restart` |
 | B19 | met | `QueueServiceTest.theLastJobLeavingStopsTheService` |

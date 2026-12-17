@@ -252,8 +252,7 @@ class ImportWork(private val backend: BackendInterface) {
  * add, and says when a call fails. Without the core's library it shows the empty screen.
  */
 @Composable
-fun ImportScreen(nav: Navigator) {
-    val work = ImportWork.app
+fun ImportScreen(nav: Navigator, work: ImportWork? = ImportWork.app) {
     var reads by remember { mutableIntStateOf(0) }
     DisposableEffect(work) {
         val watch = work?.let { runCatching { CoreLink.watch { c -> if (c is Change.Added) reads++ } }.getOrNull() }
