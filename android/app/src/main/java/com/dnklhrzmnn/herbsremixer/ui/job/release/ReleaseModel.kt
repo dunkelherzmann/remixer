@@ -37,14 +37,17 @@ internal class CountryNames(private val locale: Locale, private val worldwide: S
 
 /** A version's radio row: "United Kingdom · 1977 · Warner Bros. K 56344" (its media goes at the right). */
 internal fun versionLine(v: Version, countries: CountryNames): String {
-    val label = listOfNotNull(v.label, v.catalogNumber?.let(::unbroken)).joinToString("\u00a0").ifEmpty { null }
-    return listOfNotNull(countries(v.country), v.year?.toString(), label).joinToString(SEP)
+    val label = listOfNotNull(real(v.label), real(v.catalogNumber)).joinToString(" ").ifEmpty { null }
+    return listOfNotNull(countries(v.country), v.year?.toString(), label).joinToString(SEP, transform = ::unbroken)
 }
+
+/** A label or catalogue number, or null for MusicBrainz's placeholders "[no label]" and "[none]". */
+private fun real(s: String?): String? = s?.takeUnless { it == "[no label]" || it == "[none]" }
 
 /** Between the parts of a line ("1977 · 12″ Vinyl"): a line may break after the dot, never before it. */
 const val SEP = "\u00a0· "
 
-/** A catalogue number never breaks across lines ("K 56344"): its spaces don't break. */
+/** An item of a line never breaks across lines ("K 56344", "Digital Media"): its spaces don't break. */
 fun unbroken(s: String): String = s.replace(' ', '\u00a0')
 
 /** The big answer's version line before its track count: "United Kingdom · Warner Bros. K 56344 · 12″ Vinyl". */
@@ -53,9 +56,9 @@ internal fun pressing(c: Candidate, picked: String?, countries: CountryNames): S
     val v = c.versions.firstOrNull { it.releaseId == id }
     val r = c.release
     val country = countries(v?.country ?: r.country)
-    val label = listOfNotNull(v?.label ?: r.label, (v?.catalogNumber ?: r.catalogNumber)?.let(::unbroken)).joinToString("\u00a0").ifEmpty { null }
+    val label = listOfNotNull(real(v?.label ?: r.label), real(v?.catalogNumber ?: r.catalogNumber)).joinToString(" ").ifEmpty { null }
     val media = (v?.media ?: r.media).ifEmpty { null }
-    return listOfNotNull(country, label, media).joinToString(SEP)
+    return listOfNotNull(country, label, media).joinToString(SEP, transform = ::unbroken)
 }
 
 /** How far the best release leads the next ("ahead by 25"), or null when there is no next. */
@@ -67,9 +70,10 @@ fun lead(candidates: List<Candidate>): Int? {
 /** Whether a score clears the best-match level (Settings): its figure is then tinted. */
 fun clears(score: UByte, level: Int): Boolean = score.toInt() >= level
 
-/** "12″ Vinyl · 11 tracks"; the media or the count alone when the other is unknown. */
+/** "12″ Vinyl · 11 tracks"; the media or the count alone when the other is unknown. [media] may be a whole line. */
 fun mediaTracks(media: String, tracks: Int, count: (Int) -> String): String =
-    listOfNotNull(media.ifEmpty { null }, if (tracks > 0) count(tracks) else null).joinToString(SEP)
+    (media.split(SEP).filter { it.isNotEmpty() } + listOfNotNull(if (tracks > 0) count(tracks) else null))
+        .joinToString(SEP, transform = ::unbroken)
 
 /** A row of Compare Lengths: a side's header, or a track with how far the file's piece is off (null: close). */
 sealed interface CompareRow {

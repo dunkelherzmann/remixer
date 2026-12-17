@@ -43,17 +43,26 @@ class ReleaseModelTest {
     }
 
     @Test fun aVersionsLineHasCountryYearLabelAndCatalogueNumber() {
-        assertEquals("United Kingdom\u00a0· 1977\u00a0· Warner Bros.\u00a0K\u00a056344", versionLine(CANDIDATES[0].versions[0], countries))
+        assertEquals("United\u00a0Kingdom\u00a0· 1977\u00a0· Warner\u00a0Bros.\u00a0K\u00a056344", versionLine(CANDIDATES[0].versions[0], countries))
         assertEquals(
             "1987", versionLine(CANDIDATES[0].versions[3].copy(country = null, label = null, catalogNumber = null), countries),
         )
-        assertEquals("United States\u00a0· Warner Bros.", versionLine(CANDIDATES[0].versions[1].copy(year = null, catalogNumber = null), countries))
+        assertEquals("United\u00a0States\u00a0· Warner\u00a0Bros.", versionLine(CANDIDATES[0].versions[1].copy(year = null, catalogNumber = null), countries))
     }
 
     @Test fun theBigAnswersLineNamesThePickedVersion() {
-        assertEquals("United Kingdom\u00a0· Warner Bros.\u00a0K\u00a056344\u00a0· 12″ Vinyl", pressing(CANDIDATES[0], "rumours-gb-1977", countries))
-        assertEquals("United States\u00a0· Warner Bros.\u00a03010-2\u00a0· CD", pressing(CANDIDATES[0], "rumours-us-1987", countries))
+        assertEquals("United\u00a0Kingdom\u00a0· Warner\u00a0Bros.\u00a0K\u00a056344\u00a0· 12″\u00a0Vinyl", pressing(CANDIDATES[0], "rumours-gb-1977", countries))
+        assertEquals("United\u00a0States\u00a0· Warner\u00a0Bros.\u00a03010-2\u00a0· CD", pressing(CANDIDATES[0], "rumours-us-1987", countries))
         assertEquals("CD", pressing(CANDIDATES[2], null, countries))
+    }
+
+    @Test fun musicBrainzPlaceholderLabelsAreLeftOut() {
+        val v = CANDIDATES[0].versions[0]
+        assertEquals("United Kingdom · 1977", versionLine(v.copy(label = "[no label]", catalogNumber = "[none]"), countries))
+        assertEquals("United Kingdom · 1977 · K 56344", versionLine(v.copy(label = "[no label]"), countries))
+        assertEquals("United Kingdom · 1977 · Warner Bros.", versionLine(v.copy(catalogNumber = "[none]"), countries))
+        val c = CANDIDATES[0].copy(versions = listOf(v.copy(label = "[no label]", catalogNumber = "[none]")))
+        assertEquals("United Kingdom · 12″ Vinyl", pressing(c, v.releaseId, countries))
     }
 
     @Test fun theLeadIsOverTheNextRelease() {
@@ -92,9 +101,10 @@ class ReleaseModelTest {
         assertEquals(0 to 0, close(emptyList()))
     }
 
+    /** A line breaks only between its items ("Digital Media" stays whole: bugs.md, Release breaks before a dot). */
     @Test fun mediaWordsFollowTheMockup() {
-        assertEquals("12″ Vinyl\u00a0· 11 tracks", mediaTracks("12″ Vinyl", 11) { n -> "$n tracks" })
+        assertEquals("12″\u00a0Vinyl\u00a0· 11\u00a0tracks", mediaTracks("12″ Vinyl", 11) { n -> "$n tracks" })
         assertEquals("CD", mediaTracks("CD", 0) { n -> "$n tracks" })
-        assertEquals("1 track", mediaTracks("", 1) { n -> if (n == 1) "1 track" else "$n tracks" })
+        assertEquals("1\u00a0track", mediaTracks("", 1) { n -> if (n == 1) "1 track" else "$n tracks" })
     }
 }
