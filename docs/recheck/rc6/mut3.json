@@ -1,0 +1,26 @@
+{
+ "M-B452": {
+  "entries": [
+   "B452"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end": "FAILED"
+  }
+ },
+ "M-B61": {
+  "entries": [
+   "B61"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "at_head": {
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end": "FAILED"
+  }
+ }
+}
