@@ -22,3 +22,15 @@ I ran `windows/package.ps1` offline at ee43bce (0.1.460) in a private local clon
 | B279 | Failed | The app executable contained 83 ASCII and 61 UTF-16LE matches for the Windows users directory. AWS-LC paths included the build account's Cargo registry and files such as `crypto/fipsmodule/bn/add.c`. The WGL bindings path retained the checkout name under the remapped builder prefix. Scanning the compressed installer alone missed both. |
 | B283 | Met | I set `ACOUSTID_CLIENT_KEY=RC3_CANARY_460` before building. All four files had zero matches for that value in either encoding. |
 | B287 | Met | Inno Setup produced the installer and ZIP from the spaced path. The app executable contained 1,545 ASCII matches for `C:\builder`. The native paths reported under B279 still need attention. |
+
+## Linux x86-64
+
+The Linux clone lacked ee43bce. I used a local archive of 56a548f with `VERSION.patch` set to 433. Between those revisions, the only changes under core, ffi and desktop were tests and the picture tour. The packaging scripts, Cargo manifest, lockfile and version script matched. I built offline in `RC3 ee43bce`, the same directory name I used on Windows.
+
+| Entry | Verdict | Evidence |
+| --- | --- | --- |
+| B50 | Met | `linux/build.sh` built in SDK 25.08 and passed `flatpak build --runtime … ldd /app/bin/herbs-remixer`. A separate `ldd` inside Platform 25.08 returned five lines and zero matches for `not found`. |
+| B83 | Met | `cargo test --locked -p hrx-ffi batch_skips_links_and_rejects_lossy_names` returned 1 passed, 0 failed. The Linux branch creates a WAV filename containing byte FF and requires batch import to reject it. |
+| B279 | Met | The 9,686,896-byte bundle and its 35,594,320-byte executable contained zero copies of `/home/` or the checkout name. I found 6 copies of `/builder` and 1,281 of `/source` in the executable. |
+| B283 | Met | I set the same dummy key as on Windows. The trace showed `unset ACOUSTID_CLIENT_KEY`. The bundle and executable each had zero matches for the value. |
+| B287 | Met | Both the source and target paths contained a space. The bundle built and installed under a private `FLATPAK_USER_DIR`. Its executable matched the SDK output with `cmp` and contained 0.1.433 twice. The desktop deployment still started with `4bbbf16b354e`. |
