@@ -383,3 +383,14 @@ Use the main window for both the work list and the selected recording. Keep Add 
 After Next: analyze, open a single job directly or let the user pick from a batch. For a recording, show numbered steps Find album, Check cuts and Review & save with the album title always visible. Both timing choices lead to Check cuts. Back names the preceding step. Let the listener start with silence or the album and revisit either without applying changes just by navigating. Show current and proposed counts and the duration difference before replacing cuts. Review the resulting splits, preview the tags and destination, then confirm the write. Keep tracklist output distinct from navigation. Skip splitting for separate songs. Keep cue sheets protected. Do not write, discard edits or change the selection merely because the view changes.
 
 Match the desktop family toolbar, side pane, status bar, type scale and platform palettes. Use SF on Mac and Inter elsewhere with glyph fallback. See design/layout.md and docs/studies/desktop-navigation.md for the design and evidence.
+
+## Desktop installation
+
+Each release includes install-windows.ps1, install-macos.sh and install-linux.sh.
+The commands in the README install the latest release or a requested version.
+They verify the package against SHA256SUMS.txt before requesting shutdown, replace
+the application without changing user data and reopen a previously running copy.
+Windows uses the all-users installer, macOS the Apple silicon bundle and Linux
+the per-user Flatpak. On the Mac, run `sh release.sh X.Y.Z packages new-directory`
+to stage the APK, Windows and Mac zips, Flatpak, scripts and checksums.
+Only for an approved release, append `--attach` to add them to its existing draft.
