@@ -1,0 +1,189 @@
+{
+ "M-B5": {
+  "entries": [
+   "B5"
+  ],
+  "file": "core/src/net/limiter.rs",
+  "at_head": {
+   "hrx-core:a_late_request_pushes_the_next_one_back": "ok",
+   "hrx-core:a_burst_from_many_threads_keeps_the_interval": "ok",
+   "hrx-core:a_burst_keeps_the_host_limit": "ok"
+  },
+  "mutated": {
+   "hrx-core:a_late_request_pushes_the_next_one_back": "FAILED",
+   "hrx-core:a_burst_from_many_threads_keeps_the_interval": "FAILED",
+   "hrx-core:a_burst_keeps_the_host_limit": "ok"
+  }
+ },
+ "M-B9": {
+  "entries": [
+   "B9"
+  ],
+  "file": "core/src/tags/formats.rs",
+  "at_head": {
+   "hrx-core:an_unsynchronised_tag_is_written_and_read_back": "ok"
+  },
+  "mutated": {
+   "hrx-core:an_unsynchronised_tag_is_written_and_read_back": "FAILED"
+  }
+ },
+ "M-B79-drain": {
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "at_head": {
+   "herbs-remixer:probe_drains_a_large_table": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:probe_drains_a_large_table": "FAILED"
+  }
+ },
+ "M-B79-stall": {
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "at_head": {
+   "herbs-remixer:stalled_probe_returns_without_waiting_for_the_program": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:stalled_probe_returns_without_waiting_for_the_program": "FAILED"
+  }
+ },
+ "M-B79-v6": {
+  "entries": [
+   "B79",
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "at_head": {
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups": "FAILED"
+  }
+ },
+ "M-B65-route": {
+  "entries": [
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "at_head": {
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups": "FAILED"
+  }
+ },
+ "M-B86": {
+  "entries": [
+   "B86"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "at_head": {
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff": "FAILED"
+  }
+ },
+ "M-B240-key": {
+  "entries": [
+   "B240"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "at_head": {
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff": "FAILED"
+  }
+ },
+ "M-B249": {
+  "entries": [
+   "B249"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "at_head": {
+   "herbs-remixer:large_original_can_be_previewed_within_the_decode_budget": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:large_original_can_be_previewed_within_the_decode_budget": "FAILED"
+  }
+ },
+ "M-B253": {
+  "entries": [
+   "B253"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:alternative_version_does_not_inherit_the_best_match_label": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:alternative_version_does_not_inherit_the_best_match_label": "FAILED"
+  }
+ },
+ "M-B217": {
+  "entries": [
+   "B217"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:rematching_invalidates_a_pending_write": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:rematching_invalidates_a_pending_write": "FAILED"
+  }
+ },
+ "M-B427": {
+  "entries": [
+   "B427",
+   "E134"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "at_head": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "FAILED"
+  }
+ },
+ "M-B443": {
+  "entries": [
+   "B443"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "at_head": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "FAILED"
+  }
+ },
+ "M-B431": {
+  "entries": [
+   "B431",
+   "E134"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:cuts_can_be_reviewed_before_picking_an_album": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:cuts_can_be_reviewed_before_picking_an_album": "FAILED"
+  }
+ },
+ "M-B471": {
+  "entries": [
+   "B471"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:back_from_review_preserves_later_cut_even_after_preview_error_and_retry": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:back_from_review_preserves_later_cut_even_after_preview_error_and_retry": "FAILED"
+  }
+ }
+}
