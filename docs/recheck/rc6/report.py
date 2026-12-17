@@ -31,7 +31,7 @@ REMARK = {
     "B65": "The macOS default-route check (`connection::wifi` on macOS) reads the live system and has no test; "
            "the route rules proved here are the Linux parser's, which run in the Mac's test build.",
     "B377": "Not met at first: the 8252aa0 redesign of Release dropped the Saved choice label. Fixed on this branch "
-            "(d02dfec) with the new test.",
+            "(7dc4f83) with the new test.",
     "E134": "Next and Back follow the guided steps (B417, B431, B471 tests); manual corrections survive returning "
             "to the same album (B427).",
 }
@@ -86,7 +86,7 @@ def main():
     doc = [
         "# RC6-desktop-identify-tags: proof",
         "",
-        f"Checked on the Mac at `{sha[:9]}` (2026-12-17). Master Control had no screen or input on the Mac, and",
+        "Checked on the Mac on branch recheck/rc6 (2026-12-17; each run's results are in rc6/mut*.json). Master Control had no screen or input on the Mac, and",
         "Linux is marked down, so every entry is proved by a test that passes at HEAD and fails with its fix taken",
         "out by a mutation at HEAD (`rc6/mutate.py`, mutants and their reasons in `rc6/mutants.json`, raw results",
         "in `rc6/mut*.json`). View entries use headless egui frames that draw the real view and click its buttons",
