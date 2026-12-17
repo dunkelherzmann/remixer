@@ -12,3 +12,13 @@ I used the tracker numbers from 4c57baa. These checks cover the installed copies
 - Windows — The machine uninstall record reports 0.1.427. I found the same version twice in the installed executable under Program Files.
 - Mac — `CFBundleShortVersionString` returned 0.1.427 and `codesign --verify --strict` passed.
 - Pixel — `dumpsys package` returned `versionName=0.1.434`. I used `pm path --user 0` to locate the installed base APK. Its SHA-256 and that of `Herbs-Remixer-0.1.434-Android.apk` on the NAS were both `f1e904c57f73baebadb8977e76781bdf652b6e3bd67eae08903b2875ad428e23`.
+
+## Windows x64
+
+I ran `windows/package.ps1` offline at ee43bce (0.1.460) in a private local clone named `RC3 ee43bce`. My first PowerShell wrapper treated Cargo's progress on stderr as an error. Running the script directly finished packaging. I expanded the ZIP and verified that the installer's SHA-256 matched the original `7f9a952e04d62eefc34d5940c6c43fa3436cc09bfd06e218de219b21e50060bf`. I scanned the app executable supplied to Inno Setup, the installer, the ZIP and its PowerShell helper in ASCII and UTF-16LE. I did not run the installer.
+
+| Entry | Verdict | Evidence |
+| --- | --- | --- |
+| B279 | Failed | The app executable contained 83 ASCII and 61 UTF-16LE matches for the Windows users directory. AWS-LC paths included the build account's Cargo registry and files such as `crypto/fipsmodule/bn/add.c`. The WGL bindings path retained the checkout name under the remapped builder prefix. Scanning the compressed installer alone missed both. |
+| B283 | Met | I set `ACOUSTID_CLIENT_KEY=RC3_CANARY_460` before building. All four files had zero matches for that value in either encoding. |
+| B287 | Met | Inno Setup produced the installer and ZIP from the spaced path. The app executable contained 1,545 ASCII matches for `C:\builder`. The native paths reported under B279 still need attention. |
