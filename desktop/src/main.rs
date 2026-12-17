@@ -170,6 +170,25 @@ fn quantity(n: u32, singular: &str, plural: &str) -> String {
     format!("{n} {}", if n == 1 { singular } else { plural })
 }
 
+/// The footer's report of a finished write.
+fn wrote(files: u32, folder: &str, note: &str) -> String {
+    format!(
+        "Wrote {} to {folder}. {note}",
+        quantity(files, "file", "files")
+    )
+}
+
+#[test]
+fn one_output_and_one_song_read_in_the_singular() {
+    assert_eq!(wrote(1, "/Music/Blue", ""), "Wrote 1 file to /Music/Blue. ");
+    assert_eq!(
+        wrote(2, "/Music/Blue", ""),
+        "Wrote 2 files to /Music/Blue. "
+    );
+    assert_eq!(views::batch_label(1, 1), "1 song, 1 long");
+    assert_eq!(views::batch_label(2, 0), "2 songs, 0 long");
+}
+
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
 enum Page {
     Import,
@@ -417,14 +436,7 @@ impl App {
                             err(e)
                         ));
                     }
-                    return Ok((
-                        Page::Queue,
-                        format!(
-                            "Wrote {} to {}. {note}",
-                            quantity(out.files, "file", "files"),
-                            out.folder
-                        ),
-                    ));
+                    return Ok((Page::Queue, wrote(out.files, &out.folder, &note)));
                 }
                 Action::RemoveSelected(ids) => return selection::remove(b, ids),
                 Action::Cancel(id) => b.cancel_job(id),

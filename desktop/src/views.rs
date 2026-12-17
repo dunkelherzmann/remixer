@@ -746,7 +746,7 @@ impl App {
                                     AddedWhat::Tracks { count } => format!("{count} tracks"),
                                     AddedWhat::Batch {
                                         tracks, long_files, ..
-                                    } => format!("{tracks} songs, {long_files} long"),
+                                    } => batch_label(tracks, long_files),
                                 });
                             });
                             cell(ui, width * 0.20, |ui| {
@@ -871,6 +871,11 @@ impl App {
         });
     }
 }
+/// What a batch import holds, in the Import table.
+pub(super) fn batch_label(tracks: u32, long_files: u32) -> String {
+    format!("{}, {long_files} long", quantity(tracks, "song", "songs"))
+}
+
 pub(super) fn queue_labels<'a>(
     title: &'a str,
     subtitle: &'a str,
