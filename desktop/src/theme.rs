@@ -91,10 +91,6 @@ fn styles(ctx: &egui::Context) {
     ctx.add_widget_theme(Fields);
 }
 
-/// A light text field's outline at rest, the same on every desktop (the Mac's look): white fields
-/// on white content need one. Dark fields stand apart by their fill.
-const FIELD_EDGE: Color32 = Color32::from_rgb(0xe0, 0xe0, 0xe0);
-
 /// Text fields get the outline; buttons keep their borderless capsules, though egui draws both
 /// frames from the same widget visuals.
 struct Fields;
@@ -108,7 +104,8 @@ impl StyleProvider<TextEditStyle> for Fields {
         if !style.visuals.dark_mode {
             let w = &mut style.visuals.widgets;
             for state in [&mut w.inactive, &mut w.hovered] {
-                state.bg_stroke = Stroke::new(1., FIELD_EDGE);
+                // The separator, as Herb's Download Manager outlines its fields (widgets::field_in).
+                state.bg_stroke = Stroke::new(1., palette(false).separator);
             }
         }
         let mut field: TextEditStyle = DefaultStyle.style(&StyleArgs {
