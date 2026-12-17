@@ -190,6 +190,17 @@ class ReleasePickerTest {
         assertEquals(emptyList<String>(), source.log)
     }
 
+    // B487: at 130% the current version stays first (above Use) and the question opens near the top.
+    @Config(fontScale = 1.3f)
+    @Test fun largeTextKeepsTheCurrentVersionFirstAndTheQuestionHigh() {
+        source.view = RumoursReleases.view(auto = false)
+        openWizard()
+        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().positionOnScreen.y
+        val dp = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+        org.junit.Assert.assertTrue("Keep must come before Use", top("Keep current version") < top("Use and continue"))
+        org.junit.Assert.assertTrue("the question opens at ${top("Use this version?") / dp} dp", top("Use this version?") / dp < 200f)
+    }
+
     @Test fun songsRequireAnAcceptedReleaseBeforeTags() {
         source.view = RumoursReleases.view(picked = null, auto = false)
         openWizard()

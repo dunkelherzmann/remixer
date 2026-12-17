@@ -53,9 +53,7 @@ fun rememberQueueCount(): QueueCount {
  * the empty Queue.
  */
 @Composable
-fun QueueScreen(nav: Navigator) {
-    val work = QueueWork.app
-    val start = ImportWork.app
+fun QueueScreen(nav: Navigator, work: QueueWork? = QueueWork.app, start: ImportWork? = ImportWork.app) {
     var reads by remember { mutableIntStateOf(0) }
     val changes = rememberQueueReads(work)
     val view = remember(work, reads, changes) { work?.let { runCatching { it.view() }.getOrNull() } ?: QueueView(emptyList(), 0u, false) }
