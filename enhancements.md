@@ -56,7 +56,7 @@ My requests in order. Ticked once shipped.
 
 - [ ] Bring Remixer's recording, tagging and queue tools to the desktop. Start on Linux, scaffold macOS and Windows and build all three together if the extra work is small. Otherwise wait for approval before porting beyond Linux.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] Verified the private Android build on the Pixel 10. The installed 0.1.357 APK matches the local build byte for byte.
   - [x] Android
@@ -76,38 +76,39 @@ My requests in order. Ticked once shipped.
   I still need to verify all three published packages, their checksums and installation instructions.
 - [ ] Clear the desktop queue in one operation. Select all, deselect all or choose individual jobs.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Match the phone's desktop-relevant workflows. Split and tag one long recording, tag a folder of songs from one or several albums, and process recordings and songs together in a batch.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Organize a music collection from a single folder. Find long recordings, untagged albums and loose songs in subfolders and write reviewed tracks under the system Music folder using the phone's naming scheme.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Use a fresh organized copy for sources already under Music, then let me choose which originals to delete after verifying the output.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Offer Select all and Deselect all wherever several files are listed.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Bring mixed library imports, album and loose track tagging, queue clearing and original selection to mobile and desktop.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Study apps that fetch and embed lyrics and assess which features Remixer can adopt at no cost.
   I found the LRCLIB recommendation but could not find the comparison of lyrics tools.
 - [ ] Select all, deselect all and clear History on every platform. Keep music and queued jobs.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  superseded by E124 (stop keeping History).
 - [ ] Install the new version on every machine and the Pixel. Save a verified APK on the NAS and remove superseded builds.
   - [x] Android
   - [ ] Linux
@@ -132,12 +133,12 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Stop keeping History and remove successfully finished jobs from the queue. Keep generated files and unfinished work.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 - [ ] Guide each job through distinct steps with a clear next action and a way back. Follow the workflow conventions of similar music apps.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 - [ ] Follow the conventions of music matching and tagging apps for Next and Back. Keep manual corrections when returning to the same album.

@@ -75,8 +75,9 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] History labels local times as UTC.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  superseded by E124 (stop keeping History).
 - [ ] The first desktop window clipped tag details and lacked the planned tables, artwork, queue progress, pin and action placement. Dark release text was hard to read.
   - [ ] Linux
   - [ ] macOS
@@ -114,8 +115,9 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] History offers Change Release after the job has left Queue.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  superseded by E124 (stop keeping History).
 - [ ] The last track in a split recording cannot be selected separately from the previous one.
   - [ ] Linux
   - [ ] macOS
@@ -265,7 +267,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Cancelling a batch as it splits into albums can prevent the remaining albums from writing.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Split numbers overlap warning symbols and ordinary points have no visible grips.
   - [ ] Linux
@@ -273,7 +275,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Queue repeats track counts, shows conflicting counts for the sample album Blue and leaves the target of Open Job unclear. The offline example reads awkwardly.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Headings and labels look too similar to body text. Artist and settings details are small and About omits the app icon.
   - [ ] Linux
@@ -307,7 +309,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Tag Tracks rejected folders and overlapping folder selections could queue the same file twice.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Downloads without a bundled AcoustID key could not search MusicBrainz even with artist and album names, blocking tagged audio writes.
   - [ ] Linux
@@ -315,21 +317,22 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Import counts picked rows instead of their contents in sample data. Queue confirmation needs the intended placement and visible Cancel focus on Windows.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I could not check Cancel focus on Windows because Master Control timed out.
 - [ ] A damaged recording can prevent the rest of a music folder from loading. A second scan can include tracks Remixer wrote earlier.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Android refused to load the original-file prompt after adding bulk selection. The generated method name was invalid.
   - [ ] Android
 - [ ] A finished album with an already removed source can block cleanup for another album.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] An inaccessible descendant can stop importing the rest of a music folder.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] A single Android source could be deleted without the second confirmation.
   - [ ] Android
@@ -359,7 +362,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Android
 - [ ] Desktop Help names Tag Folder on the initial Import screen, where the choice is Folders under Tag Tracks.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] At 760 by 520 the Split toolbar wraps and Review Release falls below the visible window.
   - [ ] Linux
@@ -434,7 +437,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Ready to write counted as needing review in the sidebar but showed no pending reviews in the status bar.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Android Queue confirmation puts Remove above Cancel, contrary to the safe default.
   - [ ] Android
@@ -570,3 +573,5 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [x] 2026-12-17 (Android): **The version list shows MusicBrainz's placeholder labels.** *Found in testing* (RC1 re-check): Out of It's versions read "Worldwide · 2008 · [no label]" and "[no label] [none]". Leave out "[no label]" and "[none]".
   - [x] Android
+- [x] The Mac picture tour counted six removals for five visible jobs. I excluded the completed sample job and verified both sizes and themes.
+  - [x] macOS
