@@ -19,7 +19,17 @@ MANUAL = {
     "B41": ("not checked", "Windows only; the Windows worker was unreachable (no route to host), and the fix 07fe55c has no test. Proposed as RC4b."),
     "B134": ("not checked", "Windows only; the Windows worker was unreachable, and no Windows test covers it. Proposed as RC4b."),
     "B208": ("not checked", "Windows only; the Windows worker was unreachable, and no Windows test covers it. Proposed as RC4b."),
+    "B210": ("not proved", "Half proved: `queued_tagged_copy_is_private` fails at 293f5ca^, so the temporary stage file is private. "
+             "The fallback copy (`copy_new`, used only when a no-replace rename is unsupported) has no failing run: M-B210 reverts it "
+             "and survives, because no test can reach it without a filesystem that needs root to mount. A small test hook is needed (RC4b)."),
     "B102": ("superseded", "superseded by E124 (2026-12-16, 8252aa0): finished jobs leave the queue and no removal offers to delete files any more; the old test went with it."),
+}
+
+# M-B126 flips the B136 recovery branch, not d062b13's checks; M-B126c and M-B126d replace it (review, 2026-12-17).
+NOT_PROOF = {"M-B126"}
+REMARK = {
+    "B57": "The mutant drops the regular-file check, so a linked file and a named pipe in the batch folder are both queued. "
+           "Names that display alike come from bytes that aren't UTF-8, which a Mac file name can't hold; that case is Linux-only (RC4b).",
 }
 
 
@@ -57,13 +67,15 @@ def main():
                 if pr in FAIL:
                     fails.append(f"fails at {commit}^ with the test applied")
                 for mid, r in muts.items():
+                    if mid in NOT_PROOF or bid not in r.get("entries", [bid]):
+                        continue
                     if r.get("mutated", {}).get(t) in FAIL:
                         fails.append(f"fails under {mid}")
                 good = at_head == "ok" and fails
                 ok = ok and bool(good)
                 proofs.append(f"`{t.split(':')[1]}`: passes at HEAD ({at_head}); " + ("; ".join(fails) or "NO failing run"))
             verdict = "met (macOS)" if ok else "not proved"
-            proof = "<br>".join(proofs)
+            proof = "<br>".join(proofs + ([REMARK[bid]] if bid in REMARK else []))
         counts[verdict] = counts.get(verdict, 0) + 1
         rows.append(f"| {bid} | {line.replace('|', '/')} | {verdict} | {proof} |")
     out = [

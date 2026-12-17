@@ -172,7 +172,7 @@
  {
   "id": "M-B168b",
   "entries": [
-   "B168b"
+   "B168"
   ],
   "file": "core/src/tags/mod.rs",
   "old": "    validate_write(values, cover)?;\n    formats::write_handle(path, file, values, cover, id3)\n}",
@@ -272,5 +272,70 @@
    "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"
   ],
   "why": "an unreadable journal turns into an empty one again (b64aee5's unwrap_or_default); the test's '{' journal must stay and fail without retries"
+ },
+ {
+  "id": "M-B126c",
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "old": "            self.id.unix.2 = now.unix.2;\n            self.id.unix.3 = now.unix.3;\n        }\n        if now != self.id {",
+  "new": "            self.id.unix.0 = now.unix.0;\n            self.id.unix.1 = now.unix.1;\n            self.id.unix.2 = now.unix.2;\n            self.id.unix.3 = now.unix.3;\n        }\n        if now != self.id {",
+  "tests": [
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches"
+  ],
+  "why": "preflight_edit adopts the current device and inode, so a same-bytes replacement passes the identity check (and the checked_handle that follows uses the adopted identity): restore_verified restores both files and assert!(r.undo(id).is_err()) fails"
+ },
+ {
+  "id": "M-B126d",
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                proof.preflight_edit(path)?;\n                restore_one(root, job, path, old, proof)?;\n                Ok(())",
+  "new": "                let _ = proof;\n                tags::undo(path, old)?;\n                Ok(())",
+  "tests": [
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone"
+  ],
+  "why": "rollback skips the proof's checked_handle(true) (nlink == 1) and the verified part-and-rename restore, and saves the Opus comments in place through the shared inode: undo_files succeeds, so assert!(undo_files(..).is_err()) fails, and the hard link's bytes are no longer the tagged ones"
+ },
+ {
+  "id": "M-B136b",
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "            if !write::journal_gone(&cfg.root, job.id) {",
+  "new": "            if false && !write::journal_gone(&cfg.root, job.id) {",
+  "tests": [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ],
+  "why": "the reopened queue no longer blocks a job whose journal is still left, so it keeps its writable state: matches!(state, Failed { retries: false, .. }) fails. The write() guard is not proved by this test: with this guard in place the job is already Failed { retries: false } and write_inner refuses on its state"
+ },
+ {
+  "id": "M-B210",
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "        let mut out = crate::tags::private_part(&self.dest, false)?;",
+  "new": "        let mut out = File::create_new(&self.dest)?;",
+  "tests": [
+   "hrx-core:queued_tagged_copy_is_private"
+  ],
+  "why": "the copy fallback creates the published file with the default mode (0o666 & ~umask). Expected to SURVIVE: copy_new runs only when renameat2/renameatx_np NOREPLACE returns EINVAL, ENOSYS or EOPNOTSUPP, which no unit test on Linux or macOS can force, so the test only covers the private stage"
+ },
+ {
+  "id": "M-B136c",
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "            if !write::journal_gone(&st.root, id) {",
+  "new": "            if false && !write::journal_gone(&st.root, id) {",
+  "tests": [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ],
+  "why": "write() no longer refuses while a journal is left over; the new pre-restart retry assertion fails"
  }
 ]
