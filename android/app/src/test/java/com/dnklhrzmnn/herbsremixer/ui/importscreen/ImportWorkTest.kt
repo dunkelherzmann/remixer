@@ -40,6 +40,7 @@ class ImportWorkTest {
         var whileStarting: () -> Unit = {}
         var afterRemoval: () -> Unit = {}
         var beforeAdd: () -> Unit = {}
+        var onCancel: (ULong) -> Unit = {}
 
         private val hints = Hints(null, null, null, null, null, emptyList(), null)
 
@@ -101,6 +102,7 @@ class ImportWorkTest {
                     val id = (args[0] as Long).toULong()
                     jobs.remove(id)
                     cancelled += id
+                    onCancel(id)
                     Unit
                 }
                 "toString" -> "Core"
@@ -152,6 +154,20 @@ class ImportWorkTest {
         assertEquals(setOf(125uL), core.jobs.keys)
         assertEquals(listOf(files.last()), core.added.first().files)
         assertEquals(names.sorted(), core.added.flatMap { it.files }.map { it.uri }.sorted())
+    }
+
+    @Test fun undoFollowsAnAlbumSplitThatLandsAfterTheQueueWasRead() {
+        val core = Core()
+        val work = ImportWork(core.backend)
+        val files = work.add(listOf("A/1.mp3", "A/2.mp3", "B/1.mp3", "B/2.mp3"), AddWay.TAG_TRACKS).getOrThrow().single().files
+        work.start(files.map { it.id }).getOrThrow()
+        core.jobs.clear()
+        core.jobs[123uL] = files.take(2)
+        // Identification splits off the second album just as Undo cancels the first one.
+        core.onCancel = { if (it == 123uL) core.jobs[124uL] = files.drop(2) }
+        work.undoStart().getOrThrow()
+        assertEquals(listOf(123uL, 124uL), core.cancelled)
+        assertTrue(core.jobs.isEmpty())
     }
 
     @Test fun undoDoesNotCancelAJobContainingUnrelatedTracks() {

@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +34,8 @@ import com.dnklhrzmnn.herbsremixer.theme.RemixerTheme
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -202,6 +206,18 @@ class JobShellTest {
     @Config(qualifiers = "w411dp-h914dp-xxhdpi", fontScale = 1.3f)
     @Test fun splitLargeText() = splitFrame(false, "job-split-font130")
 
+    // B500: at 130% Undo and Redo leave the state line room to wrap; it is never cut short.
+    @Config(qualifiers = "w411dp-h914dp-xxhdpi", fontScale = 1.3f)
+    @Test fun aLongStateLineWrapsWholeAtLargeText() {
+        open(RUMOURS.copy(toCheck = 2, paused = true), step = JobStep.Split)
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("Paused · 2 split points to check").fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val line = layouts.single()
+        assertEquals(2, line.lineCount)
+        assertFalse(line.isLineEllipsized(line.lineCount - 1))
+    }
+
     @Config(qualifiers = "w411dp-h914dp-xxhdpi", fontScale = 1.3f)
     @Test fun tracklistLargeText() = tracklistSheet(false, "job-tracklist-font130")
 
@@ -263,6 +279,15 @@ class JobShellTest {
         compose.onNodeWithText("Release step stand-in").assertExists()
         compose.onNodeWithContentDescription("Undo", substring = true).assertDoesNotExist()
         compose.onNodeWithText("1 split point to check").assertExists()   // the same line on every step
+    }
+
+    // B495: the prompt to pick a release keeps clear of Back and Next instead of touching them.
+    @Test fun theReleasePromptKeepsClearOfBackAndNext() {
+        open(RUMOURS.copy(hasRelease = false), step = JobStep.Split)
+        compose.onNodeWithText("Next: Tags").performClick()
+        val next = compose.onNodeWithText("Next: Tags").getUnclippedBoundsInRoot()
+        val prompt = compose.onNodeWithText("Pick a release on the Release step first").getUnclippedBoundsInRoot()
+        assertTrue("gap ${prompt.top - next.bottom}", prompt.top - next.bottom >= 8.dp)
     }
 
     @Test fun stateLines() {
