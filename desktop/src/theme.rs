@@ -170,6 +170,12 @@ pub(super) fn bar(dark: bool) -> Color32 {
 pub(super) fn sidebar(dark: bool) -> Color32 {
     palette(dark).sidebar
 }
+/// The label of the chosen section in a list of sections, on the selection fill.
+/// The sidebar's selected destination uses the same strong ink: the link blue fell under 4.5:1 on the Mac (both
+/// themes) and on Linux (dark).
+pub(super) fn selected_section(visuals: &egui::Visuals) -> Color32 {
+    visuals.strong_text_color()
+}
 pub(super) fn primary_color(dark: bool) -> Color32 {
     palette(dark).primary
 }
@@ -315,4 +321,41 @@ pub(super) fn destination(
         Page::Queue => "Review jobs and resume editing",
         _ => unreachable!("sidebar destination"),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let lum = |c: Color32| {
+            let ch = |v: u8| {
+                let v = v as f32 / 255.;
+                if v <= 0.03928 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * ch(c.r()) + 0.7152 * ch(c.g()) + 0.0722 * ch(c.b())
+        };
+        let (x, y) = (lum(a), lum(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    #[test]
+    fn a_selected_settings_section_is_readable_in_both_themes() {
+        for dark in [false, true] {
+            let mut style = egui::Style::default();
+            style.visuals = if dark {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            apply(&mut style);
+            let v = &style.visuals;
+            let ratio = contrast(selected_section(v), v.selection.bg_fill);
+            assert!(ratio >= 4.5, "dark {dark}: {ratio:.2}:1");
+        }
+    }
 }

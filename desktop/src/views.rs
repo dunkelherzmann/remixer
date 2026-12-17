@@ -21,6 +21,7 @@ fn headings(ui: &mut Ui, cols: &[(&str, f32)]) {
     );
     ui.painter()
         .rect_filled(rect, 3., ui.visuals().faint_bg_color);
+    let top = rect.top();
     ui.horizontal(|ui| {
         for &(name, part) in cols {
             cell(ui, width * part, |ui| {
@@ -34,6 +35,9 @@ fn headings(ui: &mut Ui, cols: &[(&str, f32)]) {
             });
         }
     });
+    // Start the first row as far below the band as later rows sit below their separator line.
+    let used = ui.next_widget_position().y - top;
+    ui.add_space((rect.height() + 3. + ui.spacing().item_spacing.y - used).max(0.));
 }
 fn right(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
@@ -917,6 +921,50 @@ pub(super) fn state(s: &JobState) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_row_starts_below_the_heading_band() {
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut band = 0.;
+        let row = |ui: &mut Ui, label: &str| {
+            ui.horizontal(|ui| {
+                cell(ui, 200., |ui| {
+                    ui.checkbox(&mut true, label);
+                })
+            });
+        };
+        let output = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+            band = ui.next_widget_position().y + 32.;
+            headings(ui, &[("File", 0.5), ("Type", 0.5)]);
+            row(ui, "First");
+            ui.separator();
+            row(ui, "Second");
+        });
+        let top = |label: &str| {
+            output.shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == label => {
+                    Some(t.visual_bounding_rect().top())
+                }
+                _ => None,
+            })
+        };
+        let line = output
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::LineSegment { points, .. } if points[0].y == points[1].y => {
+                    Some(points[0].y)
+                }
+                _ => None,
+            })
+            .expect("separator drawn");
+        let (first, second) = (top("First").unwrap() - band, top("Second").unwrap() - line);
+        assert!(
+            first >= second - 1.,
+            "first row {first} below the band, later rows {second} below their line"
+        );
+    }
 
     #[test]
     fn queue_labels_keep_artist_year_and_file_without_repeating_the_track_count() {
