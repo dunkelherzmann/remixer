@@ -4,7 +4,39 @@ Remixer splits long recordings and tags tracks on Linux, macOS, Windows and Andr
 [Find the downloads](https://github.com/dunkelherzmann/remixer/releases) or
 [build the desktop app yourself](desktop/README.md).
 
-## Installing the desktop test builds
+## Install
+
+**Windows x64** in PowerShell
+
+```powershell
+irm https://github.com/dunkelherzmann/remixer/releases/latest/download/install-windows.ps1 | iex
+```
+
+**macOS on Apple silicon** in Terminal
+
+```sh
+curl -fsSL https://github.com/dunkelherzmann/remixer/releases/latest/download/install-macos.sh | sh
+```
+
+**Linux x86-64** with Flatpak and Freedesktop Platform 25.08
+
+```sh
+curl -fsSL https://github.com/dunkelherzmann/remixer/releases/latest/download/install-linux.sh | sh
+```
+
+These commands need a release that includes the scripts. Finish any writes first.
+Each command runs code from the release. You can download and read the script first.
+It checks the package against the release checksums before closing Remixer,
+keeps your settings and reopens the app if it was running.
+For a specific version, save the script and run it with `-Version X.Y.Z` in PowerShell
+or `--version X.Y.Z` with `sh`.
+
+Windows asks for administrator rights and installs for everyone. The script removes
+the download mark after verification and stops if Smart App Control is on.
+The Mac script removes quarantine from the verified app and updates it in Applications
+or in your own Applications folder. Linux installs the Flatpak for your account.
+
+### Manual downloads
 
 Start with copies. Remixer has no Trash. Completed jobs leave the queue. You cannot undo a finished write. The desktop builds
 ship without an AcoustID application key. You can use CUE sheets and edit cuts offline.
@@ -14,9 +46,7 @@ See the [desktop guide](desktop/README.md) for automatic identification and file
   `flatpak install --user ./Herbs-Remixer-*-Linux-x86_64.flatpak`, then `flatpak run org.herbsremixer.app`.
   Install the Freedesktop Platform 25.08 runtime from Flathub first if Flatpak cannot find it.
 * **Mac with Apple silicon**. The app is ad hoc signed and Apple hasn't notarized it.
-  Download the Mac zip, `SHA256SUMS.txt` and `install-macos.sh` into one folder.
-  Review the script, then run `sh install-macos.sh` there. It checks the zip and installs in your
-  own Applications folder. Alternatively, unzip and drag Remixer to Applications. If blocked,
+  Unzip the Mac download and drag Remixer to Applications. If blocked,
   use **System Settings > Privacy & Security > Open Anyway** after trying to open it.
   Only for a download you trust, you can remove its quarantine mark with
   `sudo xattr -dr com.apple.quarantine "/Applications/Remixer.app"`.
