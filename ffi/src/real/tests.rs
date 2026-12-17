@@ -752,6 +752,24 @@ fn split_edits_undo_and_redo() {
     assert!(tracks.is_err(), "a job of tracks has no split points");
 }
 
+// B514: a waveform cached from the recording must not appear once its path is a pipe.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn cached_waveform_is_refused_after_the_recording_becomes_a_pipe() {
+    let env = Env::new("waveform-pipe");
+    let id = env.long_job();
+    assert!(env.real.waveform(id, 0, 92_000, 100).is_ok());
+    let path = env.dir.join("in").join("Band - Long (2008).wav");
+    fs::remove_file(&path).unwrap();
+    let made = std::process::Command::new("mkfifo").arg(&path).status();
+    assert!(made.unwrap().success());
+    // The check opens without blocking, so no writer is needed.
+    assert!(
+        env.real.waveform(id, 0, 92_000, 100).is_err(),
+        "the cached waveform was shown"
+    );
+}
+
 impl Env {
     fn long_job_tracks_only(&self, _long: u64) -> Result<SplitView, BackendError> {
         let f = self.file("x/01 T.wav", &[(440.0, 3.0)]);
