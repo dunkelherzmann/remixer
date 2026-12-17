@@ -1,0 +1,5 @@
+- [ ] 2026-12-17 (Mac, Linux, Windows, Android): **Tag by hand and choose online matches.** Compare taggers and let me search free databases myself when automatic tagging fails. Apply shared album, artist, cover and year once, then type each track name.
+  - [ ] Mac
+  - [ ] Linux
+  - [ ] Windows
+  - [ ] Android
