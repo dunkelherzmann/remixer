@@ -1,0 +1,6 @@
+- [x] 2026-12-17 (Android): **Tag a Folder says a folder of songs holds no audio.** *Found in testing* (RC2 re-check): picking Music/rc2/songs (three MP3s another app put there) showed "Couldn't add: reason=No audio files in that folder". Without a media permission Android lists only the app's own files in a shared folder, so the folder looked empty by its path. Use the path only when it shows every song the picker does; otherwise copy them.
+  - [x] Android
+- [ ] 2026-12-17 (Android): **Tag Tracks shows each song under a number.** *Found in testing* (RC2 re-check): three songs picked with Tag Tracks list as "1797529613371-0/slip-02_1000000.mp3" and so on, the name of the app's own copy folder before the song's. Show the song's name.
+  - [ ] Android
+- [ ] 2026-12-17 (Android): **Error notes show the core's English text, in every language.** *Found in testing* (RC2 re-check): "Couldn't add: reason=No audio files in that folder"; a Spanish phone gets "No se pudo añadir: reason=…" too, and Undo's "The files in this selection changed…" the same way. Say each failure in the phone's language, without "reason=".
+  - [ ] Android

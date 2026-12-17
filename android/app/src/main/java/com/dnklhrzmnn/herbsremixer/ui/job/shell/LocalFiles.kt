@@ -65,8 +65,31 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
         if (rel.split('/').any { it == ".." }) return null
         val top = if (volume == "primary") Environment.getExternalStorageDirectory() else File("/storage", volume)
         val f = File(top, rel)
-        val readable = if (tree) f.isDirectory && f.list() != null else runCatching { f.inputStream().close() }.isSuccess
+        val readable = if (tree) f.isDirectory && f.list() != null && pathShowsAll(u, id, f)
+            else runCatching { f.inputStream().close() }.isSuccess
         return f.takeIf { readable }
+    }
+
+    /**
+     * Without a media permission Android lists only the app's own files in a shared folder, so a folder of songs
+     * another app put there looks empty by path. The path serves only when it shows every document the provider does.
+     */
+    private fun pathShowsAll(tree: Uri, docId: String, dir: File): Boolean {
+        val onDisk = dir.list()?.toSet() ?: return false
+        val cols = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+        return runCatching {
+            context.contentResolver.query(children, cols, null, null, null)?.use { c ->
+                var all = true
+                while (all && c.moveToNext()) {
+                    val name = c.getString(1) ?: continue
+                    all = name in onDisk &&
+                        (c.getString(2) != DocumentsContract.Document.MIME_TYPE_DIR || pathShowsAll(tree, c.getString(0), File(dir, name)))
+                }
+                all
+            } ?: true
+        }.getOrDefault(true)
     }
 
     private fun copyFile(u: Uri, into: File, name: String? = null): File {

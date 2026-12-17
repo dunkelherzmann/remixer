@@ -1,0 +1,64 @@
+package com.dnklhrzmnn.herbsremixer.ui.job.shell
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.net.Uri
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import java.io.File
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class LocalFilesTest {
+    private val authority = "com.android.externalstorage.documents"
+
+    /** A folder in shared storage whose [listed] songs the provider shows; [onDisk] are those the app may list by path. */
+    private fun pick(folder: String, listed: List<String>, onDisk: List<String>): String {
+        val context = RuntimeEnvironment.getApplication()
+        val dir = File(Environment.getExternalStorageDirectory(), folder).apply { mkdirs() }
+        onDisk.forEach { File(dir, it).writeText("path $it") }
+        val top = "primary:$folder"
+        val provider = object : ContentProvider() {
+            override fun onCreate() = true
+            override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) =
+                android.database.MatrixCursor(p!!).apply {
+                    if (uri.lastPathSegment == "children") listed.forEach { addRow(arrayOf("$top/$it", it, "audio/mpeg")) }
+                    else addRow(arrayOf(folder.substringAfterLast('/')))
+                }
+            override fun getType(uri: Uri) = "audio/mpeg"
+            override fun insert(uri: Uri, v: ContentValues?) = null
+            override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+            override fun delete(uri: Uri, s: String?, a: Array<out String>?) = error("unexpected delete")
+            override fun openFile(u: Uri, mode: String): ParcelFileDescriptor {
+                val name = DocumentsContract.getDocumentId(u).substringAfterLast('/')
+                val f = File(context.cacheDir, name).apply { writeText("provider $name") }
+                return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+            }
+        }
+        provider.attachInfo(context, android.content.pm.ProviderInfo().apply { this.authority = this@LocalFilesTest.authority; exported = true })
+        ShadowContentResolver.registerProviderInternal(authority, provider)
+        return LocalFiles(context).path(DocumentsContract.buildTreeDocumentUri(authority, top).toString())
+    }
+
+    // Without a media permission, Android lists only the app's own files in a shared folder, so a folder of songs
+    // another app (or adb) put there looks empty by path; the provider still shows them all.
+    @Test fun aSharedFolderWhoseSongsThePathHidesIsCopied() {
+        val path = pick("Music/hidden", listed = listOf("a.mp3", "b.mp3", "c.mp3"), onDisk = emptyList())
+        val songs = File(path).listFiles()!!.map { it.name }.sorted()
+        assertEquals(listOf("a.mp3", "b.mp3", "c.mp3"), songs)
+        assertEquals("provider a.mp3", File(path, "a.mp3").readText())
+    }
+
+    @Test fun aSharedFolderReadableByPathIsUsedInPlace() {
+        val path = pick("Music/mine", listed = listOf("a.mp3", "b.mp3"), onDisk = listOf("a.mp3", "b.mp3"))
+        assertEquals(File(Environment.getExternalStorageDirectory(), "Music/mine").path, path)
+    }
+}
