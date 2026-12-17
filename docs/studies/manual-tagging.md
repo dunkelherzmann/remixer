@@ -17,6 +17,8 @@ Source baseline `d90ac0f`. These gaps apply to both interfaces unless specified.
 
 **Android 16, debug build on the test emulator.** I imported a five-second generated MP3 through Tag Tracks, took the emulator offline, tapped Start and opened the queued song. I repeated the import through Tag a Folder with the same song in Music. Both jobs waited for AcoustID to retry. Release offered Artist and Album and reported no release found. Tapping Next: Tags left me there with "Pick a release on the Release step first". The folder job had empty hints. The file job suggested the staging directory name and a number. Never promote those suggestions to saved artist and album values without review.
 
+**Mac desktop test copy, headless.** I ran `cargo test --offline -p herbs-remixer --bin herbs-remixer job::` on 18 December. All 21 selected tests passed. In `no_album_match_offers_one_way_on_and_no_dead_end`, the rendered song and long-file jobs both offered Edit Hints and neither offered Review Tags. Only the recording offered Next: check cuts. The hints test clicked Apply Hints and cleared the previous selection. The match menu test assigned the sixth sample track to A1, corrected it to A6 and cleared it, rendering Tags after each change. These tests use sample backends. I checked the desktop import routes and real writer in source. I did not run native desktop file pickers, a live database lookup or a tag write on either platform.
+
 ## What to borrow
 
 These are documented workflows. The Android rows use the publishers' store descriptions. I did not run the competitors or compare match accuracy.
