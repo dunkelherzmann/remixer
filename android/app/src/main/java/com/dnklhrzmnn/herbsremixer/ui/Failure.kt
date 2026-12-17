@@ -12,7 +12,8 @@ open class Worded(private val words: Int, english: String) : IllegalStateExcepti
 
 /**
  * A failure as a toast or snackbar says it, in the phone's language (RC9). Never the binding's `message`: it reads
- * "code=…, reason=…". A refusal the core words itself (InvalidCode.Other) and a file error keep the core's words.
+ * "code=…, reason=…". A refusal the core words itself (InvalidCode.Other) and a file or network error
+ * (Io, the system's own words, which also carry network failures) keep the core's words.
  */
 fun failureText(e: Throwable, res: Resources): String = when (e) {
     is BackendException.Invalid -> invalidText(e.code, res) ?: e.reason
@@ -27,7 +28,7 @@ fun failureText(e: Throwable, res: Resources): String = when (e) {
 /** The words for [code]; null for Other, whose words are the core's. */
 fun invalidText(code: InvalidCode, res: Resources): String? = when (code) {
     InvalidCode.Other -> null
-    is InvalidCode.NotAFile -> res.getString(R.string.error_not_a_file, code.uri)
+    is InvalidCode.NotAFile -> res.getString(R.string.error_not_a_file)
     InvalidCode.NotUtf8Path -> res.getString(R.string.error_not_utf8_path)
     InvalidCode.NothingToStart -> res.getString(R.string.error_nothing_to_start)
     InvalidCode.NotInImportList -> res.getString(R.string.error_not_in_import_list)
@@ -44,7 +45,11 @@ fun invalidText(code: InvalidCode, res: Resources): String? = when (code) {
     InvalidCode.CutsChanged -> res.getString(R.string.error_cuts_changed)
     InvalidCode.NoQuietPoint -> res.getString(R.string.error_no_quiet_point)
     InvalidCode.AtLeastOneTrack -> res.getString(R.string.error_at_least_one_track)
-    is InvalidCode.TracksMissing -> res.getString(R.string.error_tracks_missing, code.found.toInt(), code.missing.toInt())
+    is InvalidCode.TracksMissing -> res.getString(
+        R.string.error_tracks_missing,
+        res.getQuantityString(R.plurals.error_tracks_found, code.found.toInt(), code.found.toInt()),
+        res.getQuantityString(R.plurals.error_points_more, code.missing.toInt(), code.missing.toInt()),
+    )
     InvalidCode.NoRelease -> res.getString(R.string.error_no_release)
     InvalidCode.PointOutside -> res.getString(R.string.error_point_outside)
     InvalidCode.PointTooClose -> res.getString(R.string.error_point_too_close)

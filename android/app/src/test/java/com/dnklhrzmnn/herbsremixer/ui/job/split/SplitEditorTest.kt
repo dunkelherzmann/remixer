@@ -295,7 +295,7 @@ class SplitEditorTest {
         source.failSnap = true
         open()
         tool("Snap to Silence").performClick()
-        compose.onNodeWithText("No quiet point within 10 s: move it by hand").assertExists()
+        compose.onNodeWithText("No silence within 10 s: move it by hand").assertExists()
         compose.onNodeWithText("Split point 3 · 9:03.0").assertExists()
     }
 

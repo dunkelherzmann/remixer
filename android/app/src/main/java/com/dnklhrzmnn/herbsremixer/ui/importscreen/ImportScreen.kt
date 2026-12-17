@@ -103,7 +103,7 @@ class ImportWork(private val backend: BackendInterface) {
             val before = identities(items)
             val after = identities(back)
             if (before.mapValues { it.value.size } != after.mapValues { it.value.size }) {
-                throw Worded(R.string.error_selection_changed_undo, "The files in this selection changed. Undo could not restore the original selection.")
+                throw Worded(R.string.error_selection_changed, "The files in this selection changed. Undo could not restore the original selection.")
             }
             // Pair repeated occurrences separately. A folder scan may return its songs in a different order.
             if (omitted.isNotEmpty()) {

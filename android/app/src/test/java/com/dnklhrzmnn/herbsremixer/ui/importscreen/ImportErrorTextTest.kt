@@ -83,19 +83,18 @@ class ImportErrorTextTest {
 
     @Test fun englishSaysTheCauseWithoutReason() {
         assertEquals("Couldn't add: No audio files in that folder", addEmptyFolder())
-        assertEquals("Only 3 tracks found: add the other 2 split points by hand",
-            failureText(BackendException.Invalid(InvalidCode.TracksMissing(3u, 2u), "x"), res))
+        assertEquals("Found 1 track: add 1 more split point by hand",
+            failureText(BackendException.Invalid(InvalidCode.TracksMissing(1u, 1u), "x"), res))
         assertEquals("that was undone already",
             failureText(BackendException.Invalid(InvalidCode.Other, "that was undone already"), res))
-        assertEquals("The files in this selection changed, so Undo couldn't put them back.", failureText(undoAfterChange(), res))
+        assertEquals("The files in this selection changed", failureText(undoAfterChange(), res))
     }
 
     @Config(qualifiers = "es")
     @Test fun spanishSaysTheCauseInSpanish() {
         assertEquals("No se pudo añadir: No hay archivos de audio en esa carpeta", addEmptyFolder())
-        assertEquals("Solo se encontraron 3 pistas: añade a mano los otros 2 puntos de corte",
+        assertEquals("Se encontraron 3 pistas: añade a mano 2 puntos de corte más",
             failureText(BackendException.Invalid(InvalidCode.TracksMissing(3u, 2u), "x"), res))
-        assertEquals("Los archivos de esta selección cambiaron, así que Deshacer no pudo devolverlos.",
-            failureText(undoAfterChange(), res))
+        assertEquals("Los archivos de esta selección cambiaron", failureText(undoAfterChange(), res))
     }
 }
