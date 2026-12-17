@@ -625,3 +625,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Android
 - [ ] 2026-12-17 (Android): **Next ends 4 dp past the job screen's right margin.** *Found by the Designer* (RC2 re-check): under the steps, the filled Next button ends at x=1047 px where the step switch and waveforms end at 1037 (`job-split-dark-130.png`, `b441.xml`). End it at the same margin.
   - [ ] Android
+- [ ] 2026-12-17 (Android): **Spanish error notes start with a capital after the colon.** *Found by the Designer* (RC9): "No se pudo añadir: No hay archivos de audio en esa carpeta"; Spanish writes lower case after a colon here. Lower-case the note inside the Spanish wrappers (strings_import.xml and the other *_failed strings).
+  - [ ] Android
+- [ ] 2026-12-17 (Android): **Spanish says both "edición" and "lanzamiento" for a release.** *Found by the Designer* (RC9): the Release step and the error notes say "edición", strings_release.xml and the Queue's tip say "lanzamiento". Use one term (check MusicBrainz's Spanish first).
+  - [ ] Android

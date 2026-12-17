@@ -18,7 +18,7 @@
     <string name="error_cuts_changed">Los cortes cambiaron: cancela y vuelve a abrir Tiempos manuales</string>
     <string name="error_no_quiet_point">No hay silencio a menos de 10 s: muévelo a mano</string>
     <string name="error_at_least_one_track">Elige al menos 1 pista</string>
-    <string name="error_tracks_missing">Se encontraron %1$s: añade a mano %2$s</string>
+    <string name="error_tracks_missing">Hay %1$s: añade a mano %2$s</string>
     <string name="error_no_release">Aún no se eligió una edición</string>
     <string name="error_point_outside">Un punto de corte debe estar dentro del archivo</string>
     <string name="error_point_too_close">Ya hay un punto de corte a menos de 1 s</string>

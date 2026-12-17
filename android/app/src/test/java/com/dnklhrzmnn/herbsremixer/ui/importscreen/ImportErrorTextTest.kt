@@ -93,7 +93,7 @@ class ImportErrorTextTest {
     @Config(qualifiers = "es")
     @Test fun spanishSaysTheCauseInSpanish() {
         assertEquals("No se pudo añadir: No hay archivos de audio en esa carpeta", addEmptyFolder())
-        assertEquals("Se encontraron 3 pistas: añade a mano 2 puntos de corte más",
+        assertEquals("Hay 3 pistas: añade a mano 2 puntos de corte más",
             failureText(BackendException.Invalid(InvalidCode.TracksMissing(3u, 2u), "x"), res))
         assertEquals("Los archivos de esta selección cambiaron", failureText(undoAfterChange(), res))
     }
