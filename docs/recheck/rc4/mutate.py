@@ -55,14 +55,18 @@ ONLY = os.environ.get("ONLY", "").split(",") if os.environ.get("ONLY") else None
 
 
 def run(crate, names, log):
-    cmd = ["timeout", "900", "cargo", "test", "--no-fail-fast", "-p", crate, "--", *names]
-    r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True,
-                       env=dict(os.environ, CARGO_TERM_COLOR="never"))
+    # A subprocess timeout, not timeout(1): Windows has no such command.
+    cmd = ["cargo", "test", "--no-fail-fast", "-p", crate, "--", *names]
+    try:
+        r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=900,
+                           env=dict(os.environ, CARGO_TERM_COLOR="never"))
+    except subprocess.TimeoutExpired:
+        with open(log, "a") as f:
+            f.write(f"$ {' '.join(cmd)}  (timed out)\n")
+        return {n: "timeout (blocked)" for n in names}
     out = r.stdout + r.stderr
     with open(log, "a") as f:
         f.write(f"$ {' '.join(cmd)}  (exit {r.returncode})\n{out}\n")
-    if r.returncode == 124:
-        return {n: "timeout (blocked)" for n in names}
     if "could not compile" in out:
         return {n: "compile-error" for n in names}
     seen = {p.rsplit("::", 1)[-1]: v for p, v in LINE.findall(out)}
@@ -77,7 +81,8 @@ def main(out):
         if ONLY and mid not in ONLY:
             continue
         full = os.path.join(REPO, path)
-        src = open(full).read()
+        # newline="": keep LF on Windows, where text mode would write CRLF.
+        src = open(full, newline="").read()
         assert src.count(old) == 1, f"{mid}: target not found once in {path}"
         crates = {}
         for t in tests:
@@ -86,13 +91,13 @@ def main(out):
         base = {}
         for c, names in crates.items():
             base.update({f"{c}:{n}": v for n, v in run(c, names, log).items()})
-        open(full, "w").write(src.replace(old, new))
+        open(full, "w", newline="").write(src.replace(old, new))
         try:
             got = {}
             for c, names in crates.items():
                 got.update({f"{c}:{n}": v for n, v in run(c, names, log).items()})
         finally:
-            open(full, "w").write(src)
+            open(full, "w", newline="").write(src)
         res[mid] = {"entries": entries, "file": path, "at_head": base, "mutated": got}
         print(mid, "head", base, "mutated", got, flush=True)
     json.dump(res, open(out, "w"), indent=1)
