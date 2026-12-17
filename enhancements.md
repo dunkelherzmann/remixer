@@ -148,3 +148,9 @@ My requests in order. Ticked once shipped.
   - [ ] macOS
 - [ ] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carries the old ID `com.oldname.*`. Waits on my word to republish.
   - [ ] Android
+
+- [ ] 2026-12-17 **Update itself from GitHub.** "make immich2 capable of checking for updates on my github profile and to update itself using the latest newest release available on my github", then "in fact, this request applies to all of our apps". Immich² first, then this app, with the wording and steps of Herb's Download Manager's Check for Updates.
+  - [ ] Mac
+  - [ ] Linux
+  - [ ] Windows
+  - [ ] Android
