@@ -621,7 +621,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Android
 - [ ] 2026-12-17 (Android): **Tag Tracks shows each song under a number.** *Found in testing* (RC2 re-check): three songs picked with Tag Tracks list as "1797529613371-0/slip-02_1000000.mp3" and so on, the name of the app's own copy folder before the song's, and they sort by that number (02, 03, 01). Show the song's name and sort by it.
   - [ ] Android
-- [ ] 2026-12-17 (Android): **Error notes show the core's English text, in every language.** *Found in testing* (RC2 re-check): "Couldn't add: reason=No audio files in that folder"; a Spanish phone gets "No se pudo añadir: reason=…" too, and Undo's "The files in this selection changed…" the same way. Say each failure in the phone's language, without "reason=".
-  - [ ] Android
+- [x] 2026-12-17 (Android): **Error notes show the core's English text, in every language.** *Found in testing* (RC2 re-check): "Couldn't add: reason=No audio files in that folder"; a Spanish phone gets "No se pudo añadir: reason=…" too, and Undo's "The files in this selection changed…" the same way. Say each failure in the phone's language, without "reason=".
+  - [x] Android
 - [ ] 2026-12-17 (Android): **Next ends 4 dp past the job screen's right margin.** *Found by the Designer* (RC2 re-check): under the steps, the filled Next button ends at x=1047 px where the step switch and waveforms end at 1037 (`job-split-dark-130.png`, `b441.xml`). End it at the same margin.
   - [ ] Android
