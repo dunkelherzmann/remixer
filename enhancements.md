@@ -141,3 +141,4 @@ My requests in order. Ticked once shipped.
   - [x] Windows
 - [x] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
   - [x] Android
+- [x] 2026-12-17: **Write in my voice.** Use first person in trackers and other text I write. Use `dunkelherzmann` wherever I need to identify myself.
