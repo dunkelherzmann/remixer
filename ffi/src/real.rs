@@ -1352,8 +1352,8 @@ impl Backend for Real {
         let (kept, missing) = split::strongest(&gaps, count);
         if missing > 0 {
             return Err(invalid(InvalidCode::TracksMissing {
-                found: (count - missing) as u32,
-                missing: missing as u32,
+                found: count - missing,
+                missing,
             }));
         }
         let ids: Vec<u64> = kept.iter().map(|_| self.new_id()).collect();
