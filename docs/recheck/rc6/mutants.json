@@ -65,7 +65,7 @@
   "tests": [
    "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups"
   ],
-  "why": "the IPv6 default route is no longer checked"
+  "why": "the IPv6 default route goes unchecked"
  },
  {
   "id": "M-B65-route",
@@ -143,7 +143,7 @@
   "tests": [
    "herbs-remixer:rematching_invalidates_a_pending_write"
   ],
-  "why": "the write confirmation no longer checks that the reviewed plan is unchanged"
+  "why": "the write confirmation skips the check that the reviewed plan is unchanged"
  },
  {
   "id": "M-B427",
@@ -275,7 +275,7 @@
   "tests": [
    "hrx-core:manual_cuts_and_a_delayed_automatic_retry_cannot_overwrite_each_other"
   ],
-  "why": "confirming the editor's cuts during a lookup no longer supersedes it"
+  "why": "a lookup in progress outlives the editor's confirmed cuts"
  },
  {
   "id": "M-B130",

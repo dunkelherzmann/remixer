@@ -82,7 +82,9 @@ def main():
             notes = [REMARK.get(eid), PARTIAL.get(eid)]
             proof = "<br>".join(proofs + [n for n in notes if n])
         counts[verdict] = counts.get(verdict, 0) + 1
-        rows.append(f"| {eid} | {line.replace('|', '/')} | {verdict} | {proof} |")
+        # The tracker's own words are quoted as they stand, so a word the humanizer flags there is meant.
+        meant = " <!-- humanize: ok -->" if re.search(r"\b(now|no longer)\b", line) else ""
+        rows.append(f"| {eid} | {line.replace('|', '/')} | {verdict} | {proof} |{meant}")
     doc = [
         "# RC6-desktop-identify-tags: proof",
         "",
