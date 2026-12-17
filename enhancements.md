@@ -124,7 +124,7 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Compare track splitting and identification with three lenses. Offer release timings when a long recording matches the album total, alongside Detect Silence.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of my other desktop apps.
   - [ ] Linux
@@ -146,7 +146,7 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Enter a track count and type track start and end times directly in Check cuts, even when silence detection misses transitions.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
   - [x] Android

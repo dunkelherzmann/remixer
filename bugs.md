@@ -40,7 +40,7 @@ Bug reports, in order. Ticked once fixed.
 
 - [ ] With lookups disabled, a CUE tracklist fails because Remixer still asks AcoustID for a match. A build without an application key should use the local recording and sheet.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 
@@ -118,7 +118,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] The last track in a split recording cannot be selected separately from the previous one.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] A recording replaced midway through a batch can receive another file's tags.
   - [ ] Linux
@@ -269,7 +269,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Split numbers overlap warning symbols and ordinary points have no visible grips.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Queue repeats track counts, shows conflicting counts for the sample album Blue and leaves the target of Open Job unclear. The offline example reads awkwardly.
   - [ ] Linux
@@ -281,7 +281,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Dragging the corner of a wide split warning sets the cursor instead of moving the point.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] The Linux window test misses Write and Undo after the font change moves both confirmation buttons.
   - [x] Linux
@@ -379,11 +379,11 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Forgotten Gods stays at six tracks after choosing the 11-track release. Restored points and Detect Silence can block the new timing plan.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Opening a saved long recording with search off reports No network despite a cached release. Restore its track list from disk without sending a request.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The compact Windows Release view clips the first alternative above the footer.
   - [ ] Windows
@@ -393,33 +393,33 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Undo on a long recording shows track zero while identification starts. Display the completed count.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Keeping cuts for the same album can swap titles when a quiet gap shifts the first track length.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Detect Silence or Set Track Count can reuse album order after replacing every point with the same number of new cuts.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Keeping one track across a restart can bring back automatic silence cuts.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] An incomplete album listing can offer a split that fails when clicked.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] A cached track list with missing or repeated disc numbers can qualify for an album split on its subtotal.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Desktop split instructions in the phone help source break the Android help consistency test.
   - [ ] Android
 - [ ] A cached track list with repeated or skipped positions within a disc can qualify on duration.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The Linux window test can exit with Directory not empty during temporary session cleanup after both input checksums pass. The same binary passed on retry.
   - [ ] Linux
@@ -469,7 +469,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Keeping the current cuts after Back to album resets the selected track and playback cursor.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The compact toolbar loses the active Queue colour inside a job.
   - [ ] Linux
@@ -480,7 +480,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] macOS
 - [ ] Back from tag review jumps to the first flagged cut instead of keeping the listening position.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] A tag preview error leaves no way back when the output folder is unavailable.
   - [ ] Linux
@@ -519,46 +519,46 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] A damaged recording can accept cut times beyond its decoded end and produce too few tracks.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Tracklist preview and export collapse adjacent manually cut tracks with unknown titles into a single line.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The cached waveform can still appear after the recording path becomes an unreadable pipe.
   - [ ] Linux
   - [ ] macOS
 - [ ] Opening Check cuts before an offline restart can prevent the saved release from loading.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Marking a split checked during lookup can unnecessarily restart identification.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Applying a timing draft can accept stale cuts after another recording replaces the queued file.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] Apple's AAC decoder gave a sample mismatch on intermittent Mac test runs. The same test passed on its own. Investigate repeatability.
   - [x] macOS
 - [ ] Manual timing loses its mode label, dims Apply too far and can give an upper limit past the next cut.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Export Tracklist can be empty or use old cuts while lookup is paused after a manual edit.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Reading split metadata on a paused job started decoding the recording on the UI thread in the development build.
   - [ ] Android
 - [ ] After a failed lookup, picking a release or editing hints can bring back the previous track lengths.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The split API accepts an album of separate files in the development build.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Adding or moving an ordinary split point can start a second decode while the waveform is loading in the development build.
   - [ ] Android
@@ -566,7 +566,11 @@ Bug reports, in order. Ticked once fixed.
   - [ ] macOS
 - [ ] Automatic cuts can turn into manual cuts on restart. Undo can leave the tracklist in manual mode after confirming the same times.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
+  - [ ] Windows
+- [ ] Undo while a long recording is being identified keeps the previous cuts' total, so one track reads "0 of 3 complete".
+  - [ ] Linux
+  - [x] macOS
   - [ ] Windows
 - [x] 2026-12-17 (Android): **The version list shows MusicBrainz's placeholder labels.** *Found in testing* (RC1 re-check): Out of It's versions read "Worldwide · 2008 · [no label]" and "[no label] [none]". Leave out "[no label]" and "[none]".
   - [x] Android
