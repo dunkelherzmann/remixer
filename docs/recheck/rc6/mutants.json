@@ -1,0 +1,202 @@
+[
+ {
+  "id": "M-B5",
+  "entries": [
+   "B5"
+  ],
+  "file": "core/src/net/limiter.rs",
+  "old": "    h.last = Some(now);\n    h.serving += 1;",
+  "new": "    h.last = Some(h.last.map(|t| t + interval).unwrap_or(now));\n    h.serving += 1;",
+  "tests": [
+   "hrx-core:a_late_request_pushes_the_next_one_back",
+   "hrx-core:a_burst_from_many_threads_keeps_the_interval",
+   "hrx-core:a_burst_keeps_the_host_limit"
+  ],
+  "why": "each request books the slot after the previous booking instead of counting from when the previous one really went"
+ },
+ {
+  "id": "M-B9",
+  "entries": [
+   "B9"
+  ],
+  "file": "core/src/tags/formats.rs",
+  "old": "    flags.unsynchronisation = false;\n",
+  "new": "",
+  "tests": [
+   "hrx-core:an_unsynchronised_tag_is_written_and_read_back"
+  ],
+  "why": "the unsynchronisation flag is kept when writing"
+ },
+ {
+  "id": "M-B79-drain",
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "        let mut output = String::new();\n        let result",
+  "new": "        std::thread::sleep(std::time::Duration::from_secs(6));\n        let mut output = String::new();\n        let result",
+  "tests": [
+   "herbs-remixer:probe_drains_a_large_table"
+  ],
+  "why": "output is read only after the check's 5 s budget, so a large route table fills the pipe and the check gives up"
+ },
+ {
+  "id": "M-B79-stall",
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "    while start.elapsed() < Duration::from_secs(5) {",
+  "new": "    while start.elapsed() < Duration::from_secs(60) {",
+  "tests": [
+   "herbs-remixer:stalled_probe_returns_without_waiting_for_the_program"
+  ],
+  "why": "a stalled check is waited out instead of stopped after 5 s"
+ },
+ {
+  "id": "M-B79-v6",
+  "entries": [
+   "B79",
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "        fields.len() == 10 && (fields[1] != \"00\" || fields[9] == \"lo\" || wireless(fields[9]))",
+  "new": "        fields.len() == 10",
+  "tests": [
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups"
+  ],
+  "why": "the IPv6 default route is no longer checked"
+ },
+ {
+  "id": "M-B65-route",
+  "entries": [
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "            if !wireless(name) {\n                return false;\n            }\n",
+  "new": "",
+  "tests": [
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups"
+  ],
+  "why": "a wired IPv4 default route is accepted for Wi-Fi-only lookups"
+ },
+ {
+  "id": "M-B86",
+  "entries": [
+   "B86"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "    tiles.retain(|(key, _, until)| key != id || until.is_none_or(|t| now < t));",
+  "new": "    let _ = (id, now);",
+  "tests": [
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff"
+  ],
+  "why": "a failed cover is never dropped, so it is never fetched again"
+ },
+ {
+  "id": "M-B240-key",
+  "entries": [
+   "B240"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "            Some(1200) => CoverSize::Px1200,",
+  "new": "            Some(1200) => CoverSize::Px250,",
+  "tests": [
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff"
+  ],
+  "why": "the 1200 px cover is fetched as the 250 px thumbnail"
+ },
+ {
+  "id": "M-B249",
+  "entries": [
+   "B249"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "    limits.max_image_width = Some(4096);",
+  "new": "    limits.max_image_width = Some(2048);",
+  "tests": [
+   "herbs-remixer:large_original_can_be_previewed_within_the_decode_budget"
+  ],
+  "why": "the decode budget is too small for a 3000 px original"
+ },
+ {
+  "id": "M-B253",
+  "entries": [
+   "B253"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "    if choice.is_some_and(|id| id != primary) {",
+  "new": "    if false && choice.is_some_and(|id| id != primary) {",
+  "tests": [
+   "herbs-remixer:alternative_version_does_not_inherit_the_best_match_label"
+  ],
+  "why": "a chosen other version shows the group's best score as its own"
+ },
+ {
+  "id": "M-B217",
+  "entries": [
+   "B217"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "        self.settings == b.settings()\n            && b.job(id)",
+  "new": "        true || self.settings == b.settings()\n            && b.job(id)",
+  "tests": [
+   "herbs-remixer:rematching_invalidates_a_pending_write"
+  ],
+  "why": "the write confirmation no longer checks that the reviewed plan is unchanged"
+ },
+ {
+  "id": "M-B427",
+  "entries": [
+   "B427",
+   "E134"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "        if split || job.release_id.as_ref() != Some(&selected) {",
+  "new": "        if true {",
+  "tests": [
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches"
+  ],
+  "why": "Next on the same album picks it again, discarding manual matches"
+ },
+ {
+  "id": "M-B443",
+  "entries": [
+   "B443"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "        if long && split {\n            self.check_points();\n        } else {",
+  "new": "        if long && job.tracklist_only {\n            b.set_tracklist_only(id, false)?;\n        }\n        if long && split {\n            self.check_points();\n        } else {",
+  "tests": [
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches"
+  ],
+  "why": "returning to the same album switches Tracklist only off"
+ },
+ {
+  "id": "M-B431",
+  "entries": [
+   "B431",
+   "E134"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "                        *step = Step::Split;\n                    }",
+  "new": "                    }",
+  "tests": [
+   "herbs-remixer:cuts_can_be_reviewed_before_picking_an_album"
+  ],
+  "why": "Check cuts first does nothing while album results are shown"
+ },
+ {
+  "id": "M-B471",
+  "entries": [
+   "B471"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "            .inspect_err(|_| self.back_button(ui, previous))",
+  "new": "            .inspect_err(|_| ())",
+  "tests": [
+   "herbs-remixer:back_from_review_preserves_later_cut_even_after_preview_error_and_retry"
+  ],
+  "why": "a tag preview error leaves no Back button"
+ }
+]
