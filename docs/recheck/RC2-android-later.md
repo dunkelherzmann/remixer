@@ -51,6 +51,6 @@ Runs behind the proof:
 | B549 | met | the same test, with the second decode put back |
 
 Found here (bugs.d/recheck-rc2-android-later.md): Tag a Folder rejected a folder of songs another app had put in
-Music ("No audio files in that folder"), fixed: `LocalFilesTest.aSharedFolderWhoseSongsThePathHidesIsCopied` failed
+Music ("Couldn't add: reason=No audio files in that folder"), fixed: `LocalFilesTest.aSharedFolderWhoseSongsThePathHidesIsCopied` failed
 before and passes after, and `folder-import-fixed.xml` shows the same folder adding 3 songs. Still open: Tag Tracks
 shows each song under its copy folder's number, and error notes show the core's English text.
