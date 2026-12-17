@@ -149,7 +149,13 @@ impl JobView {
             &shown.label,
             &shown.barcode,
         );
-        let (heading, score) = version_score(index.unwrap_or(0), &r.id, Some(selected), c.score);
+        let (heading, score) = version_score(
+            index.unwrap_or(0),
+            &r.id,
+            Some(selected),
+            c.score,
+            job.release_id.as_deref(),
+        );
         let mut choice = None;
         ui.horizontal(|ui| {
             crate::art(ui, shown.cover_url.as_deref(), 38.);
@@ -495,6 +501,53 @@ mod tests {
             assert_eq!(backend.job(id).unwrap(), job);
             assert_eq!(backend.tag_preview(id).unwrap(), preview);
         }
+    }
+
+    #[test]
+    fn no_album_match_offers_one_way_on_and_no_dead_end() {
+        let backend = hrx_ffi::api::fake_backend();
+        for id in [1, 3] {
+            backend
+                .set_hints(id, Some("Nobody".into()), Some("No Such Album".into()))
+                .unwrap();
+            assert!(backend.candidates(id).unwrap().candidates.is_empty());
+            let job = backend.job(id).unwrap();
+            let long = job.kind == JobKind::SplitLongFile;
+            let mut view = JobView {
+                step: Some(Step::Release),
+                ..Default::default()
+            };
+            let ctx = egui::Context::default();
+            let output = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+                view.show(ui, backend.as_ref(), None, id).unwrap();
+            });
+            let shown = |label| crate::ui_test::find(&output, label).is_some();
+            assert_eq!(shown("Next: check cuts"), long, "job {id}");
+            assert!(
+                !shown("Check cuts first") && !shown("Review cuts"),
+                "job {id}"
+            );
+            assert!(!shown("Review Tags"), "job {id}");
+            assert!(shown("Edit Hints…"), "job {id}");
+        }
+    }
+
+    #[test]
+    fn applying_hints_forgets_the_previous_selection() {
+        let backend = hrx_ffi::api::fake_backend();
+        let candidates = backend.candidates(1).unwrap().candidates;
+        let mut view = JobView {
+            step: Some(Step::Release),
+            release_id: Some(candidates[1].release.id.clone()),
+            edit_hints: true,
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        assert!(crate::ui_test::click(&ctx, "Apply Hints", |ui| {
+            view.show(ui, backend.as_ref(), None, 1).unwrap();
+        }));
+        assert_eq!(view.release_id, None);
+        assert!(!view.edit_hints);
     }
 
     #[test]

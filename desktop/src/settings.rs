@@ -260,6 +260,27 @@ impl SettingsView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_keeps_the_wifi_only_restriction() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut draft = backend.settings();
+        draft.wifi_only = true;
+        let mut view = SettingsView {
+            draft: Some(draft),
+            section: 3,
+            confirm_clicks: false,
+            confirm_cache: false,
+            cache_bytes: None,
+        };
+        let ctx = egui::Context::default();
+        let mut closed = false;
+        assert!(crate::ui_test::click(&ctx, "Save and Close", |ui| {
+            closed |= view.show(ui, backend.as_ref()).unwrap();
+        }));
+        assert!(closed);
+        assert!(backend.settings().wifi_only);
+    }
     #[test]
     fn folders_are_portable() {
         for path in ["Music", "Música/Albums", "Artist/Album (Year)/NN Title"] {

@@ -158,6 +158,15 @@ pub fn preview(ui: &mut Ui, url: Option<&str>, size: f32, px: Option<u32>) {
     );
 }
 
+/// Collects the covers views ask for, instead of the loading worker.
+#[cfg(test)]
+pub(crate) fn listen(ctx: &Context) -> mpsc::Receiver<(String, CoverSize)> {
+    let (request, rx) = mpsc::sync_channel(8);
+    let tiles = Default::default();
+    ctx.data_mut(|d| d.insert_temp(Id::unique("covers"), Covers { request, tiles }));
+    rx
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
