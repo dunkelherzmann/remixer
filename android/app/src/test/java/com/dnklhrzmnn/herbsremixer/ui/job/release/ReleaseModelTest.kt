@@ -56,6 +56,15 @@ class ReleaseModelTest {
         assertEquals("CD", pressing(CANDIDATES[2], null, countries))
     }
 
+    @Test fun musicBrainzPlaceholderLabelsAreLeftOut() {
+        val v = CANDIDATES[0].versions[0]
+        assertEquals("United Kingdom · 1977", versionLine(v.copy(label = "[no label]", catalogNumber = "[none]"), countries))
+        assertEquals("United Kingdom · 1977 · K 56344", versionLine(v.copy(label = "[no label]"), countries))
+        assertEquals("United Kingdom · 1977 · Warner Bros.", versionLine(v.copy(catalogNumber = "[none]"), countries))
+        val c = CANDIDATES[0].copy(versions = listOf(v.copy(label = "[no label]", catalogNumber = "[none]")))
+        assertEquals("United Kingdom · 12″ Vinyl", pressing(c, v.releaseId, countries))
+    }
+
     @Test fun theLeadIsOverTheNextRelease() {
         assertEquals(25, lead(CANDIDATES))
         assertNull(lead(CANDIDATES.take(1)))

@@ -37,9 +37,12 @@ internal class CountryNames(private val locale: Locale, private val worldwide: S
 
 /** A version's radio row: "United Kingdom · 1977 · Warner Bros. K 56344" (its media goes at the right). */
 internal fun versionLine(v: Version, countries: CountryNames): String {
-    val label = listOfNotNull(v.label, v.catalogNumber).joinToString(" ").ifEmpty { null }
+    val label = listOfNotNull(real(v.label), real(v.catalogNumber)).joinToString(" ").ifEmpty { null }
     return listOfNotNull(countries(v.country), v.year?.toString(), label).joinToString(SEP, transform = ::unbroken)
 }
+
+/** A label or catalogue number, or null for MusicBrainz's placeholders "[no label]" and "[none]". */
+private fun real(s: String?): String? = s?.takeUnless { it == "[no label]" || it == "[none]" }
 
 /** Between the parts of a line ("1977 · 12″ Vinyl"): a line may break after the dot, never before it. */
 const val SEP = "\u00a0· "
@@ -53,7 +56,7 @@ internal fun pressing(c: Candidate, picked: String?, countries: CountryNames): S
     val v = c.versions.firstOrNull { it.releaseId == id }
     val r = c.release
     val country = countries(v?.country ?: r.country)
-    val label = listOfNotNull(v?.label ?: r.label, v?.catalogNumber ?: r.catalogNumber).joinToString(" ").ifEmpty { null }
+    val label = listOfNotNull(real(v?.label ?: r.label), real(v?.catalogNumber ?: r.catalogNumber)).joinToString(" ").ifEmpty { null }
     val media = (v?.media ?: r.media).ifEmpty { null }
     return listOfNotNull(country, label, media).joinToString(SEP, transform = ::unbroken)
 }
