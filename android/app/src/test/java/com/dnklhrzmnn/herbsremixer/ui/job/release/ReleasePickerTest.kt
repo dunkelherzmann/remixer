@@ -166,7 +166,7 @@ class ReleasePickerTest {
             }
         }
         if (cue || tracklist) return
-        if (pick) compose.onNodeWithText("United States\u00a0· 1987\u00a0· Warner Bros.\u00a03010-2").performClick()
+        if (pick) compose.onNodeWithText("United\u00a0States\u00a0· 1987\u00a0· Warner\u00a0Bros.\u00a03010-2").performClick()
         compose.onNodeWithText(if (long) "Next: Split" else "Next: Tags").performClick()
     }
 
@@ -175,7 +175,7 @@ class ReleasePickerTest {
         openWizard()
         compose.onNodeWithText("Use and continue").performClick()
         compose.onNodeWithText("Back").performClick()
-        compose.onNodeWithText("United States\u00a0· 1987\u00a0· Warner Bros.\u00a03010-2").assertIsSelected()
+        compose.onNodeWithText("United\u00a0States\u00a0· 1987\u00a0· Warner\u00a0Bros.\u00a03010-2").assertIsSelected()
         compose.onNodeWithText("Next: Tags").performClick()
         compose.onNodeWithText("Back").assertExists()
         assertEquals(listOf("use rumours-us-1987"), source.log)
@@ -297,9 +297,9 @@ class ReleasePickerTest {
     @Test fun theBestMatchIsOneBigAnswer() {
         open()
         compose.onNodeWithText("Best match · score\u00a096, ahead by\u00a025").assertExists()
-        compose.onNodeWithText("United Kingdom\u00a0· Warner Bros.\u00a0K\u00a056344\u00a0· 12″ Vinyl\u00a0· 11\u00a0tracks").assertExists()
+        compose.onNodeWithText("United\u00a0Kingdom\u00a0· Warner\u00a0Bros.\u00a0K\u00a056344\u00a0· 12″\u00a0Vinyl\u00a0· 11\u00a0tracks").assertExists()
         compose.onNodeWithText("Other releases · 3").assertExists()
-        compose.onNodeWithText("2013\u00a0· 3 CD + DVD + 12″\u00a0· 38\u00a0tracks").assertExists()
+        compose.onNodeWithText("2013\u00a0· 3\u00a0CD\u00a0+\u00a0DVD\u00a0+\u00a012″\u00a0· 38\u00a0tracks").assertExists()
         button("Compare Lengths").assertExists()
         button("Use This Release").assertDoesNotExist()
     }
@@ -321,9 +321,9 @@ class ReleasePickerTest {
         open()
         compose.onNodeWithText("Pick one: no release is far enough ahead").assertExists()
         compose.onNodeWithText("Pick the version · 4 versions").assertExists()
-        compose.onNodeWithText("United Kingdom\u00a0· 1977\u00a0· Warner Bros.\u00a0K\u00a056344").assertIsSelected()
-        compose.onNodeWithText("United States\u00a0· 1987\u00a0· Warner Bros.\u00a03010-2").performClick()
-        compose.onNodeWithText("United States\u00a0· 1987\u00a0· Warner Bros.\u00a03010-2").assertIsSelected()
+        compose.onNodeWithText("United\u00a0Kingdom\u00a0· 1977\u00a0· Warner\u00a0Bros.\u00a0K\u00a056344").assertIsSelected()
+        compose.onNodeWithText("United\u00a0States\u00a0· 1987\u00a0· Warner\u00a0Bros.\u00a03010-2").performClick()
+        compose.onNodeWithText("United\u00a0States\u00a0· 1987\u00a0· Warner\u00a0Bros.\u00a03010-2").assertIsSelected()
         button("Use This Release").performClick()
         compose.waitForIdle()
         assertEquals(listOf("use rumours-us-1987"), source.log)
@@ -388,7 +388,7 @@ class ReleasePickerTest {
     @Test fun theSheetUsesTheVersionPicked() {
         source.view = RumoursReleases.view(picked = null, auto = false)
         open()
-        compose.onNodeWithText("Germany\u00a0· 1977\u00a0· Warner Bros.\u00a0WB\u00a056\u00a0344").performClick()
+        compose.onNodeWithText("Germany\u00a0· 1977\u00a0· Warner\u00a0Bros.\u00a0WB\u00a056\u00a0344").performClick()
         button("Compare Lengths").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Rumours\u00a0· Germany 1977\u00a0· 12″ Vinyl").assertExists()
