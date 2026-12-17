@@ -1,5 +1,7 @@
 //! Platform colours and type shared with Herb's Download Manager.
 use super::*;
+use egui::theme::{DefaultStyle, StyleProvider};
+use egui::widget_style::{StyleArgs, TextEditStyle};
 use egui::{pos2, vec2, Color32, Stroke};
 
 // Keep the installed sans faces and egui's symbols as fallbacks for track names.
@@ -81,7 +83,41 @@ pub(super) fn configure(ctx: &egui::Context) {
         }
     }
     ctx.set_fonts(fonts);
+    styles(ctx);
+}
+
+fn styles(ctx: &egui::Context) {
     ctx.all_styles_mut(apply);
+    ctx.add_widget_theme(Fields);
+}
+
+/// Text fields get the platform's boundary; buttons keep their borderless capsules, though egui
+/// draws both frames from the same widget visuals.
+struct Fields;
+
+impl StyleProvider<TextEditStyle> for Fields {
+    fn style(&mut self, args: &StyleArgs<'_>) -> TextEditStyle {
+        let p = palette(args.style.visuals.dark_mode);
+        if args.has_class(&egui::TextEdit::CLASS_READ_ONLY) {
+            return DefaultStyle.style(args);
+        }
+        let mut style = args.style.clone();
+        let w = &mut style.visuals.widgets;
+        for state in [&mut w.inactive, &mut w.hovered] {
+            state.bg_stroke = Stroke::new(1., p.edge);
+        }
+        let mut field: TextEditStyle = DefaultStyle.style(&StyleArgs {
+            style: &style,
+            ..*args
+        });
+        field.atom_layout.frame.shadow = egui::Shadow {
+            offset: [0, 1],
+            blur: 0,
+            spread: 0,
+            color: p.underline,
+        };
+        field
+    }
 }
 
 struct Palette {
@@ -96,6 +132,9 @@ struct Palette {
     ink: Color32,
     sheet: Color32,
     field: Color32,
+    // A text field's outline and bottom line at rest, where the platform draws them.
+    edge: Color32,
+    underline: Color32,
     stripe: Color32,
     link: Color32,
     primary: Color32,
@@ -106,6 +145,15 @@ fn palette(dark: bool) -> Palette {
     let pair = |light: u32, night: u32| {
         let [_, r, g, b] = if dark { night } else { light }.to_be_bytes();
         Color32::from_rgb(r, g, b)
+    };
+    // Dark fields already stand apart from the content by their fill.
+    #[cfg(not(target_os = "linux"))]
+    let light = |rgb: u32| {
+        if dark {
+            Color32::TRANSPARENT
+        } else {
+            pair(rgb, 0)
+        }
     };
     #[cfg(target_os = "linux")]
     let colors = Palette {
@@ -119,7 +167,10 @@ fn palette(dark: bool) -> Palette {
         danger: pair(0xc01c28, 0xffa09a),
         ink: pair(0x2f2f34, 0xffffff),
         sheet: pair(0xffffff, 0x36363a),
-        field: pair(0xffffff, 0x2a2a2d),
+        // libadwaita tints an entry with 10% of the text colour and draws no outline.
+        field: pair(0xeaeaeb, 0x2a2a2d),
+        edge: Color32::TRANSPARENT,
+        underline: Color32::TRANSPARENT,
         stripe: pair(0xf7f7f7, 0x222225),
         link: pair(0x0062c4, 0x78aeed),
         primary: pair(0x0062c4, 0x0062c4),
@@ -138,6 +189,9 @@ fn palette(dark: bool) -> Palette {
         ink: pair(0x1a1a1a, 0xffffff),
         sheet: pair(0xf9f9f9, 0x202020),
         field: pair(0xffffff, 0x2d2d2d),
+        // WinUI's TextBox: a faint outline over a stronger bottom line (ControlStrongStroke).
+        edge: light(0xe5e5e5),
+        underline: light(0x8d8d8d),
         stripe: pair(0xfafafa, 0x1d1d1d),
         link: pair(0x003e92, 0x99ebff),
         primary: pair(0x0067c0, 0x005fb8),
@@ -156,6 +210,8 @@ fn palette(dark: bool) -> Palette {
         ink: pair(0x262626, 0xdddddd),
         sheet: pair(0xf6f6f6, 0x2a2a2a),
         field: pair(0xffffff, 0x303030),
+        edge: light(0xcfcfcf),
+        underline: Color32::TRANSPARENT,
         stripe: pair(0xf4f5f5, 0x292929),
         link: pair(0x0068da, 0x419cff),
         primary: pair(0x0064e1, 0x0059d1),
@@ -315,4 +371,103 @@ pub(super) fn destination(
         Page::Queue => "Review jobs and resume editing",
         _ => unreachable!("sidebar destination"),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn luminance(c: Color32) -> f32 {
+        let lin = |v: u8| {
+            let v = f32::from(v) / 255.;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
+        a.max(b) / a.min(b)
+    }
+
+    /// The frames painted exactly on `rect`, and those painted one point below it.
+    fn frames(
+        out: &egui::FullOutput,
+        rect: egui::Rect,
+    ) -> (Vec<egui::epaint::RectShape>, Vec<egui::epaint::RectShape>) {
+        fn flat(shape: &egui::Shape, rects: &mut Vec<egui::epaint::RectShape>) {
+            match shape {
+                egui::Shape::Rect(r) => rects.push(r.clone()),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| flat(s, rects)),
+                _ => {}
+            }
+        }
+        let mut rects = vec![];
+        out.shapes.iter().for_each(|s| flat(&s.shape, &mut rects));
+        let near = |a: egui::Rect, b: egui::Rect| {
+            (a.min - b.min).length() < 0.6 && (a.max - b.max).length() < 0.6
+        };
+        let on = rects
+            .iter()
+            .filter(|r| near(r.rect, rect))
+            .cloned()
+            .collect();
+        let below = rects
+            .iter()
+            .filter(|r| near(r.rect, rect.translate(vec2(0., 1.))))
+            .cloned()
+            .collect();
+        (on, below)
+    }
+
+    #[test]
+    fn light_text_fields_show_a_boundary_and_buttons_keep_none() {
+        let ctx = egui::Context::default();
+        styles(&ctx);
+        ctx.set_theme(egui::Theme::Light);
+        let p = palette(false);
+        let (mut text, mut field, mut button) = (String::new(), None, None);
+        let out = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                field = Some(ui.add(egui::TextEdit::singleline(&mut text)).rect);
+                button = Some(ui.button("Save").rect);
+            });
+        });
+        let (on, below) = frames(&out, field.unwrap());
+        let filled = on
+            .iter()
+            .find(|r| r.fill != Color32::TRANSPARENT)
+            .expect("the field's frame");
+        // What separates the empty field from the white content: its fill, outline or bottom line.
+        let mut seen = vec![filled.fill];
+        seen.extend(
+            on.iter()
+                .filter(|r| r.stroke.width > 0.)
+                .map(|r| r.stroke.color),
+        );
+        seen.extend(below.iter().map(|r| r.fill));
+        let best = seen
+            .iter()
+            .map(|&c| contrast(c, p.content))
+            .fold(1., f32::max);
+        assert!(
+            best >= 1.15,
+            "an empty light field is lost on the content: best contrast {best:.2} from {seen:?}"
+        );
+
+        let (on, _) = frames(&out, button.unwrap());
+        let capsule = on
+            .iter()
+            .find(|r| r.fill == p.button)
+            .expect("the button's capsule");
+        assert!(
+            capsule.stroke.width == 0. || capsule.stroke.color == Color32::TRANSPARENT,
+            "buttons stay borderless: {:?}",
+            capsule.stroke
+        );
+    }
 }
