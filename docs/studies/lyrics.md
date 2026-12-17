@@ -6,7 +6,7 @@ The distinction that matters for Remixer is where a song starts. Start the expor
 
 ## What other apps do
 
-| Tool | How it gets and saves lyrics | What Remixer could use for free |
+| Tool | How it gets and saves lyrics | Options at no cost |
 | --- | --- | --- |
 | [beets lyrics plugin](https://beets.readthedocs.io/en/stable/plugins/lyrics.html) | On import it skips songs that already have lyrics. It can try several sources including LRCLIB, store the result in its library and write tags when `import.write` is on. It records instrumentals separately. | Check for existing lyrics first. Keep a failed search distinct from a confirmed instrumental. Skip the Google search option, which needs a separate API key. |
 | [OpenLyrics for foobar2000](https://www.foobar2000.org/components/view/foo_openlyrics) | Finds missing lyrics online, automatically or by hand. The player displays timed and untimed text and lets listeners edit and save it. | Borrow manual selection for uncertain matches. A scrolling playback panel would do little for someone tagging a folder. |
