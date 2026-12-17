@@ -2,11 +2,11 @@
 
 Bug reports, in order. Ticked once fixed.
 
-- [ ] 2026-12-07 (Mac): **A burst could break a host's request limit.** *Found in testing*: R05's `a_burst_keeps_the_host_limit` failed once in check.sh under load, with two requests 84.3 ms apart against a 100 ms limit. The queue booked each request's slot ahead, so a thread that woke late from its wait went closer to the next one than the limit allows; each request now goes at least the interval after the one before it really went, and the test server stamps requests as it accepts them. #15
+- [x] 2026-12-07 (Mac): **A burst could break a host's request limit.** *Found in testing*: R05's `a_burst_keeps_the_host_limit` failed once in check.sh under load, with two requests 84.3 ms apart against a 100 ms limit. The queue booked each request's slot ahead, so a thread that woke late from its wait went closer to the next one than the limit allows; each request now goes at least the interval after the one before it really went, and the test server stamps requests as it accepts them. #15
 - [x] **check.sh breaks on a branch name with a single quote** (*found* 2026-12-07 by the Reviewer on #14). The branch name goes to the Linux worker inside single quotes, so a `'` in it (git allows one) breaks the command there. The check then fails loudly; it can't pass falsely. Branches here are `claude/…` and `feat/…`. Fix: refuse names with characters outside `A-Za-z0-9/._-` before building the command, with a case in `scripts/tests/test_check.py`. **Fixed:** check.sh refuses such a name (exit 2) before taking any slot; `test_a_branch_name_the_worker_command_cannot_quote_is_refused`.
 - [x] **Agents ran check.sh bare and lost a whole check** (*found* 2026-12-07 by the Sage, R09; seen in 2 sessions). They ran `sh scripts/check.sh` to a file, so pr-land.sh had no check-log record at the head, exited 11, and the check ran again. CLAUDE.md's Build and test line didn't say to go through check-log.py. **Fixed:** that line now says to run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`.
 - [x] **check.sh's security step failed on serde_json 1.0.154** (*found* 2026-12-14 by W1 in RL1's check). Three RustSec advisories of 2026-12-06 (RUSTSEC-2026-0649, 0650 and 0659; one lets untrusted JSON overflow the stack) blocked every landing. **Fixed:** serde_json 1.0.157 in `Cargo.lock`.
-- [ ] **Tags written over an unsynchronised ID3v2.3 tag can't be read back** (*found* 2026-12-14 by R16 in its end-to-end test). archive.org's MP3s (The Slip's tracks) start with an ID3v2.3 tag whose header has the unsynchronisation flag (0x80). After `tags::write` (in place or `tag_copy`), the file's ID3v2.4 tag keeps the flag and `tags::read` finds no title or any other field. my files are MP3s, so tagging such a file loses its tags as far as other players are concerned. R16's test copies the tracks through ffmpeg first; the fix belongs in `core/src/tags` (a follow-up to R13), with a test on such a file. **Fixed (R40):** lofty kept the tag's unsynchronisation flag but wrote its frames plain; the flag is cleared before writing. `core/tests/tags.rs` `an_unsynchronised_tag_is_written_and_read_back` (archive.org's own file; failed before the fix), R16's six-track test now uses archive.org's files as they are, and on the emulator the six Slip tracks were tagged as copies and read back by Android's own reader.
+- [x] **Tags written over an unsynchronised ID3v2.3 tag can't be read back** (*found* 2026-12-14 by R16 in its end-to-end test). archive.org's MP3s (The Slip's tracks) start with an ID3v2.3 tag whose header has the unsynchronisation flag (0x80). After `tags::write` (in place or `tag_copy`), the file's ID3v2.4 tag keeps the flag and `tags::read` finds no title or any other field. my files are MP3s, so tagging such a file loses its tags as far as other players are concerned. R16's test copies the tracks through ffmpeg first; the fix belongs in `core/src/tags` (a follow-up to R13), with a test on such a file. **Fixed (R40):** lofty kept the tag's unsynchronisation flag but wrote its frames plain; the flag is cleared before writing. `core/tests/tags.rs` `an_unsynchronised_tag_is_written_and_read_back` (archive.org's own file; failed before the fix), R16's six-track test now uses archive.org's files as they are, and on the emulator the six Slip tracks were tagged as copies and read back by Android's own reader.
 - [x] **check.sh failed a passing Linux run as "no rust line"** (*found* 2026-12-14 by R22 in its check at 42e88d0). The worker's log came back with a hole of NUL bytes just before `rust: passed` (the file cut while another writer still held it further on), so the Mac's grep took it for a binary file, missed both phase lines and failed a run whose Rust and Android checks had passed. **Fixed:** check.sh strips NUL bytes from the worker's log before reading it; `test_nul_bytes_before_a_phase_line_still_count_it`.
 - [x] **History has no Export Cue Sheet… for a finished long file** (*found* 2026-12-14 by R28; the Designer asked for it to be recorded). design/history.png's long-press menu offers Export Cue Sheet… on long files, but the contract's `export_cue(job_id)` needs a live job and a `HistoryEntry` names none, so R28's menu leaves the item out. Fix: a follow-up contract piece adds a History-entry variant (for example `export_cue_for_history(history_id)`, or the job id on `HistoryEntry`); then History's menu gets the item between Change Release… and the divider, for Split and Tracklist only. Fixed by R20: `export_history_cue(history_id)` in the contract; History's long press offers Export Cue Sheet… for Split and Tracklist only entries, in the job screen's export sheet (Designer PASS 2026-12-15).
   superseded by E124 (2026-12-16): no History.
@@ -62,6 +62,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
+  I still need proof on macOS: no test reaches the chosen reissue's details or the disc-aware track match (RC6b).
 - [ ] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
   - [ ] Linux
   - [x] macOS
@@ -69,11 +70,11 @@ Bug reports, in order. Ticked once fixed.
   I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md. Paths that display alike can only happen on Linux.
 - [ ] Review Tags leads to a dead end when there are no release matches.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Saving settings clears the Wi-Fi restriction. Check the default connection before restricted lookups.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] History labels local times as UTC.
   - [ ] Linux
@@ -89,7 +90,7 @@ Bug reports, in order. Ticked once fixed.
   I verified a private runtime with a test double. I still need a live Linux picker run.
 - [ ] A slow route check or a large routing table can leave lookups waiting. Check both IP families, drain command output and stop a stalled check.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The batch filename test tried to create an invalid name on a Mac filesystem that rejects it. Exercise those bytes on Linux.
   - [x] macOS
@@ -97,7 +98,7 @@ Bug reports, in order. Ticked once fixed.
   I still need the malformed filename case on Linux.
 - [ ] A temporary connection failure can leave the artwork blank until restart. Retry failed downloads after 30 seconds.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Preview and waveform loading can hang if a named pipe replaces a queued recording.
   - [ ] Linux
@@ -150,7 +151,7 @@ Bug reports, in order. Ticked once fixed.
   I still need the Linux and Windows (RC4b) checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] Choosing a track hides the menu needed to correct or clear the match.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles.
   - [ ] Windows
@@ -259,11 +260,11 @@ Bug reports, in order. Ticked once fixed.
   I still need the Linux (RC4b) check; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A release lookup can change the tags or split points between preview and confirmation.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The Release tab can keep showing the previous selection after I correct the artist or album.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] After a filename conflict, moving the existing file still leaves the job unable to write.
   - [ ] Linux
@@ -276,14 +277,15 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
+  I still need proof of the cover clause on macOS: the tracklist clause is proved, the cover image's fallback has no test (RC6b).
 - [ ] Changing the cover size after matching can still write artwork from the previous setting.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 - [ ] Tags shows a 250 px thumbnail even when the chosen cover is different or unavailable.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Undo and recovery can remove an empty folder that belonged to me before the write.
   - [ ] Linux
@@ -293,11 +295,11 @@ Bug reports, in order. Ticked once fixed.
   I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] A 3000 px original cover can appear to be missing even when Remixer can embed it.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Choosing a different version can make the best score in the group look like that version's own score.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Cancelling a batch as it splits into albums can prevent the remaining albums from writing.
   - [ ] Linux
@@ -339,7 +341,7 @@ Bug reports, in order. Ticked once fixed.
   I still need to verify paths containing spaces on Linux and Windows.
 - [ ] A mixed import can use another album's artist and title when searching for a release. Keep search hints with their recordings.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Tag Tracks rejected folders and overlapping folder selections could queue the same file twice.
   - [ ] Linux
@@ -347,7 +349,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] Downloads without a bundled AcoustID key could not search MusicBrainz even with artist and album names, blocking tagged audio writes.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Import counts picked rows instead of their contents in sample data. Queue confirmation needs the intended placement and visible Cancel focus on Windows.
   - [ ] Linux
@@ -426,7 +428,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] A restored album without a new match score shows Best match and 0/100. Label it as a saved choice.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Undo on a long recording shows track zero while identification starts. Display the completed count.
   - [ ] Linux
@@ -467,7 +469,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] A recording can jump back to album matching after checking cuts or skip straight to tags when keeping cuts. The next step is unclear.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Ready to write counted as needing review in the sidebar but showed no pending reviews in the status bar.
   - [ ] Linux
@@ -477,11 +479,11 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Android
 - [ ] Back to album and Next can replace manual track matches for the same album.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Album results block checking detected cuts before choosing a release.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] The open job loses the Queue highlight and the footer omits write status.
   - [ ] Linux
@@ -493,7 +495,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Android
 - [ ] Returning to the same album can switch Tracklist only back to audio output.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] An interrupted cleanup can leave an input path after removing its completed job.
   - [ ] Linux
@@ -503,7 +505,7 @@ Bug reports, in order. Ticked once fixed.
   I still need the Linux and Windows (RC4b) and the Android checks; macOS is proved in docs/recheck/RC4-desktop-file-safety.md.
 - [ ] When there is no album match, two different buttons offer the same cut review.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Keeping the current cuts after Back to album resets the selected track and playback cursor.
   - [ ] Linux
@@ -522,7 +524,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] A tag preview error leaves no way back when the output folder is unavailable.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Cleanup can erase evidence needed to recover a second edit when the recording is unavailable after restart.
   - [ ] Linux
@@ -555,7 +557,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Android
 - [ ] A lookup in progress can replace a manually confirmed single track.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] A damaged recording can accept cut times beyond its decoded end and produce too few tracks.
   - [ ] Linux

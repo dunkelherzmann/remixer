@@ -143,7 +143,7 @@ My requests in order. Ticked once shipped.
   - [ ] Android
 - [ ] Follow the conventions of music matching and tagging apps for Next and Back. Keep manual corrections when returning to the same album.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Enter a track count and type track start and end times directly in Check cuts, even when silence detection misses transitions.
   - [ ] Linux
@@ -156,6 +156,7 @@ My requests in order. Ticked once shipped.
   - [ ] Android
   - [ ] Windows
   - [ ] macOS
+  Not met: never built (RC6 re-check).
 - [x] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carried the old app ID. "Retire the old releases carrying my name; publish the latest version under the new naming convention."
   - [x] Android
   The latest release ships every platform with `com.dnklhrzmnn.herbsremixer` on Android. I retired v0.1.311 ([retired releases](docs/releases-retired.md)).
