@@ -149,8 +149,12 @@ impl eframe::App for Tour {
 
 fn select_queue(app: &mut App) {
     let queue = app.backend.queue();
-    app.selection
-        .sync(queue.groups.iter().flat_map(|g| &g.jobs), true);
+    let visible = queue
+        .groups
+        .iter()
+        .flat_map(|group| &group.jobs)
+        .filter(|card| !matches!(card.state, JobState::Done { .. }));
+    app.selection.sync(visible, true);
 }
 
 #[test]
