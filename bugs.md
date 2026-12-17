@@ -3,11 +3,11 @@
 Bug reports, in order. Ticked once fixed.
 
 - [ ] 2026-12-07 (Mac): **A burst could break a host's request limit.** *Found in testing*: R05's `a_burst_keeps_the_host_limit` failed once in check.sh under load, with two requests 84.3 ms apart against a 100 ms limit. The queue booked each request's slot ahead, so a thread that woke late from its wait went closer to the next one than the limit allows; each request now goes at least the interval after the one before it really went, and the test server stamps requests as it accepts them. #15
-- [ ] **check.sh breaks on a branch name with a single quote** (*found* 2026-12-07 by the Reviewer on #14). The branch name goes to the Linux worker inside single quotes, so a `'` in it (git allows one) breaks the command there. The check then fails loudly; it can't pass falsely. Branches here are `claude/…` and `feat/…`. Fix: refuse names with characters outside `A-Za-z0-9/._-` before building the command, with a case in `scripts/tests/test_check.py`. **Fixed:** check.sh refuses such a name (exit 2) before taking any slot; `test_a_branch_name_the_worker_command_cannot_quote_is_refused`.
-- [ ] **Agents ran check.sh bare and lost a whole check** (*found* 2026-12-07 by the Sage, R09; seen in 2 sessions). They ran `sh scripts/check.sh` to a file, so pr-land.sh had no check-log record at the head, exited 11, and the check ran again. CLAUDE.md's Build and test line didn't say to go through check-log.py. **Fixed:** that line now says to run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`.
-- [ ] **check.sh's security step failed on serde_json 1.0.154** (*found* 2026-12-14 by W1 in RL1's check). Three RustSec advisories of 2026-12-06 (RUSTSEC-2026-0649, 0650 and 0659; one lets untrusted JSON overflow the stack) blocked every landing. **Fixed:** serde_json 1.0.157 in `Cargo.lock`.
+- [x] **check.sh breaks on a branch name with a single quote** (*found* 2026-12-07 by the Reviewer on #14). The branch name goes to the Linux worker inside single quotes, so a `'` in it (git allows one) breaks the command there. The check then fails loudly; it can't pass falsely. Branches here are `claude/…` and `feat/…`. Fix: refuse names with characters outside `A-Za-z0-9/._-` before building the command, with a case in `scripts/tests/test_check.py`. **Fixed:** check.sh refuses such a name (exit 2) before taking any slot; `test_a_branch_name_the_worker_command_cannot_quote_is_refused`.
+- [x] **Agents ran check.sh bare and lost a whole check** (*found* 2026-12-07 by the Sage, R09; seen in 2 sessions). They ran `sh scripts/check.sh` to a file, so pr-land.sh had no check-log record at the head, exited 11, and the check ran again. CLAUDE.md's Build and test line didn't say to go through check-log.py. **Fixed:** that line now says to run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`.
+- [x] **check.sh's security step failed on serde_json 1.0.154** (*found* 2026-12-14 by W1 in RL1's check). Three RustSec advisories of 2026-12-06 (RUSTSEC-2026-0649, 0650 and 0659; one lets untrusted JSON overflow the stack) blocked every landing. **Fixed:** serde_json 1.0.157 in `Cargo.lock`.
 - [ ] **Tags written over an unsynchronised ID3v2.3 tag can't be read back** (*found* 2026-12-14 by R16 in its end-to-end test). archive.org's MP3s (The Slip's tracks) start with an ID3v2.3 tag whose header has the unsynchronisation flag (0x80). After `tags::write` (in place or `tag_copy`), the file's ID3v2.4 tag keeps the flag and `tags::read` finds no title or any other field. my files are MP3s, so tagging such a file loses its tags as far as other players are concerned. R16's test copies the tracks through ffmpeg first; the fix belongs in `core/src/tags` (a follow-up to R13), with a test on such a file. **Fixed (R40):** lofty kept the tag's unsynchronisation flag but wrote its frames plain; the flag is cleared before writing. `core/tests/tags.rs` `an_unsynchronised_tag_is_written_and_read_back` (archive.org's own file; failed before the fix), R16's six-track test now uses archive.org's files as they are, and on the emulator the six Slip tracks were tagged as copies and read back by Android's own reader.
-- [ ] **check.sh failed a passing Linux run as "no rust line"** (*found* 2026-12-14 by R22 in its check at 42e88d0). The worker's log came back with a hole of NUL bytes just before `rust: passed` (the file cut while another writer still held it further on), so the Mac's grep took it for a binary file, missed both phase lines and failed a run whose Rust and Android checks had passed. **Fixed:** check.sh strips NUL bytes from the worker's log before reading it; `test_nul_bytes_before_a_phase_line_still_count_it`.
+- [x] **check.sh failed a passing Linux run as "no rust line"** (*found* 2026-12-14 by R22 in its check at 42e88d0). The worker's log came back with a hole of NUL bytes just before `rust: passed` (the file cut while another writer still held it further on), so the Mac's grep took it for a binary file, missed both phase lines and failed a run whose Rust and Android checks had passed. **Fixed:** check.sh strips NUL bytes from the worker's log before reading it; `test_nul_bytes_before_a_phase_line_still_count_it`.
 - [ ] **History has no Export Cue Sheet… for a finished long file** (*found* 2026-12-14 by R28; the Designer asked for it to be recorded). design/history.png's long-press menu offers Export Cue Sheet… on long files, but the contract's `export_cue(job_id)` needs a live job and a `HistoryEntry` names none, so R28's menu leaves the item out. Fix: a follow-up contract piece adds a History-entry variant (for example `export_cue_for_history(history_id)`, or the job id on `HistoryEntry`); then History's menu gets the item between Change Release… and the divider, for Split and Tracklist only. Fixed by R20: `export_history_cue(history_id)` in the contract; History's long press offers Export Cue Sheet… for Split and Tracklist only entries, in the job screen's export sheet (Designer PASS 2026-12-15).
 - [ ] **Back Up… is not in the Share sheet** (*found* 2026-12-14 by R31). It goes through Files only: the Share sheet needs a FileProvider in the manifest, which the service piece (R21) adds with the Share sheet's files; then Back Up… offers Share… beside Save to Files…. *R40:* still open: it needs a small sheet (Save to Files… / Share…) with its own mockup, which is a design change for its own piece. I retired backup and restore, including sharing backups.
 - [ ] **Restore's safety copy is given to the backend as a file:// address** (*found* 2026-12-14 by the Reviewer on R31). Restore from Backup… first saves the current data with back_up(file://…/backups/before-restore-….hrxbackup); api.rs speaks of a file the Share sheet or Files gave. If the real backend (R20) opens only content:// addresses, every Restore stops at that first save (safely: nothing is restored). R20 or R40 to confirm. Fixed by R20: the real backend takes `file://` addresses (escapes decoded) as well as paths; ffi's back_up_and_restore test backs up to one.
@@ -49,6 +49,7 @@ Bug reports, in order. Ticked once fixed.
 
 - [ ] Building a Flatpak against the Linux host can link a newer libc than the runtime provides.
   - [ ] Linux
+  I verified rejection of a simulated missing library. I still need a live Flatpak runtime check.
 
 - [ ] The desktop editor can show the wrong release after choosing a reissue, and duplicate track numbers on different discs can assign the wrong track.
   - [ ] Linux
@@ -76,13 +77,15 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] The Linux picker test could interrupt the desktop document portal. Give it a private runtime directory.
   - [ ] Linux
+  I verified a private runtime with a test double. I still need a live Linux picker run.
 - [ ] A slow route check or a large routing table can leave lookups waiting. Check both IP families, drain command output and stop a stalled check.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
 - [ ] The batch filename test tried to create an invalid name on a Mac filesystem that rejects it. Exercise those bytes on Linux.
-  - [ ] macOS
+  - [x] macOS
   - [ ] Linux
+  I still need the malformed filename case on Linux.
 - [ ] A temporary connection failure can leave the artwork blank until restart. Retry failed downloads after 30 seconds.
   - [ ] Linux
   - [ ] macOS
@@ -218,7 +221,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] The Release tab can keep showing the previous selection after you correct the artist or album.
+- [ ] The Release tab can keep showing the previous selection after I correct the artist or album.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
@@ -226,8 +229,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] The interrupted Undo test skips the identity check that accounts for a file rename on macOS.
-  - [ ] macOS
+- [x] The interrupted Undo test skips the identity check that accounts for a file rename on macOS.
+  - [x] macOS
 - [ ] A blocked output folder can send a tracklist or cover image to Documents without asking.
   - [ ] Linux
   - [ ] macOS
@@ -241,7 +244,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] Undo and recovery can remove an empty folder that belonged to the user before the write.
+- [ ] Undo and recovery can remove an empty folder that belonged to me before the write.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
@@ -274,20 +277,24 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] The Linux window test misses Write and Undo after the font change moves both confirmation buttons.
-  - [ ] Linux
+- [x] The Linux window test misses Write and Undo after the font change moves both confirmation buttons.
+  - [x] Linux
+  superseded by E124 (finished jobs leave the queue and have no post-write Undo).
 - [ ] Private test executables include local build paths. Strip those paths from release binaries.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need to scan the Linux and Windows packages for local build paths.
 - [ ] Release packaging can pick up an AcoustID key from the build environment. Clear it before compiling.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need to verify key removal in Linux and Windows packages.
 - [ ] Spaces in build paths can split the compiler options into separate arguments. Pass each option intact.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  I still need to verify paths containing spaces on Linux and Windows.
 - [ ] A mixed import can use another album's artist and title when searching for a release. Keep search hints with their recordings.
   - [ ] Linux
   - [ ] macOS
@@ -410,6 +417,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Windows
 - [ ] The Linux window test can exit with Directory not empty during temporary session cleanup after both input checksums pass. The same binary passed on retry.
   - [ ] Linux
+  I simulated delayed unmounts. I still need a live Linux session cleanup check.
 - [ ] Desktop navigation hides the way back from a job. Its colours, type and window layout differ from my other apps.
   - [ ] Linux
   - [ ] macOS
@@ -526,8 +534,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-- [ ] Apple's AAC decoder gave a sample mismatch on intermittent Mac test runs. The same test passed on its own. Investigate repeatability.
-  - [ ] macOS
+- [x] Apple's AAC decoder gave a sample mismatch on intermittent Mac test runs. The same test passed on its own. Investigate repeatability.
+  - [x] macOS
 - [ ] Manual timing loses its mode label, dims Apply too far and can give an upper limit past the next cut.
   - [ ] Linux
   - [ ] macOS
