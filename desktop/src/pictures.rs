@@ -97,10 +97,7 @@ impl eframe::App for Tour {
             self.app.pending = None;
             self.app.selection = Default::default();
             if matches!(name, "queue-selected" | "queue-confirm") {
-                let queue = self.app.backend.queue();
-                self.app
-                    .selection
-                    .sync(queue.groups.iter().flat_map(|g| &g.jobs), true);
+                select_queue(&mut self.app);
                 if name == "queue-confirm" {
                     self.app.pending = Some(Action::RemoveSelected(self.app.selection.snapshot()));
                 }
@@ -147,5 +144,29 @@ impl eframe::App for Tour {
         if self.frame < (i as u32 + 1) * 4 {
             self.frame += 1
         }
+    }
+}
+
+fn select_queue(app: &mut App) {
+    let queue = app.backend.queue();
+    let visible = queue
+        .groups
+        .iter()
+        .flat_map(|group| &group.jobs)
+        .filter(|card| !matches!(card.state, JobState::Done { .. }));
+    app.selection.sync(visible, true);
+}
+
+#[test]
+fn confirmation_counts_only_visible_jobs() {
+    let mut app = App::new(hrx_ffi::api::fake_backend());
+    select_queue(&mut app);
+    let ids = app.selection.snapshot();
+    assert_eq!(ids.len(), 5);
+    for id in ids {
+        assert!(!matches!(
+            app.backend.job(id).unwrap().state,
+            JobState::Done { .. }
+        ));
     }
 }
