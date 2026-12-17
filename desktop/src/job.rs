@@ -5,6 +5,14 @@ use egui::{pos2, vec2, Button, Color32, Ui};
 use hrx_core::model::{Job, JobKind, JobState, SplitPoint, Step};
 use hrx_ffi::api::{Backend, BackendError, SplitView};
 
+/// The completed count, so identification never reads as "track 0".
+fn identifying(progress: &hrx_core::model::Progress) -> String {
+    format!(
+        "Identifying tracks · {} of {} complete",
+        progress.done, progress.total
+    )
+}
+
 fn warning_half_width(index: usize) -> f32 {
     16. + 5. * (index + 1).ilog10() as f32
 }
@@ -417,10 +425,7 @@ impl JobView {
                 ui.label("Finding albums…");
             }
             JobState::Fingerprinting { progress } => {
-                ui.label(format!(
-                    "Identifying tracks · {} of {} complete",
-                    progress.done, progress.total
-                ));
+                ui.label(identifying(progress));
             }
             JobState::Failed {
                 cause, next_step, ..
@@ -1487,6 +1492,15 @@ fn details(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn identifying_shows_the_completed_count() {
+        let progress = hrx_core::model::Progress { done: 0, total: 1 };
+        assert_eq!(
+            identifying(&progress),
+            "Identifying tracks · 0 of 1 complete"
+        );
+    }
 
     #[test]
     fn zoom_scale_keeps_subsecond_ticks_distinct_across_a_minute() {

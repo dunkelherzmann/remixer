@@ -989,6 +989,47 @@ fn desktop_musicbrainz_opt_in_is_session_only_and_never_enables_acoustid() {
 
 #[cfg(not(target_os = "android"))]
 #[test]
+fn desktop_search_off_restores_a_saved_release_from_disk_without_a_request() {
+    struct Offline(AtomicBool);
+    impl Connectivity for Offline {
+        fn network(&self) -> Network {
+            self.0.store(true, Ordering::Relaxed);
+            Network::None
+        }
+    }
+    const ID: &str = "49f17519-45ae-4ad9-bc7a-28afd7e97141";
+    let env = Env::new("saved_release");
+    let offline = Arc::new(Offline(AtomicBool::new(false)));
+    let root = env.dir.join("public");
+    let real = Real::open(root.clone(), env.dir.join("out"), "", offline.clone()).unwrap();
+    assert!(!real.musicbrainz_enabled());
+    assert!(real.live.release(ID).is_err());
+    // An answer saved by an earlier online lookup, in the cache's file format.
+    let url = format!(
+        "{}/release/{ID}?inc=recordings+artist-credits+labels+release-groups+isrcs+genres+tags&fmt=json",
+        mb::MUSICBRAINZ_URL
+    );
+    let name = url.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    let mut data = b"HRX1".to_vec();
+    data.extend_from_slice(&(url.len() as u32).to_le_bytes());
+    data.extend_from_slice(url.as_bytes());
+    data.extend_from_slice(include_bytes!(
+        "../../../core/src/musicbrainz/fixtures/rel-outofit.json"
+    ));
+    let cache = root.join("data").join("cache");
+    fs::create_dir_all(&cache).unwrap();
+    fs::write(cache.join(format!("{name:016x}.answer")), data).unwrap();
+    assert_eq!(real.live.release(ID).unwrap().id, ID);
+    assert!(
+        !offline.0.load(Ordering::Relaxed),
+        "no request was attempted"
+    );
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
 fn desktop_scan_skips_verified_outputs_but_keeps_originals_and_explicit_picks() {
     let env = Env::new("scan_outputs");
     let (id, written, src, _) = written_copy(&env);
