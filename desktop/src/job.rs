@@ -135,6 +135,15 @@ impl JobView {
         }
     }
 
+    /// Edit Hints open, the artist filled in and the album left empty.
+    #[cfg(feature = "pictures")]
+    pub(super) fn hints_picture(&mut self, on: bool) {
+        if self.edit_hints != on {
+            self.edit_hints = on;
+            self.hints = on.then(|| ("Fleetwood Mac".into(), String::new()));
+        }
+    }
+
     pub fn show(
         &mut self,
         ui: &mut Ui,

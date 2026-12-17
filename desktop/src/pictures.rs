@@ -61,6 +61,7 @@ impl eframe::App for Tour {
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
+            ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
             ("settings", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -119,6 +120,7 @@ impl eframe::App for Tour {
             name == "manual-invalid",
         );
         self.app.job.album_sample = name == "release-album";
+        self.app.job.hints_picture(name == "release-hints");
         if name == "import-partial" {
             ui.push_id("partial", |ui| self.app.ui(ui, frame));
         } else {
