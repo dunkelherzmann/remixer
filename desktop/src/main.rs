@@ -8,6 +8,8 @@ mod preview;
 mod selection;
 mod settings;
 mod theme;
+#[cfg(test)]
+mod ui_test;
 mod views;
 
 use egui::Ui;

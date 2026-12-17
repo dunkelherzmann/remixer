@@ -797,6 +797,12 @@ pub fn fake_backend() -> Arc<dyn Backend> {
     Arc::new(crate::fake::Fake::new())
 }
 
+/// Test support: the sample backend with jobs 1 (a long file) and 3 (tracks) matching no album.
+#[doc(hidden)]
+pub fn fake_backend_without_matches() -> Arc<dyn Backend> {
+    Arc::new(crate::fake::Fake::without_matches())
+}
+
 /// Reuse identities by track position when moving boundaries, or by time when
 /// inserting/removing tracks. This keeps album order and surviving side marks.
 pub(crate) fn manual_points(

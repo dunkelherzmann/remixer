@@ -142,6 +142,21 @@ impl Fake {
         }
     }
 
+    /// Test support: sample jobs 1 (a long file) and 3 (tracks) as a lookup that found no album leaves them.
+    pub fn without_matches() -> Self {
+        let fake = Self::new();
+        for fj in &mut fake.lock().jobs {
+            if matches!(fj.job.id, 1 | 3) {
+                fj.candidates.clear();
+                fj.job.release_id = None;
+                fj.job.state = JobState::NeedsYourPick {
+                    reason: PickReason::Release { candidates: 0 },
+                };
+            }
+        }
+        fake
+    }
+
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }

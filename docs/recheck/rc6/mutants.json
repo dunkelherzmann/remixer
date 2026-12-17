@@ -1,0 +1,398 @@
+[
+ {
+  "id": "M-B5",
+  "entries": [
+   "B5"
+  ],
+  "file": "core/src/net/limiter.rs",
+  "old": "    h.last = Some(now);\n    h.serving += 1;",
+  "new": "    h.last = Some(h.last.map(|t| t + interval).unwrap_or(now));\n    h.serving += 1;",
+  "tests": [
+   "hrx-core:a_late_request_pushes_the_next_one_back",
+   "hrx-core:a_burst_from_many_threads_keeps_the_interval",
+   "hrx-core:a_burst_keeps_the_host_limit"
+  ],
+  "why": "each request books the slot after the previous booking instead of counting from when the previous one really went"
+ },
+ {
+  "id": "M-B9",
+  "entries": [
+   "B9"
+  ],
+  "file": "core/src/tags/formats.rs",
+  "old": "    flags.unsynchronisation = false;\n",
+  "new": "",
+  "tests": [
+   "hrx-core:an_unsynchronised_tag_is_written_and_read_back"
+  ],
+  "why": "the unsynchronisation flag is kept when writing"
+ },
+ {
+  "id": "M-B79-drain",
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "        let mut output = String::new();\n        let result",
+  "new": "        std::thread::sleep(std::time::Duration::from_secs(6));\n        let mut output = String::new();\n        let result",
+  "tests": [
+   "herbs-remixer:probe_drains_a_large_table"
+  ],
+  "why": "output is read only after the check's 5 s budget, so a large route table fills the pipe and the check gives up"
+ },
+ {
+  "id": "M-B79-stall",
+  "entries": [
+   "B79"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "    while start.elapsed() < Duration::from_secs(5) {",
+  "new": "    while start.elapsed() < Duration::from_secs(60) {",
+  "tests": [
+   "herbs-remixer:stalled_probe_returns_without_waiting_for_the_program"
+  ],
+  "why": "a stalled check is waited out instead of stopped after 5 s"
+ },
+ {
+  "id": "M-B79-v6",
+  "entries": [
+   "B79",
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "        fields.len() == 10 && (fields[1] != \"00\" || fields[9] == \"lo\" || wireless(fields[9]))",
+  "new": "        fields.len() == 10",
+  "tests": [
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups"
+  ],
+  "why": "the IPv6 default route goes unchecked"
+ },
+ {
+  "id": "M-B65-route",
+  "entries": [
+   "B65"
+  ],
+  "file": "desktop/src/connection.rs",
+  "old": "            if !wireless(name) {\n                return false;\n            }\n",
+  "new": "",
+  "tests": [
+   "herbs-remixer:only_a_known_wireless_default_allows_restricted_lookups"
+  ],
+  "why": "a wired IPv4 default route is accepted for Wi-Fi-only lookups"
+ },
+ {
+  "id": "M-B86",
+  "entries": [
+   "B86"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "    tiles.retain(|(key, _, until)| key != id || until.is_none_or(|t| now < t));",
+  "new": "    let _ = (id, now);",
+  "tests": [
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff"
+  ],
+  "why": "a failed cover is never dropped, so it is never fetched again"
+ },
+ {
+  "id": "M-B240-key",
+  "entries": [
+   "B240"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "            Some(1200) => CoverSize::Px1200,",
+  "new": "            Some(1200) => CoverSize::Px250,",
+  "tests": [
+   "herbs-remixer:temporary_failure_allows_a_new_thumbnail_after_backoff"
+  ],
+  "why": "the 1200 px cover is fetched as the 250 px thumbnail"
+ },
+ {
+  "id": "M-B249",
+  "entries": [
+   "B249"
+  ],
+  "file": "desktop/src/artwork.rs",
+  "old": "    limits.max_image_width = Some(4096);",
+  "new": "    limits.max_image_width = Some(2048);",
+  "tests": [
+   "herbs-remixer:large_original_can_be_previewed_within_the_decode_budget"
+  ],
+  "why": "the decode budget is too small for a 3000 px original"
+ },
+ {
+  "id": "M-B253",
+  "entries": [
+   "B253"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "    if choice.is_some_and(|id| id != primary) {",
+  "new": "    if false && choice.is_some_and(|id| id != primary) {",
+  "tests": [
+   "herbs-remixer:alternative_version_does_not_inherit_the_best_match_label"
+  ],
+  "why": "a chosen other version shows the group's best score as its own"
+ },
+ {
+  "id": "M-B217",
+  "entries": [
+   "B217"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "        self.settings == b.settings()\n            && b.job(id)",
+  "new": "        true || self.settings == b.settings()\n            && b.job(id)",
+  "tests": [
+   "herbs-remixer:rematching_invalidates_a_pending_write"
+  ],
+  "why": "the write confirmation skips the check that the reviewed plan is unchanged"
+ },
+ {
+  "id": "M-B427",
+  "entries": [
+   "B427",
+   "E134"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "        if split || job.release_id.as_ref() != Some(&selected) {",
+  "new": "        if true {",
+  "tests": [
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches"
+  ],
+  "why": "Next on the same album picks it again, discarding manual matches"
+ },
+ {
+  "id": "M-B443",
+  "entries": [
+   "B443"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "        if long && split {\n            self.check_points();\n        } else {",
+  "new": "        if long && job.tracklist_only {\n            b.set_tracklist_only(id, false)?;\n        }\n        if long && split {\n            self.check_points();\n        } else {",
+  "tests": [
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches"
+  ],
+  "why": "returning to the same album switches Tracklist only off"
+ },
+ {
+  "id": "M-B431",
+  "entries": [
+   "B431",
+   "E134"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "                        *step = Step::Split;\n                    }",
+  "new": "                    }",
+  "tests": [
+   "herbs-remixer:cuts_can_be_reviewed_before_picking_an_album"
+  ],
+  "why": "Check cuts first does nothing while album results are shown"
+ },
+ {
+  "id": "M-B471",
+  "entries": [
+   "B471"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "            .inspect_err(|_| self.back_button(ui, previous))",
+  "new": "            .inspect_err(|_| ())",
+  "tests": [
+   "herbs-remixer:back_from_review_preserves_later_cut_even_after_preview_error_and_retry"
+  ],
+  "why": "a tag preview error leaves no Back button"
+ },
+ {
+  "id": "M-B231-tracklist",
+  "entries": [
+   "B231"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "        if plan.proofs.is_some()\n            || !j.written.is_empty()",
+  "new": "        if !j.written.is_empty()",
+  "tests": [
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder"
+  ],
+  "why": "a desktop tracklist the folder refuses goes to Documents"
+ },
+ {
+  "id": "M-B235",
+  "entries": [
+   "B235"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "                        .filter(|(id, size, _)| id == release && *size == settings.cover_size)",
+  "new": "                        .filter(|(id, _, _)| id == release)",
+  "tests": [
+   "hrx-core:changing_cover_size_after_lookup_writes_the_reviewed_size"
+  ],
+  "why": "the cover fetched at lookup is written even after the cover size changed"
+ },
+ {
+  "id": "M-B291-batch",
+  "entries": [
+   "B291"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "                    hints: tracks[0].hints.clone(),",
+  "new": "                    hints: item.hints.clone(),",
+  "tests": [
+   "hrx-core:mixed_import_uses_each_albums_own_hints"
+  ],
+  "why": "each album of a mixed import searches with the import's first file's hints"
+ },
+ {
+  "id": "M-B291-group",
+  "entries": [
+   "B291"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "                    hints: files[0].hints.clone(),\n                    files,",
+  "new": "                    hints: job.hints.clone(),\n                    files,",
+  "tests": [
+   "hrx-core:mixed_import_uses_each_albums_own_hints"
+  ],
+  "why": "an album grouped out of a batch keeps the batch's hints"
+ },
+ {
+  "id": "M-B299",
+  "entries": [
+   "B299"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "        if !self.musicbrainz.load(Ordering::Relaxed) {\n            return Ok(Vec::new());\n        }\n        self.current().search",
+  "new": "        if self.app_key.trim().is_empty() {\n            return Ok(Vec::new());\n        }\n        self.current().search",
+  "tests": [
+   "hrx-ffi:desktop_musicbrainz_opt_in_is_session_only_and_never_enables_acoustid"
+  ],
+  "why": "MusicBrainz search again needs the bundled AcoustID key"
+ },
+ {
+  "id": "M-B502",
+  "entries": [
+   "B502"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "            let supersedes_auto = draft.is_some() && !job.hand_points && st.running == Some(id);",
+  "new": "            let supersedes_auto = false;",
+  "tests": [
+   "hrx-core:manual_cuts_and_a_delayed_automatic_retry_cannot_overwrite_each_other"
+  ],
+  "why": "a lookup in progress outlives the editor's confirmed cuts"
+ },
+ {
+  "id": "M-B130",
+  "entries": [
+   "B130"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "                    let candidates = b.candidates(id)?;\n                    let picked",
+  "new": "                    if !t.unmatched {\n                        return Ok(());\n                    }\n                    let candidates = b.candidates(id)?;\n                    let picked",
+  "tests": [
+   "herbs-remixer:match_menu_survives_choosing_correcting_and_clearing_a_track"
+  ],
+  "why": "the Match to Track menu is hidden once a track is matched"
+ },
+ {
+  "id": "M-B65-save",
+  "entries": [
+   "B65"
+  ],
+  "file": "desktop/src/settings.rs",
+  "old": "            next.acoustid_api_key = next.acoustid_api_key.filter(|key| !key.trim().is_empty());",
+  "new": "            next.acoustid_api_key = next.acoustid_api_key.filter(|key| !key.trim().is_empty());\n            next.wifi_only = false;",
+  "tests": [
+   "herbs-remixer:saving_keeps_the_wifi_only_restriction"
+  ],
+  "why": "Save and Close clears Wi-Fi only"
+ },
+ {
+  "id": "M-B221",
+  "entries": [
+   "B221"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "                self.release_id = None;\n                self.compare = false;",
+  "new": "                self.compare = false;",
+  "tests": [
+   "herbs-remixer:applying_hints_forgets_the_previous_selection"
+  ],
+  "why": "Apply Hints keeps the release picked before the correction"
+ },
+ {
+  "id": "M-B240-view",
+  "entries": [
+   "B240"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "    super::artwork::preview(ui, preview.cover_url.as_deref(), 82., preview.cover_px);",
+  "new": "    super::artwork::preview(ui, preview.cover_url.as_deref(), 82., Some(250));",
+  "tests": [
+   "herbs-remixer:tags_asks_for_the_reviewed_cover_size"
+  ],
+  "why": "Tags shows the 250 px thumbnail whatever cover is chosen"
+ },
+ {
+  "id": "M-B377",
+  "entries": [
+   "B377"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "    if score == 0 && saved.is_some() && saved == choice.or(Some(primary)) {",
+  "new": "    if false {",
+  "tests": [
+   "herbs-remixer:restored_release_without_a_new_score_is_the_saved_choice"
+  ],
+  "why": "a restored release shows Best match and 0/100"
+ },
+ {
+  "id": "M-B452",
+  "entries": [
+   "B452"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "                    .is_some_and(|view| !view.candidates.is_empty())\n            {",
+  "new": "                    .is_some()\n            {",
+  "tests": [
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end"
+  ],
+  "why": "with no album match, Check cuts first shows beside Next: check cuts"
+ },
+ {
+  "id": "M-B61",
+  "entries": [
+   "B61"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "            ui.label(\"No matching release. Check the names in Edit Hints and make sure online identification is on.\");",
+  "new": "            ui.label(\"No matching release. Check the names in Edit Hints and make sure online identification is on.\");\n            if crate::primary(ui, \"Review Tags\").clicked() {\n                self.step = Some(Step::Tags);\n            }",
+  "tests": [
+   "herbs-remixer:no_album_match_offers_one_way_on_and_no_dead_end"
+  ],
+  "why": "the no-match view offers Review Tags again"
+ },
+ {
+  "id": "M-B417-next",
+  "entries": [
+   "B417",
+   "E134"
+  ],
+  "file": "desktop/src/job.rs",
+  "old": "                        self.step = Some(Step::Tags);\n                    }\n                    if ui.button(\"\u2039 Back to album\").clicked() {",
+  "new": "                        self.step = Some(Step::Release);\n                    }\n                    if ui.button(\"\u2039 Back to album\").clicked() {",
+  "tests": [
+   "herbs-remixer:next_from_cuts_goes_on_to_review_tags"
+  ],
+  "why": "Next from the cuts jumps back to album matching"
+ },
+ {
+  "id": "M-B417-keep",
+  "entries": [
+   "B417"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "old": "            self.step = Some(if long { Step::Split } else { Step::Tags });",
+  "new": "            self.step = Some(Step::Tags);",
+  "tests": [
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches"
+  ],
+  "why": "keeping the cuts of a long recording skips straight to tags"
+ }
+]

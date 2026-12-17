@@ -1,0 +1,159 @@
+{
+ "M-B231-tracklist": {
+  "entries": [
+   "B231"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder": "ok"
+  },
+  "mutated": {
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder": "FAILED"
+  }
+ },
+ "M-B235": {
+  "entries": [
+   "B235"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:changing_cover_size_after_lookup_writes_the_reviewed_size": "ok"
+  },
+  "mutated": {
+   "hrx-core:changing_cover_size_after_lookup_writes_the_reviewed_size": "FAILED"
+  }
+ },
+ "M-B291-batch": {
+  "entries": [
+   "B291"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:mixed_import_uses_each_albums_own_hints": "ok"
+  },
+  "mutated": {
+   "hrx-core:mixed_import_uses_each_albums_own_hints": "FAILED"
+  }
+ },
+ "M-B291-group": {
+  "entries": [
+   "B291"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:mixed_import_uses_each_albums_own_hints": "ok"
+  },
+  "mutated": {
+   "hrx-core:mixed_import_uses_each_albums_own_hints": "FAILED"
+  }
+ },
+ "M-B299": {
+  "entries": [
+   "B299"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:desktop_musicbrainz_opt_in_is_session_only_and_never_enables_acoustid": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:desktop_musicbrainz_opt_in_is_session_only_and_never_enables_acoustid": "FAILED"
+  }
+ },
+ "M-B502": {
+  "entries": [
+   "B502"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:manual_cuts_and_a_delayed_automatic_retry_cannot_overwrite_each_other": "ok"
+  },
+  "mutated": {
+   "hrx-core:manual_cuts_and_a_delayed_automatic_retry_cannot_overwrite_each_other": "FAILED"
+  }
+ },
+ "M-B130": {
+  "entries": [
+   "B130"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:match_menu_survives_choosing_correcting_and_clearing_a_track": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:match_menu_survives_choosing_correcting_and_clearing_a_track": "FAILED"
+  }
+ },
+ "M-B65-save": {
+  "entries": [
+   "B65"
+  ],
+  "file": "desktop/src/settings.rs",
+  "at_head": {
+   "herbs-remixer:saving_keeps_the_wifi_only_restriction": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:saving_keeps_the_wifi_only_restriction": "FAILED"
+  }
+ },
+ "M-B221": {
+  "entries": [
+   "B221"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "at_head": {
+   "herbs-remixer:applying_hints_forgets_the_previous_selection": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:applying_hints_forgets_the_previous_selection": "FAILED"
+  }
+ },
+ "M-B240-view": {
+  "entries": [
+   "B240"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:tags_asks_for_the_reviewed_cover_size": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:tags_asks_for_the_reviewed_cover_size": "FAILED"
+  }
+ },
+ "M-B377": {
+  "entries": [
+   "B377"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:restored_release_without_a_new_score_is_the_saved_choice": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:restored_release_without_a_new_score_is_the_saved_choice": "FAILED"
+  }
+ },
+ "M-B417-next": {
+  "entries": [
+   "B417",
+   "E134"
+  ],
+  "file": "desktop/src/job.rs",
+  "at_head": {
+   "herbs-remixer:next_from_cuts_goes_on_to_review_tags": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:next_from_cuts_goes_on_to_review_tags": "FAILED"
+  }
+ },
+ "M-B417-keep": {
+  "entries": [
+   "B417"
+  ],
+  "file": "desktop/src/job/album.rs",
+  "at_head": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:unchanged_album_preserves_output_choice_and_manual_matches": "FAILED"
+  }
+ }
+}

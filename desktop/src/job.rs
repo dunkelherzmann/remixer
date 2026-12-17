@@ -47,7 +47,12 @@ fn version_score(
     primary: &str,
     choice: Option<&str>,
     score: u8,
+    saved: Option<&str>,
 ) -> (&'static str, String) {
+    // A release restored from the job has no score from a new lookup.
+    if score == 0 && saved.is_some() && saved == choice.or(Some(primary)) {
+        return ("Selected release", "Saved choice".into());
+    }
     if choice.is_some_and(|id| id != primary) {
         ("Selected release", format!("Best in group {score}/100"))
     } else {
@@ -60,6 +65,11 @@ fn version_score(
             format!("{score}/100"),
         )
     }
+}
+
+/// The release artwork in Tags, at the cover size the preview will embed.
+fn cover(ui: &mut Ui, preview: &hrx_core::model::TagPreview) {
+    super::artwork::preview(ui, preview.cover_url.as_deref(), 82., preview.cover_px);
 }
 
 fn searching(job: &Job) -> bool {
@@ -1250,12 +1260,7 @@ impl JobView {
                                     );
                                 }
                             });
-                            super::artwork::preview(
-                                ui,
-                                preview.cover_url.as_deref(),
-                                82.,
-                                preview.cover_px,
-                            );
+                            cover(ui, &preview);
                         });
                     });
             }
@@ -1531,14 +1536,53 @@ mod tests {
     }
 
     #[test]
+    fn tags_asks_for_the_reviewed_cover_size() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut preview = backend.tag_preview(2).unwrap();
+        preview.cover_url = Some("https://coverartarchive.org/release/r1/front-250".into());
+        for (px, size) in [
+            (Some(1200), hrx_core::model::CoverSize::Px1200),
+            (None, hrx_core::model::CoverSize::Original),
+        ] {
+            let ctx = egui::Context::default();
+            let asked = crate::artwork::listen(&ctx);
+            preview.cover_px = px;
+            crate::ui_test::frame(&ctx, vec![], &mut |ui| cover(ui, &preview));
+            assert_eq!(asked.try_recv().unwrap(), ("r1".into(), size));
+        }
+    }
+
+    #[test]
     fn alternative_version_does_not_inherit_the_best_match_label() {
         assert_eq!(
-            version_score(0, "first", Some("first"), 97),
+            version_score(0, "first", Some("first"), 97, None),
             ("Best match", "97/100".into())
         );
         assert_eq!(
-            version_score(0, "first", Some("bonus"), 97),
+            version_score(0, "first", Some("bonus"), 97, None),
             ("Selected release", "Best in group 97/100".into())
+        );
+    }
+
+    #[test]
+    fn restored_release_without_a_new_score_is_the_saved_choice() {
+        let saved = ("Selected release", "Saved choice".to_owned());
+        assert_eq!(
+            version_score(0, "first", Some("first"), 0, Some("first")),
+            saved
+        );
+        assert_eq!(
+            version_score(0, "first", Some("bonus"), 0, Some("bonus")),
+            saved
+        );
+        // A fresh lookup's own scores are kept, and an unsaved zero stays a score.
+        assert_eq!(
+            version_score(0, "first", Some("first"), 97, Some("first")),
+            ("Best match", "97/100".into())
+        );
+        assert_eq!(
+            version_score(0, "first", Some("first"), 0, None),
+            ("Best match", "0/100".into())
         );
     }
 
@@ -1653,6 +1697,21 @@ mod tests {
             assert_eq!(view.segment, Some(points.len()));
             assert_eq!(view.cursor, Some(last.at_ms + 100));
         }
+    }
+
+    #[test]
+    fn next_from_cuts_goes_on_to_review_tags() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut view = JobView {
+            step: Some(Step::Split),
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        assert!(crate::ui_test::click(&ctx, "Next: review tags", |ui| {
+            view.show(ui, backend.as_ref(), None, 2).unwrap();
+        }));
+        assert_eq!(view.step, Some(Step::Tags));
     }
 
     #[test]
