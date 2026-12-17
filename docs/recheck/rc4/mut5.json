@@ -1,0 +1,26 @@
+{
+ "M-B57": {
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "FAILED"
+  }
+ },
+ "M-B186b": {
+  "entries": [
+   "B186"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "ok"
+  },
+  "mutated": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "FAILED"
+  }
+ }
+}

@@ -1,0 +1,341 @@
+[
+ {
+  "id": "M-B57",
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "        } else if kind.is_file() && is_audio(&p) {\n            out.push(p);",
+  "new": "        } else if is_audio(&p) {\n            out.push(p);",
+  "tests": [
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names"
+  ],
+  "why": "batch scan no longer requires a regular file, so the linked.wav symlink is collected: assert_eq!(found, [source]) fails"
+ },
+ {
+  "id": "M-B114",
+  "entries": [
+   "B114"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                let file = plan.open_input(&f.source, true)?;\n                j.in_place",
+  "new": "                let file = crate::audio::open_regular_mut(&f.source).map_err(|e| io(&f.source, e))?;\n                j.in_place",
+  "tests": [
+   "hrx-core:replacing_a_later_recording_during_a_batch_stops_before_touching_it"
+  ],
+  "why": "each in-place file is opened by name instead of through its verified proof, so the swapped second recording gets a journal entry before the late check refuses it: assert_eq!(journal.in_place.len(), 1) sees 2"
+ },
+ {
+  "id": "M-B118",
+  "entries": [
+   "B118"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "old": "            #[cfg(any(unix, windows))]\n            if links != 1 {",
+  "new": "            #[cfg(any(unix, windows))]\n            if links == 0 {",
+  "tests": [
+   "hrx-core:hard_links_require_tagged_copies"
+  ],
+  "why": "verified write handle no longer refuses a hard-linked recording; the edit is staged and only refused later as 'changed while saving tags' (or succeeds): error.contains(\"hard links\") / unwrap_err fails"
+ },
+ {
+  "id": "M-B122",
+  "entries": [
+   "B122"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "                if let Some(proof) = proof {\n                    proofs.insert(file.id, proof);\n                }",
+  "new": "                if let Some(proof) = proof {\n                    self.runner.save_input(file.id, &proof)?;\n                    proofs.insert(file.id, proof);\n                }",
+  "tests": [
+   "hrx-ffi:failed_and_unstarted_imports_leave_no_input_manifests"
+  ],
+  "why": "input proofs are persisted at import time again instead of when the queue takes the job: no_manifests() finds good's .input.json after the failed batch"
+ },
+ {
+  "id": "M-B126",
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "    if !cfg!(target_os = \"android\") && !journal.in_place.is_empty() {\n        // A crash can leave the last journal entry without a post-write proof.\n        // Restore the verified files independently. Keep the journal until every\n        // entry is either restored or already has its original tags and audio.\n        let mut proofs = outputs::load_edits(root, job).unwrap_or_default();\n        let mut failure = None;\n        for (i, (path, old)) in journal.in_place.iter().enumerate() {\n            let path = Path::new(path);\n            // Even an identical published edit has a new file ID. Run it\n            // through verified restoration to reconnect inputs and History.\n            if OldTags::take(path).is_ok_and(|tags| tags == *old)\n                && !proofs\n                    .get_mut(i)\n                    .is_some_and(|proof| proof.preflight_edit(path).is_ok())\n            {\n                continue;\n            }\n            let result = (|| -> Result<(), JobError> {\n                let proof = proofs.get_mut(i).ok_or_else(|| {\n                    super::invalid(\"No saved proof for this recording. Check its tags.\")\n                })?;\n                proof.preflight_edit(path)?;\n                restore_one(root, job, path, old, proof)?;\n                Ok(())\n            })();\n            if let Err(e) = result {\n                failure = Some(e);\n            }\n        }\n        if let Some(e) = failure {\n            return Err(e);\n        }\n    } else {\n        restore_tags(root, job, &journal.in_place)?;\n    }\n    let verified = outputs::recoverable(root, job, &journal.written);\n    // We have proof for files only. Even an empty parent can belong to the user.\n    outputs::delete(root, job, &verified)?;\n    Ok(())\n}\n\npub(super) fn restore_tags(\n    root: &Path,\n    job: Id,\n    in_place: &[(String, OldTags)],\n) -> Result<(), JobError> {\n    if !cfg!(target_os = \"android\") && !in_place.is_empty() {\n",
+  "new": "    if false && !cfg!(target_os = \"android\") && !journal.in_place.is_empty() {\n        // A crash can leave the last journal entry without a post-write proof.\n        // Restore the verified files independently. Keep the journal until every\n        // entry is either restored or already has its original tags and audio.\n        let mut proofs = outputs::load_edits(root, job).unwrap_or_default();\n        let mut failure = None;\n        for (i, (path, old)) in journal.in_place.iter().enumerate() {\n            let path = Path::new(path);\n            // Even an identical published edit has a new file ID. Run it\n            // through verified restoration to reconnect inputs and History.\n            if OldTags::take(path).is_ok_and(|tags| tags == *old)\n                && !proofs\n                    .get_mut(i)\n                    .is_some_and(|proof| proof.preflight_edit(path).is_ok())\n            {\n                continue;\n            }\n            let result = (|| -> Result<(), JobError> {\n                let proof = proofs.get_mut(i).ok_or_else(|| {\n                    super::invalid(\"No saved proof for this recording. Check its tags.\")\n                })?;\n                proof.preflight_edit(path)?;\n                restore_one(root, job, path, old, proof)?;\n                Ok(())\n            })();\n            if let Err(e) = result {\n                failure = Some(e);\n            }\n        }\n        if let Some(e) = failure {\n            return Err(e);\n        }\n    } else {\n        restore_tags(root, job, &journal.in_place)?;\n    }\n    let verified = outputs::recoverable(root, job, &journal.written);\n    // We have proof for files only. Even an empty parent can belong to the user.\n    outputs::delete(root, job, &verified)?;\n    Ok(())\n}\n\npub(super) fn restore_tags(\n    root: &Path,\n    job: Id,\n    in_place: &[(String, OldTags)],\n) -> Result<(), JobError> {\n    if false && !cfg!(target_os = \"android\") && !in_place.is_empty() {\n",
+  "tests": [
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches",
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone"
+  ],
+  "why": "desktop Undo and rollback fall back to the unverified tags::undo (audio checksum only, Ogg saved in place) without the saved edit proofs: r.undo(id).is_err() and undo_files(..).is_err() both fail"
+ },
+ {
+  "id": "M-B136",
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "    publication::recover(root, job)?;\n    if !cfg!(target_os = \"android\") && !journal.in_place.is_empty() {",
+  "new": "    publication::recover(root, job)?;\n    if false && !cfg!(target_os = \"android\") && !journal.in_place.is_empty() {",
+  "tests": [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ],
+  "why": "recovery goes through the all-or-nothing restore_tags, which refuses the album whose last proof is missing, so the verified first file is not restored: assert_eq!(read(a), original) fails"
+ },
+ {
+  "id": "M-B140",
+  "entries": [
+   "B140"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "        if let Some(recovered) = outputs::restored(root, job, path)? {\n            *proof = recovered;\n            complete[i] = OldTags::take(path)? == *old;\n        } else {\n            proof.preflight_edit(path)?;\n        }\n    }\n    let mut restored: Vec<(usize, &Path, OldTags, outputs::Output)> = Vec::new();\n    for (i, (name, old)) in in_place.iter().enumerate() {\n        if complete[i] {\n            continue;\n        }\n        let path = Path::new(name);\n        let result = (|| -> Result<_, JobError> {\n            before(i)?;\n            let proof = &proofs[i];\n            let now = OldTags::take(path)?;\n            let replacement = restore_one(root, job, path, old, proof)?;\n            Ok((i, path, now, replacement))\n        })();\n        match result {\n            Ok(row) => restored.push(row),\n            Err(e) => {\n                let mut failure = None;\n                for (index, path, now, proof) in restored.into_iter().rev() {\n                    let rolled = (|| -> Result<(), JobError> {\n                        proofs[index] = restore_one(root, job, path, &now, &proof)?;\n                        outputs::save_edits(root, job, &proofs)\n",
+  "new": "        if let Some(recovered) = outputs::restored(root, job, path)?.filter(|_| false) {\n            *proof = recovered;\n            complete[i] = OldTags::take(path)? == *old;\n        } else {\n            proof.preflight_edit(path)?;\n        }\n    }\n    let mut restored: Vec<(usize, &Path, OldTags, outputs::Output)> = Vec::new();\n    for (i, (name, old)) in in_place.iter().enumerate() {\n        if complete[i] {\n            continue;\n        }\n        let path = Path::new(name);\n        let result = (|| -> Result<_, JobError> {\n            before(i)?;\n            let proof = &proofs[i];\n            let now = OldTags::take(path)?;\n            let replacement = restore_one(root, job, path, old, proof)?;\n            Ok((i, path, now, replacement))\n        })();\n        match result {\n            Ok(row) => restored.push(row),\n            Err(e) => {\n                let mut failure = None;\n                for (index, path, now, proof) in restored.into_iter().rev() {\n                    let rolled = (|| -> Result<(), JobError> {\n                        proofs[index] = restore_one(root, job, path, &now, &proof)?;\n                        Ok(())\n",
+  "tests": [
+   "hrx-core:retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file"
+  ],
+  "why": "a rolled-forward file's new identity is neither saved to the edit proofs nor picked up from the restore record, so the retried Undo's preflight rejects the first file: restore_tags(..).unwrap() panics"
+ },
+ {
+  "id": "M-B144",
+  "entries": [
+   "B144"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "                if let Some(proof) = outputs::restored(&st.root, id, &path_of(&file.uri))? {\n                    outputs::save_input(&st.root, file.id, &proof)?;\n                }",
+  "new": "                if let Some(proof) = outputs::restored(&st.root, id, &path_of(&file.uri))? {\n                    drop(proof);\n                }",
+  "tests": [
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"
+  ],
+  "why": "recovery no longer rebinds the inputs to the restored files' new identities, so the retry's verified write sees stale input proofs: r.write_verified(id, false).unwrap() panics"
+ },
+ {
+  "id": "M-B148",
+  "entries": [
+   "B148"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "        if let Some(recovered) = outputs::restored(root, job, path)? {",
+  "new": "        if let Some(recovered) = outputs::restored(root, job, path)?.filter(|_| false) {",
+  "tests": [
+   "hrx-core:interrupted_undo_resumes_after_rename_without_post_rename_capture"
+  ],
+  "why": "Undo ignores the identity recorded before the rename, so the already-restored first file fails preflight against the stale edit proof: r.undo(id).unwrap() panics"
+ },
+ {
+  "id": "M-B152",
+  "entries": [
+   "B152"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "old": "            written.map_err(|e| {\n                if owns_part(&part, &output) {",
+  "new": "            written.map_err(|e| {\n                if true {",
+  "tests": [
+   "hrx-core:undo_does_not_publish_or_remove_a_swapped_temporary_file"
+  ],
+  "why": "a failed Undo removes whatever holds the temporary name, even the swapped-in file: fs::read(part).unwrap() panics (the 'unrelated' file is gone)"
+ },
+ {
+  "id": "M-B156",
+  "entries": [
+   "B156"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "                if let Some(proof) = outputs::restored(&st.root, id, &path_of(&file.uri))? {",
+  "new": "                if let Some(proof) = Some(outputs::capture(&path_of(&file.uri))?) {",
+  "tests": [
+   "hrx-core:change_release_does_not_bind_a_replacement_during_restore"
+  ],
+  "why": "inputs are rebound by capturing whatever is at the path (the pre-fix rebinding), so the replacement becomes the verified input: load_input(..).checked_handle(true).is_err() fails"
+ },
+ {
+  "id": "M-B160",
+  "entries": [
+   "B160"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "old": "        || changed_since(&staged, out)?\n        || changed_since(&original, file)?\n        || !owns_part(part, out)\n        || !owns_part(path, file)\n",
+  "new": "        || changed_since(&staged, out)?\n        || !owns_part(part, out)\n",
+  "tests": [
+   "hrx-core:replacing_the_destination_during_the_last_check_preserves_the_new_file"
+  ],
+  "why": "the last check no longer confirms the destination name still holds the verified file (identity and status time), so the rename overwrites the replacement: result.is_err() fails"
+ },
+ {
+  "id": "M-B164",
+  "entries": [
+   "B164"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "            if OldTags::take(path).is_ok_and(|tags| tags == *old)\n                && !proofs",
+  "new": "            if false && OldTags::take(path).is_ok_and(|tags| tags == *old)\n                && !proofs",
+  "tests": [
+   "hrx-core:interrupted_before_publication_leaves_the_original_ready_for_retry"
+  ],
+  "why": "recovery no longer accepts an untouched original whose staged edit was never published; it demands the stage's proof, keeps the journal and fails the job: r.write_verified(id, false).unwrap() panics"
+ },
+ {
+  "id": "M-B168b",
+  "entries": [
+   "B168"
+  ],
+  "file": "core/src/tags/mod.rs",
+  "old": "    validate_write(values, cover)?;\n    formats::write_handle(path, file, values, cover, id3)\n}",
+  "new": "    validate_write(values, cover)?;\n    drop(file);\n    formats::write(path, values, cover, id3)\n}",
+  "tests": [
+   "hrx-core:tagging_a_swapped_stage_only_edits_the_held_file"
+  ],
+  "why": "tagging reopens the stage by name instead of using the held handle, so the file swapped in at the stage name gets the tags: assert_eq!(read(other), bytes) fails"
+ },
+ {
+  "id": "M-B180",
+  "entries": [
+   "B180"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "old": "        options.mode(0o600);",
+  "new": "        options.mode(0o666);",
+  "tests": [
+   "hrx-core:interrupted_edit_leaves_private_audio_private"
+  ],
+  "why": "edit files are created with the default mode (0644 under umask 022): mode & 0o077 == 0 fails"
+ },
+ {
+  "id": "M-B186",
+  "entries": [
+   "B186"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "        copy: None,\n    }\n    .save(&marker(root, job))\n}",
+  "new": "        copy: None,\n    };\n    Ok(())\n}",
+  "tests": [
+   "hrx-core:abandoned_edit_is_cleaned_only_when_the_sibling_still_matches"
+  ],
+  "why": "edit files are no longer tracked by a recovery marker, so an abandoned edit sibling is never cleaned: assert_eq!(stage.exists(), replace) fails for replace = false"
+ },
+ {
+  "id": "M-B190a",
+  "entries": [
+   "B190"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "old": "    for input in inputs {\n        if current(&input.path)?.as_ref() != Some(&input.id) {",
+  "new": "    for input in &inputs[..0] {\n        if current(&input.path)?.as_ref() != Some(&input.id) {",
+  "tests": [
+   "hrx-core:losing_a_verified_source_keeps_every_output"
+  ],
+  "why": "deletion no longer rechecks the verified sources, so outputs go although the input was removed: delete_checked(..).is_err() fails"
+ },
+ {
+  "id": "M-B190b",
+  "entries": [
+   "B190"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "                n.to_string_lossy().starts_with(\".hrx-stage-\")\n                    || n.to_string_lossy().starts_with(\".hrx-part-\")",
+  "new": "                n.to_string_lossy().starts_with(\".hrx-stage-\")",
+  "tests": [
+   "hrx-core:interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage"
+  ],
+  "why": "committed-marker cleanup ignores .hrx-part- edit stages, so Undo's own stage is left behind: assert_eq!(stage.exists(), replace) fails for replace = false"
+ },
+ {
+  "id": "M-B244",
+  "entries": [
+   "B244"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "        outputs::delete_checked(&st.root, history_id, &record.written, inputs)?;\n        write::restore_tags(&st.root, history_id, &record.in_place)?;",
+  "new": "        for p in outputs::delete_checked(&st.root, history_id, &record.written, inputs)? {\n            let mut dir = Path::new(&p).parent();\n            while let Some(d) = dir {\n                if d == self.shared.cfg.output_base.as_path()\n                    || !d.starts_with(&self.shared.cfg.output_base)\n                    || std::fs::remove_dir(d).is_err()\n                {\n                    break;\n                }\n                dir = d.parent();\n            }\n        }\n        write::restore_tags(&st.root, history_id, &record.in_place)?;",
+  "tests": [
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder"
+  ],
+  "why": "Undo prunes the deleted outputs' empty parent folders again (up to the output base), removing the user's Music folder: assert!(music.is_dir()) fails"
+ },
+ {
+  "id": "M-B244b",
+  "entries": [
+   "B244"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "    // We have proof for files only. Even an empty parent can belong to the user.\n    outputs::delete(root, job, &verified)?;\n    Ok(())",
+  "new": "    for p in outputs::delete(root, job, &verified)? {\n        let mut dir = Path::new(&p).parent();\n        while let Some(d) = dir {\n            if fs::remove_dir(d).is_err() {\n                break;\n            }\n            dir = d.parent();\n        }\n    }\n    Ok(())",
+  "tests": [
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start"
+  ],
+  "why": "recovery (undo_files) prunes empty parent folders again after deleting the outputs; the Music/Band is_dir assertion fails"
+ },
+ {
+  "id": "M-B186b",
+  "entries": [
+   "B186"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                if let Some(j) = fs::read(&p)\n                    .ok()\n                    .and_then(|b| serde_json::from_slice::<Journal>(&b).ok())\n                {\n                    out.push((id, j));\n                }",
+  "new": "                let j = fs::read(&p)\n                    .ok()\n                    .and_then(|b| serde_json::from_slice::<Journal>(&b).ok())\n                    .unwrap_or_default();\n                out.push((id, j));",
+  "tests": [
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"
+  ],
+  "why": "an unreadable journal turns into an empty one again (b64aee5's unwrap_or_default); the test's '{' journal must stay and fail without retries"
+ },
+ {
+  "id": "M-B126c",
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "old": "            self.id.unix.2 = now.unix.2;\n            self.id.unix.3 = now.unix.3;\n        }\n        if now != self.id {",
+  "new": "            self.id.unix.0 = now.unix.0;\n            self.id.unix.1 = now.unix.1;\n            self.id.unix.2 = now.unix.2;\n            self.id.unix.3 = now.unix.3;\n        }\n        if now != self.id {",
+  "tests": [
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches"
+  ],
+  "why": "preflight_edit adopts the current device and inode, so a same-bytes replacement passes the identity check (and the checked_handle that follows uses the adopted identity): restore_verified restores both files and assert!(r.undo(id).is_err()) fails"
+ },
+ {
+  "id": "M-B126d",
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                proof.preflight_edit(path)?;\n                restore_one(root, job, path, old, proof)?;\n                Ok(())",
+  "new": "                let _ = proof;\n                tags::undo(path, old)?;\n                Ok(())",
+  "tests": [
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone"
+  ],
+  "why": "rollback skips the proof's checked_handle(true) (nlink == 1) and the verified part-and-rename restore, and saves the Opus comments in place through the shared inode: undo_files succeeds, so assert!(undo_files(..).is_err()) fails, and the hard link's bytes are no longer the tagged ones"
+ },
+ {
+  "id": "M-B136b",
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "            if !write::journal_gone(&cfg.root, job.id) {",
+  "new": "            if false && !write::journal_gone(&cfg.root, job.id) {",
+  "tests": [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ],
+  "why": "the reopened queue no longer blocks a job whose journal is still left, so it keeps its writable state: matches!(state, Failed { retries: false, .. }) fails. The write() guard is not proved by this test: with this guard in place the job is already Failed { retries: false } and write_inner refuses on its state"
+ },
+ {
+  "id": "M-B210",
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "        let mut out = crate::tags::private_part(&self.dest, false)?;",
+  "new": "        let mut out = File::create_new(&self.dest)?;",
+  "tests": [
+   "hrx-core:queued_tagged_copy_is_private"
+  ],
+  "why": "the copy fallback creates the published file with the default mode (0o666 & ~umask). Expected to SURVIVE: copy_new runs only when renameat2/renameatx_np NOREPLACE returns EINVAL, ENOSYS or EOPNOTSUPP, which no unit test on Linux or macOS can force, so the test only covers the private stage"
+ },
+ {
+  "id": "M-B136c",
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "old": "            if !write::journal_gone(&st.root, id) {",
+  "new": "            if false && !write::journal_gone(&st.root, id) {",
+  "tests": [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ],
+  "why": "write() no longer refuses while a journal is left over; the new pre-restart retry assertion fails"
+ }
+]
