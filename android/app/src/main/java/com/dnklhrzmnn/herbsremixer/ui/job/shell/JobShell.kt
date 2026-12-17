@@ -174,7 +174,8 @@ fun JobShell(
             TopBar(frame, at, actions) { open = it }
             StepSwitch(steps, at, frame.toCheck > 0, ::go)
             val index = steps.indexOf(at)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp).heightIn(min = 48.dp),
+            // Next ends on the step switch's 16 dp margin; Previous, a text button, keeps 12 so its word lines up.
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp).padding(top = 8.dp).heightIn(min = 48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { if (index == 0) actions.back() else onStep(steps[index - 1]) }) {
                     Text(stringResource(if (index == 0) R.string.nav_queue else R.string.job_previous))
