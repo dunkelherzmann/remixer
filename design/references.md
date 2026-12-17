@@ -176,7 +176,8 @@ the measured ones (a step of the same grey ramp, or the other theme's value).
 Desktop text fields (all three systems, as on the Mac): in light mode a 1 pt `#e0e0e0` outline on the white
 field, measured on 2026-12-17 from an empty bezeled NSTextField on macOS 27.2 drawn offscreen in the Aqua
 appearance (its edge pixels, at 2×); the corner follows the buttons' 6 pt. Dark fields have no outline: their fill
-(`#303030` on `#1e1e1e` on the Mac) sets them apart.
+(`#303030` on `#1e1e1e` on the Mac) sets them apart, the manual timing table's included: its own grey outline (both
+themes) was removed on 2026-12-17 so every field has one look. A field's text is centred in its height.
 
 Not from the Files app: the warning amber, the error red of Queue's badge (Material 3's error colours) and the
 mockups' orange note numbers, which are not part of the app.

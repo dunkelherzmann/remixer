@@ -101,18 +101,23 @@ struct Fields;
 
 impl StyleProvider<TextEditStyle> for Fields {
     fn style(&mut self, args: &StyleArgs<'_>) -> TextEditStyle {
-        if args.style.visuals.dark_mode || args.has_class(&egui::TextEdit::CLASS_READ_ONLY) {
+        if args.has_class(&egui::TextEdit::CLASS_READ_ONLY) {
             return DefaultStyle.style(args);
         }
         let mut style = args.style.clone();
-        let w = &mut style.visuals.widgets;
-        for state in [&mut w.inactive, &mut w.hovered] {
-            state.bg_stroke = Stroke::new(1., FIELD_EDGE);
+        if !style.visuals.dark_mode {
+            let w = &mut style.visuals.widgets;
+            for state in [&mut w.inactive, &mut w.hovered] {
+                state.bg_stroke = Stroke::new(1., FIELD_EDGE);
+            }
         }
-        DefaultStyle.style(&StyleArgs {
+        let mut field: TextEditStyle = DefaultStyle.style(&StyleArgs {
             style: &style,
             ..*args
-        })
+        });
+        // A field taller than its line keeps the text level with the labels beside it.
+        field.atom_layout.align2 = Some(egui::Align2::LEFT_CENTER);
+        field
     }
 }
 
@@ -429,6 +434,29 @@ mod tests {
             capsule.stroke.width == 0. || capsule.stroke.color == Color32::TRANSPARENT,
             "buttons stay borderless: {:?}",
             capsule.stroke
+        );
+    }
+
+    #[test]
+    fn a_tall_fields_text_sits_level_with_its_middle() {
+        let ctx = egui::Context::default();
+        styles(&ctx);
+        let (mut text, mut field) = ("Fleetwood Mac".to_owned(), None);
+        let out = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                field = Some(
+                    ui.add_sized([160., 40.], egui::TextEdit::singleline(&mut text))
+                        .rect,
+                );
+            });
+        });
+        let middle = crate::ui_test::find(&out, "Fleetwood Mac")
+            .expect("the field's text")
+            .y;
+        let field = field.unwrap();
+        assert!(
+            (middle - field.center().y).abs() <= 1.5,
+            "text middle at {middle}, field {field:?}"
         );
     }
 }
