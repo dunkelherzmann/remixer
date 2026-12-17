@@ -45,3 +45,40 @@ Checked 17 December 2026 for a free, noncommercial local app. Access, permission
 | [Deezer](https://developers.deezer.com/termsofuse) | Artist, album and track catalogue. Public responses do not establish free reuse. Developer access requires approval and application credentials. | **Leave out.** Terms include metadata in content and restrict local copies. [Historical community figure](https://stackoverflow.com/questions/28264392/does-the-deezer-api-request-quota-applies-by-url-or-oauth-token) of 50 calls per five seconds per IP is unverified today. |
 
 The old [research note](../research.md) left Discogs limits open. Keep them provisional. No API account or paid fallback is needed for the proposed first version.
+
+## Recommended workflow on both platforms
+
+**Start anywhere.** Offer **Edit tags** and **Search MusicBrainz** alongside automatic identification, on a waiting or unmatched job and after a successful match. Starting by hand on Import keeps the checked songs together as one draft before automatic grouping. Show the song count and filenames. Let me narrow the selection or return to automatic grouping. For a recording, edit the tracks after checking the cuts. Keep the existing tracklist route.
+
+**Enter shared values once.** Show the common value or “Varies” for album, album artist, track artist, year, genre, front cover, disc number, disc count and tracks on the disc. Each field starts at Keep. Setting a value applies it to the selection. Clearing requires an explicit Remove. Show the count before changing existing values. A compilation can have Various Artists as album artist while every song keeps its own artist. Let me set disc 2 of 2 on just the second disc and enter its full track count even when I have only three songs.
+
+**Fill the rows.** Start with existing values, CUE titles where available and filename suggestions for gaps. Type each title and track number, with optional artist and disc overrides. Offer numbering from a chosen start in the displayed order, restarting per disc. Sorting alone must never renumber. Warn about duplicate disc/track pairs, invalid totals and missing titles. Preserve deliberate row edits when a shared value changes. Bind edits to the source file or segment. If a cut changes, ask about affected rows before reusing titles.
+
+**Search explicitly.** Prefill editable terms and send only the submitted query. Artist alone lists releases by that artist. Album narrows the edition list. A song title finds recordings and then the releases carrying the chosen recording. Barcode searches exact releases and preserves leading zeroes. A pasted MusicBrainz release link or ID can go straight to details. Share the existing [network queue and cache](../../core/src/net/mod.rs), respect network settings and cancel obsolete work. Manual search needs no fingerprint or AcoustID key.
+
+Show a page of matches with artist, title, year, country, format, label, catalogue number, barcode, disc and track counts where known. Load tracklists on selection. Show local and proposed tracks side by side or paired on a phone, including durations, gaps and extra tracks. Suggest assignments using existing matches, numbers and lengths. Allow reassignment, clearing and leaving tracks unmatched. A song search can fill just that row. An album search can fill selected fields across rows. Preview replacements of typed values separately. Cancel restores the draft. Choosing metadata must never move cuts without agreement.
+
+**Pick a cover separately.** Keep the existing picture, choose a local JPEG or PNG, remove it or search by artist and album for another edition with art. Show front thumbnails, edition, source, dimensions when known and selected output size. Fetch the chosen image once. Limit file and decoded image size, check that it decodes and show any replacement. A missing image or failed download leaves the existing cover alone and the text ready to save.
+
+**Recover without losing work.** Distinguish no hits, several plausible editions, offline, service busy and a failed fingerprint. Allow retry, revised search, hand entry or skipping. Stop retries for a job switched to manual and discard late replies. Save drafts across navigation and restart. Keep Write separate from Apply. Show the old and new fields, removals, artwork, filenames, destination and whether originals change. Refresh the preview after any edit. Default to copies and keep existing collision and source checks.
+
+## Desktop
+
+Use the existing resizable job view. Put common fields above editable rows, keep the filename visible, support Tab across fields, Enter to the next title and pasting one title per line with a count check. Pair drag reorder with keyboard moves. Keep actions reachable in the compact window. Use the same editor on all three builds.
+
+- **Mac.** Use Command shortcuts and the native image picker. Test a cover outside Music and a moved source before saving.
+- **Linux.** Use the Flatpak portal for pictures outside the granted folders. Test reopening a draft after access expires. Offer to pick the file again.
+- **Windows.** Support Control shortcuts. Preview the actual safe output names, including reserved names and collisions after punctuation is replaced. Keep the draft if a player holds the destination open.
+
+## Android
+
+Use one album form with an explicit selection count, then a scrolling track list. Open one row for title, number, artist and disc, with Next on the keyboard advancing the title. Keep the current row visible above the keyboard. Use a full-height results list and a separate edition detail view. Provide move buttons and a track chooser for corrections. Test large text, rotation and process restart.
+
+Use the system photo or document picker. Keep a durable grant where possible or stage the chosen image privately with the draft. Discard staged art when the draft is discarded. Show original display names even when audio is staged. Respect Wi-Fi-only lookup, write copies for staged imports and explain the separate Documents destination for an optional cover file when Music accepts only audio.
+
+## Build order and proof
+
+1. **Shared draft and writer.** First test a job with no identification and no release. Add a manual path through preview and write. The [current tag writer](../../core/src/tags/mod.rs) removes missing managed fields. Merge edits with each file's existing values before writing so untouched fields survive. Never invent IDs. Flag stale release or recording IDs for review when changing identity. Use the same resolved values for filenames, preview and output.
+2. **Offline editing on desktop and Android.** Add selection, shared fields, individual rows and local artwork. Test a mixed-artist two-disc set with one missing song, a single file, a folder and a split with CUE titles. Reopen a draft offline. Read the resulting tags and artwork with an independent reader across supported formats, check original checksums and verify that unselected files stay untouched.
+3. **Manual MusicBrainz search and mapping.** Add each query route, edition details and selective import. Test mistaken automatic choices, a leading-zero barcode, duplicate titles, unequal track counts and a response arriving after a hand edit. Verify that cancelling preserves the draft and cuts.
+4. **Cover search and failure checks.** Exercise missing art, throttling, lost file access and network loss between preview and write. On each platform prove a user can finish the same album with no service available. Keep the enhancement boxes open until those checks pass.
