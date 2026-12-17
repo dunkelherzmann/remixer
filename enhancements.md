@@ -142,3 +142,9 @@ My requests in order. Ticked once shipped.
 - [x] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
   - [x] Android
 - [x] 2026-12-17: **Write in my voice.** Use first person in trackers and other text I write. Use `dunkelherzmann` wherever I need to identify myself.
+- [ ] 2026-12-16 **Look up lyrics through LRCLIB, opt-in.** The lyrics study found LRCLIB costs nothing: look up only when I turn it on, keep lyrics a track already has, and let me review uncertain matches. Waits on my approval to build.
+  - [ ] Android
+  - [ ] Windows
+  - [ ] macOS
+- [ ] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carries the old ID `com.oldname.*`. Waits on my word to republish.
+  - [ ] Android
