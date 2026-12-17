@@ -619,12 +619,12 @@ Bug reports, in order. Ticked once fixed.
   - [x] macOS
 - [x] 2026-12-17 (Android): **Tag a Folder says a folder of songs holds no audio.** *Found in testing* (RC2 re-check): picking Music/rc2/songs (three MP3s another app put there) showed "Couldn't add: reason=No audio files in that folder". Without a media permission Android lists only the app's own files in a shared folder, so the folder looked empty by its path. Use the path only when it shows every song the picker does; otherwise copy them.
   - [x] Android
-- [ ] 2026-12-17 (Android): **Tag Tracks shows each song under a number.** *Found in testing* (RC2 re-check): three songs picked with Tag Tracks list as "1797529613371-0/slip-02_1000000.mp3" and so on, the name of the app's own copy folder before the song's, and they sort by that number (02, 03, 01). Show the song's name and sort by it.
-  - [ ] Android
+- [x] 2026-12-17 (Android): **Tag Tracks shows each song under a number.** *Found in testing* (RC2 re-check): three songs picked with Tag Tracks list as "1797529613371-0/slip-02_1000000.mp3" and so on, the name of the app's own copy folder before the song's, and they sort by that number (02, 03, 01). Show the song's name and sort by it.
+  - [x] Android
 - [x] 2026-12-17 (Android): **Error notes show the core's English text, in every language.** *Found in testing* (RC2 re-check): "Couldn't add: reason=No audio files in that folder"; a Spanish phone gets "No se pudo añadir: reason=…" too, and Undo's "The files in this selection changed…" the same way. Say each failure in the phone's language, without "reason=".
   - [x] Android
-- [ ] 2026-12-17 (Android): **Next ends 4 dp past the job screen's right margin.** *Found by the Designer* (RC2 re-check): under the steps, the filled Next button ends at x=1047 px where the step switch and waveforms end at 1037 (`job-split-dark-130.png`, `b441.xml`). End it at the same margin.
-  - [ ] Android
+- [x] 2026-12-17 (Android): **Next ends 4 dp past the job screen's right margin.** *Found by the Designer* (RC2 re-check): under the steps, the filled Next button ends at x=1047 px where the step switch and waveforms end at 1037 (`job-split-dark-130.png`, `b441.xml`). End it at the same margin.
+  - [x] Android
 - [ ] 2026-12-17 (Android): **Spanish error notes start with a capital after the colon.** *Found by the Designer* (RC9): "No se pudo añadir: No hay archivos de audio en esa carpeta"; Spanish writes lower case after a colon here. Lower-case the note inside the Spanish wrappers (strings_import.xml and the other *_failed strings).
   - [ ] Android
 - [ ] 2026-12-17 (Android): **Spanish says both "edición" and "lanzamiento" for a release.** *Found by the Designer* (RC9): the Release step and the error notes say "edición", strings_release.xml and the Queue's tip say "lanzamiento". Use one term (check MusicBrainz's Spanish first).
