@@ -658,7 +658,8 @@ fn write_all(
                 covers_done.push(dir.to_path_buf());
                 let path = dir.join(format!("cover.{}", tags::cover_kind(c)?));
                 let count = j.written.len();
-                match write_bytes(&path, c, root, job, j, owned) {
+                match refused_cover(&path).and_then(|()| write_bytes(&path, c, root, job, j, owned))
+                {
                     Ok(()) | Err(JobError::Tags(tags::TagError::Exists { .. })) => {}
                     // Android may refuse a picture in Music. Only retry a
                     // cleanly rolled back I/O failure, never an identity mismatch.
@@ -679,6 +680,24 @@ fn write_all(
         }
     }
     progress(total, total);
+    Ok(())
+}
+
+/// Tests stand in for a folder that takes songs but refuses a picture beside them, as Android's Music folder does.
+#[cfg(test)]
+pub(super) static REFUSE_COVERS_IN: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+fn refused_cover(path: &Path) -> Result<(), JobError> {
+    #[cfg(test)]
+    if REFUSE_COVERS_IN
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_deref()
+        .is_some_and(|dir| path.starts_with(dir))
+    {
+        return Err(io(path, std::io::ErrorKind::PermissionDenied.into()));
+    }
+    let _ = path;
     Ok(())
 }
 

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "M-B53-version",
+  "entries": [
+   "B53"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "    ) -> Result<hrx_core::model::Release, BackendError> {\n        Ok(self.runner.release_details(job_id, release_id)?)\n    }",
+  "new": "    ) -> Result<hrx_core::model::Release, BackendError> {\n        self.runner\n            .candidates(job_id)?\n            .candidates\n            .into_iter()\n            .find(|c| c.release.id == release_id || c.versions.iter().any(|v| v.release_id == release_id))\n            .map(|c| c.release)\n            .ok_or_else(|| not_found(\"Release\"))\n    }",
+  "tests": [
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc"
+  ],
+  "why": "the editor shows the release the chosen reissue is grouped under (the code before 6fa9fdf)"
+ },
+ {
+  "id": "M-B53-disc",
+  "entries": [
+   "B53"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "        Ok(self.runner.match_to_track(job_id, index, track)?)\n    }\n\n    fn cover_of",
+  "new": "        let details = self.release_details(job_id, release_id)?;\n        let track = track.and_then(|t| details.tracks.iter().position(|x| x.number == details.tracks[t].number));\n        Ok(self.runner.match_to_track(job_id, index, track)?)\n    }\n\n    fn cover_of",
+  "tests": [
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc"
+  ],
+  "why": "a picked track is found by its number, so disc 2's track 1 becomes disc 1's (the desktop's number lookup before 6fa9fdf)"
+ },
+ {
+  "id": "M-B231-cover",
+  "entries": [
+   "B231"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                        if plan.proofs.is_none()\n                            && j.written.len() == count",
+  "new": "                        if j.written.len() == count",
+  "tests": [
+   "hrx-core:desktop_refused_cover_stays_out_of_documents"
+  ],
+  "why": "a desktop cover image the folder refuses goes to Documents"
+ }
+]

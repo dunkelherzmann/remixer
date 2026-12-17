@@ -11,6 +11,8 @@ use super::*;
 
 const RATE: u32 = 11_025;
 const REL: &str = "11111111-1111-1111-1111-111111111111";
+/// A reissue of Album One with a bonus disc whose first track is also numbered 1.
+const REISSUE: &str = "22222222-2222-2222-2222-222222222222";
 
 /// A mono 16-bit WAV of `parts`: (tone in Hz or 0 for silence, seconds).
 fn wav(path: &Path, parts: &[(f32, f32)]) {
@@ -91,9 +93,27 @@ fn release() -> mb::Release {
     }
 }
 
-/// Lookups from memory: a recording of 15–28 s is track 1 of Album One; nothing else is known.
+/// The reissue: Album One's disc plus a bonus disc, both starting at track 1.
+fn reissue() -> mb::Release {
+    let mut r = release();
+    r.id = REISSUE.into();
+    r.title = "Album One (Deluxe)".into();
+    r.date = Some("2018-05-05".into());
+    r.year = Some(2018);
+    let mut bonus = r.media[0].clone();
+    bonus.position = 2;
+    bonus.tracks[0].id = "t-b".into();
+    bonus.tracks[0].recording_id = "b".into();
+    bonus.tracks[0].title = "Alpha (Live)".into();
+    r.media.push(bonus);
+    r
+}
+
+/// Lookups from memory: a recording of 15–28 s is track 1 of Album One (and of its reissue, when `reissue` is
+/// set); nothing else is known.
 #[derive(Default)]
 struct Fake {
+    reissue: AtomicBool,
     #[cfg(not(target_os = "android"))]
     musicbrainz: AtomicBool,
     applied: Mutex<Vec<(Option<String>, bool)>>,
@@ -118,13 +138,25 @@ impl Lookups for Fake {
                     kind: Some("Album".into()),
                     secondary_kinds: vec![],
                     artists: vec![],
-                    releases: vec![acoustid::Release {
+                    releases: std::iter::once(acoustid::Release {
                         id: REL.into(),
                         country: None,
                         year: None,
                         track_count: Some(1),
                         medium_count: Some(1),
-                    }],
+                    })
+                    .chain(
+                        self.reissue
+                            .load(Ordering::SeqCst)
+                            .then(|| acoustid::Release {
+                                id: REISSUE.into(),
+                                country: None,
+                                year: None,
+                                track_count: Some(2),
+                                medium_count: Some(2),
+                            }),
+                    )
+                    .collect(),
                 }],
             }],
         }])
@@ -132,6 +164,8 @@ impl Lookups for Fake {
     fn release(&self, id: &str) -> Result<mb::Release, IdentifyError> {
         if id == REL {
             Ok(release())
+        } else if id == REISSUE && self.reissue.load(Ordering::SeqCst) {
+            Ok(reissue())
         } else {
             Err(IdentifyError::MusicBrainz(mb::MusicBrainzError::NotFound {
                 id: id.into(),
@@ -518,6 +552,48 @@ fn written_copy(env: &Env) -> (u64, PathBuf, String, Vec<u8>) {
         Err(BackendError::NotFound { .. })
     ));
     (id, written, src, before)
+}
+
+/// B53: the editor shows the version the user chose, not the release it is grouped under, and a track picked from
+/// the bonus disc is that track, not the first one with the same number.
+#[test]
+fn a_chosen_reissue_shows_its_own_details_and_matches_by_disc() {
+    let env = Env::new("reissue");
+    env.fake.reissue.store(true, Ordering::SeqCst);
+    let src = env.file("Band - Album One/01 Alpha.wav", &[(440.0, 21.0)]);
+    env.real.add(vec![src], AddWay::TagTracks).unwrap();
+    let id = env.real.start().unwrap()[0];
+    env.wait(id, |s| {
+        matches!(
+            s,
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. } | JobState::Failed { .. }
+        )
+    });
+    let v = env.real.candidates(id).unwrap();
+    let grouped = v.candidates.iter().find(|c| {
+        [REL, REISSUE]
+            .iter()
+            .all(|r| c.release.id == *r || c.versions.iter().any(|v| v.release_id == *r))
+    });
+    assert!(
+        grouped.is_some(),
+        "the two versions share a candidate: {v:?}"
+    );
+    for (rid, title, tracks) in [(REL, "Album One", 1), (REISSUE, "Album One (Deluxe)", 2)] {
+        let shown = env.real.release_details(id, rid).unwrap();
+        assert_eq!((shown.id.as_str(), shown.title.as_str()), (rid, title));
+        assert_eq!(shown.tracks.len(), tracks);
+    }
+
+    env.real.use_release(id, REISSUE.into()).unwrap();
+    env.wait(id, |s| matches!(s, JobState::ReadyToWrite));
+    let bonus = env.real.release_details(id, REISSUE).unwrap().tracks[1].clone();
+    assert_eq!((bonus.disc, bonus.number.as_str()), (2, "1"));
+    env.real.match_by_index(id, 0, REISSUE, Some(1)).unwrap();
+    let preview = env.real.tag_preview(id).unwrap();
+    assert_eq!(preview.tracks[0].title, "Alpha (Live)");
+    env.real.match_by_index(id, 0, REISSUE, Some(0)).unwrap();
+    assert_eq!(env.real.tag_preview(id).unwrap().tracks[0].title, "Alpha");
 }
 
 #[test]
