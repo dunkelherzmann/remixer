@@ -1,0 +1,2 @@
+- [ ] 2026-12-17 (Android): **The version list shows MusicBrainz's placeholder labels.** *Found in testing* (RC1 re-check): Out of It's versions read "Worldwide · 2008 · [no label]" and "[no label] [none]". Leave out "[no label]" and "[none]".
+  - [ ] Android
