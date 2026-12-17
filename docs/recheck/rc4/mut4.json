@@ -1,0 +1,14 @@
+{
+ "M-B244b": {
+  "entries": [
+   "B244"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start": "ok"
+  },
+  "mutated": {
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start": "FAILED"
+  }
+ }
+}

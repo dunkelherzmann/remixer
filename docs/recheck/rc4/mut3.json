@@ -1,0 +1,14 @@
+{
+ "M6-blocking-open": {
+  "entries": [
+   "B93"
+  ],
+  "file": "core/src/audio/mod.rs",
+  "at_head": {
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "ok"
+  },
+  "mutated": {
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "FAILED"
+  }
+ }
+}

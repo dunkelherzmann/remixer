@@ -1,0 +1,62 @@
+{
+ "M-B126c": {
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "at_head": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "ok"
+  },
+  "mutated": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "FAILED"
+  }
+ },
+ "M-B126d": {
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "ok"
+  },
+  "mutated": {
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "FAILED"
+  }
+ },
+ "M-B136b": {
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "FAILED"
+  }
+ },
+ "M-B210": {
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:queued_tagged_copy_is_private": "ok"
+  },
+  "mutated": {
+   "hrx-core:queued_tagged_copy_is_private": "ok"
+  }
+ },
+ "M-B136c": {
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "FAILED"
+  }
+ }
+}

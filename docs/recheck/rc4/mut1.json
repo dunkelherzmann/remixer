@@ -1,0 +1,69 @@
+{
+ "M1-pipe-handle": {
+  "entries": [
+   "B90",
+   "B93"
+  ],
+  "file": "core/src/audio/mod.rs",
+  "at_head": {
+   "herbs-remixer:preview_rejects_an_unwritten_pipe": "ok",
+   "herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write": "ok",
+   "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe": "ok",
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:preview_rejects_an_unwritten_pipe": "FAILED",
+   "herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write": "not-run",
+   "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe": "FAILED",
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "ok"
+  }
+ },
+ "M2-waveform-recheck": {
+  "entries": [
+   "B514"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:cached_waveform_is_refused_after_the_recording_becomes_a_pipe": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:cached_waveform_is_refused_after_the_recording_becomes_a_pipe": "FAILED"
+  }
+ },
+ "M3-outputs-last": {
+  "entries": [
+   "B176"
+  ],
+  "file": "desktop/src/original.rs",
+  "at_head": {
+   "herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original": "compile-error"
+  }
+ },
+ "M4-no-ctime": {
+  "entries": [
+   "B183"
+  ],
+  "file": "desktop/src/original.rs",
+  "at_head": {
+   "herbs-remixer:restored_modification_time_does_not_hide_an_edit": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:restored_modification_time_does_not_hide_an_edit": "FAILED"
+  }
+ },
+ "M5-keep-mode": {
+  "entries": [
+   "B214"
+  ],
+  "file": "desktop/src/main.rs",
+  "at_head": {
+   "herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory": "FAILED"
+  }
+ }
+}

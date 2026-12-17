@@ -1401,6 +1401,17 @@ impl Runner {
     /// Sends the job back to the worker for `need`: Looking up when it waited for the user.
     fn redo(st: &mut State, job: &mut Job, need: Need) {
         st.ask(job.id, need);
+        // The running stage's total counted the previous cuts.
+        if let JobState::Fingerprinting { progress } = &mut job.state {
+            *progress = Progress {
+                done: 0,
+                total: if job.kind == JobKind::SplitLongFile {
+                    job.split_points.len() + 1
+                } else {
+                    job.files.len().max(1)
+                } as u32,
+            };
+        }
         if matches!(
             job.state,
             JobState::NeedsYourPick { .. } | JobState::ReadyToWrite

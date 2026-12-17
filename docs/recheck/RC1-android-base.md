@@ -32,7 +32,7 @@ Runs behind the proof:
 | E40 | superseded | by E124 (2026-12-16): a finished job leaves the Queue by itself and there is no History. Seen: after Write Tags the Queue read "No jobs" |
 | E43 | met (in part superseded) | no Trash anywhere (`menu-light.png`); the Keep/Delete files question went with E124 |
 | E45 | met | `rc1-original-prompt.png`: after writing a picked file, "Keep original" is the default and nothing is selected; the original stayed in Music/rc1in |
-| E142 | met | the emulator lists `com.dnklhrzmnn.herbsremixer`; `git grep oldname` finds nothing outside the trackers |
+| E142 | met | the emulator lists `com.dnklhrzmnn.herbsremixer`; a `git grep` for the old app ID finds nothing outside the trackers |
 | B11 | superseded | by E124: no History |
 | B12 | superseded | by E38: backup removed |
 | B13 | superseded | by E38 |

@@ -48,7 +48,7 @@ My requests in order. Ticked once shipped.
   in part superseded by E124 (2026-12-16): the Keep/Delete files question went with it.
 - [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
   - [x] Android
-- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** [Version 0.1.311](https://github.com/dunkelherzmann/remixer/releases/tag/v0.1.311) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
+- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
   - [ ] Android
   I have the local tag only. I still need to verify the published APK, checksum and instructions.
 
@@ -56,7 +56,7 @@ My requests in order. Ticked once shipped.
 
 - [ ] Bring Remixer's recording, tagging and queue tools to the desktop. Start on Linux, scaffold macOS and Windows and build all three together if the extra work is small. Otherwise wait for approval before porting beyond Linux.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] Verified the private Android build on the Pixel 10. The installed 0.1.357 APK matches the local build byte for byte.
   - [x] Android
@@ -76,38 +76,39 @@ My requests in order. Ticked once shipped.
   I still need to verify all three published packages, their checksums and installation instructions.
 - [ ] Clear the desktop queue in one operation. Select all, deselect all or choose individual jobs.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Match the phone's desktop-relevant workflows. Split and tag one long recording, tag a folder of songs from one or several albums, and process recordings and songs together in a batch.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Organize a music collection from a single folder. Find long recordings, untagged albums and loose songs in subfolders and write reviewed tracks under the system Music folder using the phone's naming scheme.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Use a fresh organized copy for sources already under Music, then let me choose which originals to delete after verifying the output.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Offer Select all and Deselect all wherever several files are listed.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Bring mixed library imports, album and loose track tagging, queue clearing and original selection to mobile and desktop.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Study apps that fetch and embed lyrics and assess which features Remixer can adopt at no cost.
   I found the LRCLIB recommendation but could not find the comparison of lyrics tools.
 - [ ] Select all, deselect all and clear History on every platform. Keep music and queued jobs.
   - [ ] Android
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
+  superseded by E124 (stop keeping History).
 - [ ] Install the new version on every machine and the Pixel. Save a verified APK on the NAS and remove superseded builds.
   - [x] Android
   - [ ] Linux
@@ -124,7 +125,7 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Compare track splitting and identification with three lenses. Offer release timings when a long recording matches the album total, alongside Detect Silence.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [ ] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of my other desktop apps.
   - [ ] Linux
@@ -132,12 +133,12 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Stop keeping History and remove successfully finished jobs from the queue. Keep generated files and unfinished work.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 - [ ] Guide each job through distinct steps with a clear next action and a way back. Follow the workflow conventions of similar music apps.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
   - [ ] Android
 - [ ] Follow the conventions of music matching and tagging apps for Next and Back. Keep manual corrections when returning to the same album.
@@ -146,7 +147,7 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
 - [ ] Enter a track count and type track start and end times directly in Check cuts, even when silence detection misses transitions.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
 - [x] Use `com.dnklhrzmnn.herbsremixer` as the Android ID and update source paths, documentation and any pictures that show it.
   - [x] Android
@@ -155,9 +156,9 @@ My requests in order. Ticked once shipped.
   - [ ] Android
   - [ ] Windows
   - [ ] macOS
-- [ ] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carries the old ID `com.oldname.*`. Waits on my word to republish.
-  - [ ] Android
-  I have no verified public APK with the new ID. Republication waits for my approval.
+- [x] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carried the old app ID. "Retire the old releases carrying my name; publish the latest version under the new naming convention."
+  - [x] Android
+  The latest release ships every platform with `com.dnklhrzmnn.herbsremixer` on Android. I retired v0.1.311 ([retired releases](docs/releases-retired.md)).
 
 - [ ] 2026-12-17 **Update itself from GitHub.** "make immich2 capable of checking for updates on my github profile and to update itself using the latest newest release available on my github", then "in fact, this request applies to all of our apps". Immich² first, then this app, with the wording and steps of Herb's Download Manager's Check for Updates.
   - [ ] Mac
@@ -165,3 +166,5 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
   - [ ] Android
   I could not verify an update flow on any platform. Immich² comes first.
+- [ ] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Flatpak keeps `org.herbsremixer.app` for now; moving it means carrying my queue and settings over from the old `~/.var/app` folder.
+  - [ ] Linux
