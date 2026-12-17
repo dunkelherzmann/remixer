@@ -69,7 +69,8 @@ def main():
     out = [
         "# RC4-desktop-file-safety: proof",
         "",
-        f"Checked on the Mac at `{sha[:9]}` (2026-12-17). Every entry here is a race, an interrupted write, a",
+        f"Checked on the Mac at `{sha[:9]}` (2026-12-17; the same code as this branch before its rebase, plus a named pipe",
+        "added to B57's test and run with its mutant). Every entry here is a race, an interrupted write, a",
         "replaced file or a permission, which the desktop window can't set up, so each is proved by its regression",
         "test: it passes at HEAD and fails without its fix. \"Without the fix\" is either the fix commit's parent",
         "with only the test files applied (`rc4/prove.py`), or a mutation at HEAD that takes the fix out",

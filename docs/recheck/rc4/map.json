@@ -1,36 +1,214 @@
 {
- "B57":  ["6fa9fdf", ["hrx-ffi:batch_skips_links_and_rejects_lossy_names"]],
- "B90":  ["e15aac4", ["herbs-remixer:preview_rejects_an_unwritten_pipe"]],
- "B93":  ["fe3b11e", ["herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write", "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer", "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe"]],
- "B98":  ["d1d010b", ["herbs-remixer:replacing_a_reviewed_recording_blocks_writing_even_after_restart"]],
- "B114": ["85c9e5b", ["hrx-core:replacing_a_later_recording_during_a_batch_stops_before_touching_it"]],
- "B118": ["85c9e5b", ["hrx-core:hard_links_require_tagged_copies"]],
- "B122": ["85c9e5b", ["hrx-ffi:failed_and_unstarted_imports_leave_no_input_manifests"]],
- "B126": ["d062b13", ["hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches", "hrx-core:rollback_leaves_newly_linked_opus_comments_alone"]],
- "B136": ["5732523", ["hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"]],
- "B140": ["5732523", ["hrx-core:retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file"]],
- "B144": ["5ef0936", ["hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"]],
- "B148": ["5ef0936", ["hrx-core:interrupted_undo_resumes_after_rename_without_post_rename_capture"]],
- "B152": ["ac1ed28", ["hrx-core:undo_does_not_publish_or_remove_a_swapped_temporary_file"]],
- "B156": ["ac1ed28", ["hrx-core:change_release_does_not_bind_a_replacement_during_restore"]],
- "B160": ["0986bed", ["hrx-core:replacing_the_destination_during_the_last_check_preserves_the_new_file"]],
- "B164": ["0986bed", ["hrx-core:interrupted_before_publication_leaves_the_original_ready_for_retry"]],
- "B168": ["602734f", ["hrx-core:same_inode_edit_during_final_validation_survives", "hrx-core:tagging_a_swapped_stage_only_edits_the_held_file"]],
- "B172": ["602734f", ["hrx-core:user_attribute_survives_tagging_and_undo"]],
- "B176": ["d9f1918", ["herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original"]],
- "B180": ["d9f1918", ["hrx-core:interrupted_edit_leaves_private_audio_private"]],
- "B183": ["b64aee5", ["herbs-remixer:restored_modification_time_does_not_hide_an_edit"]],
- "B186": ["b64aee5", ["hrx-core:abandoned_edit_is_cleaned_only_when_the_sibling_still_matches"]],
- "B190": ["47aff12", ["hrx-core:losing_a_verified_source_keeps_every_output", "hrx-core:interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage"]],
- "B194": ["a2f35f8", ["hrx-core:consecutive_verified_edits_undo_in_reverse_across_restarts"]],
- "B198": ["6326fa5", ["hrx-core:interrupted_identical_edit_can_retry_and_undo_both_jobs"]],
- "B204": ["3c09ef2", ["hrx-core:tagged_copy_preserves_private_permissions", "hrx-core:preview_refuses_an_expanded_extension"]],
- "B210": ["293f5ca", ["hrx-core:queued_tagged_copy_is_private"]],
- "B214": ["834cb07", ["herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory"]],
- "B225": ["c98ee5d", ["herbs-remixer:retry_after_moving_an_existing_tracklist"]],
- "B244": ["398599b", ["hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder", "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start"]],
- "B447": ["e1b7253", ["hrx-core:restart_prunes_only_orphan_inputs_after_queue_save"]],
- "B475": ["b797d2b", ["hrx-core:interrupted_identical_edit_retries_after_previous_job_forgotten"]],
- "B480": ["b797d2b", ["hrx-core:forget_completed_retries_an_unreadable_manifest"]],
- "B551": ["cdfd9ab", ["hrx-core:picker_metadata_change_allows_read_only_use_of_the_same_recording"]]
+ "B57": [
+  "6fa9fdf",
+  [
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names"
+  ]
+ ],
+ "B90": [
+  "e15aac4",
+  [
+   "herbs-remixer:preview_rejects_an_unwritten_pipe"
+  ]
+ ],
+ "B93": [
+  "fe3b11e",
+  [
+   "herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write",
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer",
+   "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe"
+  ]
+ ],
+ "B98": [
+  "d1d010b",
+  [
+   "herbs-remixer:replacing_a_reviewed_recording_blocks_writing_even_after_restart"
+  ]
+ ],
+ "B114": [
+  "85c9e5b",
+  [
+   "hrx-core:replacing_a_later_recording_during_a_batch_stops_before_touching_it"
+  ]
+ ],
+ "B118": [
+  "85c9e5b",
+  [
+   "hrx-core:hard_links_require_tagged_copies"
+  ]
+ ],
+ "B122": [
+  "85c9e5b",
+  [
+   "hrx-ffi:failed_and_unstarted_imports_leave_no_input_manifests"
+  ]
+ ],
+ "B126": [
+  "d062b13",
+  [
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches",
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone"
+  ]
+ ],
+ "B136": [
+  "5732523",
+  [
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal"
+  ]
+ ],
+ "B140": [
+  "5732523",
+  [
+   "hrx-core:retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file"
+  ]
+ ],
+ "B144": [
+  "5ef0936",
+  [
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"
+  ]
+ ],
+ "B148": [
+  "5ef0936",
+  [
+   "hrx-core:interrupted_undo_resumes_after_rename_without_post_rename_capture"
+  ]
+ ],
+ "B152": [
+  "ac1ed28",
+  [
+   "hrx-core:undo_does_not_publish_or_remove_a_swapped_temporary_file"
+  ]
+ ],
+ "B156": [
+  "ac1ed28",
+  [
+   "hrx-core:change_release_does_not_bind_a_replacement_during_restore"
+  ]
+ ],
+ "B160": [
+  "0986bed",
+  [
+   "hrx-core:replacing_the_destination_during_the_last_check_preserves_the_new_file"
+  ]
+ ],
+ "B164": [
+  "0986bed",
+  [
+   "hrx-core:interrupted_before_publication_leaves_the_original_ready_for_retry"
+  ]
+ ],
+ "B168": [
+  "602734f",
+  [
+   "hrx-core:same_inode_edit_during_final_validation_survives",
+   "hrx-core:tagging_a_swapped_stage_only_edits_the_held_file"
+  ]
+ ],
+ "B172": [
+  "602734f",
+  [
+   "hrx-core:user_attribute_survives_tagging_and_undo"
+  ]
+ ],
+ "B176": [
+  "d9f1918",
+  [
+   "herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original"
+  ]
+ ],
+ "B180": [
+  "d9f1918",
+  [
+   "hrx-core:interrupted_edit_leaves_private_audio_private"
+  ]
+ ],
+ "B183": [
+  "b64aee5",
+  [
+   "herbs-remixer:restored_modification_time_does_not_hide_an_edit"
+  ]
+ ],
+ "B186": [
+  "b64aee5",
+  [
+   "hrx-core:abandoned_edit_is_cleaned_only_when_the_sibling_still_matches",
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album"
+  ]
+ ],
+ "B190": [
+  "47aff12",
+  [
+   "hrx-core:losing_a_verified_source_keeps_every_output",
+   "hrx-core:interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage"
+  ]
+ ],
+ "B194": [
+  "a2f35f8",
+  [
+   "hrx-core:consecutive_verified_edits_undo_in_reverse_across_restarts"
+  ]
+ ],
+ "B198": [
+  "6326fa5",
+  [
+   "hrx-core:interrupted_identical_edit_can_retry_and_undo_both_jobs"
+  ]
+ ],
+ "B204": [
+  "3c09ef2",
+  [
+   "hrx-core:tagged_copy_preserves_private_permissions",
+   "hrx-core:preview_refuses_an_expanded_extension"
+  ]
+ ],
+ "B210": [
+  "293f5ca",
+  [
+   "hrx-core:queued_tagged_copy_is_private"
+  ]
+ ],
+ "B214": [
+  "834cb07",
+  [
+   "herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory"
+  ]
+ ],
+ "B225": [
+  "c98ee5d",
+  [
+   "herbs-remixer:retry_after_moving_an_existing_tracklist"
+  ]
+ ],
+ "B244": [
+  "398599b",
+  [
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder",
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start"
+  ]
+ ],
+ "B447": [
+  "e1b7253",
+  [
+   "hrx-core:restart_prunes_only_orphan_inputs_after_queue_save"
+  ]
+ ],
+ "B475": [
+  "b797d2b",
+  [
+   "hrx-core:interrupted_identical_edit_retries_after_previous_job_forgotten"
+  ]
+ ],
+ "B480": [
+  "b797d2b",
+  [
+   "hrx-core:forget_completed_retries_an_unreadable_manifest"
+  ]
+ ],
+ "B551": [
+  "cdfd9ab",
+  [
+   "hrx-core:picker_metadata_change_allows_read_only_use_of_the_same_recording"
+  ]
+ ]
 }

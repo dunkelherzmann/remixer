@@ -423,6 +423,13 @@ fn batch_skips_links_and_rejects_lossy_names() {
     let dir = env.dir.join("in/Music");
     symlink(&dir, dir.join("loop")).unwrap();
     symlink(&source, dir.join("linked.wav")).unwrap();
+    let pipe = std::process::Command::new("mkfifo")
+        .arg(dir.join("pipe.wav"))
+        .status();
+    assert!(
+        pipe.unwrap().success(),
+        "a pipe must not be queued or opened"
+    );
     let mut found = Vec::new();
     audio_in(&dir, &mut found, &mut Vec::new()).unwrap();
     assert_eq!(found, vec![PathBuf::from(&source)]);

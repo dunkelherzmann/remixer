@@ -1,6 +1,7 @@
 # RC4-desktop-file-safety: proof
 
-Checked on the Mac at `c75a7b3a3` (2026-12-17). Every entry here is a race, an interrupted write, a
+Checked on the Mac at `c75a7b3a3` (2026-12-17; the same code as this branch before its rebase, plus a named pipe
+added to B57's test and run with its mutant). Every entry here is a race, an interrupted write, a
 replaced file or a permission, which the desktop window can't set up, so each is proved by its regression
 test: it passes at HEAD and fails without its fix. "Without the fix" is either the fix commit's parent
 with only the test files applied (`rc4/prove.py`), or a mutation at HEAD that takes the fix out
@@ -27,7 +28,7 @@ Counts: met (macOS) 35, not checked 3, superseded 1
 | B134 | On Windows, recovery can mistake a replacement for the published file, and generated paths mix slash styles. | not checked | Windows only; the Windows worker was unreachable, and no Windows test covers it. Proposed as RC4b. |
 | B136 | Interrupting an album edit can leave earlier tracks changed and let a retry overwrite the recovery journal. | met (macOS) | `interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal`: passes at HEAD (ok); fails under M-B136 |
 | B140 | After Undo fails midway, Remixer can reject the restored files on the next attempt. | met (macOS) | `retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file`: passes at HEAD (ok); fails under M-B140 |
-| B144 | An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries. | met (macOS) | `verified_write_can_retry_after_reopening_a_rolled_back_album`: passes at HEAD (ok); fails under M-B144 |
+| B144 | An interrupted edit can leave a restored recording with an obsolete file identity, blocking retries. | met (macOS) | `verified_write_can_retry_after_reopening_a_rolled_back_album`: passes at HEAD (ok); fails under M-B144; fails under M-B186b |
 | B148 | Undo can lose its place if Remixer closes immediately after restoring a recording. | met (macOS) | `interrupted_undo_resumes_after_rename_without_post_rename_capture`: passes at HEAD (ok); fails under M-B148 |
 | B152 | Replacing a temporary Undo file can overwrite the recording with unrelated data. | met (macOS) | `undo_does_not_publish_or_remove_a_swapped_temporary_file`: passes at HEAD (ok); fails under M-B152 |
 | B156 | Change Release can accept a recording swapped while other tracks are being restored. | met (macOS) | `change_release_does_not_bind_a_replacement_during_restore`: passes at HEAD (ok); fails under M-B156 |
@@ -38,7 +39,7 @@ Counts: met (macOS) 35, not checked 3, superseded 1
 | B176 | Removing an output during the final check can leave the original eligible for deletion. | met (macOS) | `losing_an_output_while_verifying_the_input_keeps_the_original`: passes at HEAD (ok); fails under M3-outputs-last |
 | B180 | Temporary copies of private recordings can be readable by others in a shared folder. | met (macOS) | `interrupted_edit_leaves_private_audio_private`: passes at HEAD (ok); fails under M-B180 |
 | B183 | A same-size edit that preserves the modification time can escape the final deletion check on Unix. | met (macOS) | `restored_modification_time_does_not_hide_an_edit`: passes at HEAD (ok); fails under M4-no-ctime |
-| B186 | An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy. | met (macOS) | `abandoned_edit_is_cleaned_only_when_the_sibling_still_matches`: passes at HEAD (ok); fails under M-B186 |
+| B186 | An unreadable recovery record can be discarded on restart. A stopped edit can also leave a hidden audio copy. | met (macOS) | `abandoned_edit_is_cleaned_only_when_the_sibling_still_matches`: passes at HEAD (ok); fails under M-B186<br>`verified_write_can_retry_after_reopening_a_rolled_back_album`: passes at HEAD (ok); fails under M-B144; fails under M-B186b |
 | B190 | Change Release can remove outputs after an original disappears during verification. Interrupted Undo can leave a hidden audio copy. | met (macOS) | `losing_a_verified_source_keeps_every_output`: passes at HEAD (ok); fails under M-B190a<br>`interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage`: passes at HEAD (ok); fails under M-B190b |
 | B194 | Undoing two successive edits to one recording can leave the earlier tags inaccessible. | met (macOS) | `consecutive_verified_edits_undo_in_reverse_across_restarts`: passes at HEAD (ok); fails at a2f35f8^ with the test applied |
 | B198 | Recovery can overlook an interrupted repeat of the same edit, blocking retry and earlier Undo. | met (macOS) | `interrupted_identical_edit_can_retry_and_undo_both_jobs`: passes at HEAD (ok); fails at 6326fa5^ with the test applied |
