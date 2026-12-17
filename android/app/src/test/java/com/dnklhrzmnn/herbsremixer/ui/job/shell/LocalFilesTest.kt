@@ -61,4 +61,10 @@ class LocalFilesTest {
         val path = pick("Music/mine", listed = listOf("a.mp3", "b.mp3"), onDisk = listOf("a.mp3", "b.mp3"))
         assertEquals(File(Environment.getExternalStorageDirectory(), "Music/mine").path, path)
     }
+
+    // A cover or a note another app left there is hidden by path too, but no song is: the folder is still read in place.
+    @Test fun aHiddenPictureBesideReadableSongsDoesNotForceACopy() {
+        val path = pick("Music/covered", listed = listOf("a.mp3", "cover.jpg", "notes.txt"), onDisk = listOf("a.mp3"))
+        assertEquals(File(Environment.getExternalStorageDirectory(), "Music/covered").path, path)
+    }
 }

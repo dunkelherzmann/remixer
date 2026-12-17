@@ -72,7 +72,7 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
 
     /**
      * Without a media permission Android lists only the app's own files in a shared folder, so a folder of songs
-     * another app put there looks empty by path. The path serves only when it shows every document the provider does.
+     * another app put there looks empty by path. The path serves only when it shows every song (and folder) the provider does.
      */
     private fun pathShowsAll(tree: Uri, docId: String, dir: File): Boolean {
         val onDisk = dir.list()?.toSet() ?: return false
@@ -84,8 +84,10 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
                 var all = true
                 while (all && c.moveToNext()) {
                     val name = c.getString(1) ?: continue
-                    all = name in onDisk &&
-                        (c.getString(2) != DocumentsContract.Document.MIME_TYPE_DIR || pathShowsAll(tree, c.getString(0), File(dir, name)))
+                    val folder = c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
+                    // Only songs and the folders that may hold them count: a cover another app left is hidden too.
+                    if (!folder && name.substringAfterLast('.', "").lowercase() !in AUDIO) continue
+                    all = name in onDisk && (!folder || pathShowsAll(tree, c.getString(0), File(dir, name)))
                 }
                 all
             } ?: true
