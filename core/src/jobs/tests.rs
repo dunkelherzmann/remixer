@@ -3153,3 +3153,86 @@ fn undo_during_identification_counts_the_restored_tracks() {
         }
     );
 }
+
+/// B41: Windows flushes a file only through a handle that may write; through a read-only one it denies access. The
+/// recovery journal (saved over an earlier one) and a staged track are both flushed before they are renamed.
+#[test]
+fn journal_and_staged_track_are_flushed_through_writable_handles() {
+    use std::io::Write;
+    let env = Env::new("flush-handles");
+    let root = env.dir.join("data");
+    save_journal(&root, 41, &Journal::default()).unwrap();
+    save_journal(&root, 41, &Journal::default()).unwrap();
+    std::fs::create_dir_all(env.out()).unwrap();
+    let dest = env.out().join("flushed.wav");
+    super::publication::write(
+        &root,
+        41,
+        &dest,
+        |_, mut file| {
+            file.write_all(b"staged audio")
+                .map_err(|e| JobError::Io(e.to_string()))
+        },
+        |_| Ok(()),
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), b"staged audio");
+}
+
+/// B134: a planned path joins the output folder and the naming pattern's folders ("Artist/Album (Year)/NN Title")
+/// with the platform's own separator only. On Windows it read `C:\...\out\Artist/Album (2008)/01 Title.wav`.
+#[test]
+fn planned_paths_use_only_the_platforms_separator() {
+    let env = Env::new("separators");
+    let path = env.track("a", 300.0, 21.0);
+    let r = env.runner();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&path))]).unwrap()[0];
+    idle(&r);
+    let job = r.job(id).unwrap();
+    let plan = r.plan(&mut r.lock(), &job).unwrap();
+    let foreign = if cfg!(windows) { '/' } else { '\\' };
+    assert!(!plan.files.is_empty());
+    for f in &plan.files {
+        let dest = f.dest.display().to_string();
+        assert!(f.dest.starts_with(env.out()), "{dest}");
+        assert!(!dest.contains(foreign), "{dest}");
+        // The pattern's folders are real path components, not one name with slashes in it.
+        assert!(
+            f.dest.strip_prefix(env.out()).unwrap().components().count() >= 3,
+            "{dest}"
+        );
+    }
+}
+
+/// B210: where the volume has no exclusive rename, a track is published by copying into a new file. That copy is
+/// private too.
+#[test]
+#[cfg(unix)]
+fn queued_copy_fallback_is_private() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let env = Env::new("queued-copy-private");
+    let r = env.runner();
+    let path = env.track("a", 300.0, 21.0);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&path))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &path).unwrap();
+    super::publication::NO_EXCLUSIVE_RENAME.with(|c| c.set(true));
+    let written = r.write_verified(id, true);
+    super::publication::NO_EXCLUSIVE_RENAME.with(|c| c.set(false));
+    written.unwrap();
+    assert!(
+        super::publication::COPIED.with(|c| c.get()) > 0,
+        "the copy fallback ran"
+    );
+    let files = files_in(&env.out());
+    assert!(!files.is_empty());
+    for file in files {
+        assert_eq!(
+            fs::metadata(&file).unwrap().permissions().mode() & 0o077,
+            0,
+            "{}",
+            file.display()
+        );
+    }
+}

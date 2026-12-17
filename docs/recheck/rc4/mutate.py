@@ -47,7 +47,7 @@ MUTANTS = [
 ]
 
 
-EXTRA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutants.json")
+EXTRA = os.environ.get("MUTANTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutants.json")
 if os.path.exists(EXTRA):
     for m in json.load(open(EXTRA)):
         MUTANTS.append((m["id"], m["entries"], m["file"], m["old"], m["new"], None, m["tests"]))

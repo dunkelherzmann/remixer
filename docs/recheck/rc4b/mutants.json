@@ -1,0 +1,106 @@
+[
+ {
+  "id": "M-B41a",
+  "entries": [
+   "B41"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "        .and_then(|()| fs::File::options().write(true).open(&tmp)?.sync_all())",
+  "new": "        .and_then(|()| fs::File::open(&tmp)?.sync_all())",
+  "tests": [
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles"
+  ],
+  "why": "the journal's new copy is flushed through a read-only handle again, which Windows refuses (access denied)"
+ },
+ {
+  "id": "M-B41b",
+  "entries": [
+   "B41"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "        let mut staged = file.try_clone().map_err(error)?;",
+  "new": "        let mut staged = File::open(&pending.stage).map_err(error)?;",
+  "tests": [
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles"
+  ],
+  "why": "the staged track is flushed through a read-only handle again, which Windows refuses (access denied)"
+ },
+ {
+  "id": "M-B134a",
+  "entries": [
+   "B134"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "                volume_index: (id.volume_serial_number(), id.file_index()),",
+  "new": "                volume_index: { let _ = &id; (0, 0) },",
+  "tests": [
+   "hrx-core:a_replacement_under_the_staged_name_is_not_the_staged_file"
+  ],
+  "why": "on Windows the key is the creation time alone again, which NTFS tunnelling hands to a file made under the moved stage's name"
+ },
+ {
+  "id": "M-B134b",
+  "entries": [
+   "B134"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "old": "                    .replace('/', std::path::MAIN_SEPARATOR_STR),",
+  "new": "                    .to_owned(),",
+  "tests": [
+   "hrx-core:planned_paths_use_only_the_platforms_separator"
+  ],
+  "why": "the naming pattern's '/' stays in the planned path, after the output folder's '\\\\'"
+ },
+ {
+  "id": "M-B208",
+  "entries": [
+   "B208"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "old": "        *out = pin;",
+  "new": "        let _ = &pin;",
+  "tests": [
+   "hrx-core:undo_lets_go_of_its_temporary_file_before_replacing_the_recording"
+  ],
+  "why": "Undo keeps its write handle on the temporary file while ReplaceFileW needs exclusive access to it (sharing violation)"
+ },
+ {
+  "id": "M-B210b",
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "old": "        let mut out = crate::tags::private_part(&self.dest, false)?;",
+  "new": "        let mut out = File::create_new(&self.dest)?;",
+  "tests": [
+   "hrx-core:queued_copy_fallback_is_private"
+  ],
+  "why": "RC4's M-B210, now reached: the copy fallback makes the published file with the default mode (0o666 & ~umask)"
+ },
+ {
+  "id": "M-B57b",
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "        let uri = path\n            .to_str()\n            .ok_or_else(|| invalid(InvalidCode::NotUtf8Path))?\n            .to_owned();",
+  "new": "        let uri = path.to_string_lossy().into_owned();",
+  "tests": [
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names"
+  ],
+  "why": "a file name that isn't UTF-8 is queued under a lossy name that displays like another (Linux only: a Mac name is always UTF-8)"
+ },
+ {
+  "id": "M-B57c",
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "old": "    String::from_utf8(out).map_err(|_| invalid(InvalidCode::NotUtf8Path))\n}",
+  "new": "    Ok::<_, BackendError>(String::from_utf8_lossy(&out).into_owned())\n}",
+  "tests": [
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names"
+  ],
+  "why": "a file:// address with bytes that aren't UTF-8 decodes to a lossy path again"
+ }
+]
