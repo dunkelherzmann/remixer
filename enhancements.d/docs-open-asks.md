@@ -1,0 +1,6 @@
+- [ ] 2026-12-16 **Look up lyrics through LRCLIB, opt-in.** The lyrics study found LRCLIB costs nothing: look up only when I turn it on, keep lyrics a track already has, and let me review uncertain matches. Waits on my approval to build.
+  - [ ] Android
+  - [ ] Windows
+  - [ ] macOS
+- [ ] 2026-12-17 **Republish the GitHub release with the new app ID.** v0.1.311, the Latest release, still carries the old ID `com.oldname.*`. Waits on my word to republish.
+  - [ ] Android
