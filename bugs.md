@@ -60,9 +60,8 @@ Bug reports, in order. Ticked once fixed.
 
 - [ ] The desktop editor can show the wrong release after choosing a reissue, and duplicate track numbers on different discs can assign the wrong track.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
-  I still need proof on macOS: no test reaches the chosen reissue's details or the disc-aware track match (RC6b).
 - [ ] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
   - [ ] Linux
   - [x] macOS
@@ -275,9 +274,8 @@ Bug reports, in order. Ticked once fixed.
   - [x] macOS
 - [ ] A blocked output folder can send a tracklist or cover image to Documents without asking.
   - [ ] Linux
-  - [ ] macOS
+  - [x] macOS
   - [ ] Windows
-  I still need proof of the cover clause on macOS: the tracklist clause is proved, the cover image's fallback has no test (RC6b).
 - [ ] Changing the cover size after matching can still write artwork from the previous setting.
   - [ ] Linux
   - [x] macOS

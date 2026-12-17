@@ -1,0 +1,38 @@
+{
+ "M-B53-version": {
+  "entries": [
+   "B53"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc": "FAILED"
+  }
+ },
+ "M-B53-disc": {
+  "entries": [
+   "B53"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:a_chosen_reissue_shows_its_own_details_and_matches_by_disc": "FAILED"
+  }
+ },
+ "M-B231-cover": {
+  "entries": [
+   "B231"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:desktop_refused_cover_stays_out_of_documents": "ok"
+  },
+  "mutated": {
+   "hrx-core:desktop_refused_cover_stays_out_of_documents": "FAILED"
+  }
+ }
+}

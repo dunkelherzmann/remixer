@@ -250,6 +250,33 @@ fn changing_cover_size_after_lookup_writes_the_reviewed_size() {
     assert_eq!(std::fs::read(image).unwrap(), LIGHT);
 }
 
+/// B231: a desktop folder that takes the songs but refuses the cover image beside them fails the write; the
+/// picture never goes to Documents without asking.
+#[test]
+#[cfg(not(target_os = "android"))]
+fn desktop_refused_cover_stays_out_of_documents() {
+    let mut env = Env::new("desktop-refused-cover");
+    Arc::get_mut(&mut env.fake).unwrap().covers = true;
+    let r = env.runner();
+    let a = env.track("a", 300., 21.);
+    let mut settings = r.settings();
+    settings.save_cover_jpg = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    let music = env.out().join("Music");
+    *write::REFUSE_COVERS_IN.lock().unwrap() = Some(music.clone());
+    let result = r.write_verified(id, false);
+    *write::REFUSE_COVERS_IN.lock().unwrap() = None;
+    assert!(result.is_err(), "{result:?}");
+    assert!(!env.out().join("Documents").exists());
+    r.write_verified(id, false).unwrap();
+    let out = files_in(&music);
+    assert!(out.iter().any(|p| p.ends_with("cover.png")), "{out:?}");
+    assert!(!env.out().join("Documents").exists());
+}
+
 #[cfg(all(unix, not(target_os = "android")))]
 #[test]
 fn desktop_retry_keeps_tracklist_in_the_chosen_folder() {
