@@ -17,12 +17,12 @@ herbs-remixer/pictures`, every suite ok).
 | E116 | pending | |
 | E138 | met (macOS) | Live: on `test-nogap.mp3`, Detect Silence found no cut. In Manual timing I set Number of tracks to 3, pressed Update, typed ends 1:00 and 2:00 (starts followed), then Apply gave three 1:00 tracks (`live/e138-manual-timing-typed.png`, `live/e138-manual-applied.png`) |
 | B35 | met (macOS) | Live, no key, search off: the CUE job said "Use the cue sheet to review track times", Check cuts showed Tone 1–6 from the sheet, and Export Tracklist wrote six lines (`live/b35-cue-offline-check-cuts.png`, `live/b35-tracklist.txt`). Android not checked here |
-| B110 | met (macOS) | Live: selecting row 6 selects Tone 6 alone; split point 5 at 3:30 and "6 Tone 6" are shown (`live/b110-last-track-selected.png`) |
+| B110 | met (macOS) | Live only (d1d010b's revert run matched no test): selecting row 6 selects Tone 6 alone; split point 5 at 3:30 and "6 Tone 6" are shown (`live/b110-last-track-selected.png`) |
 | B261 | pending | |
 | B273 | pending | |
 | B367 | pending | |
 | B371 | pending | |
-| B381 | met (macOS), new bug found | Live: after Undo the status reads "Identifying tracks · 0 of 3 complete", the completed count and not track zero. But the total was 3 while the job held 1 track (`live/b381-after-undo.png`); I'm filing that as a new bug |
+| B381 | pending | Live: just after Undo (3 manual cuts back to 1 track) the window briefly read "Identifying tracks · 0 of 3 complete": the completed count, not track zero, but with a total of 3 for one track. Seen in a computer-use capture only; `live/b381-after-undo.png` was taken after it settled and doesn't show it. Retake it before judging or filing the stale total |
 | B385 | met | `album_timings_keep_titles_when_reviewing_the_same_release` fails with e477da3's source reverted |
 | B389 | met | `album_timings_reidentify_replacement_cuts_until_undo` fails with e477da3's source reverted |
 | B393 | pending | 0c4bf94's revert doesn't compile with its test; needs a behaviour-only revert |
