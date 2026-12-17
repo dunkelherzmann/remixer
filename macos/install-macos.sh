@@ -60,6 +60,13 @@ privileged() { (exec < /dev/tty; sudo "$@"); }
 move() {
     if [ -w "$dir" ]; then mv "$@"; else privileged mv "$@"; fi
 }
+# Serialize the final check and replacement across concurrent installs.
+lock=$dir/.remixer-install.lock
+lock_op() {
+    if [ -w "$dir" ]; then "$@" "$lock"; else privileged "$@" "$lock"; fi
+}
+lock_op mkdir || fail "Another installer may be running. Check $lock before retrying."
+trap 'lock_op rmdir; rm -rf "$stage"' EXIT
 running=no
 if [ -e "$dest" ] || [ -L "$dest" ]; then
     validate "$dest"
@@ -92,11 +99,11 @@ JS
     fi
     move "$dest" "$stage/previous.app"
 fi
-if ! move -n "$app" "$dest" || [ -d "$app" ]; then
+if ! move -n "$app" "$dir/" || [ -d "$app" ]; then
     if [ -d "$stage/previous.app" ]; then
         move -n "$stage/previous.app" "$dest" || :
         if [ -d "$stage/previous.app" ]; then
-            trap - EXIT
+            trap 'lock_op rmdir' EXIT
             fail "Previous copy saved in $stage"
         fi
     fi
