@@ -505,11 +505,17 @@ mod tests {
 
     #[test]
     fn no_album_match_offers_one_way_on_and_no_dead_end() {
+        use hrx_core::model::AddWay;
         let backend = hrx_ffi::api::fake_backend();
-        for id in [1, 3] {
-            backend
-                .set_hints(id, Some("Nobody".into()), Some("No Such Album".into()))
-                .unwrap();
+        for way in [AddWay::SplitLongFile, AddWay::TagTracks] {
+            let uri = format!("content://test/Nobody - Nowhere {way:?}.flac");
+            backend.add(vec![uri.clone()], way).unwrap();
+            let id = backend
+                .start()
+                .unwrap()
+                .into_iter()
+                .find(|&id| backend.job(id).unwrap().files[0].uri == uri)
+                .expect("the added file starts a job");
             assert!(backend.candidates(id).unwrap().candidates.is_empty());
             let job = backend.job(id).unwrap();
             let long = job.kind == JobKind::SplitLongFile;
@@ -522,7 +528,15 @@ mod tests {
                 view.show(ui, backend.as_ref(), None, id).unwrap();
             });
             let shown = |label| crate::ui_test::find(&output, label).is_some();
-            assert_eq!(shown("Next: check cuts"), long, "job {id}");
+            let texts: Vec<_> = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(shown("Next: check cuts"), long, "{:?} {texts:?}", job.state);
             assert!(
                 !shown("Check cuts first") && !shown("Review cuts"),
                 "job {id}"

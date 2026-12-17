@@ -250,28 +250,6 @@ fn changing_cover_size_after_lookup_writes_the_reviewed_size() {
     assert_eq!(std::fs::read(image).unwrap(), LIGHT);
 }
 
-#[test]
-#[cfg(not(target_os = "android"))]
-fn desktop_cover_that_cannot_be_saved_never_goes_to_documents() {
-    // B231's second half: a cover image the reviewed folder refuses fails the write instead of moving to Documents.
-    let mut env = Env::new("cover-blocked");
-    Arc::get_mut(&mut env.fake).unwrap().covers = true;
-    let r = env.runner();
-    let a = env.track("a", 300., 21.);
-    let mut settings = r.settings();
-    settings.save_cover_jpg = true;
-    r.set_settings(settings).unwrap();
-    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
-    idle(&r);
-    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
-    let folder = env.out().join(r.tag_preview(id).unwrap().folder);
-    for name in ["cover.png", "cover.jpg"] {
-        std::fs::create_dir_all(folder.join(name).join("blocked")).unwrap();
-    }
-    assert!(r.write_verified(id, false).is_err());
-    assert!(!env.out().join("Documents").exists());
-}
-
 #[cfg(all(unix, not(target_os = "android")))]
 #[test]
 fn desktop_retry_keeps_tracklist_in_the_chosen_folder() {

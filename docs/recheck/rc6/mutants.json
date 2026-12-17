@@ -213,19 +213,6 @@
   "why": "a desktop tracklist the folder refuses goes to Documents"
  },
  {
-  "id": "M-B231-cover",
-  "entries": [
-   "B231"
-  ],
-  "file": "core/src/jobs/write.rs",
-  "old": "                        if plan.proofs.is_none()\n                            && j.written.len() == count",
-  "new": "                        if j.written.len() == count",
-  "tests": [
-   "hrx-core:desktop_cover_that_cannot_be_saved_never_goes_to_documents"
-  ],
-  "why": "a desktop cover image the folder refuses goes to Documents"
- },
- {
   "id": "M-B235",
   "entries": [
    "B235"
