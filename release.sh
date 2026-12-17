@@ -2,11 +2,12 @@
 # Stage the four packages from a release build in a new directory.
 # Only --attach sends files to an existing draft, on a requested release.
 set -eu
+unset CDPATH
 version=${1:?Usage: release.sh X.Y.Z package-directory new-directory [--attach]}
 case $version in *[!0-9.]*) exit 2 ;; esac
 echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
 [ "$#" = 3 ] || { [ "$#" = 4 ] && [ "$4" = --attach ]; } || exit 2
-out=$3
+case $3 in /*) out=$3 ;; *) out=$PWD/$3 ;; esac
 root=$(dirname "$0")
 stem=Herbs-Remixer-$version
 win=$stem-Windows-x64

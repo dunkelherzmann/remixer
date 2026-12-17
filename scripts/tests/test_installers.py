@@ -63,3 +63,26 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((root / "installed").exists())
             self.assertIn("Reopening", result.stdout)
+
+    def test_release_ignores_cdpath(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = root / "previous/out"
+            old.mkdir(parents=True)
+            stem = "Herbs-Remixer-1.2.3-"
+            exe = stem + "Windows-x64.exe"
+            (old / exe).write_bytes(b"keep")
+            for suffix in ("Linux-x86_64.flatpak", "Android.apk", "macOS-arm64.zip"):
+                (root / (stem + suffix)).write_bytes(b"package")
+            with zipfile.ZipFile(root / (stem + "Windows-x64.zip"), "w") as archive:
+                archive.writestr(exe, b"setup")
+            result = subprocess.run(
+                ["sh", ROOT / "release.sh", "1.2.3", ".", "out"], cwd=root,
+                env=dict(os.environ, CDPATH=str(old.parent)), capture_output=True)
+            self.assertEqual((old / exe).read_bytes(), b"keep")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = (root / "out/SHA256SUMS.txt").read_text()
+            self.assertIn(hashlib.sha256(b"setup").hexdigest(), manifest)
+            for name in ("install-macos.sh", "install-linux.sh", "install-windows.ps1"):
+                self.assertIn(name, manifest)
