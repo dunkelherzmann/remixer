@@ -476,6 +476,14 @@ class QueueShellTest {
     @Test fun picturePauseTooltip() = pauseTip(dark = false, name = "queue-pause-tooltip")
     @Test fun picturePauseTooltipDark() = pauseTip(dark = true, name = "queue-pause-tooltip-dark")
 
+    @Test fun theSelectionIconExplainsItselfOnLongPress() {
+        open(mockup())
+        compose.onNodeWithContentDescription("Select jobs to remove").performTouchInput { longClick() }
+        compose.onNodeWithText("Unfinished jobs will stop. Files stay intact. Jobs writing files stay in the queue.").assertExists()
+        // The selection sheet repeats that sentence; a long press shows the tip and leaves the sheet closed.
+        compose.onNodeWithText("Review selection", substring = true).assertDoesNotExist()
+    }
+
     private fun resumeTip(dark: Boolean, name: String) {
         open(mockup(paused = true), dark = dark)
         compose.onNodeWithText("Resume All").performTouchInput { longClick() }

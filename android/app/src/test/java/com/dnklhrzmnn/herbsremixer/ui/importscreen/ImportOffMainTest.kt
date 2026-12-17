@@ -8,7 +8,9 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import com.dnklhrzmnn.herbsremixer.nav.Dest
@@ -28,7 +30,7 @@ import org.robolectric.annotation.Config
 class ImportOffMainTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun addRunsOffTheMainThread() {
+    @Test fun addAndUndoRunOffTheMainThread() {
         val core = ImportWorkTest.Core()
         val onMain = mutableListOf<Boolean>()
         core.beforeAdd = { synchronized(onMain) { onMain += Looper.myLooper() == Looper.getMainLooper() } }
@@ -54,5 +56,14 @@ class ImportOffMainTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf(false), synchronized(onMain) { onMain.toList() })
         assertEquals(listOf(picked.map { it.toString() }), core.adds.map { it.first })
+        // B339: Undo after Clear All copies the files back from their provider; that must not block the screen.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Clear All").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Clear All").performClick()
+        // Clear All runs off the main thread too; its note with Undo comes once it is done.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(5_000) { synchronized(onMain) { onMain.size == 2 } }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(false, false), synchronized(onMain) { onMain.toList() })
     }
 }
