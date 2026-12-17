@@ -3098,3 +3098,28 @@ fn automatic_and_explicit_tracklists_keep_their_mode_on_restart() {
     idle(&r);
     assert_eq!(r.export_tracklist(id).unwrap(), manual);
 }
+
+#[test]
+fn undo_during_identification_counts_the_restored_tracks() {
+    let env = Env::new("undo-progress");
+    let r = env.runner();
+    manual(&r);
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    idle(&r);
+    let detected = r.job(id).unwrap().split_points;
+    assert_eq!(detected.len(), 2);
+    r.set_split_points(id, vec![]).unwrap();
+    idle(&r);
+    r.restore_splits(id, detected, None, true).unwrap();
+    // The worker starts identifying the three tracks, then the user presses Undo.
+    let (running, gen, _) = r.shared.next().unwrap();
+    assert_eq!(running, id);
+    r.shared.progress(id, gen, Phase::Fingerprinting, 0, 3);
+    r.restore_splits(id, vec![], None, true).unwrap();
+    assert_eq!(
+        state(&r, id),
+        JobState::Fingerprinting {
+            progress: Progress { done: 0, total: 1 }
+        }
+    );
+}
