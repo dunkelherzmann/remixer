@@ -34,3 +34,7 @@ The Linux clone lacked ee43bce. I used a local archive of 56a548f with `VERSION.
 | B279 | Met | The 9,686,896-byte bundle and its 35,594,320-byte executable contained zero copies of `/home/` or the checkout name. I found 6 copies of `/builder` and 1,281 of `/source` in the executable. |
 | B283 | Met | I set the same dummy key as on Windows. The trace showed `unset ACOUSTID_CLIENT_KEY`. The bundle and executable each had zero matches for the value. |
 | B287 | Met | Both the source and target paths contained a space. The bundle built and installed under a private `FLATPAK_USER_DIR`. Its executable matched the SDK output with `cmp` and contained 0.1.433 twice. The desktop deployment still started with `4bbbf16b354e`. |
+| B77 | Met | I ran `sh -x linux/test-window.sh target/sdk/release/herbs-remixer`. The real picker opened the CUE twice under Xvfb with a private runtime. The desktop mount IDs stayed at 362 for doc and 1799 for gvfs. |
+| B411 | Met in one run | The script exited 0 after Write and confirmation. It checked the empty queue, compared the tracklist with `00:00 Opening` and `00:20 Finale`, and printed `Mix.cue: OK` and `Mix.wav: OK` both before and after the write. Cleanup checked both private mounts. The parent directory was empty and I verified its removal. |
+
+The window log included a wsdd monitor warning and bus connection warnings at shutdown. I saw no directory removal error. One pass cannot exclude an intermittent cleanup failure.
