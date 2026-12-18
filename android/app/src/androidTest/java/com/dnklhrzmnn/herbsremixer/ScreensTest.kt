@@ -105,9 +105,13 @@ class ScreensTest {
         back(); back(); back()
     }
 
+    /**
+     * Each dialog is closed by its own button, not Back: after ManualEditorDeviceTest's activity the dialog's window
+     * can show without taking key focus (mCurrentFocus stays MainActivity's), and Back then misses it (ST1).
+     */
     private fun menuDialogs(mode: String) {
-        tap("Menu"); tap("About Herb's Remixer"); shot("about-$mode"); back()
-        tap("Menu"); tap("Help"); shot("help-$mode"); back()
+        tap("Menu"); tap("About Herb's Remixer"); shot("about-$mode"); tap("Close")
+        tap("Menu"); tap("Help"); shot("help-$mode"); tapDesc("Back: close Help")
         tap("Menu"); tap("Quit Herb's Remixer"); shot("quit-$mode"); tap("Cancel")
     }
 
@@ -151,10 +155,16 @@ class ScreensTest {
         }
     }
 
+    /** Taps the control its description names (an icon button). */
+    private fun tapDesc(desc: String) {
+        (device.wait(Until.findObject(By.desc(desc)), 10_000) ?: missing(desc)).click()
+        settle()
+    }
+
     /** Taps the text; a sheet still sliding in can swap its node meanwhile, so a stale one is looked up again. */
     private fun tap(text: String) {
         repeat(3) {
-            val o = device.wait(Until.findObject(By.text(text)), 10_000) ?: error("no \"$text\" on screen")
+            val o = device.wait(Until.findObject(By.text(text)), 10_000) ?: missing(text)
             try {
                 o.click()
                 settle()
@@ -166,6 +176,19 @@ class ScreensTest {
         error("\"$text\" kept changing under the tap")
     }
 
+    /** A miss leaves the screen's hierarchy and the window and activities in focus beside the pictures, then fails. */
+    private fun missing(text: String): Nothing {
+        val dir = outDir()
+        device.dumpWindowHierarchy(File(dir, "missing.xml"))
+        val window = shell("dumpsys window").lines().filter { l -> WINDOW_KEYS.any { it in l } }
+        val tasks = shell("dumpsys activity activities").lines().filter { "Hist #" in it || "ResumedActivity" in it }
+        File(dir, "missing.txt").writeText((window + tasks).joinToString("\n") + "\n")
+        error("no \"$text\" on screen (missing.xml, missing.txt)")
+    }
+
+    private fun outDir() = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+        ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
+
     private fun back() { device.pressBack(); settle() }
 
     private fun settle() { device.waitForIdle(); SystemClock.sleep(1_200) }
@@ -174,9 +197,7 @@ class ScreensTest {
 
     private fun shot(name: String) {
         if (!shooting) return
-        val dir = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-            ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
-        device.takeScreenshot(File(dir, "$name.png"))
+        device.takeScreenshot(File(outDir(), "$name.png"))
     }
 
     private fun input(pushed: String, to: String): File {
@@ -198,5 +219,6 @@ class ScreensTest {
         const val PUSHED = EndToEndTest.PUSHED
         val OUTPUTS = EndToEndTest.OUTPUTS
         val BRAD = EndToEndTest.BRAD
+        val WINDOW_KEYS = listOf("mCurrentFocus", "mFocusedApp", "mRotation", "mInputMethodWindow", "isImeShowing")
     }
 }
