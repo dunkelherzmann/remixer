@@ -1,0 +1,26 @@
+{
+ "M-B359-wrote": {
+  "entries": [
+   "B359"
+  ],
+  "file": "desktop/src/main.rs",
+  "at_head": {
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular": "FAILED"
+  }
+ },
+ "M-B359-batch": {
+  "entries": [
+   "B359"
+  ],
+  "file": "desktop/src/views.rs",
+  "at_head": {
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:one_output_and_one_song_read_in_the_singular": "FAILED"
+  }
+ }
+}
