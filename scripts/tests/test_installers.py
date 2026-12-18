@@ -30,6 +30,8 @@ class InstallerTests(unittest.TestCase):
             command("sha256sum", "shasum -a 256")
             command("flatpak", """case "$1" in
                 ps) echo "org.herbsremixer.app $fixture_pid" ;;
+                info) [ -e old-installed ] ;;
+                uninstall) echo "$4" > uninstalled; [ ! -e uninstall-fails ] ;;
                 install) echo installed > installed ;;
                 run) echo reopened > reopened ;;
             esac""")
@@ -63,6 +65,50 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((root / "installed").exists())
             self.assertIn("Reopening", result.stdout)
+            self.assertFalse((root / "uninstalled").exists())
+
+            # Moves v0.2.2's queue and settings to the new ID, then removes the old app.
+            home = root / "home"
+            data = home / ".var/app/org.herbsremixer.app/data/herbs-remixer"
+            data.mkdir(parents=True)
+            (data / "queue.json").write_text("[1]")
+            (root / "old-installed").touch()
+            result = subprocess.run(["sh"], cwd=root, input=script, text=True, capture_output=True,
+                                    timeout=10, env=dict(os.environ, HOME=str(home),
+                                    PATH=f"{root}:{os.environ['PATH']}", fixture_pid="0"))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            moved = home / ".var/app/com.dnklhrzmnn.herbsremixer/data/herbs-remixer/queue.json"
+            self.assertEqual(moved.read_text(), "[1]")
+            self.assertEqual((root / "uninstalled").read_text().strip(), "org.herbsremixer.app")
+
+            # Never overwrites data the new app already has.
+            data.mkdir()
+            (data / "queue.json").write_text("[old]")
+            result = subprocess.run(["sh"], cwd=root, input=script, text=True, capture_output=True,
+                                    timeout=10, env=dict(os.environ, HOME=str(home),
+                                    PATH=f"{root}:{os.environ['PATH']}", fixture_pid="0"))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(moved.read_text(), "[1]")
+            self.assertEqual((data / "queue.json").read_text(), "[old]")
+
+            # Moves a hand-removed install's leftover data; a failed uninstall still finishes.
+            import shutil
+            shutil.rmtree(moved.parent)
+            (root / "old-installed").unlink()
+            (root / "uninstalled").unlink()
+            result = subprocess.run(["sh"], cwd=root, input=script, text=True, capture_output=True,
+                                    timeout=10, env=dict(os.environ, HOME=str(home),
+                                    PATH=f"{root}:{os.environ['PATH']}", fixture_pid="0"))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(moved.read_text(), "[old]")
+            self.assertFalse((root / "uninstalled").exists())
+            (root / "old-installed").touch()
+            (root / "uninstall-fails").touch()
+            result = subprocess.run(["sh"], cwd=root, input=script, text=True, capture_output=True,
+                                    timeout=10, env=dict(os.environ, HOME=str(home),
+                                    PATH=f"{root}:{os.environ['PATH']}", fixture_pid="0"))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Could not remove the old", result.stderr)
 
     def test_release_ignores_cdpath(self):
         import zipfile

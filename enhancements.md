@@ -48,9 +48,9 @@ My requests in order. Ticked once shipped.
   in part superseded by E124 (2026-12-16): the Keep/Delete files question went with it.
 - [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
   - [x] Android
-- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
-  - [ ] Android
-  I have the local tag only. I still need to verify the published APK, checksum and instructions.
+- [x] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
+  - [x] Android
+  Published in [v0.2.2](https://github.com/dunkelherzmann/remixer/releases/tag/v0.2.2) (release 488224923), 2026-12-18: the APK, its checksum and install notes. I downloaded every file from releases/latest and all checksums matched. The APK is versionCode 200002 and is signed with the same certificate as the Pixel's 0.1.434, so it updates that copy.
 
 ## 2026-12-16
 
@@ -70,11 +70,11 @@ My requests in order. Ticked once shipped.
   - [ ] macOS
   - [ ] Windows
   Not met in RC8f (docs/recheck/RC8-desktop-look.md): Review & save centres its columns and compact Find album ends on half a row (RC8g).
-- [ ] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
-  I still need to verify all three published packages, their checksums and installation instructions.
+- [x] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+  Published in [v0.2.2](https://github.com/dunkelherzmann/remixer/releases/tag/v0.2.2), 2026-12-18. Each package was built on its own computer. The public install scripts verified the checksums and installed 0.2.2 on the Mac, on Linux (Flatpak) and on Windows (Program Files, all users).
 - [ ] Clear the desktop queue in one operation. Select all, deselect all or choose individual jobs.
   - [ ] Linux
   - [x] macOS
@@ -170,8 +170,8 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
   - [ ] Android
   I could not verify an update flow on any platform. Immich² comes first.
-- [ ] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Flatpak keeps `org.herbsremixer.app` for now; moving it means carrying my queue and settings over from the old `~/.var/app` folder.
-  - [ ] Linux
+- [x] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Mac bundle and the Flatpak now use `com.dnklhrzmnn.herbsremixer`, like Android. The installers close and replace a copy with the old `org.herbsremixer.app` ID; on Linux they first move my queue and settings into the new app's `~/.var/app` folder, and keep them if the new folder already exists.
+  - [x] Linux
 - [ ] 2026-12-17 (Mac, Linux, Windows, Android): **Tag by hand and choose online matches.** Compare taggers and let me search free databases myself when automatic tagging fails. Apply shared album, artist, cover and year once, then type each track name.
   - [ ] Mac
   - [ ] Linux
@@ -182,3 +182,7 @@ My requests in order. Ticked once shipped.
   - [x] Linux
   - [x] Windows
   Installed 0.1.602 with the key on the Mac and Windows and as the Linux Flatpak; on Linux a test copy identified an untagged, renamed copy of Brad Sucks' "Bad Sign" by fingerprint.
+- [x] 2026-12-17 (Mac, Linux, Windows): **One-line installers.** "Along with providing the installation files themselves as releases, can you add the following approach for all windows apps? irm https://github.com/dunkelherzmann/herbs-download-manager/releases/latest/download/install-windows.ps1 | iex. Also, can you create a macos and linux equivalent single-liner installer that gets the binary from our github repo and installs a local copy just like the irm / iex windows approach does?"
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows

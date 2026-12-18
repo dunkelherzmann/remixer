@@ -3,6 +3,6 @@ Type=Application
 Name=Herb's Remixer
 Comment=Split recordings and tag tracks
 Exec=herbs-remixer
-Icon=org.herbsremixer.app
+Icon=com.dnklhrzmnn.herbsremixer
 Categories=AudioVideo;Audio;AudioVideoEditing;
 Terminal=false

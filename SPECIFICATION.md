@@ -16,7 +16,9 @@ notifications, in Recents, in the Share sheet and in Settings ▸ Apps. Wherever
 uses "Remixer", the name the user will see there (the Import hint: "Or share files to Remixer from any app."). The repository is
 github.com/dunkelherzmann/remixer.
 
-The Android application ID and Kotlin namespace are `com.dnklhrzmnn.herbsremixer`.
+The Android application ID and Kotlin namespace, the Mac bundle identifier and the Linux Flatpak ID are all
+`com.dnklhrzmnn.herbsremixer`. Releases up to v0.2.2 used `org.herbsremixer.app` on Mac and Linux; the installers
+replace that copy, and on Linux they move its queue and settings over (`~/.var/app/<id>/data/herbs-remixer`).
 
 Every request in `enhancements.md` maps to a section here; the map is in §14.
 

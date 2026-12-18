@@ -62,7 +62,7 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
         if (u.authority != EXTERNAL_STORAGE) return null
         val id = if (tree) DocumentsContract.getTreeDocumentId(u) else DocumentsContract.getDocumentId(u)
         val (volume, rel) = id.split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-        if (rel.split('/').any { it == ".." }) return null
+        if (rel.split('/').any { it == ".." } || !isVolume(volume)) return null
         val top = if (volume == "primary") Environment.getExternalStorageDirectory() else File("/storage", volume)
         val f = File(top, rel)
         val readable = if (tree) f.isDirectory && f.list() != null && pathShowsAll(u, id, f)
@@ -155,6 +155,9 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
 
     companion object {
         private const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
+        /** A storage volume's name: "primary" or a card's ID such as 1A2B-3C4D, never a path. */
+        private val VOLUME = Regex("[A-Za-z0-9-]+")
+        internal fun isVolume(name: String) = name.matches(VOLUME)
         private val AUDIO = setOf("mp3", "flac", "m4a", "mp4", "aac", "ogg", "oga", "opus", "wav")
         /** The folder of its own each copy gets under `files/imports/` (see [fresh]). */
         private val COPY = Regex("/files/imports/\\d+-\\d+/")

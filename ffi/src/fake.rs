@@ -801,6 +801,76 @@ pub(crate) fn sample_picture(release_id: &str, back: bool) -> Vec<u8> {
     png
 }
 
+/// A 500 × 500 baseline JPEG in one colour: the first file's own cover in Edit Tags. Every 8 × 8 block is flat, so
+/// each carries only its DC value; quantisation is 1 and the Huffman tables hold just the codes it uses.
+pub(crate) fn sample_jpeg() -> Vec<u8> {
+    let side: u16 = 500;
+    let (r, g, b) = (0x6b as f32, 0x4f as f32, 0x8a as f32);
+    let ycc = [
+        0.299 * r + 0.587 * g + 0.114 * b,
+        128. - 0.168_736 * r - 0.331_264 * g + 0.5 * b,
+        128. + 0.5 * r - 0.418_688 * g - 0.081_312 * b,
+    ];
+    // A flat block's DC coefficient is 8 × (value − 128).
+    let dc = ycc.map(|v| (8. * (v.round() - 128.)) as i32);
+    let category = |v: i32| 32 - v.unsigned_abs().leading_zeros();
+    let mut dc_symbols: Vec<u8> = std::iter::once(0)
+        .chain(dc.iter().map(|&v| category(v) as u8))
+        .collect();
+    dc_symbols.sort_unstable();
+    dc_symbols.dedup();
+    let segment = |out: &mut Vec<u8>, marker: u8, data: &[u8]| {
+        out.extend([0xFF, marker]);
+        out.extend((data.len() as u16 + 2).to_be_bytes());
+        out.extend(data);
+    };
+    let mut jpg = vec![0xFF, 0xD8];
+    segment(&mut jpg, 0xE0, b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0");
+    let mut dqt = vec![0];
+    dqt.extend([1u8; 64]);
+    segment(&mut jpg, 0xDB, &dqt);
+    let mut sof = vec![8];
+    sof.extend(side.to_be_bytes());
+    sof.extend(side.to_be_bytes());
+    sof.extend([3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0]);
+    segment(&mut jpg, 0xC0, &sof);
+    // DC: every symbol 3 bits long (never the all-ones code); AC: end of block alone, 2 bits ("00").
+    let mut dht = vec![0x00, 0, 0, dc_symbols.len() as u8];
+    dht.extend([0u8; 13]);
+    dht.extend(&dc_symbols);
+    dht.extend([0x10, 0, 1]);
+    dht.extend([0u8; 14]);
+    dht.push(0x00);
+    segment(&mut jpg, 0xC4, &dht);
+    segment(&mut jpg, 0xDA, &[3, 1, 0x00, 2, 0x00, 3, 0x00, 0, 63, 0]);
+    let mut bits: Vec<bool> = Vec::new();
+    let mut put = |bits: &mut Vec<bool>, value: u32, len: u32| {
+        bits.extend((0..len).rev().map(|i| value >> i & 1 == 1));
+    };
+    let blocks = side.div_ceil(8) as usize;
+    for n in 0..blocks * blocks {
+        for &v in &dc {
+            let diff = if n == 0 { v } else { 0 };
+            let c = category(diff);
+            let code = dc_symbols.iter().position(|&s| s as u32 == c).unwrap() as u32;
+            put(&mut bits, code, 3);
+            let extra = if diff < 0 { diff - 1 } else { diff };
+            put(&mut bits, extra as u32 & ((1u32 << c) - 1), c);
+            put(&mut bits, 0, 2);
+        }
+    }
+    bits.resize(bits.len().div_ceil(8) * 8, true);
+    for byte in bits.chunks(8) {
+        let byte = byte.iter().fold(0u8, |a, &b| a << 1 | b as u8);
+        jpg.push(byte);
+        if byte == 0xFF {
+            jpg.push(0);
+        }
+    }
+    jpg.extend([0xFF, 0xD9]);
+    jpg
+}
+
 /// Rumours as one vinyl rip (the mockups' sample): 11 tracks, Side B after A6, a 12 s flip, and split point 3 with no
 /// quiet point near the release's offset. A6 runs 24 s longer than the release says and stays unmatched.
 const RUMOURS: [(&str, &str, u64, u64); 11] = [
@@ -2166,7 +2236,8 @@ impl Backend for Fake {
     }
 
     /// Sample values that vary: the album and artist from the hints, Jazz on the second song (Folk on the others),
-    /// no title on the last (its file name is offered), a 500 px JPEG on the first file only.
+    /// no title on the last (its file name is offered), a 500 px JPEG on the first file only (`sample_jpeg`, whose facts
+    /// are read from its bytes).
     fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
         self.with_job(job_id, |fj, _| {
             let job = &fj.job;
@@ -2230,12 +2301,9 @@ impl Backend for Fake {
                             disc_total: None,
                         },
                         suggested_title: last.then_some(stem),
-                        cover: (file == 0).then(|| CoverFacts {
-                            format: "JPEG".into(),
-                            width: 500,
-                            height: 500,
-                            bytes: 48_213,
-                        }),
+                        cover: (file == 0)
+                            .then(|| CoverFacts::of(&sample_jpeg()))
+                            .flatten(),
                     }
                 })
                 .collect();
@@ -2259,7 +2327,7 @@ impl Backend for Fake {
                         .as_ref()
                         .is_some_and(|d| d.cover == CoverEdit::Picked)
                 }),
-                Some(_) => None,
+                Some(id) => (fj.job.files.first().map(|f| f.id) == Some(id)).then(sample_jpeg),
             })
         })
     }
@@ -3103,6 +3171,21 @@ mod tests {
         assert_eq!(v.songs[2].tags.title, None);
         assert_eq!(v.songs[2].suggested_title.as_deref(), Some("C"));
         assert!(v.songs[0].cover.is_some() && v.songs[1].cover.is_none());
+        let own = f
+            .manual_cover(id, Some(v.songs[0].file_id))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            CoverFacts::of(&own),
+            v.songs[0].cover,
+            "the facts are the picture's own"
+        );
+        let facts = v.songs[0].cover.clone().unwrap();
+        assert_eq!(
+            (facts.format.as_str(), facts.width, facts.height),
+            ("JPEG", 500, 500)
+        );
+        assert_eq!(f.manual_cover(id, Some(v.songs[1].file_id)).unwrap(), None);
         assert_eq!(f.manual_cover(id, None).unwrap(), None);
         let jpg = vec![0xFF, 0xD8, 0xFF, 0xD9];
         f.set_manual_cover(id, jpg.clone()).unwrap();

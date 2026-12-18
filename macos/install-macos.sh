@@ -48,7 +48,12 @@ ditto -x -k "$stage/$name" "$stage"
 app=$stage/Remixer.app
 validate() {
     [ -d "$1" ] && [ ! -L "$1" ] || fail "Invalid app at $1"
-    [ "$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist")" = org.herbsremixer.app ] || fail "Unexpected app at $1"
+    case $(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") in
+        com.dnklhrzmnn.herbsremixer) ;;
+        # Releases up to v0.2.2 used this ID; only an installed copy may carry it.
+        org.herbsremixer.app) [ "$1" = "$dest" ] || fail "Unexpected app at $1" ;;
+        *) fail "Unexpected app at $1" ;;
+    esac
 }
 validate "$app"
 [ -z "$(find "$app" -type l -print -quit)" ] || fail "Unexpected link."
@@ -74,13 +79,15 @@ if [ -e "$dest" ] || [ -L "$dest" ]; then
     running=$(osascript -l JavaScript - "$dest" <<'JS'
 ObjC.import('AppKit')
 function run(argv) {
-    const apps = $.NSRunningApplication.runningApplicationsWithBundleIdentifier('org.herbsremixer.app')
     let pids = []
-    for (let i = 0; i < apps.count; ++i) {
-        const app = apps.objectAtIndex(i)
-        if (ObjC.unwrap(app.bundleURL.path) !== argv[0]) continue
-        pids.push(app.processIdentifier)
-        app.terminate
+    for (const id of ['com.dnklhrzmnn.herbsremixer', 'org.herbsremixer.app']) {
+        const apps = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(id)
+        for (let i = 0; i < apps.count; ++i) {
+            const app = apps.objectAtIndex(i)
+            if (ObjC.unwrap(app.bundleURL.path) !== argv[0]) continue
+            pids.push(app.processIdentifier)
+            app.terminate
+        }
     }
     return pids.join(' ') || 'no'
 }

@@ -9,6 +9,8 @@ cd "$ROOT"
 OUT="$ROOT/android/app/build/core"
 mkdir -p "$OUT/jniLibs/arm64-v8a" "$OUT/kotlin"
 # Symbols kept: UniFFI reads its metadata from them. The Android build strips the library it packs.
+# No home paths in the shipped library (macos/build.sh does the same).
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/builder"
 CARGO_PROFILE_RELEASE_STRIP=none cargo ndk -t arm64-v8a --platform 26 build --quiet --release -p hrx-ffi
 # CARGO_TARGET_DIR: scripts/check.sh builds into a folder kept between check runs on the Linux worker.
 LIB="${CARGO_TARGET_DIR:-target}/aarch64-linux-android/release/libhrx_ffi.so"
