@@ -232,6 +232,9 @@ impl Draft {
                                 if response.gained_focus() {
                                     response.scroll_to_me(None);
                                 }
+                                if row == 0 && name == "End" {
+                                    crate::theme::picture_field(ui, "manual-end", &response);
+                                }
                                 response.on_hover_text(prompt);
                             }
                         }
