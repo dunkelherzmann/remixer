@@ -148,6 +148,18 @@ class ManualEditorDeviceTest {
         }
     }
 
+    /** With a row open, a field above it keeps the keyboard's attention: the list doesn't jump back to the row. */
+    @Test fun anAlbumFieldStaysInViewWhileARowIsOpen() {
+        compose.runOnUiThread {
+            compose.activity.enableEdgeToEdge()
+            compose.activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        compose.setContent { RemixerTheme { ManualEditor(Songs(), openRow = 2) } }
+        compose.onNode(hasSetTextAction() and hasText("Kestrel Songs")).performClick()
+        device.waitForIdle(); android.os.SystemClock.sleep(1_500)
+        compose.onNode(hasSetTextAction() and hasText("Kestrel Songs")).assertIsDisplayed()
+    }
+
     @Test fun theDraftOutlivesItsBackend() {
         val pushed = "${EndToEndTest.PUSHED}/brad-${EndToEndTest.BRAD.first()}.mp3"
         val track = File(work, "in/bad sign.mp3").apply { parentFile!!.mkdirs() }

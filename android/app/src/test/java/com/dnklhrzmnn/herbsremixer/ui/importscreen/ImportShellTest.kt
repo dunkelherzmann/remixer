@@ -359,6 +359,17 @@ class ImportShellTest {
         assertEquals(listOf("edit [100, 400]"), calls.log)
     }
 
+    @Test fun editTagsLeavesTaggingModeAndStartComesBack() {
+        val calls = open(MOCKUP)
+        compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Edit Tags:", substring = true).performClick()
+        // The backend took the song into its job: Import has the rest, with Start for all of them.
+        compose.runOnIdle { calls.items = MOCKUP.dropLast(1) }
+        compose.onNodeWithText("1 selected").assertDoesNotExist()
+        compose.onNodeWithText("Start 26 Files").assertExists()
+        assertEquals(listOf("edit [400]"), calls.log)
+    }
+
     @Test fun clearingTheChecksBringsStartBackAsItWas() {
         val calls = open(MOCKUP)
         compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }

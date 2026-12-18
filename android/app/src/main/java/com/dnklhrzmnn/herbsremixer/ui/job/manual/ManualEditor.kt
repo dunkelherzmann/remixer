@@ -185,7 +185,10 @@ private fun Editor(
     val snapshot = rememberSaveable { encode(opened) }
     LaunchedEffect(snapshot) {
         if (opened.cover == CoverEdit.PICKED && !openedCovers.containsKey(snapshot)) {
-            withContext(work) { runCatching { source.cover(null) }.getOrNull() }?.let { openedCovers[snapshot] = it }
+            val kept = openedFile(context, snapshot)
+            withContext(work) {
+                runCatching { if (kept.exists()) kept.readBytes() else source.cover(null)?.also { kept.parentFile?.mkdirs(); kept.writeBytes(it) } }.getOrNull()
+            }?.let { openedCovers[snapshot] = it }
         }
     }
     var draft by remember { mutableStateOf(opened) }
@@ -206,6 +209,8 @@ private fun Editor(
     LaunchedEffect(draft) {
         if (draft == saved || leaving) return@LaunchedEffect
         delay(SAVE_PAUSE_MS)
+        // Cancel or Apply may have started meanwhile: their own save must be the last.
+        if (leaving) return@LaunchedEffect
         val d = draft
         withContext(work) { runCatching { source.save(d) } }
             .onSuccess { saved = d }.onFailure { say(res.getString(R.string.manual_cant_save, failureText(it, res))) }
@@ -220,7 +225,7 @@ private fun Editor(
                     picture?.let(source::pick)
                     source.save(to)
                 }
-            }.onSuccess { openedCovers.remove(snapshot); onDone() }
+            }.onSuccess { openedCovers.remove(snapshot); openedFile(context, snapshot).delete(); onDone() }
                 .onFailure { leaving = false; say(res.getString(R.string.manual_cant_save, failureText(it, res))) }
         }
     }
@@ -694,6 +699,7 @@ private fun OpenRow(
     val into = remember { BringIntoViewRequester() }
     var cardHeight by remember { mutableIntStateOf(0) }
     var cardWidth by remember { mutableIntStateOf(0) }
+    var rowFocused by remember { mutableStateOf(false) }
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
     LaunchedEffect(s.source, focus) { if (focus) runCatching { focusTitle.requestFocus() } }
     var titleText by remember(s.source) { mutableStateOf(title(draft, s)) }
@@ -703,6 +709,7 @@ private fun OpenRow(
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).bringIntoViewRequester(into)
             .onSizeChanged { cardHeight = it.height; cardWidth = it.width }
+            .onFocusChanged { rowFocused = it.hasFocus }
             .clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
             .border(1.5.dp, scheme.primary, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
     ) {
@@ -745,13 +752,13 @@ private fun OpenRow(
         var artistFocused by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
-                value = numberText, onValueChange = { t -> numberText = t.filter(Char::isDigit); onDraft(setNumber(draft, s, numberText)) },
+                value = numberText, onValueChange = { t -> numberText = t.filter { it in '0'..'9' }; onDraft(setNumber(draft, s, numberText)) },
                 label = { Text(stringResource(R.string.manual_no), maxLines = 1) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 modifier = Modifier.weight(0.9f),
             )
             OutlinedTextField(
-                value = discText, onValueChange = { t -> discText = t.filter(Char::isDigit); onDraft(setDisc(draft, s, discText)) },
+                value = discText, onValueChange = { t -> discText = t.filter { it in '0'..'9' }; onDraft(setDisc(draft, s, discText)) },
                 label = { Text(stringResource(R.string.manual_disc), maxLines = 1) }, singleLine = true,
                 placeholder = { Text(disc(draft.copy(rows = emptyList()), s), color = scheme.onSurfaceVariant, fontStyle = FontStyle.Italic) },
                 visualTransformation = if (discFocused) VisualTransformation.None else Hint(disc(draft.copy(rows = emptyList()), s), scheme.onSurfaceVariant),
@@ -778,8 +785,8 @@ private fun OpenRow(
     // While the keyboard is up, the whole open row sits above it, not only the focused field: again each time the
     // keyboard's height or the row's own height changes (larger text).
     val imeBottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
-    LaunchedEffect(imeBottom, cardHeight) {
-        if (imeBottom > 0) { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+    LaunchedEffect(imeBottom, cardHeight, rowFocused) {
+        if (imeBottom > 0 && rowFocused) { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
     }
 }
 
@@ -794,7 +801,7 @@ private fun NumberFrom(onDismiss: () -> Unit, onNumber: (Int) -> Unit) {
                 Text(stringResource(R.string.manual_number_from_line), fontSize = 15.sp)
                 Spacer(Modifier.size(12.dp))
                 OutlinedTextField(
-                    value = text, onValueChange = { text = it.filter(Char::isDigit).take(4) },
+                    value = text, onValueChange = { text = it.filter { it in '0'..'9' }.take(4) },
                     label = { Text(stringResource(R.string.manual_first_number)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { text.toIntOrNull()?.let(onNumber) }),
@@ -826,3 +833,7 @@ private data class Hint(val text: String, val color: androidx.compose.ui.graphic
             },
         )
 }
+
+/** Where the picked cover as Edit Tags opened is kept, so Cancel can put it back after the process was stopped. */
+private fun openedFile(context: android.content.Context, snapshot: String) =
+    java.io.File(context.cacheDir, "manual-opened/${snapshot.hashCode().toUInt()}.img")

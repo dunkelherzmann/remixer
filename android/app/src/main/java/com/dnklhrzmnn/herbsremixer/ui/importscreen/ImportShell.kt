@@ -66,6 +66,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -194,6 +195,8 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
         if (tagging != null) tagging = all.filterNot { it in now }.toLongArray() else excluded = now.toLongArray()
     }
     androidx.activity.compose.BackHandler(tagging != null) { tagging = null }
+    // Songs that left Import (started, removed) leave the selection; with none left, Start comes back.
+    LaunchedEffect(all) { if (tagging?.none { it in all } == true) tagging = null }
     val cleared = pluralStringResource(R.plurals.import_cleared, all.size, all.size)
     val removedFmt = stringResource(R.string.import_removed, "%s")
     // The Files app's text has no extra letter spacing (Material's body style adds 0.5 sp): the ways' lines fit on one line.
@@ -276,7 +279,7 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                     ) { Text(data.visuals.message) }
                 }
             }
-            if (items.isNotEmpty() && tagging != null) TagBar(selected.size) { actions.editTags(selected) }
+            if (items.isNotEmpty() && tagging != null) TagBar(selected.size) { actions.editTags(selected); tagging = null }
             else if (items.isNotEmpty()) ActionBar(all.size, selected.size,
                 onClear = { actions.clearAll { say(cleared, it) } }, onStart = { actions.start(selected) })
         }
