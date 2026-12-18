@@ -6,3 +6,12 @@
 4. Cancel returns without changes. Apply returns with one undoable change. Neither writes files. While editing, avoid switching views in a way that drops the draft.
 
 For invalid entries replace the hint at 6 with a specific correction such as "Track 2 must end after 00:05:24.000 and before 00:15:02.500." Mark the field and disable Apply until corrected. If refreshing cuts takes time, show "Updating cuts…" beside Apply and prevent repeat submission. Give every time field its track number and Start or End in its accessible name. Use the same arrangement in both system themes.
+
+## End times (two options, 2026-12-18)
+
+Start times are the norm. Each row shows Track, Start and Length. A track ends where the next one starts, so typing a start moves the previous track's end and length. The last track ends at the recording's end unless I set its end.
+
+- **Option A:** an End time check box on every row (accessible name "Track N End time"). Ticking it shows that row's End field ("Track N End"); unticking drops the end.
+- **Option B:** a Set end times check box after Update. When it is on, every row has an End field. Until I type over it, the field shows the next start in grey. Turning it off hides the column and drops typed ends.
+- Either way, an end before the next start leaves a gap row between the two tracks with the gap's length. The gap is left out of every track.
+- Invalid end: "Track 2 must end after 00:05:24.000 and no later than 00:09:46.500."
