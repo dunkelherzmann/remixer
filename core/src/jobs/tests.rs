@@ -3711,3 +3711,37 @@ fn a_hand_tagged_long_file_retried_live_offline_still_fails_and_waits() {
         state(&r, id)
     );
 }
+
+#[test]
+fn a_long_file_tagged_by_hand_before_its_first_stage_writes_after_a_restart_offline() {
+    let env = Env::new("manual-long-waiting");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Early");
+    r.set_manual(id, d).unwrap();
+    drop(r);
+    // Saved before its first stage ran: Waiting, with no cuts yet.
+    let mut store = crate::store::Store::open(&env.config().root).unwrap();
+    let mut jobs = store.queue().to_vec();
+    jobs[0].state = JobState::Waiting;
+    jobs[0].split_points.clear();
+    jobs[0].hand_points = false;
+    store.save_queue(jobs).unwrap();
+    drop(store);
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let asked = env.fake.lookups.load(Ordering::SeqCst);
+    let r = env.runner();
+    assert!(r.run_next());
+    assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
+    assert!(
+        matches!(
+            state(&r, id),
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. }
+        ),
+        "{:?}",
+        state(&r, id)
+    );
+    assert!(r.tag_preview(id).unwrap().tracks.len() > 1);
+}

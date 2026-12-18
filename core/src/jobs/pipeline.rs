@@ -62,7 +62,7 @@ impl Input {
         self.manual
             && self.reopened
             && self.kind == JobKind::SplitLongFile
-            && self.need == Need::Lookup
+            && matches!(self.need, Need::Start | Need::Lookup)
     }
 }
 
