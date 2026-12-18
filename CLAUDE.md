@@ -45,7 +45,7 @@ it into the repo, a log or a test; without the file the app still builds, with l
   first (no push); before every landing run it as `python3 ~/.agents/library/owner-preferences/scripts/check-log.py run`, never
   bare: land.sh needs check-log's record at the head, and without it the whole check runs again.
 - Land with `bash ~/.agents/library/owner-preferences/scripts/land.sh` (not pr-land.sh: there are no PRs).
-- Desktop pictures use a debug build with the pictures feature. Set HRX_PICTURES to a fresh directory per run. Repeat with HRX_COMPACT_PICTURES=1 at 760 by 520. Keep tour.ron inside that directory because disabling window persistence alone can leave old scroll positions. Check the newest History row and the save buttons in all four Settings sections in both themes.
+- Desktop pictures use a debug build with the pictures feature. Set HRX_PICTURES to a fresh directory per run. Repeat with HRX_COMPACT_PICTURES=1 at 760 by 520. Keep tour.ron inside that directory because disabling window persistence alone can leave old scroll positions. Check the newest History row and the save buttons in all four Settings sections in both themes. On Linux, run each tour under `xvfb-run -a -s '-screen 0 1920x1080x24' env -u WAYLAND_DISPLAY GDK_BACKEND=x11 …` (as `linux/test-window.sh` does) and under `timeout`: mc-exec has no display, and without one the app shows an error dialog on my screen and holds the slot.
 - Screen pictures: Roborazzi tests in `android/app/src/test/` draw each screen on the Mac (no emulator) into
   `android/app/src/test/screenshots/`. After changing a screen, `./gradlew :app:recordRoborazziDebug`, look at the
   pictures, and commit them; `verifyRoborazziDebug` fails on any picture that differs from the committed one by more

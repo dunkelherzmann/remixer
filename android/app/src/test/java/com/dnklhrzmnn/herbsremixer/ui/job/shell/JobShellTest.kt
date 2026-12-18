@@ -290,6 +290,16 @@ class JobShellTest {
         assertTrue("gap ${prompt.top - next.bottom}", prompt.top - next.bottom >= 8.dp)
     }
 
+    // RC2's re-check: the filled Next ended 4 dp past the step switch's right margin.
+    @Test fun nextEndsOnTheStepSwitchMargin() {
+        open(RUMOURS)
+        val root = compose.onNode(isRoot()).getUnclippedBoundsInRoot()
+        val tags = compose.onNodeWithText("Tags").getUnclippedBoundsInRoot()
+        val next = compose.onNodeWithText("Next: Split").getUnclippedBoundsInRoot()
+        assertEquals(root.right - 16.dp, tags.right)
+        assertEquals(tags.right, next.right)
+    }
+
     @Test fun stateLines() {
         val calls = open(RUMOURS.copy(toCheck = 0))
         compose.onNodeWithText("all split points checked").assertExists()

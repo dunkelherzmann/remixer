@@ -156,6 +156,16 @@ class LocalFiles(private val context: Context, private val bind: (String, Uri) -
     companion object {
         private const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
         private val AUDIO = setOf("mp3", "flac", "m4a", "mp4", "aac", "ogg", "oga", "opus", "wav")
+        /** The folder of its own each copy gets under `files/imports/` (see [fresh]). */
+        private val COPY = Regex("/files/imports/\\d+-\\d+/")
+
+        /** How Import names a song: its folder and name, never the app's own copy folder. */
+        fun shown(path: String): String =
+            (COPY.find(path)?.let { path.substring(it.range.last + 1) } ?: path).split('/').takeLast(2).joinToString("/")
+
+        /** Picked songs in the order of their names (case aside): Import's list and the job's files. */
+        val BY_NAME: Comparator<String> = compareBy(String.CASE_INSENSITIVE_ORDER) { shown(it) }
+
         private fun safe(name: String) =
             name.replace('/', '_').takeUnless { it.isBlank() || it == "." || it == ".." } ?: "audio"
     }

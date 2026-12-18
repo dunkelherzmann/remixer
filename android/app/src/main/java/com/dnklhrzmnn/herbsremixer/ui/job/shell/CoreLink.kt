@@ -117,8 +117,9 @@ class OnPaths(private val context: Context, private val core: BackendInterface) 
         // change the document or digest attached to this pick's immutable file ID.
         val documents = mutableMapOf<String, android.net.Uri>()
         val picked = LocalFiles(context) { path, uri -> documents[path] = uri }
-        val paths = try {
-            uris.map { picked.path(it) }
+        // Pickers hand songs over in the order they were tapped; Import lists them, and the job takes them, by name.
+        val (paths, sortedUris) = try {
+            uris.map { picked.path(it) to it }.sortedWith(compareBy(LocalFiles.BY_NAME) { it.first }).unzip()
         } catch (e: Exception) {
             throw BackendException.Io(e.message ?: e.toString())
         } finally {
@@ -126,7 +127,7 @@ class OnPaths(private val context: Context, private val core: BackendInterface) 
         }
         core.add(paths, way).also { rows ->
             rows.flatMap { it.files }.forEach { file ->
-                picked.bindTreeChild(file.uri, paths, uris)
+                picked.bindTreeChild(file.uri, paths, sortedUris)
                 documents[file.uri]?.let { uri -> runCatching { originals.bind(file, uri) } }
             }
         }

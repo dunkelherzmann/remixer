@@ -103,6 +103,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** How long the Artist and Album fields wait after the last key before searching again. */
 const val SEARCH_PAUSE_MS = 1_000L
@@ -306,10 +307,8 @@ fun ReleasePicker(
 
 /** What a refusal says on the screen. */
 internal fun says(e: Throwable, res: android.content.res.Resources): String = when (e) {
-    is BackendException.Invalid -> e.reason
-    is BackendException.Io -> e.reason
     is BackendException.NotFound -> res.getString(R.string.release_gone)
-    else -> e.message ?: e.toString()
+    else -> failureText(e, res)
 }
 
 private fun countries(res: android.content.res.Resources) = CountryNames(

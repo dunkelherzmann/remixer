@@ -458,9 +458,7 @@ impl App {
                         ui.add_space(6.);
                         ui.weak("Chromaprint · AcoustID · MusicBrainz · Cover Art Archive");
                         #[cfg(not(target_os = "macos"))]
-                        ui.collapsing("Inter font license", |ui| {
-                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
-                        });
+                        inter_licence(ui);
                         ui.add_space(14.);
                         if ui.button("Close").clicked() {
                             self.page = self.previous
@@ -984,5 +982,52 @@ mod tests {
             queue_labels("1 track", "Artist", Some(1)),
             ("1 track", "Artist")
         );
+    }
+}
+
+/// Whether About shows the Inter licence (the font ships only where the system font isn't used).
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn licence_id() -> egui::Id {
+    egui::Id::unique("about-inter-licence")
+}
+
+/// About's licence place: one centred link under the credits that opens the text in a bounded box below it.
+#[cfg(not(target_os = "macos"))]
+fn inter_licence(ui: &mut Ui) {
+    let id = licence_id();
+    let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    ui.add_space(4.);
+    if ui
+        .link(if open {
+            "Hide Inter font licence"
+        } else {
+            "Inter font licence"
+        })
+        .on_hover_text(if open {
+            "Hide the licence"
+        } else {
+            "Show the licence of the Inter font this app uses"
+        })
+        .clicked()
+    {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+    }
+    if open {
+        let width = ui.available_width().min(520.);
+        // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
+        let height = (ui.available_height() - 72.).clamp(60., 180.);
+        ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
+            egui::Frame::group(ui.style()).show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(height)
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
+                        });
+                    });
+            });
+        });
     }
 }

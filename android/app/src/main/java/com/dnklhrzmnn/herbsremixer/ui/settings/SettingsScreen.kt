@@ -25,6 +25,7 @@ import com.dnklhrzmnn.herbsremixer.core.Settings
 import com.dnklhrzmnn.herbsremixer.core.defaultSettings
 import com.dnklhrzmnn.herbsremixer.nav.Navigator
 import com.dnklhrzmnn.herbsremixer.ui.job.shell.CoreLink
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** The phone's own language as "Follow the phone" gives it: Spanish if the phone is in Spanish, else English. */
 private fun phoneIsSpanish(context: Context): Boolean {
@@ -64,7 +65,7 @@ fun SettingsScreen(nav: Navigator) {
     val cache = remember(work, reads) { work?.let { runCatching { it.cacheBytes() }.getOrNull() } ?: 0L }
 
     fun failed(e: Throwable) {
-        Toast.makeText(context, context.getString(R.string.settings_failed, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.settings_failed, failureText(e, context.resources)), Toast.LENGTH_LONG).show()
     }
     fun saveNow(s: Settings): Boolean {
         val r = work?.save(s) ?: return false

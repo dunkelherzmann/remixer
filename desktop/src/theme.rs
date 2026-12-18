@@ -1,5 +1,7 @@
 //! Platform colours and type shared with Herb's Download Manager.
 use super::*;
+use egui::theme::{DefaultStyle, StyleProvider};
+use egui::widget_style::{StyleArgs, TextEditStyle};
 use egui::{pos2, vec2, Color32, Stroke};
 
 // Keep the installed sans faces and egui's symbols as fallbacks for track names.
@@ -81,7 +83,39 @@ pub(super) fn configure(ctx: &egui::Context) {
         }
     }
     ctx.set_fonts(fonts);
+    styles(ctx);
+}
+
+fn styles(ctx: &egui::Context) {
     ctx.all_styles_mut(apply);
+    ctx.add_widget_theme(Fields);
+}
+
+/// Text fields get the outline; buttons keep their borderless capsules, though egui draws both
+/// frames from the same widget visuals.
+struct Fields;
+
+impl StyleProvider<TextEditStyle> for Fields {
+    fn style(&mut self, args: &StyleArgs<'_>) -> TextEditStyle {
+        if args.has_class(&egui::TextEdit::CLASS_READ_ONLY) {
+            return DefaultStyle.style(args);
+        }
+        let mut style = args.style.clone();
+        if !style.visuals.dark_mode {
+            let w = &mut style.visuals.widgets;
+            for state in [&mut w.inactive, &mut w.hovered] {
+                // The separator, as Herb's Download Manager outlines its fields (widgets::field_in).
+                state.bg_stroke = Stroke::new(1., palette(false).separator);
+            }
+        }
+        let mut field: TextEditStyle = DefaultStyle.style(&StyleArgs {
+            style: &style,
+            ..*args
+        });
+        // A field taller than its line keeps the text level with the labels beside it.
+        field.atom_layout.align2 = Some(egui::Align2::LEFT_CENTER);
+        field
+    }
 }
 
 struct Palette {
@@ -327,20 +361,106 @@ pub(super) fn destination(
 mod tests {
     use super::*;
 
-    fn contrast(a: Color32, b: Color32) -> f32 {
-        let lum = |c: Color32| {
-            let ch = |v: u8| {
-                let v = v as f32 / 255.;
-                if v <= 0.03928 {
-                    v / 12.92
-                } else {
-                    ((v + 0.055) / 1.055).powf(2.4)
-                }
-            };
-            0.2126 * ch(c.r()) + 0.7152 * ch(c.g()) + 0.0722 * ch(c.b())
+    fn luminance(c: Color32) -> f32 {
+        let lin = |v: u8| {
+            let v = f32::from(v) / 255.;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
         };
-        let (x, y) = (lum(a), lum(b));
-        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+        0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
+        a.max(b) / a.min(b)
+    }
+
+    /// The frames painted exactly on `rect`.
+    fn frames(out: &egui::FullOutput, rect: egui::Rect) -> Vec<egui::epaint::RectShape> {
+        fn flat(shape: &egui::Shape, rects: &mut Vec<egui::epaint::RectShape>) {
+            match shape {
+                egui::Shape::Rect(r) => rects.push(r.clone()),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| flat(s, rects)),
+                _ => {}
+            }
+        }
+        let mut rects = vec![];
+        out.shapes.iter().for_each(|s| flat(&s.shape, &mut rects));
+        let near =
+            |a: egui::Rect| (a.min - rect.min).length() < 0.6 && (a.max - rect.max).length() < 0.6;
+        rects.into_iter().filter(|r| near(r.rect)).collect()
+    }
+
+    #[test]
+    fn light_text_fields_show_a_boundary_and_buttons_keep_none() {
+        let ctx = egui::Context::default();
+        styles(&ctx);
+        ctx.set_theme(egui::Theme::Light);
+        let p = palette(false);
+        let (mut text, mut field, mut button) = (String::new(), None, None);
+        let out = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                field = Some(ui.add(egui::TextEdit::singleline(&mut text)).rect);
+                button = Some(ui.button("Save").rect);
+            });
+        });
+        let on = frames(&out, field.unwrap());
+        let filled = on
+            .iter()
+            .find(|r| r.fill != Color32::TRANSPARENT)
+            .expect("the field's frame");
+        // What separates the empty field from the white content: its fill or its outline.
+        let mut seen = vec![filled.fill];
+        seen.extend(
+            on.iter()
+                .filter(|r| r.stroke.width > 0.)
+                .map(|r| r.stroke.color),
+        );
+        let best = seen
+            .iter()
+            .map(|&c| contrast(c, p.content))
+            .fold(1., f32::max);
+        assert!(
+            best >= 1.15,
+            "an empty light field is lost on the content: best contrast {best:.2} from {seen:?}"
+        );
+
+        let on = frames(&out, button.unwrap());
+        let capsule = on
+            .iter()
+            .find(|r| r.fill == p.button)
+            .expect("the button's capsule");
+        assert!(
+            capsule.stroke.width == 0. || capsule.stroke.color == Color32::TRANSPARENT,
+            "buttons stay borderless: {:?}",
+            capsule.stroke
+        );
+    }
+
+    #[test]
+    fn a_tall_fields_text_sits_level_with_its_middle() {
+        let ctx = egui::Context::default();
+        styles(&ctx);
+        let (mut text, mut field) = ("Fleetwood Mac".to_owned(), None);
+        let out = crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                field = Some(
+                    ui.add_sized([160., 40.], egui::TextEdit::singleline(&mut text))
+                        .rect,
+                );
+            });
+        });
+        let middle = crate::ui_test::find(&out, "Fleetwood Mac")
+            .expect("the field's text")
+            .y;
+        let field = field.unwrap();
+        assert!(
+            (middle - field.center().y).abs() <= 1.5,
+            "text middle at {middle}, field {field:?}"
+        );
     }
 
     #[test]

@@ -7,15 +7,15 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use hrx_core::model::{
-    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, Done, FileKind,
-    Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, MediaHint, PickReason,
-    Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview, TagSet, Track,
-    Version, SNAP_WINDOW_MS,
+    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit, Done,
+    FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, ManualDraft,
+    MediaHint, PickReason, Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview,
+    TagSet, Track, Version, SNAP_WINDOW_MS,
 };
 
 use crate::api::{
-    Backend, BackendError, CandidatesView, Change, JobCard, LengthPair, Listener, QueueGroup,
-    QueueView, SplitView, Waveform, WriteOutcome,
+    Backend, BackendError, CandidatesView, Change, InvalidCode, JobCard, LengthPair, Listener,
+    QueueGroup, QueueView, SplitView, Waveform, WriteOutcome,
 };
 
 /// The fake's "now": 2026-12-06 09:30 UTC.
@@ -78,7 +78,7 @@ impl Fake {
                     .filter(|f| ids.contains(&f.id))
                     .count();
                 if ids.is_empty() || found != ids.len() {
-                    return Err(invalid("Select files in the current import list"));
+                    return Err(coded(InvalidCode::NotInImportList));
                 }
                 let roots = st
                     .added
@@ -122,6 +122,7 @@ impl Fake {
                         title: f.name.clone(),
                         length_ms: f.length_ms,
                         file_name: f.name.clone(),
+                        stale_ids: false,
                         unmatched: false,
                         changes: vec![],
                     })
@@ -229,17 +230,21 @@ fn not_found(what: &str) -> BackendError {
     BackendError::NotFound { what: what.into() }
 }
 
+/// A refusal the real backend words in the core (its text is the reason).
 fn invalid(message: impl Into<String>) -> BackendError {
-    BackendError::Invalid {
-        reason: message.into(),
-    }
+    BackendError::other(message)
+}
+
+/// A refusal the real backend codes.
+fn coded(code: InvalidCode) -> BackendError {
+    BackendError::coded(code)
 }
 
 fn long_file(fj: &FakeJob) -> Result<(), BackendError> {
     if fj.job.kind == JobKind::SplitLongFile {
         Ok(())
     } else {
-        Err(invalid("Only a long file has split points"))
+        Err(coded(InvalidCode::NotLongFile))
     }
 }
 
@@ -440,6 +445,7 @@ impl FakeJob {
                     title: title.clone(),
                     length_ms: s.length_ms,
                     file_name: format!("{:02} {title}.mp3", i + 1),
+                    stale_ids: false,
                     unmatched,
                     changes: track
                         .map_or_else(Vec::new, |t| changes_for(t, release, settings, None)),
@@ -600,6 +606,7 @@ fn job(
         paused: false,
         split_points: vec![],
         cue_titles: None,
+        manual: None,
         album_timings: false,
         hand_points: false,
         release_id: None,
@@ -963,6 +970,7 @@ fn abbey_road_job(id: u64) -> FakeJob {
                 title: title.to_string(),
                 length_ms: s * SEC,
                 file_name: format!("{n:0>2} {title}.mp3"),
+                stale_ids: false,
                 unmatched: false,
                 changes,
             }
@@ -1013,6 +1021,7 @@ fn simple_tracks_job(
             title: n.trim_end_matches(".mp3").to_string(),
             length_ms: s * SEC,
             file_name: n.to_string(),
+            stale_ids: false,
             unmatched: false,
             changes: vec![],
         })
@@ -1313,7 +1322,7 @@ impl Backend for Fake {
 
     fn add(&self, uris: Vec<String>, way: AddWay) -> Result<Vec<AddedItem>, BackendError> {
         if uris.is_empty() {
-            return Err(invalid("No files were picked"));
+            return Err(coded(InvalidCode::NothingPicked));
         }
         let item = {
             let mut st = self.lock();
@@ -1632,9 +1641,7 @@ impl Backend for Fake {
         long_file(fj)?;
         let to_ms = to_ms.min(fj.length_ms);
         if from_ms >= to_ms || buckets == 0 || buckets > 20_000 {
-            return Err(invalid(
-                "The waveform's span or bucket count is out of range",
-            ));
+            return Err(coded(InvalidCode::WaveformRange));
         }
         let span = to_ms - from_ms;
         let peaks = (0..buckets as u64)
@@ -1664,7 +1671,7 @@ impl Backend for Fake {
     ) -> Result<SplitView, BackendError> {
         self.edit_split(job_id, |fj, next_id| {
             if fj.job.split_points != original.points || fj.length_ms != original.length_ms {
-                return Err(invalid("Cuts changed. Cancel and reopen Manual timing."));
+                return Err(coded(InvalidCode::CutsChanged));
             }
             fj.job.split_points =
                 crate::api::manual_points(&fj.job, fj.length_ms, &cuts_ms, || {
@@ -1680,7 +1687,7 @@ impl Backend for Fake {
         let id = self.lock().id();
         self.edit_split(job_id, |fj, _| {
             if at_ms == 0 || at_ms >= fj.length_ms {
-                return Err(invalid("A split point must be inside the file"));
+                return Err(coded(InvalidCode::PointOutside));
             }
             if fj
                 .job
@@ -1688,7 +1695,7 @@ impl Backend for Fake {
                 .iter()
                 .any(|p| p.at_ms.abs_diff(at_ms) < SEC)
             {
-                return Err(invalid("There's already a split point within 1 s"));
+                return Err(coded(InvalidCode::PointTooClose));
             }
             fj.job.split_points.push(SplitPoint {
                 id,
@@ -1719,7 +1726,7 @@ impl Backend for Fake {
     ) -> Result<SplitView, BackendError> {
         self.edit_split(job_id, |fj, _| {
             if at_ms == 0 || at_ms >= fj.length_ms {
-                return Err(invalid("A split point must be inside the file"));
+                return Err(coded(InvalidCode::PointOutside));
             }
             if fj
                 .job
@@ -1727,7 +1734,7 @@ impl Backend for Fake {
                 .iter()
                 .any(|p| p.id != point_id && p.at_ms.abs_diff(at_ms) < SEC)
             {
-                return Err(invalid("There's already a split point within 1 s"));
+                return Err(coded(InvalidCode::PointTooClose));
             }
             let p = fj
                 .job
@@ -1754,7 +1761,7 @@ impl Backend for Fake {
                 .iter()
                 .filter(|g| g.abs_diff(p.at_ms) <= SNAP_WINDOW_MS)
                 .min_by_key(|g| g.abs_diff(p.at_ms))
-                .ok_or_else(|| invalid("No quiet point within 10 s: move it by hand"))?;
+                .ok_or_else(|| coded(InvalidCode::NoQuietPoint))?;
             p.at_ms = *near;
             p.check = false;
             Ok(())
@@ -1840,15 +1847,14 @@ impl Backend for Fake {
         self.edit_split(job_id, |fj, _| {
             let want = count
                 .checked_sub(1)
-                .ok_or_else(|| invalid("A file has at least 1 track"))?
+                .ok_or_else(|| coded(InvalidCode::AtLeastOneTrack))?
                 as usize;
             let have = fj.job.split_points.len();
             if want > have {
-                return Err(invalid(format!(
-                    "Only {} tracks found: add the other {} split points by hand",
-                    have + 1,
-                    want - have
-                )));
+                return Err(coded(InvalidCode::TracksMissing {
+                    found: (have + 1) as u32,
+                    missing: (want - have) as u32,
+                }));
             }
             fj.job.split_points.truncate(want);
             Ok(())
@@ -1858,7 +1864,10 @@ impl Backend for Fake {
     fn undo_split(&self, job_id: u64) -> Result<SplitView, BackendError> {
         self.with_job(job_id, |fj, _| {
             long_file(fj)?;
-            let prev = fj.undo.pop().ok_or_else(|| invalid("Nothing to undo"))?;
+            let prev = fj
+                .undo
+                .pop()
+                .ok_or_else(|| coded(InvalidCode::NothingToUndo))?;
             fj.redo.push((
                 std::mem::replace(&mut fj.job.split_points, prev.0),
                 std::mem::replace(&mut fj.job.hand_points, prev.1),
@@ -1871,7 +1880,10 @@ impl Backend for Fake {
     fn redo_split(&self, job_id: u64) -> Result<SplitView, BackendError> {
         self.with_job(job_id, |fj, _| {
             long_file(fj)?;
-            let next = fj.redo.pop().ok_or_else(|| invalid("Nothing to redo"))?;
+            let next = fj
+                .redo
+                .pop()
+                .ok_or_else(|| coded(InvalidCode::NothingToRedo))?;
             fj.undo.push((
                 std::mem::replace(&mut fj.job.split_points, next.0),
                 std::mem::replace(&mut fj.job.hand_points, next.1),
@@ -1917,6 +1929,41 @@ impl Backend for Fake {
                 confidence: 100,
             });
             Ok(candidates_view(fj, settings))
+        })
+    }
+
+    fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            let mut draft = fj.job.manual.clone().unwrap_or_default();
+            if !selection.is_empty() {
+                draft.selection = selection;
+            }
+            fj.job.manual = Some(draft.clone());
+            fj.job.state = JobState::ReadyToWrite;
+            Ok(draft)
+        })
+    }
+
+    fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            fj.job.manual = Some(draft);
+            Ok(())
+        })
+    }
+
+    fn set_manual_cover(&self, job_id: u64, _picture: Vec<u8>) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            if let Some(draft) = fj.job.manual.as_mut() {
+                draft.cover = CoverEdit::Picked;
+            }
+            Ok(())
+        })
+    }
+
+    fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            fj.job.manual = None;
+            Ok(())
         })
     }
 
@@ -2202,7 +2249,7 @@ impl Backend for Fake {
         let tracks = match h.what {
             Done::Split { tracks } => tracks,
             Done::TracklistOnly { lines } => lines,
-            _ => return Err(invalid("Only a long file has a cue sheet")),
+            _ => return Err(coded(InvalidCode::NoCueSheet)),
         };
         // The sample's parts: four minutes each.
         let mut cue = format!(

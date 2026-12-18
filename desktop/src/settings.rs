@@ -247,7 +247,7 @@ impl SettingsView {
             ] {
                 if !relative(path) {
                     self.section = 0;
-                    return Err(BackendError::Invalid { reason: format!("{name} needs a relative path such as Music/Albums. Use / between folders and avoid reserved names.") });
+                    return Err(BackendError::other(format!("{name} needs a relative path such as Music/Albums. Use / between folders and avoid reserved names.")));
                 }
             }
             backend.set_settings(next)?;

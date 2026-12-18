@@ -61,6 +61,7 @@ impl eframe::App for Tour {
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
+            ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
             ("settings", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -68,6 +69,8 @@ impl eframe::App for Tour {
             ("settings-network", Page::Settings, None),
             ("help", Page::Help, None),
             ("about", Page::About, None),
+            #[cfg(not(target_os = "macos"))]
+            ("about-licence", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
         if i >= screens.len() * 2 {
@@ -111,6 +114,8 @@ impl eframe::App for Tour {
                 _ => 0,
             };
         }
+        #[cfg(not(target_os = "macos"))]
+        ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
         self.app.page = page;
         self.app.job.step = step;
         self.app.job.manual_picture(
@@ -119,6 +124,7 @@ impl eframe::App for Tour {
             name == "manual-invalid",
         );
         self.app.job.album_sample = name == "release-album";
+        self.app.job.hints_picture(name == "release-hints");
         if name == "import-partial" {
             ui.push_id("partial", |ui| self.app.ui(ui, frame));
         } else {

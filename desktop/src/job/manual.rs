@@ -8,17 +8,6 @@ pub(super) enum Action {
     Applied,
 }
 
-fn outline(ui: &Ui, response: &egui::Response) {
-    if !response.has_focus() {
-        ui.painter().rect_stroke(
-            response.rect,
-            4.,
-            egui::Stroke::new(1., ui.visuals().weak_text_color()),
-            egui::StrokeKind::Inside,
-        );
-    }
-}
-
 pub(super) struct Draft {
     original: SplitView,
     count: String,
@@ -165,11 +154,10 @@ impl Draft {
             let label = ui.strong("Number of tracks");
             let edit = ui
                 .add_sized(
-                    [68., 28.],
+                    [68., ui.spacing().interact_size.y],
                     TextEdit::singleline(&mut self.count).id_salt((id, "count")),
                 )
                 .labelled_by(label.id);
-            outline(ui, &edit);
             update = ui
                 .button("Update")
                 .on_hover_text("Add rows by splitting the longest tracks, or merge the last tracks")
@@ -241,7 +229,6 @@ impl Draft {
                                     edit = edit.text_color(ui.visuals().error_fg_color);
                                 }
                                 let response = ui.add_sized([143., 28.], edit);
-                                outline(ui, &response);
                                 if response.gained_focus() {
                                     response.scroll_to_me(None);
                                 }

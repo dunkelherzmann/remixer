@@ -61,6 +61,9 @@ pub struct TagValues {
     pub mb_artist_ids: Vec<String>,
     pub mb_album_artist_ids: Vec<String>,
     pub acoustid_id: Option<String>,
+    /// Take the front cover out when no new one is given (a cover chosen by hand set to Remove).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub remove_front_cover: bool,
 }
 
 /// A field of [`TagValues`] that holds text, in the order the formats' tables list them.
@@ -387,6 +390,9 @@ pub(crate) fn cover_kind(cover: &[u8]) -> Result<&'static str, TagError> {
     }
 }
 
+#[cfg(windows)]
+mod copy_acl;
+
 /// Copies `source` to `dest` (making its folders) and tags the copy; the source is never changed. An existing
 /// `dest` is refused, and a failure leaves nothing at `dest`.
 pub fn tag_copy(
@@ -409,6 +415,9 @@ pub fn tag_copy(
     fs::create_dir_all(dir).map_err(|e| TagError::io(dir, e))?;
     let part = undo::part_path(dest);
     let mut input = crate::audio::open_regular(source).map_err(|e| TagError::io(source, e))?;
+    #[cfg(windows)]
+    let mut output = copy_acl::create(&input, &part).map_err(|e| TagError::io(&part, e))?;
+    #[cfg(not(windows))]
     let mut output = private_part(&part, true).map_err(|e| TagError::io(&part, e))?;
     let result = (|| {
         std::io::copy(&mut input, &mut output).map_err(|e| TagError::io(source, e))?;

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What a failure says, in the phone's language (RC9): one per core refusal code (ui/Failure.kt) and Import's own. -->
+    <string name="error_not_a_file">That file can\'t be opened: add it again</string>
+    <string name="error_not_utf8_path">Choose a file with a UTF-8 path</string>
+    <string name="error_nothing_to_start">Nothing to start: add files first</string>
+    <string name="error_not_in_import_list">Select files in the current import list</string>
+    <string name="error_not_long_file">Only a long file has split points</string>
+    <string name="error_no_cue_sheet">Only a long file has a CUE sheet</string>
+    <string name="error_nothing_to_undo">Nothing to undo</string>
+    <string name="error_nothing_to_redo">Nothing to redo</string>
+    <string name="error_unreadable">%1$s can\'t be read as audio</string>
+    <string name="error_release_changed">The chosen release changed: choose a track again</string>
+    <string name="error_nothing_picked">No files were picked</string>
+    <string name="error_all_skipped">All audio files in this folder were skipped</string>
+    <string name="error_no_audio_in_folder">No audio files in that folder</string>
+    <string name="error_waveform_range">Can\'t draw this part of the waveform</string>
+    <string name="error_cuts_changed">Cuts changed: cancel and reopen Manual timing</string>
+    <string name="error_no_quiet_point">No silence within 10 s: move it by hand</string>
+    <string name="error_at_least_one_track">Choose at least 1 track</string>
+    <string name="error_tracks_missing">Found %1$s: add %2$s by hand</string>
+    <string name="error_no_release">No release picked yet</string>
+    <string name="error_point_outside">A split point must be inside the file</string>
+    <string name="error_point_too_close">There\'s already a split point within 1 s</string>
+    <string name="error_cue_unreadable">%1$s can\'t be read as a CUE sheet</string>
+    <string name="error_cue_too_big">The CUE sheet is larger than 4 MiB</string>
+    <string name="error_cue_pick_together">Pick the CUE sheet and one of its audio files together</string>
+    <string name="error_cue_pick_with_audio">Pick the CUE sheet together with its audio file (%1$s)</string>
+    <string name="error_cue_pick_one_pair">Pick one CUE sheet and one audio file</string>
+    <string name="error_cue_no_match">The CUE sheet doesn\'t name %1$s: pick the audio file it names</string>
+    <string name="error_cue_many_matches">The CUE sheet names %1$s more than once</string>
+    <string name="error_cue_no_tracks">No audio tracks in the CUE sheet</string>
+    <string name="error_cue_times">The CUE track times must be in order and inside the audio file</string>
+    <string name="error_cue_sets_times">The CUE sheet supplies the track times</string>
+    <string name="error_writing_started">Writing has already started</string>
+    <string name="error_track_count_range">Choose between 1 and 9999 tracks</string>
+    <string name="error_cuts_order">Cuts must be in increasing order inside the file</string>
+    <string name="error_not_found">Already changed or removed elsewhere</string>
+    <string name="error_selection_changed">The files in this selection changed</string>
+    <string name="error_row_gone">That row is no longer on Import</string>
+    <string name="error_job_has_other_files">This job now contains other files</string>
+    <plurals name="error_points_to_check">
+        <item quantity="one">Check %d split point first</item>
+        <item quantity="other">Check %d split points first</item>
+    </plurals>
+    <plurals name="error_tracks_found">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <plurals name="error_points_more">
+        <item quantity="one">%d more split point</item>
+        <item quantity="other">%d more split points</item>
+    </plurals>
+</resources>

@@ -57,6 +57,23 @@ class LocalFilesTest {
         assertEquals("provider a.mp3", File(path, "a.mp3").readText())
     }
 
+    // RC2's re-check: three picked songs read "1797529613371-0/slip-02_1000000.mp3" (the copy's own folder) and
+    // sorted by that number.
+    @Test fun aCopiedSongShowsItsOwnName() {
+        val files = "/data/user/0/com.dnklhrzmnn.herbsremixer/files/imports"
+        assertEquals("slip-02_1000000.mp3", LocalFiles.shown("$files/1797529613371-0/slip-02_1000000.mp3"))
+        assertEquals("CD 1/01 a.mp3", LocalFiles.shown("$files/1797529613371-0/Album/CD 1/01 a.mp3"))
+        assertEquals("The Slip/01.mp3", LocalFiles.shown("/storage/emulated/0/Music/The Slip/01.mp3"))
+    }
+
+    @Test fun songsSortByTheirName() {
+        val files = "/data/user/0/com.dnklhrzmnn.herbsremixer/files/imports"
+        val picked = listOf("$files/1797529613371-0/slip-02.mp3", "$files/1797529613421-0/Slip-03.mp3",
+            "$files/1797529613453-0/slip-01.mp3")
+        assertEquals(listOf("slip-01.mp3", "slip-02.mp3", "Slip-03.mp3"),
+            picked.sortedWith(LocalFiles.BY_NAME).map { LocalFiles.shown(it) })
+    }
+
     @Test fun aSharedFolderReadableByPathIsUsedInPlace() {
         val path = pick("Music/mine", listed = listOf("a.mp3", "b.mp3"), onDisk = listOf("a.mp3", "b.mp3"))
         assertEquals(File(Environment.getExternalStorageDirectory(), "Music/mine").path, path)

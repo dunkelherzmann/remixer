@@ -43,6 +43,7 @@ fn job(id: u64, title: &str) -> Job {
         paused: false,
         split_points: vec![],
         cue_titles: None,
+        manual: None,
         album_timings: false,
         hand_points: false,
         release_id: None,

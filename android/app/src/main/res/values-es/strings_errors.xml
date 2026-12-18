@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What a failure says, in the phone's language (RC9): one per core refusal code (ui/Failure.kt) and Import's own. -->
+    <string name="error_not_a_file">Ese archivo no se puede abrir: añádelo de nuevo</string>
+    <string name="error_not_utf8_path">Elige un archivo con una ruta UTF-8</string>
+    <string name="error_nothing_to_start">Nada que iniciar: añade archivos primero</string>
+    <string name="error_not_in_import_list">Selecciona archivos de la lista actual de Importar</string>
+    <string name="error_not_long_file">Solo un archivo largo tiene puntos de corte</string>
+    <string name="error_no_cue_sheet">Solo un archivo largo tiene hoja CUE</string>
+    <string name="error_nothing_to_undo">Nada que deshacer</string>
+    <string name="error_nothing_to_redo">Nada que rehacer</string>
+    <string name="error_unreadable">%1$s no se puede leer como audio</string>
+    <string name="error_release_changed">La edición elegida cambió: elige una pista de nuevo</string>
+    <string name="error_nothing_picked">No se eligió ningún archivo</string>
+    <string name="error_all_skipped">Se omitieron todos los archivos de audio de esta carpeta</string>
+    <string name="error_no_audio_in_folder">No hay archivos de audio en esa carpeta</string>
+    <string name="error_waveform_range">No se puede dibujar esta parte de la onda</string>
+    <string name="error_cuts_changed">Los cortes cambiaron: cancela y vuelve a abrir Tiempos manuales</string>
+    <string name="error_no_quiet_point">No hay silencio a menos de 10 s: muévelo a mano</string>
+    <string name="error_at_least_one_track">Elige al menos 1 pista</string>
+    <string name="error_tracks_missing">Hay %1$s: añade a mano %2$s</string>
+    <string name="error_no_release">Aún no se eligió una edición</string>
+    <string name="error_point_outside">Un punto de corte debe estar dentro del archivo</string>
+    <string name="error_point_too_close">Ya hay un punto de corte a menos de 1 s</string>
+    <string name="error_cue_unreadable">%1$s no se puede leer como hoja CUE</string>
+    <string name="error_cue_too_big">La hoja CUE ocupa más de 4 MiB</string>
+    <string name="error_cue_pick_together">Elige la hoja CUE junto con uno de sus archivos de audio</string>
+    <string name="error_cue_pick_with_audio">Elige la hoja CUE junto con su archivo de audio (%1$s)</string>
+    <string name="error_cue_pick_one_pair">Elige una hoja CUE y un archivo de audio</string>
+    <string name="error_cue_no_match">La hoja CUE no menciona %1$s: elige el archivo de audio que indica</string>
+    <string name="error_cue_many_matches">La hoja CUE menciona %1$s más de una vez</string>
+    <string name="error_cue_no_tracks">La hoja CUE no tiene pistas de audio</string>
+    <string name="error_cue_times">Los tiempos de pista de la hoja CUE deben estar en orden y dentro del archivo de audio</string>
+    <string name="error_cue_sets_times">La hoja CUE ya fija los tiempos de pista</string>
+    <string name="error_writing_started">La escritura ya empezó</string>
+    <string name="error_track_count_range">Elige entre 1 y 9999 pistas</string>
+    <string name="error_cuts_order">Los cortes deben ir en orden creciente dentro del archivo</string>
+    <string name="error_not_found">Ya se cambió o se quitó en otro lugar</string>
+    <string name="error_selection_changed">Los archivos de esta selección cambiaron</string>
+    <string name="error_row_gone">Esa fila ya no está en Importar</string>
+    <string name="error_job_has_other_files">Este trabajo ahora contiene otros archivos</string>
+    <plurals name="error_points_to_check">
+        <item quantity="one">Revisa primero %d punto de corte</item>
+        <item quantity="many">Revisa primero %d puntos de corte</item>
+        <item quantity="other">Revisa primero %d puntos de corte</item>
+    </plurals>
+    <plurals name="error_tracks_found">
+        <item quantity="one">%d pista</item>
+        <item quantity="many">%d pistas</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <plurals name="error_points_more">
+        <item quantity="one">%d punto de corte más</item>
+        <item quantity="many">%d puntos de corte más</item>
+        <item quantity="other">%d puntos de corte más</item>
+    </plurals>
+</resources>

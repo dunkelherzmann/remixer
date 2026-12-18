@@ -8,7 +8,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use super::write::{save_journal, Journal};
 use super::*;
 use crate::acoustid::{self, AcoustIdError, Match, Recording};
-use crate::model::{AddWay, AddedWhat, AudioFile};
+use crate::model::{
+    AddWay, AddedWhat, AudioFile, CoverEdit, FieldEdit, IdsEdit, ManualDraft, ManualRow, RowSource,
+};
 use crate::musicbrainz as mb;
 use crate::net::NetError;
 use crate::tags;
@@ -1135,6 +1137,7 @@ fn split_plan(source: &Path, dest: &Path) -> Plan {
             number: "1".into(),
             length_ms: 800,
             unmatched: false,
+            stale_ids: false,
         }],
         album: String::new(),
         artist: String::new(),
@@ -2435,6 +2438,90 @@ fn interrupted_identical_edit(disconnect: bool) {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn tagged_copy_preserves_private_permissions() {
+    check_copy_acl(true);
+}
+
+#[cfg(windows)]
+#[test]
+fn tagged_copy_preserves_normal_permissions() {
+    check_copy_acl(false);
+}
+
+#[cfg(windows)]
+fn check_copy_acl(private: bool) {
+    let env = Env::new(if private {
+        "copy-private"
+    } else {
+        "copy-normal"
+    });
+    let path = env.track("a", 300.0, 1.0);
+
+    let shared = env.dir.join("shared");
+    std::fs::create_dir(&shared).unwrap();
+    let dest = shared.join("copy.wav");
+    let ps = |script: &str| {
+        let result = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", script])
+            .env("PRIVATE", if private { "yes" } else { "no" })
+            .env("SRC", &path)
+            .env("DST", &dest)
+            .env("DIR", &shared)
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    };
+    ps(r#"
+        $ErrorActionPreference = 'Stop'
+        if ($env:PRIVATE -eq "yes") {
+            $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+            $acl = Get-Acl $env:SRC
+            $acl.SetAccessRuleProtection($true, $false)
+            $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','Allow'))
+            Set-Acl $env:SRC $acl
+            $rules = (Get-Acl $env:SRC).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+            if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $me) { exit 1 }
+        }
+        icacls $env:DIR /grant '*S-1-1-0:(OI)(CI)R' | Out-Null
+        exit $LASTEXITCODE
+    "#);
+    tags::tag_copy(
+        &path,
+        &dest,
+        &tags::TagValues {
+            title: Some("Copy".into()),
+            ..Default::default()
+        },
+        None,
+        Settings::default().id3_version,
+    )
+    .unwrap();
+
+    ps(r#"
+        $ErrorActionPreference = 'Stop'
+        $rules = (Get-Acl $env:DST).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+        if ($env:PRIVATE -eq "yes") {
+            foreach ($rule in $rules) {
+                if ($rule.IdentityReference.Value -eq 'S-1-1-0' -and
+                    $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band 1)) {
+                    throw 'Everyone can read the tagged copy'
+                }
+            }
+        }
+        function Rules($file) {
+            (Get-Acl $file).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) |
+                ForEach-Object { "$($_.IdentityReference) $($_.AccessControlType) $($_.FileSystemRights)" }
+        }
+        if ((Rules $env:SRC) -join ',' -ne ((Rules $env:DST) -join ',')) { throw 'Copy ACL differs' }
+    "#);
+}
+
 #[test]
 #[cfg(unix)]
 fn tagged_copy_preserves_private_permissions() {
@@ -3152,4 +3239,369 @@ fn undo_during_identification_counts_the_restored_tracks() {
             progress: Progress { done: 0, total: 1 }
         }
     );
+}
+
+/// B41: Windows flushes a file only through a handle that may write; through a read-only one it denies access. The
+/// recovery journal (saved over an earlier one) and a staged track are both flushed before they are renamed.
+#[test]
+fn journal_and_staged_track_are_flushed_through_writable_handles() {
+    use std::io::Write;
+    let env = Env::new("flush-handles");
+    let root = env.dir.join("data");
+    save_journal(&root, 41, &Journal::default()).unwrap();
+    save_journal(&root, 41, &Journal::default()).unwrap();
+    std::fs::create_dir_all(env.out()).unwrap();
+    let dest = env.out().join("flushed.wav");
+    super::publication::write(
+        &root,
+        41,
+        &dest,
+        |_, mut file| {
+            file.write_all(b"staged audio")
+                .map_err(|e| JobError::Io(e.to_string()))
+        },
+        |_| Ok(()),
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), b"staged audio");
+}
+
+/// B134: a planned path joins the output folder and the naming pattern's folders ("Artist/Album (Year)/NN Title")
+/// with the platform's own separator only. On Windows it read `C:\...\out\Artist/Album (2008)/01 Title.wav`.
+#[test]
+fn planned_paths_use_only_the_platforms_separator() {
+    let env = Env::new("separators");
+    let path = env.track("a", 300.0, 21.0);
+    let r = env.runner();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&path))]).unwrap()[0];
+    idle(&r);
+    let job = r.job(id).unwrap();
+    let plan = r.plan(&mut r.lock(), &job).unwrap();
+    let foreign = if cfg!(windows) { '/' } else { '\\' };
+    assert!(!plan.files.is_empty());
+    for f in &plan.files {
+        let dest = f.dest.display().to_string();
+        assert!(f.dest.starts_with(env.out()), "{dest}");
+        assert!(!dest.contains(foreign), "{dest}");
+        // The pattern's folders are real path components, not one name with slashes in it.
+        assert!(
+            f.dest.strip_prefix(env.out()).unwrap().components().count() >= 3,
+            "{dest}"
+        );
+    }
+}
+
+/// B210: where the volume has no exclusive rename, a track is published by copying into a new file. That copy is
+/// private too.
+#[test]
+#[cfg(unix)]
+fn queued_copy_fallback_is_private() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let env = Env::new("queued-copy-private");
+    let r = env.runner();
+    let path = env.track("a", 300.0, 21.0);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&path))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &path).unwrap();
+    super::publication::NO_EXCLUSIVE_RENAME.with(|c| c.set(true));
+    let written = r.write_verified(id, true);
+    super::publication::NO_EXCLUSIVE_RENAME.with(|c| c.set(false));
+    written.unwrap();
+    assert!(
+        super::publication::COPIED.with(|c| c.get()) > 0,
+        "the copy fallback ran"
+    );
+    let files = files_in(&env.out());
+    assert!(!files.is_empty());
+    for file in files {
+        assert_eq!(
+            fs::metadata(&file).unwrap().permissions().mode() & 0o077,
+            0,
+            "{}",
+            file.display()
+        );
+    }
+}
+
+/// B208: Undo writes the recording's old tags into a temporary file and puts it over the recording. Windows replaces
+/// a file (ReplaceFileW) only with a temporary file nobody holds open for writing, so Undo lets go of its own handle
+/// first.
+#[test]
+fn undo_lets_go_of_its_temporary_file_before_replacing_the_recording() {
+    let env = Env::new("undo-replace");
+    let r = env.runner();
+    let a = env.track("a", 300.0, 21.0);
+    let before = std::fs::read(&a).unwrap();
+    let mut settings = r.settings();
+    settings.tag_in_place = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    r.write_verified(id, false).unwrap();
+    assert_ne!(std::fs::read(&a).unwrap(), before, "tagged in place");
+    r.undo(id).unwrap();
+    assert_eq!(std::fs::read(&a).unwrap(), before);
+}
+
+// ---------- tagging by hand (MT3) ----------
+
+/// Two tracks already tagged by another app, the queue offline: no identification and no release.
+fn offline_tracks(env: &Env) -> (Runner, Id, Vec<PathBuf>) {
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let a = env.track("a", 300., 3.);
+    let b = env.track("b", 500., 3.);
+    for (p, n) in [(&a, 1), (&b, 2)] {
+        let old = tags::TagValues {
+            title: Some(format!("Old {n}")),
+            artist: Some("Old Artist".into()),
+            label: Some("Kept Label".into()),
+            track: Some(n),
+            ..Default::default()
+        };
+        tags::write(p, &old, None, crate::model::Id3Version::V24).unwrap();
+    }
+    let r = env.runner();
+    let id = r.add(&[tracks_item(&[a.clone(), b.clone()])]).unwrap()[0];
+    // One try: offline, it waits to retry.
+    assert!(r.run_next());
+    assert!(matches!(
+        state(&r, id),
+        JobState::Failed { retries: true, .. }
+    ));
+    (r, id, vec![a, b])
+}
+
+fn set(v: &str) -> FieldEdit {
+    FieldEdit::Set(v.into())
+}
+
+fn album_draft(job: &Job) -> ManualDraft {
+    let mut d = ManualDraft::default();
+    d.shared.album = set("Hand Album");
+    d.shared.album_artist = set("Various Artists");
+    d.shared.date = set("2001");
+    for (n, f) in job.files.iter().enumerate() {
+        let mut row = ManualRow::new(RowSource::File(f.id));
+        row.title = set(&format!("Song {}", n + 1));
+        row.track = set(&(n + 1).to_string());
+        d.rows.push(row);
+    }
+    d
+}
+
+#[test]
+fn a_job_with_no_release_is_tagged_by_hand_end_to_end() {
+    let env = Env::new("manual-no-release");
+    let (r, id, sources) = offline_tracks(&env);
+    let before: Vec<Vec<u8>> = sources.iter().map(|p| std::fs::read(p).unwrap()).collect();
+    let job = r.job(id).unwrap();
+    assert!(job.release_id.is_none());
+    assert!(
+        r.tag_preview(id).is_err(),
+        "no release: the automatic path stops"
+    );
+    r.start_manual(id, vec![]).unwrap();
+    assert_eq!(r.job(id).unwrap().state, JobState::ReadyToWrite);
+    r.set_manual(id, album_draft(&job)).unwrap();
+    let preview = r.tag_preview(id).unwrap();
+    let names: Vec<_> = preview.tracks.iter().map(|t| t.file_name.clone()).collect();
+    assert_eq!(preview.tracks.len(), 2);
+    assert_eq!(preview.tracks[0].title, "Song 1");
+    assert!(preview.tracks.iter().all(|t| !t.unmatched && !t.stale_ids));
+    let written = r.write(id, false).unwrap();
+    assert_eq!(written.files, 2);
+    let outs = wavs_in(&env.out());
+    assert_eq!(outs.len(), 2, "{outs:?}");
+    for (n, out) in outs.iter().enumerate() {
+        // The preview named the very files the write made.
+        assert!(names.contains(&out.file_name().unwrap().to_string_lossy().into_owned()));
+        let v = tags::read(out).unwrap();
+        assert_eq!(v.title.as_deref(), Some(format!("Song {}", n + 1).as_str()));
+        assert_eq!(v.track, Some(n as u32 + 1));
+        assert_eq!(v.album.as_deref(), Some("Hand Album"));
+        assert_eq!(v.album_artist.as_deref(), Some("Various Artists"));
+        assert_eq!(v.date.as_deref(), Some("2001"));
+        // Fields the draft kept stay as the file had them; no ID is made up.
+        assert_eq!(v.artist.as_deref(), Some("Old Artist"));
+        assert_eq!(v.label.as_deref(), Some("Kept Label"));
+        assert!(
+            v.mb_release_id.is_none() && v.mb_recording_id.is_none() && v.acoustid_id.is_none()
+        );
+    }
+    let after: Vec<Vec<u8>> = sources.iter().map(|p| std::fs::read(p).unwrap()).collect();
+    assert_eq!(before, after, "the originals are untouched");
+}
+
+fn wavs_in(dir: &Path) -> Vec<PathBuf> {
+    files_in(dir)
+        .into_iter()
+        .filter(|p| p.extension().is_some_and(|x| x == "wav"))
+        .collect()
+}
+
+#[test]
+fn a_hand_draft_survives_a_restart_and_stops_the_lookups() {
+    let env = Env::new("manual-restart");
+    let (r, id, _) = offline_tracks(&env);
+    let draft = album_draft(&r.job(id).unwrap());
+    r.start_manual(id, vec![]).unwrap();
+    r.set_manual(id, draft.clone()).unwrap();
+    let asked = env.fake.lookups.load(Ordering::SeqCst);
+    assert!(!r.run_next(), "a job tagged by hand isn't looked up again");
+    drop(r);
+    let r = env.runner();
+    let job = r.job(id).unwrap();
+    assert_eq!(job.manual.as_ref(), Some(&draft));
+    assert_eq!(job.state, JobState::ReadyToWrite);
+    idle(&r);
+    assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
+    assert_eq!(r.tag_preview(id).unwrap().tracks[1].title, "Song 2");
+    // Back to automatic: the draft goes and the lookups start again.
+    r.discard_manual(id).unwrap();
+    assert!(r.job(id).unwrap().manual.is_none());
+    assert!(r.run_next());
+}
+
+#[test]
+fn kept_ids_are_flagged_when_a_file_changes_identity_and_removed_on_request() {
+    let env = Env::new("manual-ids");
+    let (r, id, sources) = offline_tracks(&env);
+    let old = tags::TagValues {
+        title: Some("Old 1".into()),
+        mb_recording_id: Some("00000000-0000-4000-8000-000000000001".into()),
+        mb_release_id: Some("00000000-0000-4000-8000-000000000002".into()),
+        ..Default::default()
+    };
+    tags::write(&sources[0], &old, None, crate::model::Id3Version::V24).unwrap();
+    let job = r.job(id).unwrap();
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = ManualDraft::default();
+    for f in &job.files {
+        let mut row = ManualRow::new(RowSource::File(f.id));
+        row.title = set("New Title");
+        d.rows.push(row);
+    }
+    r.set_manual(id, d.clone()).unwrap();
+    let stale: Vec<bool> = r
+        .tag_preview(id)
+        .unwrap()
+        .tracks
+        .iter()
+        .map(|t| t.stale_ids)
+        .collect();
+    assert_eq!(stale, [true, false], "only the file with IDs is flagged");
+    d.ids = IdsEdit::Remove;
+    r.set_manual(id, d).unwrap();
+    assert!(r
+        .tag_preview(id)
+        .unwrap()
+        .tracks
+        .iter()
+        .all(|t| !t.stale_ids));
+    r.write(id, false).unwrap();
+    for out in wavs_in(&env.out()) {
+        let v = tags::read(&out).unwrap();
+        assert!(
+            v.mb_recording_id.is_none() && v.mb_release_id.is_none(),
+            "{out:?}"
+        );
+    }
+}
+
+#[test]
+fn files_left_out_of_the_selection_are_not_written() {
+    let env = Env::new("manual-selection");
+    let (r, id, _) = offline_tracks(&env);
+    let job = r.job(id).unwrap();
+    let first = job.files[0].id;
+    assert!(
+        r.start_manual(id, vec![12_345]).is_err(),
+        "only the job's own files"
+    );
+    r.start_manual(id, vec![first]).unwrap();
+    let mut d = album_draft(&job);
+    d.selection = vec![first];
+    r.set_manual(id, d).unwrap();
+    assert_eq!(r.tag_preview(id).unwrap().tracks.len(), 1);
+    assert_eq!(r.write(id, false).unwrap().files, 1);
+    assert_eq!(wavs_in(&env.out()).len(), 1);
+}
+
+#[test]
+fn a_draft_refuses_values_it_cannot_write() {
+    let env = Env::new("manual-bad");
+    let (r, id, _) = offline_tracks(&env);
+    let job = r.job(id).unwrap();
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = album_draft(&job);
+    d.rows[0].track = set("two");
+    r.set_manual(id, d.clone()).unwrap();
+    assert!(r.tag_preview(id).is_err());
+    d.rows[0].track = set("1");
+    d.shared.album = set("  ");
+    r.set_manual(id, d.clone()).unwrap();
+    assert!(
+        r.tag_preview(id).is_err(),
+        "a blank value is neither kept nor removed"
+    );
+    d.shared.album = FieldEdit::Remove;
+    d.rows.push(ManualRow::new(RowSource::Segment(0)));
+    assert!(
+        r.set_manual(id, d).is_err(),
+        "a track has no long-file parts"
+    );
+    assert!(r.set_manual_cover(id, b"not a picture").is_err());
+    assert!(r.set_manual_cover(id, DARK).is_ok());
+    assert_eq!(r.job(id).unwrap().manual.unwrap().cover, CoverEdit::Picked);
+}
+
+#[test]
+fn a_long_file_tagged_by_hand_before_its_analysis_ends_still_gets_its_parts() {
+    let env = Env::new("manual-long");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    // Edit Tags while the analysis is still to come.
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Hand Long");
+    r.set_manual(id, d).unwrap();
+    idle(&r);
+    let job = r.job(id).unwrap();
+    assert!(job.manual.is_some());
+    let preview = r.tag_preview(id).unwrap();
+    assert!(preview.splits && !preview.tracks.is_empty());
+    assert!(preview.tracks.iter().all(|t| !t.unmatched));
+    assert_eq!(
+        r.write(id, true).unwrap().files as usize,
+        preview.tracks.len()
+    );
+    for out in wavs_in(&env.out()) {
+        assert_eq!(
+            tags::read(&out).unwrap().album.as_deref(),
+            Some("Hand Long")
+        );
+    }
+}
+
+#[test]
+fn a_hand_tagged_job_stopped_while_writing_reopens_ready_without_a_lookup() {
+    let env = Env::new("manual-writing");
+    let (r, id, _) = offline_tracks(&env);
+    r.start_manual(id, vec![]).unwrap();
+    drop(r);
+    // The app stopped mid-write (no journal left, as after its files were put back).
+    let mut store = crate::store::Store::open(&env.config().root).unwrap();
+    let mut jobs = store.queue().to_vec();
+    jobs[0].state = JobState::Writing {
+        progress: Progress { done: 0, total: 2 },
+    };
+    store.save_queue(jobs).unwrap();
+    drop(store);
+    let asked = env.fake.lookups.load(Ordering::SeqCst);
+    let r = env.runner();
+    assert_eq!(state(&r, id), JobState::ReadyToWrite);
+    assert!(!r.run_next());
+    assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
 }

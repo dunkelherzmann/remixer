@@ -1,5 +1,6 @@
 package com.dnklhrzmnn.herbsremixer.ui.importscreen
 
+import com.dnklhrzmnn.herbsremixer.ui.job.shell.LocalFiles
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -244,7 +245,7 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Checkbox(checked, onCheckedChange = null)
-                                    Text(file.uri.takeLastFolders(), Modifier.padding(start = 12.dp), fontSize = 14.sp)
+                                    Text(LocalFiles.shown(file.uri), Modifier.padding(start = 12.dp), fontSize = 14.sp)
                                 }
                             }
                         }
@@ -270,8 +271,6 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
     if (sheet) AddSheet(onDismiss = { sheet = false }) { way, folder -> sheet = false; actions.pick(way, folder) }
     }
 }
-
-private fun String.takeLastFolders() = split('/').takeLast(2).joinToString("/")
 
 private val Plain = TextStyle(letterSpacing = 0.sp)
 

@@ -1,0 +1,395 @@
+{
+ "M1-pipe-handle": {
+  "entries": [
+   "B90",
+   "B93"
+  ],
+  "file": "core/src/audio/mod.rs",
+  "at_head": {
+   "herbs-remixer:preview_rejects_an_unwritten_pipe": "not-run",
+   "herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write": "not-run",
+   "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe": "not-run",
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "not-run"
+  },
+  "mutated": {
+   "herbs-remixer:preview_rejects_an_unwritten_pipe": "not-run",
+   "herbs-remixer:unwritten_pipes_cannot_block_import_waveform_or_write": "not-run",
+   "herbs-remixer:refuses_to_remove_an_original_when_another_input_becomes_a_pipe": "not-run",
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "not-run"
+  }
+ },
+ "M6-blocking-open": {
+  "entries": [
+   "B93"
+  ],
+  "file": "core/src/audio/mod.rs",
+  "at_head": {
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "not-run"
+  },
+  "mutated": {
+   "hrx-core:matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer": "not-run"
+  }
+ },
+ "M2-waveform-recheck": {
+  "entries": [
+   "B514"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:cached_waveform_is_refused_after_the_recording_becomes_a_pipe": "not-run"
+  },
+  "mutated": {
+   "hrx-ffi:cached_waveform_is_refused_after_the_recording_becomes_a_pipe": "not-run"
+  }
+ },
+ "M3-outputs-last": {
+  "entries": [
+   "B176"
+  ],
+  "file": "desktop/src/original.rs",
+  "at_head": {
+   "herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:losing_an_output_while_verifying_the_input_keeps_the_original": "FAILED"
+  }
+ },
+ "M4-no-ctime": {
+  "entries": [
+   "B183"
+  ],
+  "file": "desktop/src/original.rs",
+  "at_head": {
+   "herbs-remixer:restored_modification_time_does_not_hide_an_edit": "not-run"
+  },
+  "mutated": {
+   "herbs-remixer:restored_modification_time_does_not_hide_an_edit": "not-run"
+  }
+ },
+ "M5-keep-mode": {
+  "entries": [
+   "B214"
+  ],
+  "file": "desktop/src/main.rs",
+  "at_head": {
+   "herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory": "not-run"
+  },
+  "mutated": {
+   "herbs-remixer:settings_and_intermediate_audio_stay_in_a_private_directory": "not-run"
+  }
+ },
+ "M-B57": {
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "not-run"
+  },
+  "mutated": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "not-run"
+  }
+ },
+ "M-B114": {
+  "entries": [
+   "B114"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:replacing_a_later_recording_during_a_batch_stops_before_touching_it": "ok"
+  },
+  "mutated": {
+   "hrx-core:replacing_a_later_recording_during_a_batch_stops_before_touching_it": "FAILED"
+  }
+ },
+ "M-B118": {
+  "entries": [
+   "B118"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "at_head": {
+   "hrx-core:hard_links_require_tagged_copies": "ok"
+  },
+  "mutated": {
+   "hrx-core:hard_links_require_tagged_copies": "FAILED"
+  }
+ },
+ "M-B122": {
+  "entries": [
+   "B122"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:failed_and_unstarted_imports_leave_no_input_manifests": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:failed_and_unstarted_imports_leave_no_input_manifests": "FAILED"
+  }
+ },
+ "M-B126": {
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "ok",
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "not-run"
+  },
+  "mutated": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "FAILED",
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "not-run"
+  }
+ },
+ "M-B136": {
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "FAILED"
+  }
+ },
+ "M-B140": {
+  "entries": [
+   "B140"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file": "ok"
+  },
+  "mutated": {
+   "hrx-core:retry_undo_after_second_file_failure_recognizes_the_rolled_forward_first_file": "FAILED"
+  }
+ },
+ "M-B144": {
+  "entries": [
+   "B144"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "ok"
+  },
+  "mutated": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "FAILED"
+  }
+ },
+ "M-B148": {
+  "entries": [
+   "B148"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:interrupted_undo_resumes_after_rename_without_post_rename_capture": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_undo_resumes_after_rename_without_post_rename_capture": "FAILED"
+  }
+ },
+ "M-B152": {
+  "entries": [
+   "B152"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "at_head": {
+   "hrx-core:undo_does_not_publish_or_remove_a_swapped_temporary_file": "ok"
+  },
+  "mutated": {
+   "hrx-core:undo_does_not_publish_or_remove_a_swapped_temporary_file": "FAILED"
+  }
+ },
+ "M-B156": {
+  "entries": [
+   "B156"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:change_release_does_not_bind_a_replacement_during_restore": "ok"
+  },
+  "mutated": {
+   "hrx-core:change_release_does_not_bind_a_replacement_during_restore": "FAILED"
+  }
+ },
+ "M-B160": {
+  "entries": [
+   "B160"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "at_head": {
+   "hrx-core:replacing_the_destination_during_the_last_check_preserves_the_new_file": "ok"
+  },
+  "mutated": {
+   "hrx-core:replacing_the_destination_during_the_last_check_preserves_the_new_file": "FAILED"
+  }
+ },
+ "M-B164": {
+  "entries": [
+   "B164"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:interrupted_before_publication_leaves_the_original_ready_for_retry": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_before_publication_leaves_the_original_ready_for_retry": "FAILED"
+  }
+ },
+ "M-B168b": {
+  "entries": [
+   "B168"
+  ],
+  "file": "core/src/tags/mod.rs",
+  "at_head": {
+   "hrx-core:tagging_a_swapped_stage_only_edits_the_held_file": "ok"
+  },
+  "mutated": {
+   "hrx-core:tagging_a_swapped_stage_only_edits_the_held_file": "FAILED"
+  }
+ },
+ "M-B180": {
+  "entries": [
+   "B180"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "at_head": {
+   "hrx-core:interrupted_edit_leaves_private_audio_private": "not-run"
+  },
+  "mutated": {
+   "hrx-core:interrupted_edit_leaves_private_audio_private": "not-run"
+  }
+ },
+ "M-B186": {
+  "entries": [
+   "B186"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:abandoned_edit_is_cleaned_only_when_the_sibling_still_matches": "ok"
+  },
+  "mutated": {
+   "hrx-core:abandoned_edit_is_cleaned_only_when_the_sibling_still_matches": "FAILED"
+  }
+ },
+ "M-B190a": {
+  "entries": [
+   "B190"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "at_head": {
+   "hrx-core:losing_a_verified_source_keeps_every_output": "ok"
+  },
+  "mutated": {
+   "hrx-core:losing_a_verified_source_keeps_every_output": "FAILED"
+  }
+ },
+ "M-B190b": {
+  "entries": [
+   "B190"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_undo_keeps_a_replacement_and_removes_only_its_own_stage": "FAILED"
+  }
+ },
+ "M-B244": {
+  "entries": [
+   "B244"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder": "not-run"
+  },
+  "mutated": {
+   "hrx-core:desktop_retry_keeps_tracklist_in_the_chosen_folder": "not-run"
+  }
+ },
+ "M-B244b": {
+  "entries": [
+   "B244"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start": "ok"
+  },
+  "mutated": {
+   "hrx-core:a_write_cut_off_by_a_kill_is_put_back_at_the_next_start": "FAILED"
+  }
+ },
+ "M-B186b": {
+  "entries": [
+   "B186"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "ok"
+  },
+  "mutated": {
+   "hrx-core:verified_write_can_retry_after_reopening_a_rolled_back_album": "FAILED"
+  }
+ },
+ "M-B126c": {
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/outputs.rs",
+  "at_head": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "ok"
+  },
+  "mutated": {
+   "hrx-core:undo_rejects_replaced_recordings_even_when_the_audio_matches": "ok"
+  }
+ },
+ "M-B126d": {
+  "entries": [
+   "B126"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "not-run"
+  },
+  "mutated": {
+   "hrx-core:rollback_leaves_newly_linked_opus_comments_alone": "not-run"
+  }
+ },
+ "M-B136b": {
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "FAILED"
+  }
+ },
+ "M-B210": {
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:queued_tagged_copy_is_private": "not-run"
+  },
+  "mutated": {
+   "hrx-core:queued_tagged_copy_is_private": "not-run"
+  }
+ },
+ "M-B136c": {
+  "entries": [
+   "B136"
+  ],
+  "file": "core/src/jobs/mod.rs",
+  "at_head": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "ok"
+  },
+  "mutated": {
+   "hrx-core:interrupted_album_recovers_verified_prefix_and_protects_the_remaining_journal": "FAILED"
+  }
+ }
+}

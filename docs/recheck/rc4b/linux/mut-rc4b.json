@@ -1,0 +1,86 @@
+{
+ "M-B41a": {
+  "entries": [
+   "B41"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles": "ok"
+  },
+  "mutated": {
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles": "ok"
+  }
+ },
+ "M-B41b": {
+  "entries": [
+   "B41"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles": "ok"
+  },
+  "mutated": {
+   "hrx-core:journal_and_staged_track_are_flushed_through_writable_handles": "ok"
+  }
+ },
+ "M-B134b": {
+  "entries": [
+   "B134"
+  ],
+  "file": "core/src/jobs/write.rs",
+  "at_head": {
+   "hrx-core:planned_paths_use_only_the_platforms_separator": "ok"
+  },
+  "mutated": {
+   "hrx-core:planned_paths_use_only_the_platforms_separator": "ok"
+  }
+ },
+ "M-B208": {
+  "entries": [
+   "B208"
+  ],
+  "file": "core/src/tags/undo.rs",
+  "at_head": {
+   "hrx-core:undo_lets_go_of_its_temporary_file_before_replacing_the_recording": "ok"
+  },
+  "mutated": {
+   "hrx-core:undo_lets_go_of_its_temporary_file_before_replacing_the_recording": "ok"
+  }
+ },
+ "M-B210b": {
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:queued_copy_fallback_is_private": "ok"
+  },
+  "mutated": {
+   "hrx-core:queued_copy_fallback_is_private": "FAILED"
+  }
+ },
+ "M-B57b": {
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "FAILED"
+  }
+ },
+ "M-B57c": {
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "FAILED"
+  }
+ }
+}

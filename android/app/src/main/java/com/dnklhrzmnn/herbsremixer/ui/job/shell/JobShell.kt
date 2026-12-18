@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.scale
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -89,6 +90,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.DialogProperties
 import com.dnklhrzmnn.herbsremixer.R
 import com.dnklhrzmnn.herbsremixer.theme.Remixer
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /** A job's steps (§10): Split (the waveform), Release (the candidates) and Tags (the tag preview). */
 enum class JobStep { Split, Release, Tags }
@@ -172,7 +174,8 @@ fun JobShell(
             TopBar(frame, at, actions) { open = it }
             StepSwitch(steps, at, frame.toCheck > 0, ::go)
             val index = steps.indexOf(at)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp).heightIn(min = 48.dp),
+            // Next ends on the step switch's 16 dp margin; Previous, a text button, keeps 12 so its word lines up.
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp).padding(top = 8.dp).heightIn(min = 48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { if (index == 0) actions.back() else onStep(steps[index - 1]) }) {
                     Text(stringResource(if (index == 0) R.string.nav_queue else R.string.job_previous))
@@ -528,7 +531,7 @@ internal fun ExportSheet(
                         )
                     }
                     if (!ok) {
-                        val why = made.exceptionOrNull()?.message.orEmpty()
+                        val why = made.exceptionOrNull()?.let { failureText(it, LocalContext.current.resources) }.orEmpty()
                         Text(stringResource(R.string.job_export_failed, why), fontSize = 14.sp, color = scheme.error)
                     }
                     if (lines.size > SHOWN) {

@@ -30,7 +30,8 @@ Every request in `enhancements.md` maps to a section here; the map is in §14.
 - Files are picked with Android's file picker or a whole folder (the system's folder picker), or shared into the app
   from another app (Android's Share sheet). A file on the phone's storage that the app may read there is read in
   place; any other (another app's, a cloud drive's) is copied into the app's storage first, and the copy goes once
-  no job uses it.
+  no job uses it. Picked files are listed, and become jobs, in the order of their names, each shown by its own
+  folder and name, never the copy's.
 - **Formats:** MP3 first (my files are MP3). FLAC, M4A/AAC, Ogg Vorbis/Opus and WAV are read, cut and tagged in
   their own format. **Never transcoded:** a track is whole frames or packets copied from the source, so it keeps
   the source's quality (measured in `docs/cut-proof.md`). WAV, MP3, M4A and Opus play from and to the exact sample;
@@ -220,6 +221,8 @@ at one in a named album folder suggest a group. Generic folders such as Music an
 Use the system Music folder by default. Keep a custom destination when configured. If a job includes a source
 already under Music or the destination, write fresh files even when in-place tagging is enabled. Reserve a
 numbered name for a collision and never overwrite an existing file. Android also writes copies for staged imports.
+On Windows, a direct tagged copy keeps the same access rules as the recording, even in a shared folder.
+If Windows cannot preserve them on the temporary file, stop before writing audio.
 
 - Title, artist, album, album artist, track number and total, disc number and total, date (release date) and
   original date, genre (MusicBrainz tags, when present), label, catalogue number, barcode, media, release country,
@@ -239,6 +242,13 @@ numbered name for a collision and never overwrite an existing file. Android also
   `Artist/Album (Year)/NN Title.mp3`; with discs `D-NN Title`) in the output folder chosen in Settings. Characters
   a file system refuses are replaced with "_" (`\ / : * ? " < > |`), as Picard does; a word without a value leaves
   nothing (empty brackets and folders go), and names are cut to 255 bytes. An existing file is never replaced.
+- **Tags entered by hand:** any job can be tagged by hand, with or without a release, offline too. Its draft holds the
+  album fields entered once, a row per file (or per part of a long file) and the cover. It is saved with the job and
+  survives a restart, and while it exists the job isn't looked up. Each file starts from its own tags, or the
+  release's when the job has one. A field left at Keep stays as it is and Remove takes it out. Files left out of the
+  selection aren't touched. IDs are never made up. When a file keeps its MusicBrainz IDs but gets a new title, artist
+  or album, the preview flags it, and the draft can remove them. The cover stays, is replaced by a picked JPEG or PNG
+  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values.
 
 ## 8. The queue
 
@@ -382,3 +392,14 @@ Use the main window for both the work list and the selected recording. Keep Add 
 After Next: analyze, open a single job directly or let the user pick from a batch. For a recording, show numbered steps Find album, Check cuts and Review & save with the album title always visible. Both timing choices lead to Check cuts. Back names the preceding step. Let the listener start with silence or the album and revisit either without applying changes just by navigating. Show current and proposed counts and the duration difference before replacing cuts. Review the resulting splits, preview the tags and destination, then confirm the write. Keep tracklist output distinct from navigation. Skip splitting for separate songs. Keep cue sheets protected. Do not write, discard edits or change the selection merely because the view changes.
 
 Match the desktop family toolbar, side pane, status bar, type scale and platform palettes. Use SF on Mac and Inter elsewhere with glyph fallback. See design/layout.md and docs/studies/desktop-navigation.md for the design and evidence.
+
+## Desktop installation
+
+Each release includes install-windows.ps1, install-macos.sh and install-linux.sh.
+The commands in the README install the latest release or a requested version.
+They verify the package against SHA256SUMS.txt before requesting shutdown, replace
+the application without changing user data and reopen a previously running copy.
+Windows uses the all-users installer, macOS the Apple silicon bundle and Linux
+the per-user Flatpak. On the Mac, run `sh release.sh X.Y.Z packages new-directory`
+to stage the APK, Windows and Mac zips, Flatpak, scripts and checksums.
+Only for an approved release, append `--attach` to add them to its existing draft.

@@ -28,6 +28,8 @@ import com.dnklhrzmnn.herbsremixer.ui.job.shell.CoreLink
 import com.dnklhrzmnn.herbsremixer.ui.job.shell.OnPaths
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
+import com.dnklhrzmnn.herbsremixer.ui.Worded
+import com.dnklhrzmnn.herbsremixer.ui.failureText
 
 /**
  * Import's work on the backend, apart from the screen so it can be tested on the JVM. It keeps what was picked for
@@ -100,8 +102,8 @@ class ImportWork(private val backend: BackendInterface) {
             // Compare source documents (including repetitions), not transient staging paths.
             val before = identities(items)
             val after = identities(back)
-            check(before.mapValues { it.value.size } == after.mapValues { it.value.size }) {
-                "The files in this selection changed. Undo could not restore the original selection."
+            if (before.mapValues { it.value.size } != after.mapValues { it.value.size }) {
+                throw Worded(R.string.error_selection_changed, "The files in this selection changed. Undo could not restore the original selection.")
             }
             // Pair repeated occurrences separately. A folder scan may return its songs in a different order.
             if (omitted.isNotEmpty()) {
@@ -124,6 +126,8 @@ class ImportWork(private val backend: BackendInterface) {
         return Result.success(Unit)
     }
 
+    private fun selectionChanged() = Worded(R.string.error_selection_changed, "The files in this selection changed.")
+
     private fun rememberRemoval(items: List<AddedItem>): UndoToken {
         val excluded = exclusions.value.toSet()
         val removed = items.flatMap { it.files }.map { it.id.toLong() }.toSet()
@@ -136,8 +140,8 @@ class ImportWork(private val backend: BackendInterface) {
     // A queued action may refer to a row that Start has split while retaining its row ID.
     @Synchronized
     fun remove(item: AddedItem): Result<UndoToken> = runCatching {
-        val current = backend.added().find { it.id == item.id } ?: error("File not found")
-        check(current.files.map { it.id } == item.files.map { it.id }) { "The files in this selection changed." }
+        val current = backend.added().find { it.id == item.id } ?: throw Worded(R.string.error_row_gone, "File not found")
+        if (current.files.map { it.id } != item.files.map { it.id }) throw selectionChanged()
         backend.removeAdded(item.id)
         rememberRemoval(listOf(current))
     }
@@ -146,7 +150,7 @@ class ImportWork(private val backend: BackendInterface) {
     fun clearAll(expected: List<AddedItem>? = null): Result<UndoToken> = runCatching {
         val items = backend.added()
         fun ids(rows: List<AddedItem>) = rows.associate { row -> row.id to row.files.map { it.id } }
-        check(expected == null || ids(items) == ids(expected)) { "The files in this selection changed." }
+        if (expected != null && ids(items) != ids(expected)) throw selectionChanged()
         backend.clearAdded()
         rememberRemoval(items)
     }
@@ -227,7 +231,7 @@ class ImportWork(private val backend: BackendInterface) {
                     if (files.none { it.id in fileIds }) continue
                     attempted += card.id
                     val result = runCatching {
-                        check(files.all { it.id in fileIds }) { "This job now contains other files." }
+                        if (!files.all { it.id in fileIds }) throw Worded(R.string.error_job_has_other_files, "This job now contains other files.")
                         backend.cancelJob(card.id)
                     }
                     if (failure == null) failure = result.exceptionOrNull()
@@ -263,7 +267,7 @@ fun ImportScreen(nav: Navigator, work: ImportWork? = ImportWork.app) {
 
     fun <T> said(r: Result<T>, words: Int): Result<T> {
         r.exceptionOrNull()?.let { e ->
-            Toast.makeText(context, context.getString(words, e.message.orEmpty()), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(words, failureText(e, context.resources)), Toast.LENGTH_LONG).show()
         }
         reads++
         return r

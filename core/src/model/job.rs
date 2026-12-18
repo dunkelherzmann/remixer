@@ -36,6 +36,9 @@ pub struct Job {
     /// Some(empty) still means a sheet supplied the cuts, even for one untitled track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cue_titles: Option<std::collections::HashMap<Id, String>>,
+    /// Tags entered by hand (Edit Tags): written instead of a release's, with or without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manual: Option<super::ManualDraft>,
 }
 
 impl Job {

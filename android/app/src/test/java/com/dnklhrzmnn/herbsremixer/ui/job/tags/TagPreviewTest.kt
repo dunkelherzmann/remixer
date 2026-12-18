@@ -25,6 +25,7 @@ import com.dnklhrzmnn.herbsremixer.core.JobState
 import com.dnklhrzmnn.herbsremixer.ui.job.release.RumoursReleases
 import com.dnklhrzmnn.herbsremixer.ui.job.shell.tagsBlocker
 import com.dnklhrzmnn.herbsremixer.core.BackendException
+import com.dnklhrzmnn.herbsremixer.core.InvalidCode
 import com.dnklhrzmnn.herbsremixer.core.CoverSize
 import com.dnklhrzmnn.herbsremixer.core.TagPreview
 import com.dnklhrzmnn.herbsremixer.core.Track
@@ -373,7 +374,7 @@ class TagPreviewTest {
         var ready = false
         val resumed = object : TagsSource by source {
             override fun preview(): TagPreview {
-                if (!ready) throw BackendException.Invalid("the job hasn't been identified yet")
+                if (!ready) throw BackendException.Invalid(InvalidCode.Other, "the job hasn't been identified yet")
                 return source.view
             }
         }
