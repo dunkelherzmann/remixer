@@ -2,6 +2,19 @@
 
 What was run on a device, on what, and what it showed. Newest first.
 
+## 2026-12-18: Back on About and Help after the Edit Tags tests (AF1)
+
+On hdm-test (Android 16), `ScreensTest` pressed Back on About after `ManualEditorDeviceTest`, and About stayed
+open. `mCurrentFocus` showed MainActivity, but that was About's own dialog window, which has the activity's name.
+The dialog held focus in failing and passing runs alike, and the window and input dumps matched.
+
+The fault needed `anAlbumFieldStaysInViewWhileARowIsOpen`, which ends with the keyboard up, plus any test before it
+in the same process: either test alone passed. When that test hides the keyboard before its activity ends, the
+failing order passes. No usual path in the app ends its window that way, and `AboutFocusTest` found no fault on the
+nearest paths a person can take. Three times in one run, it brought up the keyboard in a Settings sheet, went Home
+and back, turned the phone, cancelled the sheet, left Settings by its ←, then pressed Back on About and on Help. So
+this came from the test (its own ComponentActivity ending), not the app.
+
 ## 2026-12-15: job and source removal
 
 The Pixel 10 ran the Android core suite and seven app tests. In the queue service test a CUE-based tracklist

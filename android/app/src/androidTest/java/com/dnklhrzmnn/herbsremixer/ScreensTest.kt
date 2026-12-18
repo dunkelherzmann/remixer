@@ -105,10 +105,7 @@ class ScreensTest {
         back(); back(); back()
     }
 
-    /**
-     * Each dialog is closed by its own button, not Back: after ManualEditorDeviceTest's activity the dialog's window
-     * can show without taking key focus (mCurrentFocus stays MainActivity's), and Back then misses it (ST1).
-     */
+    /** Each dialog is closed by its own button; AboutFocusTest proves Back closes them (ST1, AF1). */
     private fun menuDialogs(mode: String) {
         tap("Menu"); tap("About Herb's Remixer"); shot("about-$mode"); tap("Close")
         tap("Menu"); tap("Help"); shot("help-$mode"); tapDesc("Back: close Help")

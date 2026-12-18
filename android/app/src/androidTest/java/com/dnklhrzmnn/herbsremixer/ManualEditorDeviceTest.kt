@@ -97,6 +97,12 @@ class ManualEditorDeviceTest {
     private val work = File(context.cacheDir, "manual-device")
 
     @After fun tidy() {
+        // The keyboard goes before the activity: one left up while it ends made Back miss the app's next dialog (AF1).
+        runCatching { compose.runOnUiThread {
+            androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+                .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+        } }
+        device.waitForIdle(); android.os.SystemClock.sleep(500)
         device.setOrientationNatural()
         device.unfreezeRotation()
         work.deleteRecursively()
