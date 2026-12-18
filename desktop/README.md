@@ -42,8 +42,13 @@ Keep the originals until you have checked your new files. Removing originals req
 The Flatpak also needs permission for any custom location. Queue data and settings are in the local application data folder under
 `herbs-remixer`. One process at a time can open that queue.
 
-For automatic identification, set `ACOUSTID_CLIENT_KEY` in the environment when starting the program
-or compiling a private native build. The optional personal key in Settings is separate. Without an application key, check **Search MusicBrainz** before adding to the queue to send artist, album and track lengths
+Every build carries Remixer's AcoustID application key, so identification by fingerprint works from the start.
+The build scripts read it from `ACOUSTID_CLIENT_KEY` in the environment or from a key file outside the repo:
+`~/Library/Application Support/herbs-remixer/acoustid.env` on macOS, `~/.config/herbs-remixer/acoustid.env` on Linux
+and `%APPDATA%\herbs-remixer\acoustid.env` on Windows (`HRX_ACOUSTID_ENV` names another), with one line
+`ACOUSTID_CLIENT_KEY=...`. Without a key the build stops; `HRX_KEYLESS=1` builds without one. Setting
+`ACOUSTID_CLIENT_KEY` when starting the program overrides the built-in key. The optional personal key in Settings is
+separate. Without an application key, check **Search MusicBrainz** before adding to the queue to send artist, album and track lengths
 and fetch cover art for this session. Use **Edit Hints** to enter missing names. A matching release is required to write tagged audio.
 Offline, you can review cuts and export a tracklist. Never commit either key.
 

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build and ad-hoc sign a local bundle. This does not install or notarize it.
 set -eu
-unset ACOUSTID_CLIENT_KEY
 cd "$(dirname "$0")/.."
+. scripts/acoustid-key.sh
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/builder"
 cargo build --locked --release -p herbs-remixer
 out=${CARGO_TARGET_DIR:-target}/release
