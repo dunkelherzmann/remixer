@@ -950,6 +950,7 @@ fn inter_licence(ui: &mut Ui) {
         } else {
             "Inter font licence"
         })
+        .on_hover_text("Show the licence of the Inter font this app uses")
         .clicked()
     {
         open = !open;
@@ -957,17 +958,16 @@ fn inter_licence(ui: &mut Ui) {
     }
     if open {
         let width = ui.available_width().min(520.);
-        ui.allocate_ui(egui::vec2(width, 200.), |ui| {
+        // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
+        let height = (ui.available_height() - 72.).clamp(60., 180.);
+        ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 egui::ScrollArea::vertical()
-                    .max_height(180.)
+                    .max_height(height)
                     .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                            ui.label(
-                                egui::RichText::new(include_str!("../assets/Inter-LICENSE.txt"))
-                                    .small(),
-                            );
+                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
                         });
                     });
             });
