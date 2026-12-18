@@ -214,5 +214,11 @@ object Tidewater {
 /** Runs work at once, as the editor's tests need, until [hold]: then it keeps it waiting, for a busy picture. */
 class Gate : kotlinx.coroutines.CoroutineDispatcher() {
     var hold = false
-    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (!hold) block.run() }
+    /** How many more pieces of work run before the gate holds the rest (a fixed state for pictures). */
+    var allow = Int.MAX_VALUE
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+        if (hold || allow <= 0) return
+        allow--
+        block.run()
+    }
 }

@@ -11,7 +11,7 @@
   "role": "Text",
   "text": "Tidewater Songs",
   "x": 56,
-  "y": 4,
+  "y": 8,
   "w": 159,
   "h": 24
  },
@@ -19,9 +19,9 @@
   "role": "Text",
   "text": "NO · 2019 · CD · Fjordlyd FJ-112",
   "x": 56,
-  "y": 28,
-  "w": 211,
-  "h": 24
+  "y": 32,
+  "w": 195,
+  "h": 16
  },
  {
   "role": "Clickable",

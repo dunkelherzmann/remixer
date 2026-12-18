@@ -3,7 +3,7 @@
   "role": "Button",
   "label": "Back",
   "x": 4,
-  "y": 10,
+  "y": 5,
   "w": 48,
   "h": 48
  },
@@ -20,14 +20,14 @@
   "text": "NO · 2019 · CD · Fjordlyd FJ-112",
   "x": 56,
   "y": 32,
-  "w": 281,
-  "h": 32
+  "w": 260,
+  "h": 22
  },
  {
   "role": "Text",
   "text": "Loading tracklist…",
   "x": 20,
-  "y": 89,
+  "y": 78,
   "w": 167,
   "h": 31
  },

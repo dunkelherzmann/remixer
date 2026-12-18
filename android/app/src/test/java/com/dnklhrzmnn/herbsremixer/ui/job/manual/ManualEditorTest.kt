@@ -38,6 +38,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -472,13 +473,16 @@ class ManualEditorTest {
     /** Search Cover while the editions' covers are still being asked for: the results already drew a few. */
     private fun checking(dark: Boolean = false, font: Float = 1f) {
         val gate = Gate()
-        open(Tidewater.Source(), dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
-        compose.onNode(hasClickAction() and hasText("Search")).performClick()
-        compose.waitForIdle()
-        gate.hold = true
-        compose.onNodeWithContentDescription("Back").performClick()
+        open(Tidewater.Source(), dark = dark, font = font, work = gate)
+        // From the form: the search, the cover size, then the editions' covers in page order; the first three answer.
+        gate.allow = 2 + 3
         compose.onNode(hasClickAction() and hasText("Search Cover")).performClick()
         compose.waitForIdle()
+    }
+    @Test fun aPendingCoverSaysItIsLoading() {
+        checking()
+        compose.onAllNodesWithContentDescription("Loading cover").onFirst().assertExists()
+        compose.onNodeWithText("10 editions · Checking covers: 3 of 10").assertExists()
     }
     @Test fun searchCoverSaysHowManyCoversHaveAnswered() {
         checking()

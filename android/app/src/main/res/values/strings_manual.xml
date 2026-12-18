@@ -166,6 +166,7 @@
     </plurals>
     <string name="manual_caa">Cover Art Archive</string>
     <string name="manual_no_picture">No picture</string>
+    <string name="manual_loading_cover">Loading cover</string>
     <string name="manual_download_failed">Download failed</string>
     <string name="manual_try_again">Try Again</string>
     <string name="manual_cover_kept">Download failed. Cover kept.</string>

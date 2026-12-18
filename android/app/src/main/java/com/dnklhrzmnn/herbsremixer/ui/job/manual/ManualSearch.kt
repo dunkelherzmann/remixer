@@ -72,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -127,7 +128,9 @@ private fun ScreenTop(title: String, subtitle: String, onBack: () -> Unit) {
         }
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontSize = 14.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Tabular figures: a count that ticks up keeps the line's width.
+            Text(subtitle, fontSize = 14.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
         }
     }
 }
@@ -746,13 +749,19 @@ private fun CoverCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val box = RoundedCornerShape(8.dp)
-        Box(Modifier.size(104.dp).clip(box).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, box), contentAlignment = Alignment.Center) {
+        val pending = thumb == null || thumb == Thumb.Loading
+        // A pending tile is a well (the page's own background in dark, a grey in light) with a small spinner.
+        val dark = scheme.background.luminance() < 0.5f
+        val fill = if (!pending) scheme.surfaceVariant else if (dark) scheme.background else scheme.surfaceContainerHighest
+        val loading = stringResource(R.string.manual_loading_cover)
+        Box(Modifier.size(104.dp).clip(box).background(fill).border(1.dp, if (pending) scheme.outline else scheme.outlineVariant, box)
+            .then(if (pending) Modifier.semantics { contentDescription = loading } else Modifier), contentAlignment = Alignment.Center) {
             when (thumb) {
                 is Thumb.Got -> Image(thumb.image, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Thumb.None -> Text(stringResource(R.string.manual_no_picture), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = scheme.onSurfaceVariant)
                 Thumb.Failed -> Text(stringResource(R.string.manual_download_failed), Modifier.padding(6.dp), fontSize = 13.sp,
                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = Remixer.colors.warn)
-                else -> {}
+                else -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
             }
         }
         Spacer(Modifier.size(8.dp))
@@ -764,6 +773,7 @@ private fun CoverCard(
             Text(title, Modifier.weight(1f).padding(top = maxOf(0.dp, (radio - firstLine) / 2)), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 onTextLayout = { firstLine = with(density) { it.getLineBottom(0).toDp() } })
+            Spacer(Modifier.width(8.dp))
             Box(Modifier.padding(top = maxOf(0.dp, (firstLine - radio) / 2)).size(radio), contentAlignment = Alignment.Center) {
                 RadioButton(selected = picked, onClick = null, enabled = enabled)
             }

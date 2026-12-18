@@ -180,6 +180,7 @@
     </plurals>
     <string name="manual_caa">Cover Art Archive</string>
     <string name="manual_no_picture">Sin imagen</string>
+    <string name="manual_loading_cover">Cargando portada</string>
     <string name="manual_download_failed">Falló la descarga</string>
     <string name="manual_try_again">Reintentar</string>
     <string name="manual_cover_kept">Falló la descarga. Se mantiene la portada.</string>

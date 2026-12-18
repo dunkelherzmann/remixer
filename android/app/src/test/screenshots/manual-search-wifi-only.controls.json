@@ -11,7 +11,7 @@
   "role": "Text",
   "text": "Search MusicBrainz",
   "x": 56,
-  "y": 4,
+  "y": 8,
   "w": 189,
   "h": 24
  },
@@ -19,9 +19,9 @@
   "role": "Text",
   "text": "Tidewater Songs · 12 songs",
   "x": 56,
-  "y": 28,
-  "w": 186,
-  "h": 24
+  "y": 32,
+  "w": 173,
+  "h": 16
  },
  {
   "role": "Clickable",

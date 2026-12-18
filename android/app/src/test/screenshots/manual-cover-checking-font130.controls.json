@@ -3,7 +3,7 @@
   "role": "Button",
   "label": "Back",
   "x": 4,
-  "y": 10,
+  "y": 5,
   "w": 48,
   "h": 48
  },
@@ -17,17 +17,17 @@
  },
  {
   "role": "Text",
-  "text": "10 editions · Checking covers: 2 of 10",
+  "text": "10 editions · Checking covers: 3 of 10",
   "x": 56,
   "y": 32,
-  "w": 334,
-  "h": 32
+  "w": 310,
+  "h": 22
  },
  {
   "role": "Clickable",
   "text": "Mara Lind · Tidewater Songs",
   "x": 0,
-  "y": 69,
+  "y": 58,
   "w": 411,
   "h": 48
  },
@@ -35,7 +35,7 @@
   "role": "Button",
   "label": "Edit Terms: change the search; your draft stays as it is",
   "x": 359,
-  "y": 69,
+  "y": 58,
   "w": 48,
   "h": 48
  },
@@ -44,7 +44,7 @@
   "label": "Current cover",
   "text": "Current cover on 10 of 12 songs 600 × 600 · JPEG",
   "x": 16,
-  "y": 128,
+  "y": 117,
   "w": 183,
   "h": 231
  },
@@ -53,7 +53,7 @@
   "label": "NO 2019 CD",
   "text": "NO 2019 CD Cover Art Archive",
   "x": 211,
-  "y": 128,
+  "y": 117,
   "w": 184,
   "h": 231
  },
@@ -61,33 +61,58 @@
   "role": "RadioButton",
   "text": "No picture XE 2019 Digital Media Cover Art Archive No front cover",
   "x": 16,
-  "y": 371,
+  "y": 361,
   "w": 183,
   "h": 263
  },
  {
   "role": "RadioButton",
+  "label": "DE 2020 2×12\" Vinyl",
   "text": "DE 2020 2×12\" Vinyl Cover Art Archive",
   "x": 211,
-  "y": 371,
+  "y": 361,
   "w": 184,
   "h": 263
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "NO 2021 CD Cover Art Archive",
   "x": 16,
-  "y": 646,
+  "y": 635,
   "w": 183,
   "h": 199
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "SE 2016 CD Cover Art Archive",
   "x": 211,
-  "y": 646,
+  "y": 635,
   "w": 184,
   "h": 199
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "US 2008 CD Cover Art Archive",
+  "x": 16,
+  "y": 847,
+  "w": 183,
+  "h": 231,
+  "touchW": 183,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "XW 2020 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": 847,
+  "w": 184,
+  "h": 231,
+  "touchW": 184,
+  "touchH": 48
  },
  {
   "role": "Button",

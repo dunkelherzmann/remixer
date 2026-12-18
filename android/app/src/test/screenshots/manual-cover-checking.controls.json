@@ -11,7 +11,7 @@
   "role": "Text",
   "text": "Search Cover",
   "x": 56,
-  "y": 4,
+  "y": 8,
   "w": 126,
   "h": 24
  },
@@ -19,9 +19,9 @@
   "role": "Text",
   "text": "10 editions · Checking covers: 3 of 10",
   "x": 56,
-  "y": 28,
-  "w": 250,
-  "h": 24
+  "y": 32,
+  "w": 232,
+  "h": 16
  },
  {
   "role": "Clickable",
@@ -76,6 +76,7 @@
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "NO 2021 CD Cover Art Archive",
   "x": 16,
   "y": 579,
@@ -84,6 +85,7 @@
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "SE 2016 CD Cover Art Archive",
   "x": 211,
   "y": 579,
@@ -92,6 +94,7 @@
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "US 2008 CD Cover Art Archive",
   "x": 16,
   "y": 775,
@@ -102,6 +105,7 @@
  },
  {
   "role": "RadioButton",
+  "label": "Loading cover",
   "text": "XW 2020 Digital Media Cover Art Archive",
   "x": 211,
   "y": 775,

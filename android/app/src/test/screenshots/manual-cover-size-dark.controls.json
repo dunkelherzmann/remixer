@@ -11,7 +11,7 @@
   "role": "Text",
   "text": "Search Cover",
   "x": 56,
-  "y": 4,
+  "y": 8,
   "w": 126,
   "h": 24
  },
@@ -19,9 +19,9 @@
   "role": "Text",
   "text": "10 editions · 8 with a front cover",
   "x": 56,
-  "y": 28,
-  "w": 215,
-  "h": 24
+  "y": 32,
+  "w": 199,
+  "h": 16
  },
  {
   "role": "Clickable",
