@@ -454,9 +454,10 @@ internal fun EditionScreen(
                 if (v == null || pairing == null) {
                     item(key = "loading") {
                         val f = model.editionFailure
-                        Text(if (f != null) troubleText(f, true, res) else stringResource(R.string.manual_loading_tracklist),
+                        // Nothing retries an edition: a busy MusicBrainz is worded without a promise, with Try Again.
+                        Text(if (f != null) troubleText(f, true, res, retrying = false) else stringResource(R.string.manual_loading_tracklist),
                             Modifier.padding(20.dp), fontSize = 15.sp, color = if (f != null) Remixer.colors.warn else scheme.onSurfaceVariant)
-                        if (f is Late) TryAgain(Modifier.padding(start = 8.dp)) { model.opened?.let(model::open) }
+                        if (f is Late || (f != null && troubleOf(f, true) == Trouble.BUSY)) TryAgain(Modifier.padding(start = 8.dp)) { model.opened?.let(model::open) }
                     }
                 } else {
                     val e = v.edition

@@ -161,7 +161,8 @@ object Tidewater {
             }
             return Page(found.drop(offset.toInt()).take(pageSize), emptyList(), found.size.toUInt(), offset)
         }
-        override fun edition(releaseId: String) = if (lateEditions > 0) { lateEditions--; null } else
+        var editionError: Throwable? = null
+        override fun edition(releaseId: String) = if (editionError != null) throw editionError!! else if (lateEditions > 0) { lateEditions--; null } else
             EDITION.copy(edition = EDITIONS.first { it.id == releaseId }, pairing = pairing)
         override fun pair(row: RowSource, track: TrackRef?): TrackPairing {
             val pairs = pairing.pairs.map { p ->

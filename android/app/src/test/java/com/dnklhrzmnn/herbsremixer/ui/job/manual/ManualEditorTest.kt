@@ -488,6 +488,28 @@ class ManualEditorTest {
     @Test fun pictureCoverCheckingDark() { checking(dark = true); shot("manual-cover-checking-dark") }
     @Test fun pictureCoverCheckingLargeText() { checking(font = 1.3f); shot("manual-cover-checking-font130") }
 
+    @Test fun aLateAnswerForALaterPageLeavesTheLastLoadedPageShown() {
+        val source = Tidewater.Source().apply { pageSize = 10 }
+        searched(source = source)
+        source.lateSearches = 1
+        compose.onNode(hasClickAction() and hasText("Next page")).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("23 releases · page 1 of 3").onFirst().assertExists()
+    }
+
+    @Test fun aBusyEditionPromisesNoRetryAndOffersTryAgain() {
+        val source = Tidewater.Source().apply {
+            editionError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("musicbrainz.org isn't answering: waiting to retry")
+        }
+        edition(source = source)
+        compose.onNodeWithText("MusicBrainz is busy. Search again in a moment.").assertExists()
+        compose.onNodeWithText("Trying again", substring = true).assertDoesNotExist()
+        source.editionError = null
+        compose.onNode(hasClickAction() and hasText("Try Again")).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("import")
+    }
+
     @Test fun searchCoverCountsTheEditionsThatHaveAFrontCover() {
         // Ten editions on the page: tw-xe-dig has none, tw-de-vinyl's download fails (not counted: unknown).
         covers()

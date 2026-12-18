@@ -213,6 +213,8 @@ class SearchModel(
                 if (p.editions.isEmpty() && p.songs.isEmpty()) break
                 add(p)
             }
+            // A late or empty answer brought too few: the page before stays shown, and Next asks again.
+            if (hits.size < need) page = before
             busy = false
         }
     }
