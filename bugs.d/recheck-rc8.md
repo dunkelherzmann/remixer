@@ -1,2 +1,0 @@
-- [ ] 2026-12-18 (Linux): **Compact Split cuts the selected cut row at the list's bottom edge.** *Found in testing* (RC8 re-check): at 760 by 520 the selected row's descenders fall below the list, and at full size the last row is cut mid-line with no fade, unlike the other tables. Board piece RC8c-desktop-split-whole-rows.
-  - [ ] Linux
