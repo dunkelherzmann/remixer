@@ -36,6 +36,8 @@ pub struct Editor {
     number_from: Option<String>,
     message: Option<String>,
     cover: Option<(Option<u64>, Option<egui::TextureHandle>)>,
+    /// Album details unfolded; None until chosen: unfolded where three song rows fit below them.
+    album_open: Option<bool>,
 }
 
 fn facts(c: &CoverFacts) -> String {
@@ -75,13 +77,17 @@ impl Editor {
             number_from: None,
             message: None,
             cover: None,
+            album_open: None,
         })
     }
 
     /// The tour's sample draft: the album set, the genre removed, the first row's own title and two rows sharing a
     /// number, for its warning; with `error`, a picked picture refused.
     #[cfg(feature = "pictures")]
-    pub fn picture_sample(&mut self, b: &dyn Backend, error: bool) {
+    pub fn picture_sample(&mut self, b: &dyn Backend, error: bool, folded: bool) {
+        if folded {
+            self.album_open = Some(false);
+        }
         use hrx_core::model::ManualRow;
         self.draft.rows.clear();
         self.draft.shared.album = FieldEdit::Set("Tidewater Songs".into());
@@ -95,10 +101,13 @@ impl Editor {
             }
             self.draft.rows.push(row);
         }
+        // Row 3 selected, so Move Up and Move Down are on.
+        self.selected = Some(2);
         self.save(b);
         if error {
-            self.message =
-                Some("The picture is larger than 20 MB. The cover is kept as it was.".into());
+            self.message = Some(
+                "The picture is larger than 20 MB: choose one under 20 MB. The cover is kept as it was.".into(),
+            );
         }
     }
 
@@ -125,20 +134,21 @@ impl Editor {
     pub fn show(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<Action, BackendError> {
         let mut action = Action::Editing;
         let command = ui.input(|i| i.modifiers.command && i.key_pressed(Key::Enter));
-        let footer = 84.;
-        let height = (ui.available_height() - footer).max(120.);
+        let footer = 60.;
+        // The song rows scroll below their fixed header, as Manual timing's do. The album details fold to their
+        // heading where they would leave less than three rows (a compact window), and scroll on their own past that.
+        let room = (ui.available_height() - footer).max(160.);
+        let rows = room - 74. - 3. * 32.;
+        let open = *self.album_open.get_or_insert(rows >= 150.);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags", self.job))
-            .auto_shrink([false, false])
-            .max_height(height)
-            .show(ui, |ui| -> Result<(), BackendError> {
-                self.album(ui, b)?;
-                ui.add_space(6.);
-                ui.separator();
-                self.songs(ui);
-                Ok(())
-            })
+            .auto_shrink([false, true])
+            .max_height(rows.max(80.))
+            .show(ui, |ui| self.album(ui, b, open))
             .inner?;
+        ui.add_space(2.);
+        ui.separator();
+        self.songs(ui, footer);
         if self.draft != self.saved {
             match b.set_manual(self.job, self.draft.clone()) {
                 Ok(()) => self.saved = self.draft.clone(),
@@ -164,6 +174,7 @@ impl Editor {
         }
         ui.horizontal(|ui| {
             ui.label(model::changes(&self.draft, &self.values.songs));
+            ui.weak("· Draft kept with the job, no files written");
             ui.with_layout(
                 egui::Layout::right_to_left(egui::Align::Center),
                 |ui| -> Result<(), BackendError> {
@@ -191,7 +202,6 @@ impl Editor {
             .inner
         })
         .inner?;
-        ui.weak("Draft kept with the job · no files written");
         Ok(action)
     }
 
@@ -208,11 +218,29 @@ impl Editor {
         }
     }
 
-    fn album(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
+    fn album(&mut self, ui: &mut Ui, b: &dyn Backend, open: bool) -> Result<(), BackendError> {
         let total = self.values.songs.len();
         let n = self.ticked().len();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Album details").size(15.).strong());
+            let fold = if open { "▾" } else { "▸" };
+            if ui
+                .add(
+                    Button::new(
+                        RichText::new(format!("{fold}  Album details"))
+                            .size(15.)
+                            .strong(),
+                    )
+                    .frame(false),
+                )
+                .on_hover_text(if open {
+                    "Fold the album details, to see more songs"
+                } else {
+                    "Show the album details"
+                })
+                .clicked()
+            {
+                self.album_open = Some(!open);
+            }
             let line = if self.tickable() {
                 format!(
                     "Applies to {n} of {}: untick a song below to leave it out",
@@ -223,25 +251,50 @@ impl Editor {
             };
             ui.weak(line);
         });
+        if !open {
+            return Ok(());
+        }
         ui.add_space(4.);
         ui.horizontal_top(|ui| -> Result<(), BackendError> {
             ui.vertical(|ui| {
-                ui.set_width(140.);
+                ui.set_width(96. + 8. + 140.);
                 self.cover(ui, b)
             })
             .inner?;
             ui.add_space(10.);
             ui.vertical(|ui| {
                 let gap = 12.;
-                let width = ((ui.available_width() - 2. * gap) / 3.).clamp(120., 260.);
-                for row in [
-                    &[Shared::Album, Shared::AlbumArtist, Shared::Artist][..],
-                    &[Shared::Year, Shared::Genre][..],
-                    &[Shared::Disc, Shared::DiscTotal, Shared::TrackTotal][..],
-                ] {
+                // Four to a row where they fit at 120 points each, else three.
+                let wide = ui.available_width() >= 4. * 120. + 3. * gap;
+                let columns = if wide { 4. } else { 3. };
+                let width =
+                    ((ui.available_width() - (columns - 1.) * gap) / columns).clamp(110., 260.);
+                let rows: &[&[Shared]] = if wide {
+                    &[
+                        &[
+                            Shared::Album,
+                            Shared::AlbumArtist,
+                            Shared::Artist,
+                            Shared::Year,
+                        ],
+                        &[
+                            Shared::Genre,
+                            Shared::Disc,
+                            Shared::DiscTotal,
+                            Shared::TrackTotal,
+                        ],
+                    ]
+                } else {
+                    &[
+                        &[Shared::Album, Shared::AlbumArtist, Shared::Artist],
+                        &[Shared::Year, Shared::Genre],
+                        &[Shared::Disc, Shared::DiscTotal, Shared::TrackTotal],
+                    ]
+                };
+                for row in rows {
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
-                        for &field in row {
+                        for &field in *row {
                             ui.vertical(|ui| {
                                 ui.set_width(width);
                                 self.field(ui, field, width);
@@ -393,68 +446,74 @@ impl Editor {
             };
             self.cover = shown.map(|file| (file, texture));
         }
-        let (rect, _) = ui.allocate_exact_size(vec2(120., 120.), egui::Sense::hover());
-        match self.cover.as_ref().and_then(|c| c.1.as_ref()) {
-            Some(t) => {
-                egui::Image::new(t)
-                    .fit_to_exact_size(rect.size())
-                    .corner_radius(6.)
-                    .paint_at(ui, rect);
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.;
+            let (rect, _) = ui.allocate_exact_size(vec2(96., 96.), egui::Sense::hover());
+            match self.cover.as_ref().and_then(|c| c.1.as_ref()) {
+                Some(t) => {
+                    egui::Image::new(t)
+                        .fit_to_exact_size(rect.size())
+                        .corner_radius(6.)
+                        .paint_at(ui, rect);
+                }
+                None => {
+                    ui.painter()
+                        .rect_filled(rect, 6., ui.visuals().faint_bg_color);
+                    ui.painter().text(
+                        rect.center(),
+                        egui::Align2::CENTER_CENTER,
+                        "No cover",
+                        egui::FontId::proportional(12.),
+                        ui.visuals().weak_text_color(),
+                    );
+                }
             }
-            None => {
-                ui.painter()
-                    .rect_filled(rect, 6., ui.visuals().faint_bg_color);
-                ui.painter().text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "No cover",
-                    egui::FontId::proportional(12.),
-                    ui.visuals().weak_text_color(),
-                );
-            }
-        }
-        ui.label(RichText::new("Front cover").strong());
-        let colour = match self.draft.cover {
-            CoverEdit::Keep => ui.visuals().weak_text_color(),
-            CoverEdit::Picked => blue(ui),
-            CoverEdit::Remove => ui.visuals().warn_fg_color,
-        };
-        ui.label(RichText::new(line).small().color(colour));
-        if let Some(d) = detail {
-            ui.label(RichText::new(d).small().weak());
-        }
-        ui.add_space(4.);
-        if ui
-            .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
-            .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
-            .clicked()
-        {
-            if let Some(path) = rfd::FileDialog::new()
-                .set_title("Choose Picture")
-                .add_filter("JPEG or PNG", &["jpg", "jpeg", "png"])
-                .pick_file()
-            {
-                self.pick(b, &path);
-            }
-        }
-        if self.draft.cover == CoverEdit::Keep {
-            if ui
-                .add_enabled(
-                    kinds.iter().any(|(c, _, _)| c.is_some()),
-                    Button::new("Remove").min_size(vec2(140., 26.)),
-                )
-                .on_hover_text("Take the front cover out of every ticked song")
-                .clicked()
-            {
-                self.draft.cover = CoverEdit::Remove;
-            }
-        } else if ui
-            .add(Button::new("Keep Covers").min_size(vec2(140., 26.)))
-            .on_hover_text("Leave each song’s cover as it is")
-            .clicked()
-        {
-            self.draft.cover = CoverEdit::Keep;
-        }
+            ui.vertical(|ui| {
+                ui.set_width(140.);
+                ui.label(RichText::new("Front cover").strong());
+                let colour = match self.draft.cover {
+                    CoverEdit::Keep => ui.visuals().weak_text_color(),
+                    CoverEdit::Picked => blue(ui),
+                    CoverEdit::Remove => ui.visuals().warn_fg_color,
+                };
+                ui.label(RichText::new(line).small().color(colour));
+                if let Some(d) = detail {
+                    ui.label(RichText::new(d).small().weak());
+                }
+                ui.add_space(4.);
+                if ui
+                    .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
+                    .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
+                    .clicked()
+                {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .set_title("Choose Picture")
+                        .add_filter("JPEG or PNG", &["jpg", "jpeg", "png"])
+                        .pick_file()
+                    {
+                        self.pick(b, &path);
+                    }
+                }
+                if self.draft.cover == CoverEdit::Keep {
+                    if ui
+                        .add_enabled(
+                            kinds.iter().any(|(c, _, _)| c.is_some()),
+                            Button::new("Remove").min_size(vec2(140., 26.)),
+                        )
+                        .on_hover_text("Take the front cover out of every ticked song")
+                        .clicked()
+                    {
+                        self.draft.cover = CoverEdit::Remove;
+                    }
+                } else if ui
+                    .add(Button::new("Keep Covers").min_size(vec2(140., 26.)))
+                    .on_hover_text("Leave each song’s cover as it is")
+                    .clicked()
+                {
+                    self.draft.cover = CoverEdit::Keep;
+                }
+            });
+        });
         Ok(())
     }
 
@@ -464,7 +523,7 @@ impl Editor {
             .map_err(|e| e.to_string())
             .and_then(|m| {
                 if m.len() > 20 * 1024 * 1024 {
-                    Err("The picture is larger than 20 MB".into())
+                    Err("The picture is larger than 20 MB: choose one under 20 MB".into())
                 } else {
                     std::fs::read(path).map_err(|e| e.to_string())
                 }
@@ -491,7 +550,7 @@ impl Editor {
         }
     }
 
-    fn songs(&mut self, ui: &mut Ui) {
+    fn songs(&mut self, ui: &mut Ui, footer: f32) {
         let tickable = self.tickable();
         let count = self.values.songs.len();
         let mut moved = None;
@@ -605,80 +664,92 @@ impl Editor {
         });
         ui.separator();
         let mut drop_at = None;
-        for pos in 0..self.order.len() {
-            let i = self.order[pos];
-            let row = ui.horizontal(|ui| {
-                ui.spacing_mut().interact_size.y = 24.;
-                let handle = ui
-                    .dnd_drag_source(
-                        egui::Id::unique(("edit-tags-row", self.job, i)),
-                        pos,
-                        |ui| {
-                            ui.allocate_exact_size(vec2(widths[0], 22.), egui::Sense::hover());
-                        },
-                    )
-                    .response;
-                let c = handle.rect.center();
-                for dx in [-2.5, 2.5] {
-                    for dy in [-5., 0., 5.] {
-                        ui.painter().circle_filled(
-                            c + vec2(dx, dy),
-                            1.4,
-                            ui.visuals().weak_text_color(),
+        egui::ScrollArea::vertical()
+            .id_salt(("edit-tags-songs", self.job))
+            .auto_shrink([false, false])
+            .max_height((ui.available_height() - footer).max(72.))
+            .show(ui, |ui| {
+                for pos in 0..self.order.len() {
+                    let i = self.order[pos];
+                    let row = ui.horizontal(|ui| {
+                        ui.spacing_mut().interact_size.y = 24.;
+                        let handle = ui
+                            .dnd_drag_source(
+                                egui::Id::unique(("edit-tags-row", self.job, i)),
+                                pos,
+                                |ui| {
+                                    ui.allocate_exact_size(
+                                        vec2(widths[0], 22.),
+                                        egui::Sense::hover(),
+                                    );
+                                },
+                            )
+                            .response;
+                        let c = handle.rect.center();
+                        for dx in [-2.5, 2.5] {
+                            for dy in [-5., 0., 5.] {
+                                ui.painter().circle_filled(
+                                    c + vec2(dx, dy),
+                                    1.4,
+                                    ui.visuals().weak_text_color(),
+                                );
+                            }
+                        }
+                        handle.on_hover_text("Drag to move the song; its number stays");
+                        let song = &self.values.songs[i];
+                        let mut on = model::ticked(&self.draft, song);
+                        let tick = ui
+                            .add_enabled(tickable, egui::Checkbox::without_text(&mut on))
+                            .on_hover_text(
+                                "Ticked songs get the album details; unticked ones aren’t written",
+                            );
+                        if tick.changed() {
+                            let file = song.file_id;
+                            model::tick(&mut self.draft, &self.values.songs, file, on);
+                        }
+                        for (column, w) in [
+                            (Column::Number, widths[2]),
+                            (Column::Title, widths[3]),
+                            (Column::Artist, widths[4]),
+                            (Column::Disc, widths[5]),
+                        ] {
+                            self.cell(ui, pos, i, column, w);
+                        }
+                        let song = &self.values.songs[i];
+                        ui.allocate_ui_with_layout(
+                            vec2(widths[6], 22.),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                ui.set_min_width(widths[6]);
+                                ui.add(
+                                    egui::Label::new(RichText::new(&song.file_name).weak())
+                                        .truncate(),
+                                )
+                                .on_hover_text(&song.file_name);
+                            },
+                        );
+                        ui.allocate_ui_with_layout(
+                            vec2(widths[7], 22.),
+                            egui::Layout::right_to_left(egui::Align::Center),
+                            |ui| {
+                                ui.set_min_width(widths[7]);
+                                ui.label(length(song.length_ms));
+                            },
+                        );
+                    });
+                    if self.selected == Some(pos) {
+                        ui.painter().rect_stroke(
+                            row.response.rect.expand(1.),
+                            4.,
+                            egui::Stroke::new(1., ui.visuals().selection.stroke.color),
+                            egui::StrokeKind::Outside,
                         );
                     }
+                    if let Some(from) = row.response.dnd_release_payload::<usize>() {
+                        drop_at = Some((*from, pos));
+                    }
                 }
-                handle.on_hover_text("Drag to move the song; its number stays");
-                let song = &self.values.songs[i];
-                let mut on = model::ticked(&self.draft, song);
-                let tick = ui
-                    .add_enabled(tickable, egui::Checkbox::without_text(&mut on))
-                    .on_hover_text(
-                        "Ticked songs get the album details; unticked ones aren’t written",
-                    );
-                if tick.changed() {
-                    let file = song.file_id;
-                    model::tick(&mut self.draft, &self.values.songs, file, on);
-                }
-                for (column, w) in [
-                    (Column::Number, widths[2]),
-                    (Column::Title, widths[3]),
-                    (Column::Artist, widths[4]),
-                    (Column::Disc, widths[5]),
-                ] {
-                    self.cell(ui, pos, i, column, w);
-                }
-                let song = &self.values.songs[i];
-                ui.allocate_ui_with_layout(
-                    vec2(widths[6], 22.),
-                    egui::Layout::left_to_right(egui::Align::Center),
-                    |ui| {
-                        ui.set_min_width(widths[6]);
-                        ui.add(egui::Label::new(RichText::new(&song.file_name).weak()).truncate())
-                            .on_hover_text(&song.file_name);
-                    },
-                );
-                ui.allocate_ui_with_layout(
-                    vec2(widths[7], 22.),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        ui.set_min_width(widths[7]);
-                        ui.label(length(song.length_ms));
-                    },
-                );
             });
-            if self.selected == Some(pos) {
-                ui.painter().rect_stroke(
-                    row.response.rect.expand(1.),
-                    4.,
-                    egui::Stroke::new(1., ui.visuals().selection.stroke.color),
-                    egui::StrokeKind::Outside,
-                );
-            }
-            if let Some(from) = row.response.dnd_release_payload::<usize>() {
-                drop_at = Some((*from, pos));
-            }
-        }
         if let Some((from, to)) = drop_at {
             if from != to && from < self.order.len() && to < self.order.len() {
                 let i = self.order.remove(from);

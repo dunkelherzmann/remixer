@@ -112,6 +112,7 @@ impl eframe::App for Tour {
             ("tags", Page::Job(2), Some(Step::Tags)),
             ("edit-tags", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -173,8 +174,11 @@ impl eframe::App for Tour {
             }
             self.app.job.edit_tags_picture(
                 self.app.backend.as_ref(),
-                name.starts_with("edit-tags")
-                    .then_some((songs, name == "edit-tags-error")),
+                name.starts_with("edit-tags").then_some((
+                    songs,
+                    name == "edit-tags-error",
+                    name == "edit-tags-folded",
+                )),
             );
             self.app.pending = None;
             self.app.selection = Default::default();

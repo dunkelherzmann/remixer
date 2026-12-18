@@ -145,10 +145,10 @@ impl JobView {
 
     /// Edit Tags open on a job with the tour's sample draft, or closed.
     #[cfg(feature = "pictures")]
-    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, bool)>) {
-        self.edit_tags = sample.map(|(id, error)| {
+    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, bool, bool)>) {
+        self.edit_tags = sample.map(|(id, error, folded)| {
             let mut editor = edit_tags::Editor::open(b, id).unwrap();
-            editor.picture_sample(b, error);
+            editor.picture_sample(b, error, folded);
             editor
         });
     }

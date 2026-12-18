@@ -35,7 +35,7 @@ fn edit_tags_opens_from_find_album_and_apply_keeps_the_draft_for_review() {
     let output = frame(&ctx, vec![], &mut |ui| {
         view.show(ui, backend.as_ref(), None, id).unwrap();
     });
-    assert!(find(&output, "Album details").is_some());
+    assert!(find(&output, "▾  Album details").is_some());
     let n = backend.manual_values(id).unwrap().songs.len();
     assert!(find(&output, &format!("Sets {}", model::songs(n))).is_some());
     // Each change is kept with the job as it is made.
@@ -133,4 +133,28 @@ fn a_picked_picture_becomes_the_cover_and_a_bad_one_leaves_it() {
         CoverEdit::Picked
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn album_details_fold_to_their_heading_and_unfold_again() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut view = job_view(Step::Release);
+    view.edit_tags = Some(Editor::open(backend.as_ref(), id).unwrap());
+    let ctx = egui::Context::default();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    };
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(
+        find(&output, "Album artist").is_some(),
+        "unfolded where there is room"
+    );
+    assert!(click(&ctx, "▾  Album details", &mut draw));
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(find(&output, "Album artist").is_none());
+    assert!(find(&output, "Title").is_some(), "the songs stay");
+    assert!(click(&ctx, "▸  Album details", &mut draw));
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(find(&output, "Album artist").is_some());
 }
