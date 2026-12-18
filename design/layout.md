@@ -28,8 +28,8 @@ is real-looking; every file, length and score is made up.
 
 ## How you get around
 
-- **Three main screens in the bottom navigation bar** [1]: **Import**, **Queue** (with Android's count badge, in its
-  error colour, of the jobs that wait for you [2]) and **History**, then **☰ Menu** [3] as the bar's last item. The app opens on Import while
+- **Two main screens in the bottom navigation bar** [1]: **Import** and **Queue** (with Android's count badge, in its
+  error colour, of the jobs that wait for you [2]), then **☰ Menu** [3] as the bar's last item. The app opens on Import while
   no job is open, otherwise on Queue.
 - **A job is its own full screen** [10], opened from its Queue card (or Open / Pick… on it); ← (or Android's back)
   returns to the Queue. Its bar shows the album ("Rumours"; before a match, the file's name) and holds the spec's
@@ -137,6 +137,11 @@ Compare Lengths opens a sheet [26]: the release and version, the score's reasons
 11 · lengths · file name"), then Track · Release · This file · Off for every track (Side B as a header; what is off
 in amber); Close, **Use This Release**. Use This Release re-snaps the split points to the release's offsets (spec §3.1),
 shows the Split step if one is now flagged, otherwise Tags.
+
+**Tag by hand** (draft, [`manual-tagging/android.png`](manual-tagging/android.png)): with no match the Release step shows
+**Edit Tags** and **Search MusicBrainz**; after a pick they move to ⋮. Edit Tags sets the shared album fields once
+(Keep, Varies, Remove, with the songs each change affects), then one open track row at a time. Search MusicBrainz lists
+editions at full height and pairs the chosen one's tracks with my songs. See [the sketch](manual-tagging/layout.md).
 
 ## Tags step (`tag-preview.png`) [28–32]
 
@@ -350,7 +355,7 @@ Drawn: + Add, Queue in the bar, ☰ Menu, Snap to Silence (`bar-tooltips.png`); 
 1. Native title bar with Herb's Remixer. Toolbar from left to right with Add Files…, Add Folder…, flexible space, Keep on Top and Main Menu. Each Add command offers its relevant import modes. Import shows all five choices, online search and the file list before Next: analyze. Cancel returns to the previous view.
 2. Queue with a separate count and the jobs needing review. Highlight both the destination and current job. Clicking a name opens its details. Checkboxes in the full list only select jobs for bulk actions. At compact widths collapse the sidebar, retaining the Queue return button and both destinations in the toolbar.
 3. Queue returns to the list beside the persistent album heading. Export Tracklist… opens a save dialog. Show numbered steps Find album, Check cuts and Review & save. Omit Check cuts for separate songs. Detect Silence… in Check cuts asks for confirmation. Adjust points manually there or return to Find album without applying. Protect CUE points from replacement. Manual timing… opens an inline table of linked starts and ends with a count field, Update, Cancel and Apply. Keep the recording endpoints fixed. See [the sketch](manual-timing/layout.md).
-4. Artist and edition precede Edit Hints… and Other Releases…. Compare current and album counts, durations and difference above the ordered album tracks. Scroll the table independently, keeping headings and actions in sight.
+4. Artist and edition precede Edit Hints… and Other Releases…. Compare current and album counts, durations and difference above the ordered album tracks. Scroll the table independently, keeping headings and actions in sight. Edit Tags… and Search MusicBrainz… sit beside them and open in the same area: shared album fields once, then a title and number per song, and a search with its pick list. See [the sketch](manual-tagging/layout.md).
 5. Keep current cuts and Split into 11 tracks both open Check cuts. Only the latter replaces the points. Review & save previews original and proposed values, art and destination before Write Tags or Split and Write Tags. Back returns to the preceding step. Forget the job after a successful write.
 6. Footer shows job state and write status. Show the current lookup or write state and report failures with the next step from the queue. Wrap messages as needed.
 7. Keep job commands (including Export Cue Sheet…, Pause This Job and Cancel Job) in Job. Main Menu groups Settings, Help, About Herb's Remixer and Quit Herb's Remixer (⌘Q). Use Quit (Ctrl+Q) on Linux and Exit on Windows. Help and Settings return to the prior selection. Close follows Quit and offers cancellation for unfinished work. Restore queue, window, pane sizes and column widths. No CLI or MCP commands are specified.
