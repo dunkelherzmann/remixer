@@ -22,7 +22,7 @@ pub enum Outcome {
     Cancel,
     /// The draft with the import in; `cover` asks for Search Cover… next (Front cover ticked).
     Applied {
-        draft: ManualDraft,
+        draft: Box<ManualDraft>,
         cover: bool,
     },
 }
@@ -678,7 +678,7 @@ impl Search {
                         if apply.clicked() {
                             if let Some(i) = self.preview.take() {
                                 outcome = Outcome::Applied {
-                                    draft: i.draft,
+                                    draft: Box::new(i.draft),
                                     cover: self.cover && self.song.is_none(),
                                 };
                             }

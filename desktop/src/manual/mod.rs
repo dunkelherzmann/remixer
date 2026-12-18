@@ -53,8 +53,8 @@ pub struct Editor {
 }
 
 enum Sub {
-    Search(search::Search),
-    Cover(cover::CoverSearch),
+    Search(Box<search::Search>),
+    Cover(Box<cover::CoverSearch>),
 }
 
 #[derive(Default, Debug)]
@@ -290,13 +290,13 @@ impl Editor {
             })
             .collect();
         let source = row.and_then(|i| self.values.songs.get(i)).map(|s| s.source);
-        self.sub = Some(Sub::Search(search::Search::new(
+        self.sub = Some(Sub::Search(Box::new(search::Search::new(
             self.job,
             b,
             songs,
             self.query(row),
             source,
-        )));
+        ))));
     }
 
     /// Opens Search Cover… for the draft's artist and album.
@@ -328,7 +328,7 @@ impl Editor {
             }
         };
         drop(songs);
-        self.sub = Some(Sub::Cover(cover::CoverSearch::new(
+        self.sub = Some(Sub::Cover(Box::new(cover::CoverSearch::new(
             self.job,
             b,
             ctx,
@@ -339,7 +339,7 @@ impl Editor {
                 size: size.unwrap_or_default(),
                 songs: n,
             },
-        )));
+        ))));
     }
 
     /// Search MusicBrainz… or Search Cover… in the editor's place; true while one is open.
@@ -353,7 +353,7 @@ impl Editor {
                 search::Outcome::Cancel => self.sub = None,
                 search::Outcome::Applied { draft, cover } => {
                     self.sub = None;
-                    self.draft = draft;
+                    self.draft = *draft;
                     self.shared_text.clear();
                     self.row_text.clear();
                     if self.save(b) {
