@@ -33,8 +33,9 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
             configure(&cc.egui_ctx);
             cc.egui_ctx.all_styles_mut(|style| {
                 style.animation_time = 0.;
-                // A hovered field's picture shows the field, not its tooltip.
-                style.interaction.tooltip_delay = f32::INFINITY;
+                // A hovered field's picture shows its hover text at once; a focused one, its cursor.
+                style.interaction.tooltip_delay = 0.;
+                style.visuals.text_cursor.blink = false;
             });
             Ok(Box::new(Tour {
                 app: App::new(hrx_ffi::api::fake_backend()),
@@ -69,6 +70,7 @@ impl eframe::App for Tour {
             ("originals", Page::Queue, None),
             ("originals-confirm", Page::Queue, None),
             ("split", Page::Job(2), Some(Step::Split)),
+            ("split-detect", Page::Job(2), Some(Step::Split)),
             ("manual", Page::Job(2), Some(Step::Split)),
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("manual-hover", Page::Job(2), Some(Step::Split)),
@@ -153,6 +155,7 @@ impl eframe::App for Tour {
             name == "manual-invalid",
         );
         self.app.job.album_sample = name == "release-album";
+        self.app.job.detect_picture(name == "split-detect");
         self.app.job.hints_picture(name == "release-hints");
         if name == "import-partial" {
             ui.push_id("partial", |ui| self.app.ui(ui, frame));

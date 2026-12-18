@@ -135,6 +135,12 @@ impl JobView {
         }
     }
 
+    /// Detect Silence's question open in Check cuts.
+    #[cfg(feature = "pictures")]
+    pub(super) fn detect_picture(&mut self, on: bool) {
+        self.detect = on;
+    }
+
     /// Edit Hints open, the artist filled in and the album left empty.
     #[cfg(feature = "pictures")]
     pub(super) fn hints_picture(&mut self, on: bool) {
