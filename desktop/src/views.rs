@@ -1008,7 +1008,6 @@ fn licence_lines() -> &'static [&'static str] {
 }
 
 /// Whether a licence line is a rule: one mark ('=', '-') repeated, which the box cuts to its width.
-#[cfg(test)]
 fn is_rule(line: &str) -> bool {
     let text = line.trim();
     let mut marks = text.chars();
@@ -1017,8 +1016,49 @@ fn is_rule(line: &str) -> bool {
         .is_some_and(|m| m.is_ascii_punctuation() && text.len() > 2 && marks.all(|c| c == m))
 }
 
-/// The licence lines broken at spaces into rows that each fit `width` points in the body font (a word wider than
-/// that breaks between characters), so the box scrolls only up and down. A line's indent stays on its first row.
+/// The licence text as paragraphs: the source wraps its text at about 80 columns, and a box narrower than that would
+/// break each source line into a full row and a stub, so a line joins the one before it when that one ran long (60
+/// characters or more) at the same indent. Titles, rules, blank lines, list items ("(c) ", "2. ", "- ", and
+/// "* " as in MPL's frame) and the "Used by:" and Cargo.lock lines stay on their own.
+fn licence_paragraphs() -> Vec<String> {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let item = |text: &str| {
+        let (mark, rest) = text.split_once(' ').unwrap_or((text, ""));
+        let mark = mark.trim_start_matches('(');
+        !rest.is_empty()
+            && (["-", "*", "•", "+"].contains(&mark)
+                || (mark.len() <= 4
+                    && mark.ends_with(['.', ')'])
+                    && mark[..mark.len() - 1]
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric())))
+    };
+    let mut paragraphs: Vec<String> = Vec::new();
+    let mut last = "";
+    for &line in licence_lines() {
+        let text = line.trim_start();
+        let joins = last.len() >= 60
+            && !line.trim().is_empty()
+            && indent(last) == indent(line)
+            && !is_rule(last)
+            && !is_rule(line)
+            && !item(text)
+            && !text.starts_with("Used by:")
+            && !text.starts_with("Cargo.lock ");
+        match paragraphs.last_mut() {
+            Some(paragraph) if joins => {
+                paragraph.push(' ');
+                paragraph.push_str(text.trim_end());
+            }
+            _ => paragraphs.push(line.trim_end().to_owned()),
+        }
+        last = line;
+    }
+    paragraphs
+}
+
+/// The licence paragraphs broken at spaces into rows that each fit `width` points in the body font (a word wider than
+/// that breaks between characters), so the box scrolls only up and down. A paragraph's indent stays on its first row.
 /// The rows for the latest width are kept, since laying out every line takes a moment.
 fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
     type Kept = (i32, std::sync::Arc<Vec<String>>);
@@ -1044,23 +1084,21 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
     let space = measure("a a") - measure("aa");
     let width = width - 1.;
     let mut rows = Vec::new();
-    for line in licence_lines() {
+    let paragraphs = licence_paragraphs();
+    for line in &paragraphs {
         let text = line.trim_start_matches(' ');
         let mut row = line[..line.len() - text.len()].to_owned();
         // A rule (a line of one repeated mark, as '=' or '-') is cut to the box, not broken into a row and a stub.
-        let mut marks = text.chars();
-        if let Some(mark) = marks.next().filter(|c| c.is_ascii_punctuation()) {
-            if text.len() > 2 && marks.all(|c| c == mark) {
-                for c in text.chars() {
-                    row.push(c);
-                    if measure(&row) > width {
-                        row.pop();
-                        break;
-                    }
+        if is_rule(text) {
+            for c in text.chars() {
+                row.push(c);
+                if measure(&row) > width {
+                    row.pop();
+                    break;
                 }
-                rows.push(row);
-                continue;
             }
+            rows.push(row);
+            continue;
         }
         let mut used = measure(&row);
         // No word on the row yet (it may hold the line's indent).
@@ -1226,6 +1264,34 @@ mod licence_tests {
         );
     }
 
+    /// Paragraphs join only running text: list items, MPL's '*' frame, titles and the "Used by:" lines stay on their
+    /// own lines.
+    #[test]
+    fn licence_paragraphs_keep_items_frames_and_titles() {
+        let paragraphs = licence_paragraphs();
+        let starts = |p: &str| paragraphs.iter().any(|q| q.trim_start().starts_with(p));
+        for start in [
+            "(c) Modified Versions",
+            "2. Grant of Copyright License.",
+            "*  6. Disclaimer of Warranty",
+            "Used by: moxcms",
+            "Apache License",
+            "THE SOFTWARE IS PROVIDED",
+        ] {
+            assert!(starts(start), "a paragraph starts with {start:?}");
+        }
+        assert!(
+            paragraphs
+                .iter()
+                .all(|p| !p.contains("* *") && !p.contains("*  *")),
+            "MPL's frame lines aren't joined"
+        );
+        assert!(
+            starts("THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,"),
+            "running text joins"
+        );
+    }
+
     /// Every licence row fits the box's width, and breaking the lines keeps every word in order (RC8f's Reviewer:
     /// upper-case paragraphs of 80 characters ran past a 560-point box).
     #[test]
@@ -1273,9 +1339,37 @@ mod licence_tests {
                 "at {width}: each rule is one row"
             );
             assert!(
-                rows.len() > licence_lines().len(),
-                "at {width}: long lines break"
+                rows.len() > licence_paragraphs().len(),
+                "at {width}: long paragraphs break"
             );
+            // RC8f's Designer: each 80-column source line broke into a full row and a one-word stub ("THE",
+            // "SOFTWARE."). In a paragraph, the next row's first word never fits on the row before it.
+            let fits = |row: &str| {
+                ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(row.to_owned(), font.clone(), egui::Color32::BLACK)
+                        .size()
+                        .x
+                }) <= width - 1.
+            };
+            for start in [
+                "THE SOFTWARE IS PROVIDED",
+                "   Unless required by applicable law",
+            ] {
+                let at = rows.iter().position(|r| r.starts_with(start)).unwrap();
+                let paragraph: Vec<_> = rows[at..]
+                    .iter()
+                    .take_while(|r| !r.trim().is_empty())
+                    .collect();
+                assert!(paragraph.len() > 1, "at {width}: {start:?} is one row");
+                for pair in paragraph.windows(2) {
+                    let word = pair[1].split_whitespace().next().unwrap();
+                    assert!(
+                        !fits(&format!("{} {word}", pair[0])),
+                        "at {width}: {word:?} would fit after {:?}",
+                        pair[0]
+                    );
+                }
+            }
             let indented = licence_lines()
                 .iter()
                 .find(|l| l.starts_with("   ") && l.trim().len() > 3)
