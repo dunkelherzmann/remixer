@@ -100,11 +100,12 @@ struct Fields;
 impl Fields {
     /// The field's frame: the separator outline in light mode (none in dark, where the fill sets the
     /// field apart from buttons), and the accent, 2 pt, while it has the keyboard, as Herb's Download
-    /// Manager draws a focused field.
+    /// Manager draws a focused field. Dark mode takes the system's lighter accent (the link colour:
+    /// WinUI's AccentLight2, GNOME's dark accent), so the ring keeps 3:1 against field and content.
     fn frame(style: &egui::Style, state: WidgetState, frame: &mut egui::Frame) {
         let p = palette(style.visuals.dark_mode);
         let stroke = if state == WidgetState::Active {
-            Stroke::new(2., p.primary)
+            Stroke::new(2., focus_ring(style.visuals.dark_mode))
         } else if style.visuals.dark_mode {
             Stroke::NONE
         } else {
@@ -297,6 +298,16 @@ fn apply(style: &mut egui::Style) {
         state.expansion = 0.;
     }
     w.active.bg_stroke = v.selection.stroke;
+}
+
+/// The outline of a field that has the keyboard.
+fn focus_ring(dark: bool) -> Color32 {
+    let p = palette(dark);
+    if dark {
+        p.link
+    } else {
+        p.primary
+    }
 }
 
 /// Notes where a field is, so the pictures tour can hover or focus it.
@@ -520,7 +531,11 @@ mod tests {
                 .into_iter()
                 .find(|r| r.stroke.width > 0.)
                 .expect("the focused field's outline");
-            assert_eq!(ring.stroke, Stroke::new(2., p.primary));
+            assert_eq!(ring.stroke, Stroke::new(2., focus_ring(dark)));
+            for (other, name) in [(p.field, "field"), (p.content, "content")] {
+                let c = contrast(ring.stroke.color, other);
+                assert!(c >= 3., "focus ring vs {name} ({theme:?}): {c:.2}");
+            }
         }
     }
 

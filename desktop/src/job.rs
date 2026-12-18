@@ -499,7 +499,13 @@ impl JobView {
                             .range(1..=9999)
                             .suffix(unit),
                     );
-                    if ui.button("Find gaps for count").clicked() {
+                    if ui
+                        .button("Find Gaps")
+                        .on_hover_text(
+                            "Replace the cuts with the strongest gaps for this many tracks",
+                        )
+                        .clicked()
+                    {
                         b.set_track_count(id, self.gap_count)?;
                         self.detect = false;
                         self.check_points();

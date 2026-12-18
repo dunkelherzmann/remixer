@@ -180,7 +180,10 @@ Mac's separator. The corner follows the buttons' 6 pt. Dark fields have no outli
 manual timing table's included (its own grey outline, both themes, was removed on 2026-12-17). That fill sits a step
 from both the buttons and the content (contrast at least 1.1:1 to each); Windows' dark field is WinUI's text box fill
 over the content (`#0B` white, `#232323`), where it had been the buttons' `#2d2d2d`. A field with the keyboard is
-outlined 2 pt in the accent, as Herb's Download Manager draws one; hover changes nothing, as on the Mac and GNOME.
+outlined 2 pt in the accent, as Herb's Download Manager draws one; in dark mode in the system's lighter accent (the
+link colour: WinUI's `#99ebff`, GNOME's `#78aeed`, the Mac's `#419cff`), so the ring keeps 3:1 against field and
+content. Hover changes nothing, as on the Mac and GNOME. WinUI lightens a text box on hover, but its dark hover
+fill (`#2c2c2c`) would be the buttons' grey again, so Windows keeps the field still too.
 Number values (Settings Audio and Matching, Detect Silence's count) are drawn as fields, not buttons: they turn into
 one when clicked. A field's text is centred in its height.
 
