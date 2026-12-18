@@ -1,5 +1,28 @@
 # RC4c Windows file safety
 
+On Windows at `6389c73`, I ran the tests in three groups. Each met row passed
+with the production code and failed at the stated assertion with the change below.
+[RC4b](RC4b-desktop-file-safety-linux-windows.md) covers B204's extension preview
+and B244's interrupted recovery.
+
+| Entry | Tracker line | Windows | Evidence |
+|---|---|---|---|
+| B57 | Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike. | Met | `batch_rejects_junction_and_lossy_names` found only the local WAV. W57 disabled the reparse check and failed at `batch_kind(&link).unwrap().is_none()`. M-B57b accepted an unpaired UTF-16 surrogate in a batch filename. M-B57c accepted %ff in a file URI. Windows named pipes live outside the scanned directory tree. |
+| B126 | Undo can overwrite new tags or change another library through a hard link. | Met | `rollback_leaves_newly_linked_opus_comments_alone` failed at `undo_files(...).is_err()` under M-B126d, which restores tags without checking the proof. Removing only the first link count check still left the check in `owns_part`. W126a adopted the replacement identity and `undo_rejects_replaced_recordings_even_when_the_audio_matches` failed at `r.undo(id).is_err()`. |
+| B172 | Editing tags in place can lose file attributes such as Finder tags. | Met | `user_attribute_survives_tagging_and_undo` read the saved bytes from the :remixer stream after tagging and again after Undo. W172 used rename in place of ReplaceFileW. Reading the stream returned Windows error 2 (file missing). |
+| B204 | Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview. | Open | `tagged_copy_preserves_private_permissions` failed with “Everyone can read the tagged copy” both before and after W204 removed the permissions transfer. |
+| B244 | Undo and recovery can remove an empty folder that belonged to me before the write. | Met | `desktop_retry_keeps_tracklist_in_the_chosen_folder` denied file and subfolder creation, retried after lifting the denial and changed the output setting before Undo. M-B244 pruned empty parents and failed at `music.is_dir()`. |
+
+For B204, private means the source file's protected access list grants full control
+only to the current user. The destination folder grants Everyone inheritable read
+access. The copy's access list allowed Everyone to read its data. This checks the
+file permissions directly. I used a generated WAV and no second account.
+
+Proposed follow-up for B204 is to create the staging file with restricted Windows
+permissions before writing audio and preserve that protection through publication.
+Check both paths in a shared folder. Changing the final file alone leaves a window
+during copying.
+
 ## Running the tests
 
 Use a disposable Windows checkout of `6389c73a7ae3dc481b949b71a2ff032acca6e887` on NTFS.
@@ -52,10 +75,13 @@ port("tagged_copy_preserves_private_permissions", [
     let shared = env.dir.join("shared");
     std::fs::create_dir(&shared).unwrap();
     let dest = shared.join("copy.wav");
-    let ps = |script: &str| assert!(std::process::Command::new("powershell")
+    let ps = |script: &str| {
+        let result = std::process::Command::new("powershell")
         .args(["-NoProfile", "-Command", script])
         .env("SRC", &path).env("DST", &dest).env("DIR", &shared)
-        .status().unwrap().success());
+        .output().unwrap();
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    };
     ps(r#"
         $ErrorActionPreference = 'Stop'
         $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
