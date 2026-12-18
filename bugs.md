@@ -213,11 +213,10 @@ Bug reports, in order. Ticked once fixed.
   - [x] Windows
 - [x] The emulator test suite includes cases that require desktop recovery or a host audio encoder.
   - [x] Android
-- [ ] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
+- [x] Copying a private recording can expose it to other users. A long Unicode extension can break the filename preview.
   - [x] Linux
   - [x] macOS
-  - [ ] Windows
-  On Windows a tagged copy of an owner-only recording inherited Everyone read access in a shared folder (RC4c, tagged_copy_preserves_private_permissions).
+  - [x] Windows
 - [x] Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
   - [x] Windows
 - [ ] Queued copies can expose private recordings through temporary files or fallback copies in shared folders.

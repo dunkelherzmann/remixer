@@ -221,6 +221,8 @@ at one in a named album folder suggest a group. Generic folders such as Music an
 Use the system Music folder by default. Keep a custom destination when configured. If a job includes a source
 already under Music or the destination, write fresh files even when in-place tagging is enabled. Reserve a
 numbered name for a collision and never overwrite an existing file. Android also writes copies for staged imports.
+On Windows, a direct tagged copy keeps the recording’s access rules, even in a shared folder.
+If Windows cannot preserve them on the temporary file, stop before writing audio.
 
 - Title, artist, album, album artist, track number and total, disc number and total, date (release date) and
   original date, genre (MusicBrainz tags, when present), label, catalogue number, barcode, media, release country,
