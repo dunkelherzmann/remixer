@@ -1128,14 +1128,16 @@ fn licences(ui: &mut Ui) {
     if open {
         let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
-        // A row's pitch is a body line as drawn, which egui rounds to whole pixels (the font's line height may not be
-        // whole), so the box and the scroll position step in whole drawn rows.
+        // A row is a body line as drawn, rounded up to whole pixels (Inter's line at 1.5 is 24.97 pixels): the box,
+        // its scroll position and every row then sit on whole pixels, so it ends on a whole line at any scale.
         let font = egui::TextStyle::Body.resolve(ui.style());
-        let row = ui.fonts_mut(|f| {
+        let ppp = ui.pixels_per_point();
+        let line = ui.fonts_mut(|f| {
             f.layout_no_wrap("Ag".into(), font, egui::Color32::BLACK)
                 .size()
                 .y
         });
+        let row = (line * ppp - 0.01).ceil() / ppp;
         // Whole lines only, so the box never ends on half a line.
         let height = ((ui.available_height() - 72.).clamp(60., 180.) / row).floor() * row;
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
@@ -1158,16 +1160,25 @@ fn licences(ui: &mut Ui) {
                 }
                 // egui draws each line on whole pixels: start the box on one too, or at a display scale such as 1.5 its
                 // edges fall between pixels and a sliver of the next line shows under the last.
-                let ppp = ui.pixels_per_point();
                 let top = ui.cursor().top();
                 ui.add_space((top * ppp).ceil() / ppp - top);
                 area.show_rows(ui, row, lines.len(), |ui, range| {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                        for line in &lines[range] {
-                            ui.add(
-                                egui::Label::new(line.as_str())
-                                    .wrap_mode(egui::TextWrapMode::Extend),
+                        // Each row at its own place, not stacked: egui keeps layout to 1/32 of a point, so a row of
+                        // 16.667 points stacks as 16.656 and the rows would creep off the pixels the box ends on.
+                        let start = ui.cursor().min;
+                        let width = ui.available_width();
+                        for (i, line) in lines[range].iter().enumerate() {
+                            let rect = egui::Rect::from_min_size(
+                                start + egui::vec2(0., i as f32 * row),
+                                egui::vec2(width, row),
                             );
+                            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                                ui.add(
+                                    egui::Label::new(line.as_str())
+                                        .wrap_mode(egui::TextWrapMode::Extend),
+                                );
+                            });
                         }
                     });
                 });
@@ -1285,20 +1296,53 @@ mod licence_tests {
     /// Adversary a last line cut through, since egui draws a line a whole number of pixels tall).
     #[test]
     fn the_licence_box_fills_with_body_text() {
-        for scale in [1.0, 1.25, 1.5, 2.0] {
-            // One context per scale, so the rows are laid out once for each.
-            let ctx = egui::Context::default();
-            crate::theme::configure(&ctx);
-            for target in [None, Some("Third-party licences"), Some("Used by:")] {
-                for height in [300., 420., 600.] {
-                    box_shows_whole_lines(&ctx, scale, target, height);
+        // The Mac's system font, then Inter as Linux and Windows draw it (a line there isn't a whole number of pixels).
+        for inter in [false, true] {
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                // One context per scale, so the rows are laid out once for each.
+                let ctx = egui::Context::default();
+                crate::theme::configure(&ctx);
+                if inter {
+                    let mut fonts = egui::FontDefinitions::default();
+                    fonts.font_data.insert(
+                        "Inter".into(),
+                        egui::FontData::from_static(include_bytes!("../assets/Inter-Variable.ttf"))
+                            .into(),
+                    );
+                    for family in fonts.families.values_mut() {
+                        family.insert(0, "Inter".into());
+                    }
+                    ctx.set_fonts(fonts);
+                }
+                for target in [
+                    None,
+                    Some("Third-party licences"),
+                    Some("                                 Apache License"),
+                    Some("THE SOFTWARE IS PROVIDED"),
+                    Some("Used by: codespan-reporting"),
+                ] {
+                    for height in [300., 420., 600.] {
+                        box_shows_whole_lines(
+                            &ctx,
+                            if inter { "Inter" } else { "the system font" },
+                            scale,
+                            target,
+                            height,
+                        );
+                    }
                 }
             }
         }
     }
 
-    fn box_shows_whole_lines(ctx: &egui::Context, scale: f32, target: Option<&str>, height: f32) {
-        let at = format!("at {scale}x, {height} tall, scrolled to {target:?}");
+    fn box_shows_whole_lines(
+        ctx: &egui::Context,
+        font: &str,
+        scale: f32,
+        target: Option<&str>,
+        height: f32,
+    ) {
+        let at = format!("at {scale}x in {font}, {height} tall, scrolled to {target:?}");
         let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
         let mut output = None;
         for _ in 0..3 {
@@ -1353,7 +1397,10 @@ mod licence_tests {
                 (size - body).abs() < 0.01,
                 "{at}: licence text at {size} pt, body is {body}"
             );
-            let (top, bottom) = (text.pos.y, text.pos.y + text.galley.rect.height());
+            let (top, bottom) = (
+                text.pos.y + text.galley.rect.top(),
+                text.pos.y + text.galley.rect.bottom(),
+            );
             let inside = top >= clip.top() - px && bottom <= clip.bottom() + px;
             let outside = bottom <= clip.top() + px || top >= clip.bottom() - px;
             assert!(
