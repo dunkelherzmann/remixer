@@ -295,7 +295,10 @@ impl App {
         let b = self.backend.clone();
         let mut action = None;
         match self.page {
-            Page::Job(id) => return self.job.show(ui, b.as_ref(), self.real.as_deref(), id),
+            Page::Job(id) => {
+                self.job.backend = Some(b.clone());
+                return self.job.show(ui, b.as_ref(), self.real.as_deref(), id);
+            }
             Page::Import => self.import(ui)?,
             Page::Queue => {
                 let q = b.queue();

@@ -815,3 +815,24 @@ mod tests {
         );
     }
 }
+
+/// How many values the draft sets or removes by hand, a picked or removed cover counting as one: what Find album
+/// automatically would drop.
+pub fn typed(draft: &ManualDraft) -> usize {
+    let shared = Shared::ALL
+        .iter()
+        .filter(|f| *f.edit(&draft.shared) != FieldEdit::Keep)
+        .count();
+    let rows: usize = draft
+        .rows
+        .iter()
+        .map(|r| {
+            [Column::Title, Column::Number, Column::Artist, Column::Disc]
+                .iter()
+                .filter(|c| *c.edit(r) != FieldEdit::Keep)
+                .count()
+        })
+        .sum();
+    let cover = usize::from(draft.cover != hrx_core::model::CoverEdit::Keep);
+    shared + rows + cover
+}

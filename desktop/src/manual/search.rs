@@ -1,0 +1,1036 @@
+//! Edit Tags… ▸ Search MusicBrainz… (design/manual-tagging/desktop.png, layout.md rows 15–21). View A holds the terms
+//! and a page of results; view B the chosen edition, its tracks beside the job's songs, and the fields to import.
+//! Only what is submitted is sent, on a worker thread, so the window never waits on the network. Apply hands back the
+//! draft with the import put in; Cancel, in either view, hands back nothing.
+use egui::{vec2, Button, Color32, Context, Key, RichText, TextEdit, Ui};
+use hrx_core::model::{ManualDraft, RowSource};
+use hrx_core::musicbrainz::pairing::{DraftField, ImportFields, Imported, TrackRef};
+use hrx_core::musicbrainz::search::{Appearance, Edition, Page, Query, PAGE_SIZE};
+use hrx_ffi::api::{Backend, BackendError, EditionView, TrackPairing};
+use std::sync::{mpsc, Arc};
+
+/// A song of the job as the pairing shows it.
+#[derive(Clone, Debug)]
+pub struct SongRef {
+    pub source: RowSource,
+    pub name: String,
+    pub length_ms: u64,
+}
+
+pub enum Outcome {
+    Open,
+    Cancel,
+    /// The draft with the import in; `cover` asks for Search Cover… next (Front cover ticked).
+    Applied {
+        draft: ManualDraft,
+        cover: bool,
+    },
+}
+
+/// One answer on its way from a worker thread. `Ok(None)` is a late answer: it changes nothing.
+pub struct Pending<T>(mpsc::Receiver<Result<Option<T>, BackendError>>);
+
+impl<T: Send + 'static> Pending<T> {
+    pub fn start(
+        b: &Arc<dyn Backend>,
+        ctx: &Context,
+        f: impl FnOnce(&dyn Backend) -> Result<Option<T>, BackendError> + Send + 'static,
+    ) -> Pending<T> {
+        let (tx, rx) = mpsc::channel();
+        let b = b.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(f(b.as_ref()));
+            ctx.request_repaint();
+        });
+        Pending(rx)
+    }
+
+    /// The answer once it is in.
+    pub fn poll(&self) -> Option<Result<Option<T>, BackendError>> {
+        match self.0.try_recv() {
+            Ok(r) => Some(r),
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => Some(Err(BackendError::other(
+                "The search stopped. Search again.",
+            ))),
+        }
+    }
+}
+
+/// A results row: an edition, or one edition a song search's recording is on.
+#[derive(Clone, Debug)]
+struct Row {
+    artist: String,
+    title: String,
+    year: Option<u16>,
+    country: Option<String>,
+    format: Option<String>,
+    label: Option<String>,
+    catalog: Option<String>,
+    barcode: Option<String>,
+    discs_tracks: String,
+    release_id: String,
+    /// A song search's find: the recording's place on this edition.
+    song: Option<(String, Appearance)>,
+}
+
+fn rows(page: &Page) -> Vec<Row> {
+    let mut out: Vec<Row> = page
+        .editions
+        .iter()
+        .map(|e: &Edition| Row {
+            artist: e.artist.clone(),
+            title: e.title.clone(),
+            year: e.year,
+            country: e.country.clone(),
+            format: e.format.clone(),
+            label: e.label.clone(),
+            catalog: e.catalog_number.clone(),
+            barcode: e.barcode.clone(),
+            discs_tracks: format!("{} · {}", e.discs, e.tracks),
+            release_id: e.id.clone(),
+            song: None,
+        })
+        .collect();
+    for s in &page.songs {
+        for a in &s.appearances {
+            out.push(Row {
+                artist: s.artist.clone(),
+                title: format!("{} — {}", a.title, a.release_title),
+                year: a.year,
+                country: a.country.clone(),
+                format: a.format.clone(),
+                label: None,
+                catalog: None,
+                barcode: None,
+                discs_tracks: format!("{} · {}", a.discs, a.tracks_on_disc),
+                release_id: a.release_id.clone(),
+                song: Some((s.artist.clone(), a.clone())),
+            });
+        }
+    }
+    out
+}
+
+pub fn length(ms: u64) -> String {
+    let s = (ms + 500) / 1000;
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
+fn gap(ms: i64) -> String {
+    let s = (ms.abs() + 500) / 1000;
+    let sign = if ms < 0 { "−" } else { "+" };
+    if s == 0 {
+        "same".into()
+    } else {
+        format!("{sign}{s} s")
+    }
+}
+
+fn amber(ui: &Ui) -> Color32 {
+    ui.visuals().warn_fg_color
+}
+
+/// The import ticks in the order shown; Genre starts unticked.
+const TICKS: [(&str, DraftField); 9] = [
+    ("Album", DraftField::Album),
+    ("Album artist", DraftField::AlbumArtist),
+    ("Year", DraftField::Date),
+    ("Genre", DraftField::Genre),
+    ("Discs", DraftField::Disc),
+    ("Tracks on disc", DraftField::TrackTotal),
+    ("Titles", DraftField::Title),
+    ("Numbers", DraftField::Track),
+    ("Artists", DraftField::Artist),
+];
+
+fn tick(f: &mut ImportFields, field: DraftField) -> &mut bool {
+    match field {
+        DraftField::Album => &mut f.album,
+        DraftField::AlbumArtist => &mut f.album_artist,
+        DraftField::Date => &mut f.date,
+        DraftField::Genre => &mut f.genre,
+        DraftField::Disc | DraftField::DiscTotal => &mut f.discs,
+        DraftField::TrackTotal => &mut f.track_total,
+        DraftField::Title => &mut f.titles,
+        DraftField::Track => &mut f.numbers,
+        DraftField::Artist => &mut f.artists,
+    }
+}
+
+/// "Replaces 3 titles you typed": the typed values an import replaces, one line per kind.
+pub fn replaced_lines(imported: &Imported) -> Vec<String> {
+    let kinds: [(DraftField, &str, &str); 10] = [
+        (DraftField::Album, "album", "albums"),
+        (DraftField::AlbumArtist, "album artist", "album artists"),
+        (DraftField::Artist, "artist", "artists"),
+        (DraftField::Date, "year", "years"),
+        (DraftField::Genre, "genre", "genres"),
+        (DraftField::Disc, "disc number", "disc numbers"),
+        (DraftField::DiscTotal, "disc count", "disc counts"),
+        (DraftField::TrackTotal, "track count", "track counts"),
+        (DraftField::Title, "title", "titles"),
+        (DraftField::Track, "track number", "track numbers"),
+    ];
+    kinds
+        .iter()
+        .filter_map(|(field, one, many)| {
+            let n = imported
+                .replaced
+                .iter()
+                .filter(|r| r.field == *field)
+                .count();
+            (n > 0).then(|| format!("Replaces {n} {} you typed", if n == 1 { one } else { many }))
+        })
+        .collect()
+}
+
+enum View {
+    Terms,
+    Edition,
+}
+
+pub struct Search {
+    job: u64,
+    backend: Arc<dyn Backend>,
+    songs: Vec<SongRef>,
+    /// A search started from one song row fills just that row.
+    row: Option<RowSource>,
+    terms: Query,
+    submitted: Option<Query>,
+    page: Option<Page>,
+    results: Vec<Row>,
+    selected: Option<usize>,
+    view: View,
+    searching: Option<(Pending<Page>, u32)>,
+    loading: Option<Pending<EditionView>>,
+    edition: Option<EditionView>,
+    /// The chosen find of a song search started from one row.
+    song: Option<(String, Appearance)>,
+    fields: ImportFields,
+    cover: bool,
+    preview: Option<Imported>,
+    show_replaced: bool,
+    error: Option<String>,
+    status: String,
+}
+
+impl Search {
+    pub fn new(
+        job: u64,
+        backend: Arc<dyn Backend>,
+        songs: Vec<SongRef>,
+        terms: Query,
+        row: Option<RowSource>,
+    ) -> Search {
+        let mut fields = ImportFields::all();
+        fields.genre = false;
+        Search {
+            job,
+            backend,
+            songs,
+            row,
+            terms,
+            submitted: None,
+            page: None,
+            results: Vec::new(),
+            selected: None,
+            view: View::Terms,
+            searching: None,
+            loading: None,
+            edition: None,
+            song: None,
+            fields,
+            cover: false,
+            preview: None,
+            show_replaced: false,
+            error: None,
+            status: String::new(),
+        }
+    }
+
+    fn submit(&mut self, ctx: &Context, offset: u32) {
+        let query = if offset == 0 {
+            self.terms.clone()
+        } else {
+            self.submitted.clone().unwrap_or_default()
+        };
+        if [
+            &query.artist,
+            &query.album,
+            &query.song,
+            &query.barcode,
+            &query.link,
+        ]
+        .iter()
+        .all(|t| t.trim().is_empty())
+        {
+            self.error =
+                Some("Type an artist, album, song title, barcode or release link first.".into());
+            return;
+        }
+        let job = self.job;
+        let q = query.clone();
+        self.submitted = Some(query);
+        self.error = None;
+        self.status = "Asking MusicBrainz…".into();
+        self.searching = Some((
+            Pending::start(&self.backend, ctx, move |b| b.manual_search(job, q, offset)),
+            offset,
+        ));
+    }
+
+    fn open(&mut self, ctx: &Context, index: usize) {
+        let Some(row) = self.results.get(index).cloned() else {
+            return;
+        };
+        self.selected = Some(index);
+        self.error = None;
+        self.preview = None;
+        self.show_replaced = false;
+        self.view = View::Edition;
+        if let (Some(source), Some(song)) = (self.row, row.song.clone()) {
+            // One row: its find is the whole of view B.
+            self.edition = None;
+            self.song = Some(song.clone());
+            self.preview = self
+                .backend
+                .manual_import_song(self.job, source, song.0, song.1, self.fields)
+                .map_err(|e| self.error = Some(e.to_string()))
+                .ok();
+            self.status = "Song found · 1 track".into();
+            return;
+        }
+        self.song = None;
+        self.edition = None;
+        self.status = "Loading tracklist…".into();
+        let (job, id) = (self.job, row.release_id);
+        self.loading = Some(Pending::start(&self.backend, ctx, move |b| {
+            b.manual_edition(job, id)
+        }));
+    }
+
+    /// Read again what the ticked fields would put in the draft.
+    fn refresh(&mut self) {
+        let done = match (&self.song, self.row) {
+            (Some((artist, a)), Some(source)) => self.backend.manual_import_song(
+                self.job,
+                source,
+                artist.clone(),
+                a.clone(),
+                self.fields,
+            ),
+            _ if self.edition.is_some() => self.backend.manual_import(self.job, self.fields),
+            _ => return,
+        };
+        match done {
+            Ok(i) => self.preview = Some(i),
+            Err(e) => self.error = Some(e.to_string()),
+        }
+    }
+
+    fn poll(&mut self, ctx: &Context) {
+        if let Some(r) = self.searching.as_ref().and_then(|(p, _)| p.poll()) {
+            self.searching = None;
+            match r {
+                Ok(Some(page)) => {
+                    // A pasted release link opens that edition directly.
+                    let link = self
+                        .submitted
+                        .as_ref()
+                        .is_some_and(|q| !q.link.trim().is_empty());
+                    self.results = rows(&page);
+                    self.status = if page.songs.is_empty() {
+                        let n = page.total;
+                        format!(
+                            "MusicBrainz answered · {n} release{}",
+                            if n == 1 { "" } else { "s" }
+                        )
+                    } else {
+                        let n = page.total;
+                        format!(
+                            "MusicBrainz answered · {n} song{}",
+                            if n == 1 { "" } else { "s" }
+                        )
+                    };
+                    if self.results.is_empty() {
+                        self.error =
+                            Some("No releases found. Change the terms and search again.".into());
+                    }
+                    self.selected = (!self.results.is_empty()).then_some(0);
+                    self.page = Some(page);
+                    if link && !self.results.is_empty() {
+                        self.open(ctx, 0);
+                    }
+                }
+                Ok(None) => self.status = "That answer came too late to use.".into(),
+                Err(e) => {
+                    self.status = String::new();
+                    self.error = Some(format!("{e}. Your draft is kept."));
+                }
+            }
+        }
+        if let Some(r) = self.loading.as_ref().and_then(|p| p.poll()) {
+            self.loading = None;
+            match r {
+                Ok(Some(view)) => {
+                    let n: usize = view.discs.iter().map(|d| d.tracks.len()).sum();
+                    self.status = format!(
+                        "Tracklist loaded · {n} track{}",
+                        if n == 1 { "" } else { "s" }
+                    );
+                    self.edition = Some(view);
+                    self.refresh();
+                }
+                Ok(None) => self.status = "That answer came too late to use.".into(),
+                Err(e) => {
+                    self.status = String::new();
+                    self.error = Some(format!("{e}. Your draft is kept."));
+                }
+            }
+        }
+    }
+}
+
+/// A release link or ID typed in any box goes as the link alone.
+fn as_link(q: &Query) -> Query {
+    for t in [&q.album, &q.artist, &q.song, &q.barcode, &q.link] {
+        if !t.trim().is_empty() && hrx_core::musicbrainz::search::release_id(t).is_ok() {
+            return Query {
+                link: t.trim().to_string(),
+                ..Query::default()
+            };
+        }
+    }
+    q.clone()
+}
+
+fn or<'a>(v: &'a Option<String>, missing: &'a str) -> &'a str {
+    v.as_deref().filter(|s| !s.is_empty()).unwrap_or(missing)
+}
+
+impl Search {
+    fn terms_line(&self) -> String {
+        let q = self.submitted.clone().unwrap_or_else(|| self.terms.clone());
+        [
+            ("Artist", &q.artist),
+            ("Album", &q.album),
+            ("Song", &q.song),
+            ("Barcode", &q.barcode),
+            ("Link", &q.link),
+        ]
+        .iter()
+        .filter(|(_, v)| !v.trim().is_empty())
+        .map(|(k, v)| format!("{k}: {}", v.trim()))
+        .collect::<Vec<_>>()
+        .join("  ·  ")
+    }
+
+    pub fn show(&mut self, ui: &mut Ui) -> Outcome {
+        let ctx = ui.ctx().clone();
+        self.poll(&ctx);
+        if self.searching.is_some() || self.loading.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        let mut outcome = Outcome::Open;
+        if let Some(source) = self.row {
+            if let Some(s) = self.songs.iter().find(|s| s.source == source) {
+                ui.label(
+                    RichText::new(format!(
+                        "Fills one song: {} ({})",
+                        s.name,
+                        length(s.length_ms)
+                    ))
+                    .weak(),
+                );
+            }
+        }
+        match self.view {
+            View::Terms => self.terms(ui, &ctx),
+            View::Edition => {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(self.terms_line()).weak());
+                    if ui
+                        .button("Edit Terms…")
+                        .on_hover_text("Change the search; your draft stays as it is")
+                        .clicked()
+                    {
+                        self.view = View::Terms;
+                        self.error = None;
+                    }
+                });
+                ui.separator();
+                self.edition(ui);
+            }
+        }
+        // Footer: the problem, if any, then the state and the buttons.
+        let footer = 64.;
+        let spare = ui.available_height() - footer;
+        if spare > 0. {
+            ui.add_space(spare);
+        }
+        let warn = amber(ui);
+        ui.label(match &self.error {
+            Some(e) => RichText::new(format!("⚠  {e}")).color(warn).strong(),
+            None => RichText::new(""),
+        });
+        ui.horizontal(|ui| {
+            if self.searching.is_some() || self.loading.is_some() {
+                ui.spinner();
+            }
+            ui.label(RichText::new(&self.status).weak());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                match self.view {
+                    View::Terms => {
+                        let open = ui
+                            .add_enabled(
+                                self.selected.is_some() && self.searching.is_none(),
+                                Button::new("Open Edition").min_size(vec2(120., 28.)),
+                            )
+                            .on_hover_text("Show this edition’s tracks beside your songs");
+                        if open.clicked() {
+                            if let Some(i) = self.selected {
+                                self.open(&ctx, i);
+                            }
+                        }
+                    }
+                    View::Edition => {
+                        let ready = self.preview.is_some() && self.loading.is_none();
+                        let apply = ui
+                            .add_enabled_ui(ready, |ui| crate::primary(ui, "Apply"))
+                            .inner
+                            .on_hover_text(
+                                "Fill the draft with the ticked fields; nothing is written until Write Tags",
+                            );
+                        if apply.clicked() {
+                            if let Some(i) = self.preview.take() {
+                                outcome = Outcome::Applied {
+                                    draft: i.draft,
+                                    cover: self.cover && self.song.is_none(),
+                                };
+                            }
+                        }
+                    }
+                }
+                if ui
+                    .add(Button::new("Cancel").min_size(vec2(92., 28.)))
+                    .on_hover_text("Go back to the draft unchanged")
+                    .clicked()
+                    || ui.input(|i| i.key_pressed(Key::Escape))
+                {
+                    outcome = Outcome::Cancel;
+                }
+            });
+        });
+        outcome
+    }
+
+    fn terms(&mut self, ui: &mut Ui, ctx: &Context) {
+        let mut enter = false;
+        egui::Grid::new(("mb-terms", self.job))
+            .num_columns(4)
+            .spacing(vec2(10., 6.))
+            .show(ui, |ui| {
+                let boxes: [(&str, &str); 4] = [
+                    ("Artist", "artist"),
+                    ("Album", "album"),
+                    ("Song title", "song"),
+                    ("Barcode", "barcode"),
+                ];
+                for (n, (label, key)) in boxes.iter().enumerate() {
+                    ui.label(*label);
+                    let text = match *key {
+                        "artist" => &mut self.terms.artist,
+                        "album" => &mut self.terms.album,
+                        "song" => &mut self.terms.song,
+                        _ => &mut self.terms.barcode,
+                    };
+                    let r = ui.add(TextEdit::singleline(text).desired_width(240.).hint_text(
+                        if *key == "album" {
+                            "or a MusicBrainz release link"
+                        } else {
+                            ""
+                        },
+                    ));
+                    enter |= r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                    if n % 2 == 1 {
+                        ui.end_row();
+                    }
+                }
+            });
+        ui.horizontal(|ui| {
+            let busy = self.searching.is_some();
+            if ui
+                .add_enabled_ui(!busy, |ui| crate::primary(ui, "Search"))
+                .inner
+                .on_hover_text("Ask MusicBrainz for these terms; only what you submit is sent")
+                .clicked()
+                || (enter && !busy)
+            {
+                self.terms = as_link(&self.terms);
+                self.submit(ctx, 0);
+            }
+            if let Some(page) = &self.page {
+                let pages = page.total.div_ceil(PAGE_SIZE).max(1);
+                let at = page.offset / PAGE_SIZE + 1;
+                let (prev, next) = (page.offset > 0, page.offset + PAGE_SIZE < page.total);
+                let offset = page.offset;
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.add_enabled(next && !busy, Button::new("Next")).clicked() {
+                        self.submit(ctx, offset + PAGE_SIZE);
+                    }
+                    if ui
+                        .add_enabled(prev && !busy, Button::new("Previous"))
+                        .clicked()
+                    {
+                        self.submit(ctx, offset.saturating_sub(PAGE_SIZE));
+                    }
+                    ui.label(RichText::new(format!("page {at} of {pages}")).weak());
+                });
+            }
+        });
+        ui.separator();
+        if self.results.is_empty() {
+            return;
+        }
+        let mut open = None;
+        let height = (ui.available_height() - 72.).max(60.);
+        egui::ScrollArea::both()
+            .id_salt(("mb-results", self.job))
+            .max_height(height)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                egui::Grid::new(("mb-results-grid", self.job))
+                    .striped(true)
+                    .spacing(vec2(14., 6.))
+                    .show(ui, |ui| {
+                        for h in [
+                            "Artist",
+                            "Title",
+                            "Year",
+                            "Country",
+                            "Format",
+                            "Label",
+                            "Catalogue no.",
+                            "Barcode",
+                            "Discs · tracks",
+                        ] {
+                            ui.label(RichText::new(h).strong());
+                        }
+                        ui.end_row();
+                        for (i, r) in self.results.iter().enumerate() {
+                            let on = self.selected == Some(i);
+                            let first = ui.selectable_label(on, &r.artist);
+                            let year = r.year.map(|y| y.to_string());
+                            let cells = [
+                                r.title.as_str(),
+                                or(&year, "—"),
+                                or(&r.country, "—"),
+                                or(&r.format, "—"),
+                                or(&r.label, "—"),
+                                or(&r.catalog, "No number"),
+                                or(&r.barcode, "No barcode"),
+                                r.discs_tracks.as_str(),
+                            ];
+                            let mut clicked = first.clicked();
+                            let mut double = first.double_clicked();
+                            for c in cells {
+                                let l = ui.selectable_label(on, c);
+                                clicked |= l.clicked();
+                                double |= l.double_clicked();
+                            }
+                            if clicked {
+                                self.selected = Some(i);
+                            }
+                            if double {
+                                open = Some(i);
+                            }
+                            ui.end_row();
+                        }
+                    });
+            });
+        let n = self.results.len();
+        ui.input(|i| {
+            if let Some(s) = self.selected {
+                if i.key_pressed(Key::ArrowDown) {
+                    self.selected = Some((s + 1).min(n - 1));
+                }
+                if i.key_pressed(Key::ArrowUp) {
+                    self.selected = Some(s.saturating_sub(1));
+                }
+            }
+        });
+        let typing = ui.ctx().memory(|m| m.focused().is_some());
+        if !typing && ui.input(|i| i.key_pressed(Key::Enter)) {
+            open = open.or(self.selected);
+        }
+        if let Some(i) = open {
+            self.open(ctx, i);
+        }
+    }
+
+    fn edition(&mut self, ui: &mut Ui) {
+        if self.loading.is_some() {
+            ui.label("Loading tracklist…");
+            return;
+        }
+        let warn = amber(ui);
+        let mut pair: Option<(RowSource, Option<TrackRef>)> = None;
+        if let (Some((_, a)), Some(source)) = (&self.song, self.row) {
+            ui.label(
+                RichText::new(format!(
+                    "{} · {} · {} · disc {} · track {}",
+                    a.release_title,
+                    a.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
+                    or(&a.country, "—"),
+                    a.disc,
+                    a.number
+                ))
+                .strong(),
+            );
+            let mine = self.songs.iter().find(|s| s.source == source);
+            egui::Grid::new(("mb-song", self.job))
+                .spacing(vec2(14., 6.))
+                .show(ui, |ui| {
+                    for h in ["No.", "Track", "Length", "My song", "Length", "Difference"] {
+                        ui.label(RichText::new(h).strong());
+                    }
+                    ui.end_row();
+                    ui.label(&a.number);
+                    ui.label(&a.title);
+                    ui.label(a.length_ms.map(length).unwrap_or_else(|| "—".into()));
+                    ui.label(mine.map(|s| s.name.as_str()).unwrap_or("—"));
+                    ui.label(mine.map(|s| length(s.length_ms)).unwrap_or_default());
+                    let d = a
+                        .length_ms
+                        .zip(mine.map(|s| s.length_ms))
+                        .map(|(t, m)| t as i64 - m as i64);
+                    ui.label(d.map(gap).unwrap_or_else(|| "—".into()));
+                    ui.end_row();
+                });
+        } else if let Some(view) = &self.edition {
+            let e = &view.edition;
+            ui.label(
+                RichText::new(format!(
+                    "{} · {} · {} · {} · {} · {} · {}",
+                    e.title,
+                    e.artist,
+                    e.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
+                    or(&e.country, "—"),
+                    or(&e.format, "—"),
+                    or(&e.label, "—"),
+                    or(&e.barcode, "No barcode")
+                ))
+                .strong(),
+            );
+            let p: &TrackPairing = &view.pairing;
+            let paired = p.pairs.iter().filter(|x| x.track.is_some()).count();
+            let tracks: usize = view.discs.iter().map(|d| d.tracks.len()).sum();
+            ui.label(
+                RichText::new(format!(
+                    "Tracks and your songs · {paired} of {tracks} paired"
+                ))
+                .weak(),
+            );
+            let name = |s: &RowSource| {
+                self.songs
+                    .iter()
+                    .find(|x| x.source == *s)
+                    .map(|x| x.name.clone())
+                    .unwrap_or_default()
+            };
+            let height = (ui.available_height() - 140.).max(80.);
+            egui::ScrollArea::vertical()
+                .id_salt(("mb-tracks", self.job))
+                .max_height(height)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    egui::Grid::new(("mb-tracks-grid", self.job))
+                        .striped(true)
+                        .spacing(vec2(14., 5.))
+                        .show(ui, |ui| {
+                            for h in ["No.", "Track", "Length", "My song", "Length", "Difference"] {
+                                ui.label(RichText::new(h).strong());
+                            }
+                            ui.end_row();
+                            for d in &view.discs {
+                                if view.discs.len() > 1 {
+                                    ui.label(
+                                        RichText::new(format!("Disc {}", d.position)).strong(),
+                                    );
+                                    ui.end_row();
+                                }
+                                for t in &d.tracks {
+                                    let r = TrackRef {
+                                        disc: d.position,
+                                        position: t.position,
+                                        id: t.id.clone(),
+                                    };
+                                    let held = p
+                                        .pairs
+                                        .iter()
+                                        .find(|x| x.track.as_ref().is_some_and(|k| k.id == t.id));
+                                    let colour = held.is_none().then_some(warn);
+                                    let text = |s: String| match colour {
+                                        Some(c) => RichText::new(s).color(c),
+                                        None => RichText::new(s),
+                                    };
+                                    ui.label(text(t.number.clone()));
+                                    ui.label(text(t.title.clone()));
+                                    ui.label(text(t.length_ms.map(length).unwrap_or("—".into())));
+                                    let shown = held
+                                        .map(|x| name(&x.source))
+                                        .unwrap_or("No song paired".into());
+                                    egui::ComboBox::from_id_salt(("mb-pair", &t.id))
+                                        .selected_text(text(shown))
+                                        .width(200.)
+                                        .show_ui(ui, |ui| {
+                                            if ui
+                                                .selectable_label(held.is_none(), "No song")
+                                                .clicked()
+                                            {
+                                                if let Some(x) = held {
+                                                    pair = Some((x.source, None));
+                                                }
+                                            }
+                                            for s in &self.songs {
+                                                let on = held.is_some_and(|x| x.source == s.source);
+                                                if ui.selectable_label(on, &s.name).clicked() && !on
+                                                {
+                                                    pair = Some((s.source, Some(r.clone())));
+                                                }
+                                            }
+                                        })
+                                        .response
+                                        .on_hover_text("Choose which of your songs this track is");
+                                    let mine = held.and_then(|x| {
+                                        self.songs.iter().find(|s| s.source == x.source)
+                                    });
+                                    ui.label(mine.map(|s| length(s.length_ms)).unwrap_or_default());
+                                    let d = held.and_then(|x| x.length_gap_ms);
+                                    let q = held.is_some_and(|x| x.questionable);
+                                    let g = d.map(gap).unwrap_or_default();
+                                    ui.label(if q {
+                                        RichText::new(g).color(warn)
+                                    } else {
+                                        RichText::new(g)
+                                    });
+                                    ui.end_row();
+                                }
+                            }
+                            // Songs with no track, amber, each with ▾ to pick one.
+                            for x in p.pairs.iter().filter(|x| x.track.is_none()) {
+                                let mine = self.songs.iter().find(|s| s.source == x.source);
+                                ui.label("");
+                                ui.label(RichText::new("No track for this song").color(warn));
+                                ui.label("");
+                                egui::ComboBox::from_id_salt((
+                                    "mb-song-track",
+                                    format!("{:?}", x.source),
+                                ))
+                                .selected_text(RichText::new(name(&x.source)).color(warn))
+                                .width(200.)
+                                .show_ui(ui, |ui| {
+                                    for u in &p.unused {
+                                        let t = view
+                                            .discs
+                                            .iter()
+                                            .find(|d| d.position == u.disc)
+                                            .and_then(|d| d.tracks.iter().find(|t| t.id == u.id));
+                                        let label = t
+                                            .map(|t| format!("{} {}", t.number, t.title))
+                                            .unwrap_or_else(|| u.id.clone());
+                                        if ui.selectable_label(false, label).clicked() {
+                                            pair = Some((x.source, Some(u.clone())));
+                                        }
+                                    }
+                                })
+                                .response
+                                .on_hover_text(
+                                    "Choose which of this edition’s tracks the song is, or none",
+                                );
+                                ui.label(
+                                    RichText::new(
+                                        mine.map(|s| length(s.length_ms)).unwrap_or_default(),
+                                    )
+                                    .color(warn),
+                                );
+                                ui.label("");
+                                ui.end_row();
+                            }
+                        });
+                });
+        } else {
+            return;
+        }
+        if let Some((source, track)) = pair {
+            match self.backend.manual_pair(self.job, source, track) {
+                Ok(p) => {
+                    if let Some(v) = self.edition.as_mut() {
+                        v.pairing = p;
+                    }
+                    self.refresh();
+                }
+                Err(e) => self.error = Some(e.to_string()),
+            }
+        }
+        ui.separator();
+        let mut changed = false;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Import").strong());
+            for (label, field) in TICKS {
+                if self.song.is_some()
+                    && !matches!(
+                        field,
+                        DraftField::Title
+                            | DraftField::Track
+                            | DraftField::Artist
+                            | DraftField::Disc
+                    )
+                {
+                    continue;
+                }
+                changed |= ui.checkbox(tick(&mut self.fields, field), label).changed();
+            }
+            if self.song.is_none() {
+                ui.checkbox(&mut self.cover, "Front cover")
+                    .on_hover_text("Choose the front cover with Search Cover… after Apply");
+            }
+        });
+        if changed {
+            self.refresh();
+        }
+        if let Some(i) = &self.preview {
+            let lines = replaced_lines(i);
+            if !lines.is_empty() {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(lines.join("  ·  ")).color(warn));
+                    let label = if self.show_replaced { "Hide" } else { "Show" };
+                    if ui
+                        .button(label)
+                        .on_hover_text("List the values you typed that Apply replaces")
+                        .clicked()
+                    {
+                        self.show_replaced = !self.show_replaced;
+                    }
+                });
+                if self.show_replaced {
+                    for r in &i.replaced {
+                        let song = r.row.map(|s| {
+                            format!(
+                                "{}: ",
+                                self.songs
+                                    .iter()
+                                    .find(|x| x.source == s)
+                                    .map(|x| x.name.as_str())
+                                    .unwrap_or("")
+                            )
+                        });
+                        ui.label(
+                            RichText::new(format!(
+                                "{}“{}” → “{}”",
+                                song.unwrap_or_default(),
+                                r.typed.as_deref().unwrap_or("(removed)"),
+                                r.imported
+                            ))
+                            .small(),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hrx_core::model::FieldEdit;
+
+    #[test]
+    fn a_song_rows_search_fills_just_that_row() {
+        let backend = hrx_ffi::api::fake_backend_without_matches();
+        let id = (1..=9)
+            .find(|id| {
+                backend
+                    .job(*id)
+                    .is_ok_and(|j| j.kind == hrx_core::model::JobKind::TagTracks)
+            })
+            .unwrap();
+        let before = backend.start_manual(id, vec![]).unwrap();
+        let values = backend.manual_values(id).unwrap();
+        let songs: Vec<SongRef> = values
+            .songs
+            .iter()
+            .map(|s| SongRef {
+                source: s.source,
+                name: s.file_name.clone(),
+                length_ms: s.length_ms,
+            })
+            .collect();
+        let source = songs[1].source;
+        let terms = Query {
+            song: "Dreams".into(),
+            ..Query::default()
+        };
+        let mut s = Search::new(id, backend.clone(), songs, terms, Some(source));
+        let ctx = egui::Context::default();
+        s.submit(&ctx, 0);
+        for _ in 0..500 {
+            s.poll(&ctx);
+            if s.searching.is_none() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(!s.results.is_empty(), "{:?}", s.error);
+        s.open(&ctx, 0);
+        let draft = s.preview.as_ref().expect("the row's import").draft.clone();
+        let changed: Vec<_> = draft
+            .rows
+            .iter()
+            .filter(|r| !before.rows.contains(r))
+            .collect();
+        assert_eq!(changed.len(), 1);
+        assert_eq!(changed[0].source, source);
+        assert_eq!(changed[0].title, FieldEdit::Set("Dreams".into()));
+        assert_eq!(draft.shared, before.shared, "the album details stay");
+    }
+
+    #[test]
+    fn a_pasted_release_link_goes_alone() {
+        let q = Query {
+            artist: "x".into(),
+            album: "https://musicbrainz.org/release/0f1b8a4e-6c3e-4f0f-9a7d-1d2a3b4c5d6e".into(),
+            ..Query::default()
+        };
+        let l = as_link(&q);
+        assert!(l.artist.is_empty() && l.album.is_empty());
+        assert_eq!(l.link, q.album);
+    }
+
+    #[test]
+    fn replaced_values_are_counted_by_kind() {
+        use hrx_core::musicbrainz::pairing::Replaced;
+        let r = |field| Replaced {
+            row: None,
+            field,
+            typed: Some("a".into()),
+            imported: "b".into(),
+        };
+        let i = Imported {
+            draft: ManualDraft::default(),
+            replaced: vec![
+                r(DraftField::Title),
+                r(DraftField::Title),
+                r(DraftField::Title),
+                r(DraftField::Album),
+            ],
+        };
+        assert_eq!(
+            replaced_lines(&i),
+            ["Replaces 1 album you typed", "Replaces 3 titles you typed"]
+        );
+    }
+}

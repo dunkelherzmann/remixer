@@ -3,7 +3,7 @@ mod album;
 pub(super) mod edit_tags;
 mod manual;
 use crate::{Action, Real};
-use egui::{pos2, vec2, Button, Color32, Ui};
+use egui::{pos2, vec2, Button, Color32, RichText, Ui};
 use hrx_core::model::{Job, JobKind, JobState, SplitPoint, Step};
 use hrx_ffi::api::{Backend, BackendError, SplitView};
 
@@ -104,6 +104,10 @@ pub struct JobView {
     edit_hints: bool,
     /// Edit Tags…, open in the job's main area.
     edit_tags: Option<edit_tags::Editor>,
+    /// The backend Search MusicBrainz… and Search Cover… share with their worker threads (set by the window).
+    pub(crate) backend: Option<std::sync::Arc<dyn Backend>>,
+    /// Find album automatically asks first when the draft holds typed values: how many.
+    drop_typed: Option<usize>,
     track: usize,
     moving: std::collections::BTreeSet<u64>,
 }
@@ -233,9 +237,18 @@ impl JobView {
                                 .clicked()
                         {
                             ui.close();
-                            b.discard_manual(id)?;
-                            self.edit_tags = None;
-                            self.step = Some(Step::Release);
+                            let typed = job
+                                .manual
+                                .as_ref()
+                                .map(edit_tags::model::typed)
+                                .unwrap_or(0);
+                            if typed > 0 {
+                                self.drop_typed = Some(typed);
+                            } else {
+                                b.discard_manual(id)?;
+                                self.edit_tags = None;
+                                self.step = Some(Step::Release);
+                            }
                         }
                         if long {
                             if ui
@@ -365,6 +378,41 @@ impl JobView {
             .inner
         })
         .inner?;
+        if let Some(typed) = self.drop_typed {
+            let mut answer = None;
+            let modal = egui::Modal::new(egui::Id::unique(("drop-typed", id))).show(ui.ctx(), |ui| {
+                ui.set_width(380.);
+                ui.label(RichText::new("Drop the tags you typed?").strong());
+                ui.label(format!(
+                    "Find album automatically looks the album up again and drops {typed} value{} you entered by hand. Nothing has been written to the files.",
+                    if typed == 1 { "" } else { "s" }
+                ));
+                ui.add_space(8.);
+                ui.horizontal(|ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.add(Button::new("Drop and Find Album").min_size(vec2(150., 28.))).clicked() {
+                            answer = Some(true);
+                        }
+                        if crate::primary(ui, "Keep My Tags").clicked() {
+                            answer = Some(false);
+                        }
+                    });
+                });
+            });
+            if modal.should_close() {
+                answer = answer.or(Some(false));
+            }
+            match answer {
+                Some(true) => {
+                    self.drop_typed = None;
+                    b.discard_manual(id)?;
+                    self.edit_tags = None;
+                    self.step = Some(Step::Release);
+                }
+                Some(false) => self.drop_typed = None,
+                None => {}
+            }
+        }
         if self.step.is_none() && job.manual.is_some() && editable(&job) {
             self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
         }
@@ -433,7 +481,20 @@ impl JobView {
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| -> Result<(), BackendError> {
-                        if edit_tags_button(ui, self.edit_tags.is_some(), editable(&job)) {
+                        let searching = self.edit_tags.as_ref().and_then(|e| e.searching());
+                        if search_button(ui, searching == Some("search"), editable(&job)) {
+                            if self.edit_tags.is_none() {
+                                self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                            }
+                            let editor = self.edit_tags.as_mut().unwrap();
+                            editor.shared = self.backend.clone();
+                            editor.open_search(None);
+                        }
+                        if edit_tags_button(
+                            ui,
+                            self.edit_tags.is_some() && searching.is_none(),
+                            editable(&job) && searching.is_none(),
+                        ) {
                             self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
                         }
                         if self.edit_tags.is_some() {
@@ -542,6 +603,7 @@ impl JobView {
             _ => {}
         }
         if let Some(editor) = self.edit_tags.as_mut() {
+            editor.shared = self.backend.clone();
             match editor.show(ui, b)? {
                 edit_tags::Action::Editing => {}
                 edit_tags::Action::Cancel => self.edit_tags = None,
@@ -1465,6 +1527,20 @@ impl JobView {
 /// Edit Tags… works on a job the queue isn't writing and hasn't finished.
 fn editable(job: &Job) -> bool {
     !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. })
+}
+
+/// Search MusicBrainz… in the steps row: true when clicked to open it.
+fn search_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
+    ui.add_enabled(
+        allowed,
+        Button::new("Search MusicBrainz…")
+            .selected(open)
+            .min_size(vec2(150., 28.)),
+    )
+    .on_hover_text("Look up the album or a song on MusicBrainz by the terms you type")
+    .on_disabled_hover_text("Finish the current edit first")
+    .clicked()
+        && !open
 }
 
 /// Edit Tags… in the steps row: true when clicked to open it.

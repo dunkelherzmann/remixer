@@ -2,13 +2,16 @@
 //! details apply to the ticked songs; each song row has its own title, number, artist and disc. Every change is saved
 //! with the job as it is made, so the draft survives switching jobs and a restart; Cancel puts back the draft as it
 //! was when the editor opened, Apply keeps it. Nothing is written before Write Tags in Review & save.
+pub mod cover;
 pub mod model;
+pub mod search;
 
 use egui::{vec2, Button, Color32, Key, RichText, TextEdit, Ui};
 use hrx_core::model::{CoverEdit, CoverFacts, FieldEdit, ManualDraft, ManualSong, ManualValues};
 use hrx_ffi::api::{Backend, BackendError};
 use model::{Column, Shared};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 pub enum Action {
     Editing,
@@ -41,6 +44,17 @@ pub struct Editor {
     /// What the last frame measured: the room the editor had, whether three rows fit under the open details, the
     /// details' height cap once they were opened by hand where they don't, and one song row's height.
     fit: Fit,
+    /// The backend shared with Search MusicBrainz… and Search Cover…'s worker threads (the job view hands it over).
+    pub shared: Option<Arc<dyn Backend>>,
+    /// Search MusicBrainz… or Search Cover…, open in the editor's place.
+    sub: Option<Sub>,
+    /// A song row's context menu asked for Search MusicBrainz… (a place in `values.songs`).
+    row_search: Option<usize>,
+}
+
+enum Sub {
+    Search(search::Search),
+    Cover(cover::CoverSearch),
 }
 
 #[derive(Default, Debug)]
@@ -98,6 +112,9 @@ impl Editor {
             cover: None,
             album_open: None,
             fit: Fit::default(),
+            shared: None,
+            sub: None,
+            row_search: None,
         })
     }
 
@@ -157,7 +174,136 @@ impl Editor {
             .all(|s| matches!(s.source, hrx_core::model::RowSource::File(_)))
     }
 
+    /// Whether Search MusicBrainz… or Search Cover… is open.
+    pub fn searching(&self) -> Option<&'static str> {
+        match self.sub {
+            Some(Sub::Search(_)) => Some("search"),
+            Some(Sub::Cover(_)) => Some("cover"),
+            None => None,
+        }
+    }
+
+    /// The draft's terms for a search: the album details, and one row's title and artist for a row's search.
+    fn query(&self, row: Option<usize>) -> hrx_core::musicbrainz::search::Query {
+        let songs = self.ticked();
+        let artist = [Shared::AlbumArtist, Shared::Artist]
+            .into_iter()
+            .map(|f| model::shared_text(f, &self.draft, &songs))
+            .find(|t| !t.trim().is_empty())
+            .unwrap_or_default();
+        let mut q = hrx_core::musicbrainz::search::Query {
+            artist,
+            album: model::shared_text(Shared::Album, &self.draft, &songs),
+            ..Default::default()
+        };
+        if let Some(song) = row.and_then(|i| self.values.songs.get(i)) {
+            q.song = model::resolved(&self.draft, song, Column::Title)
+                .or_else(|| song.suggested_title.clone())
+                .unwrap_or_default();
+            if let Some(a) = model::resolved(&self.draft, song, Column::Artist) {
+                q.artist = a;
+            }
+            q.album = String::new();
+        }
+        q
+    }
+
+    /// Opens Search MusicBrainz… for the album, or for one song row (a place in `values.songs`).
+    pub fn open_search(&mut self, row: Option<usize>) {
+        let Some(b) = self.shared.clone() else { return };
+        let songs = self
+            .values
+            .songs
+            .iter()
+            .map(|s| search::SongRef {
+                source: s.source,
+                name: s.file_name.clone(),
+                length_ms: s.length_ms,
+            })
+            .collect();
+        let source = row.and_then(|i| self.values.songs.get(i)).map(|s| s.source);
+        self.sub = Some(Sub::Search(search::Search::new(
+            self.job,
+            b,
+            songs,
+            self.query(row),
+            source,
+        )));
+    }
+
+    /// Opens Search Cover… for the draft's artist and album.
+    pub fn open_cover(&mut self, ctx: &egui::Context) {
+        let Some(b) = self.shared.clone() else { return };
+        let current = self.cover.as_ref().and_then(|c| c.1.clone());
+        let n = self.ticked().len();
+        let line = match self.draft.cover {
+            CoverEdit::Picked => format!("Picked · sets {}", model::songs(n)),
+            CoverEdit::Remove => format!("Removes the cover from {}", model::songs(n)),
+            CoverEdit::Keep => "Kept as it is".into(),
+        };
+        self.sub = Some(Sub::Cover(cover::CoverSearch::new(
+            self.job,
+            b,
+            ctx,
+            self.query(None),
+            (current, line),
+        )));
+    }
+
+    /// Search MusicBrainz… or Search Cover… in the editor's place; true while one is open.
+    fn sub(&mut self, ui: &mut Ui, b: &dyn Backend) -> bool {
+        let Some(sub) = self.sub.as_mut() else {
+            return false;
+        };
+        match sub {
+            Sub::Search(s) => match s.show(ui) {
+                search::Outcome::Open => return true,
+                search::Outcome::Cancel => self.sub = None,
+                search::Outcome::Applied { draft, cover } => {
+                    self.sub = None;
+                    self.draft = draft;
+                    self.shared_text.clear();
+                    self.row_text.clear();
+                    if self.save(b) {
+                        self.message = None;
+                    }
+                    if cover {
+                        self.open_cover(ui.ctx());
+                    }
+                }
+            },
+            Sub::Cover(c) => match c.show(ui) {
+                cover::Outcome::Open => return true,
+                cover::Outcome::Cancel => self.sub = None,
+                cover::Outcome::Taken => {
+                    self.sub = None;
+                    self.draft.cover = CoverEdit::Picked;
+                    self.saved = self.draft.clone();
+                    self.message = None;
+                    if let Ok(v) = b.manual_values(self.job) {
+                        self.values.picked_cover = v.picked_cover;
+                    }
+                    self.cover = None;
+                }
+                cover::Outcome::Failed(m) => {
+                    self.sub = None;
+                    self.message = Some(m);
+                }
+            },
+        }
+        ui.ctx().request_repaint();
+        true
+    }
+
     pub fn show(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<Action, BackendError> {
+        if self.sub(ui, b) {
+            return Ok(Action::Editing);
+        }
+        if let Some(i) = self.row_search.take() {
+            self.open_search(Some(i));
+            ui.ctx().request_repaint();
+            return Ok(Action::Editing);
+        }
         let mut action = Action::Editing;
         let command = ui.input(|i| i.modifiers.command && i.key_pressed(Key::Enter));
         let warnings = model::warnings(&self.draft, &self.values.songs);
@@ -643,6 +789,16 @@ impl Editor {
                         self.pick(b, &path);
                     }
                 }
+                if ui
+                    .add_enabled(
+                        self.shared.is_some(),
+                        Button::new("Search Cover…").min_size(vec2(140., 26.)),
+                    )
+                    .on_hover_text("Find this album’s front cover in the Cover Art Archive")
+                    .clicked()
+                {
+                    self.open_cover(ui.ctx());
+                }
                 if self.draft.cover == CoverEdit::Keep {
                     if ui
                         .add_enabled(
@@ -992,6 +1148,20 @@ impl Editor {
             });
         }
         let r = ui.add_sized(vec2(width, 22.), edit);
+        let mut search = false;
+        r.context_menu(|ui| {
+            if ui
+                .button("Search MusicBrainz…")
+                .on_hover_text("Find this song on MusicBrainz and fill just this row")
+                .clicked()
+            {
+                search = true;
+                ui.close();
+            }
+        });
+        if search {
+            self.row_search = Some(i);
+        }
         if flag {
             ui.painter().rect_stroke(
                 r.rect,

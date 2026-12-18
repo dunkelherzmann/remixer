@@ -470,3 +470,185 @@ fn the_details_measure_again_when_a_message_line_goes() {
     }
     assert!(changed > 0, "a message line takes room at some height");
 }
+
+/// Whether any text drawn starts with `prefix`.
+fn shows(output: &egui::FullOutput, prefix: &str) -> bool {
+    output.shapes.iter().any(|s| match &s.shape {
+        egui::Shape::Text(t) => t.galley.text().starts_with(prefix),
+        _ => false,
+    })
+}
+
+/// Draws frames until `prefix` shows (a worker thread's answer is in), for up to 5 s.
+fn wait_for(ctx: &egui::Context, prefix: &str, draw: &mut impl FnMut(&mut Ui)) {
+    for _ in 0..500 {
+        if shows(&frame(ctx, vec![], draw), prefix) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let texts: Vec<String> = frame(ctx, vec![], draw)
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect();
+    panic!("“{prefix}” never showed: {texts:?}");
+}
+
+/// A job of songs in Edit Tags… with the album typed, and its window shared with the search threads.
+fn searchable() -> (std::sync::Arc<dyn Backend>, u64, JobView) {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    backend.start_manual(id, vec![]).unwrap();
+    let mut draft = backend.job(id).unwrap().manual.unwrap();
+    draft.shared.album = FieldEdit::Set("Rumours".into());
+    draft.shared.album_artist = FieldEdit::Set("Fleetwood Mac".into());
+    backend.set_manual(id, draft).unwrap();
+    let mut view = job_view(Step::Release);
+    view.backend = Some(backend.clone());
+    (backend, id, view)
+}
+
+#[test]
+fn search_musicbrainz_fills_the_draft_from_the_chosen_edition_and_leaves_the_files_alone() {
+    let (backend, id, mut view) = searchable();
+    let ctx = egui::Context::default();
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    assert!(click(&ctx, "Search MusicBrainz…", &mut draw));
+    // The terms come filled from the draft; only Search sends them.
+    assert!(click(&ctx, "Search", &mut draw));
+    wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
+    assert!(click(&ctx, "Open Edition", &mut draw));
+    wait_for(&ctx, "Tracks and your songs · ", &mut draw);
+    assert!(click(&ctx, "Apply", &mut draw));
+    drop(draw);
+    let editor = view.edit_tags.as_ref().expect("back in Edit Tags…");
+    assert_eq!(editor.searching(), None);
+    let draft = backend.job(id).unwrap().manual.unwrap();
+    assert!(
+        draft
+            .rows
+            .iter()
+            .any(|r| matches!(r.title, FieldEdit::Set(_))),
+        "the edition's titles are in the draft"
+    );
+    assert_eq!(
+        view.step,
+        Some(Step::Release),
+        "Write Tags stays in Review & save"
+    );
+}
+
+#[test]
+fn cancel_in_either_search_view_returns_with_the_draft_exactly_as_it_was() {
+    let (backend, id, mut view) = searchable();
+    let before = backend.job(id).unwrap().manual.unwrap();
+    let ctx = egui::Context::default();
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    assert!(click(&ctx, "Search MusicBrainz…", &mut draw));
+    assert!(click(&ctx, "Search", &mut draw));
+    wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
+    assert!(click(&ctx, "Open Edition", &mut draw));
+    wait_for(&ctx, "Tracks and your songs · ", &mut draw);
+    assert!(click(&ctx, "Cancel", &mut draw));
+    drop(draw);
+    assert_eq!(view.edit_tags.as_ref().unwrap().searching(), None);
+    assert_eq!(backend.job(id).unwrap().manual.unwrap(), before);
+}
+
+#[test]
+fn search_cover_takes_the_picked_front_cover_and_a_failure_keeps_the_old_one() {
+    let (backend, id, mut view) = searchable();
+    let ctx = egui::Context::default();
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    assert!(click(&ctx, "Edit Tags…", &mut draw));
+    assert!(click(&ctx, "Search Cover…", &mut draw));
+    wait_for(&ctx, "Thumbnails · 2 of 2 loaded", &mut draw);
+    // Use Cover with the current cover picked keeps it.
+    assert!(click(&ctx, "Use Cover", &mut draw));
+    drop(draw);
+    assert_eq!(
+        view.edit_tags.as_ref().unwrap().draft.cover,
+        CoverEdit::Keep
+    );
+    for front in [false, true] {
+        let editor = view.edit_tags.as_mut().unwrap();
+        editor.open_cover(&ctx);
+        let Some(Sub::Cover(c)) = editor.sub.as_mut() else {
+            panic!("Search Cover… opens")
+        };
+        c.pick_for_test(&ctx, front);
+        use_cover(&ctx, &mut view, &b, id);
+        let editor = view.edit_tags.as_ref().unwrap();
+        if !front {
+            assert_eq!(editor.draft.cover, CoverEdit::Keep);
+            assert!(editor
+                .message
+                .as_deref()
+                .unwrap()
+                .starts_with("Download failed"));
+        }
+    }
+    assert_eq!(
+        view.edit_tags.as_ref().unwrap().draft.cover,
+        CoverEdit::Picked
+    );
+    assert_eq!(
+        backend.job(id).unwrap().manual.unwrap().cover,
+        CoverEdit::Picked
+    );
+}
+
+/// Use Cover, then frames until Search Cover… has closed.
+fn use_cover(ctx: &egui::Context, view: &mut JobView, b: &std::sync::Arc<dyn Backend>, id: u64) {
+    assert!(click(ctx, "Use Cover", |ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    }));
+    for _ in 0..500 {
+        frame(ctx, vec![], &mut |ui: &mut Ui| {
+            view.show(ui, b.as_ref(), None, id).unwrap();
+        });
+        if view.edit_tags.as_ref().unwrap().searching().is_none() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn find_album_automatically_asks_before_dropping_typed_values() {
+    let (backend, id, mut view) = searchable();
+    view.step = None;
+    let ctx = egui::Context::default();
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    assert!(click(&ctx, "Job", &mut draw));
+    assert!(click(&ctx, "Find album automatically", &mut draw));
+    assert!(
+        backend.job(id).unwrap().manual.is_some(),
+        "nothing dropped before the answer"
+    );
+    assert!(click(&ctx, "Keep My Tags", &mut draw));
+    assert_eq!(
+        backend.job(id).unwrap().manual.unwrap().shared.album,
+        FieldEdit::Set("Rumours".into())
+    );
+    assert!(click(&ctx, "Job", &mut draw));
+    assert!(click(&ctx, "Find album automatically", &mut draw));
+    assert!(click(&ctx, "Drop and Find Album", &mut draw));
+    assert!(backend.job(id).unwrap().manual.is_none());
+}
