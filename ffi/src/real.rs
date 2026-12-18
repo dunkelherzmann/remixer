@@ -866,11 +866,30 @@ impl Real {
         job_id: u64,
         f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
     ) -> Result<SplitView, BackendError> {
+        self.change_points(job_id, true, f)
+    }
+
+    /// Detect Silence and Set Track Count replace every cut: the last track's typed End (§4) belonged to the old
+    /// cuts and goes with them, so the last track runs to the recording's end again.
+    fn replace_points(
+        &self,
+        job_id: u64,
+        f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
+    ) -> Result<SplitView, BackendError> {
+        self.change_points(job_id, false, f)
+    }
+
+    fn change_points(
+        &self,
+        job_id: u64,
+        keep_end: bool,
+        f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
+    ) -> Result<SplitView, BackendError> {
         let job = self.long_job(job_id)?;
         let mut points = job.split_points.clone();
         f(&job, &mut points)?;
         points.sort_by_key(|p| p.at_ms);
-        let end_ms = job.end_ms;
+        let end_ms = job.end_ms.filter(|_| keep_end);
         self.save_points(job, points, end_ms, None)
     }
 
@@ -895,7 +914,8 @@ impl Real {
                 original.length_ms,
             )?;
         } else if changed {
-            self.runner.set_split_points(job_id, points)?;
+            self.runner
+                .set_split_points_and_end(job_id, points, end_ms)?;
         }
         if changed {
             let mut side = self.side();
@@ -1517,7 +1537,7 @@ impl Backend for Real {
         let found = split::detect_silence(&a, threshold_db, min_silence_ms as u64);
         let ids: Vec<u64> = found.iter().map(|_| self.new_id()).collect();
         self.side().edits.entry(job_id).or_default().detect = Some((threshold_db, min_silence_ms));
-        self.edit_points(job_id, |_, points| {
+        self.replace_points(job_id, |_, points| {
             *points = found
                 .iter()
                 .zip(ids)
@@ -1555,7 +1575,7 @@ impl Backend for Real {
             }));
         }
         let ids: Vec<u64> = kept.iter().map(|_| self.new_id()).collect();
-        self.edit_points(job_id, |_, points| {
+        self.replace_points(job_id, |_, points| {
             *points = kept
                 .iter()
                 .zip(ids)

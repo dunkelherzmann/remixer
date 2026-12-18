@@ -130,7 +130,8 @@ and moved before anything is written.
   the next start. The audio in a gap, and after the last track's End, goes into no file. Turning the check box
   off drops the typed ends. Reject empty, reversed and out-of-range times, and an End outside its track.
   Apply updates the cuts and ends as one undoable edit. Cancel leaves them alone. Neither action writes music.
-  Existing CUE protections still apply.
+  Existing CUE protections still apply. Detect Silence, Set Track Count and the album's timings replace every cut,
+  and the typed ends go with them: the last track runs to the recording's end again.
 - Track rows under the strip show each track's number, title and length, so a length that's far from the release's
   stands out (shown in the row's warning colour; the figure is in its long-press tooltip).
 

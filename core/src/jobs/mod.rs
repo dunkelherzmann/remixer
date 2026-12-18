@@ -1552,6 +1552,8 @@ impl Runner {
                     })
                 })
                 .collect::<Result<_, JobError>>()?;
+            // The album's lengths replace every cut, and with them the last track's typed End (§4).
+            job.end_ms = None;
             job.album_timings = true;
             job.release_id = Some(release_id.to_owned());
             let w = st.work(id);
@@ -1582,6 +1584,16 @@ impl Runner {
     /// again; only "checked" or Side B changes settle the job at once.
     pub fn set_split_points(&self, id: Id, points: Vec<SplitPoint>) -> Result<(), JobError> {
         self.change_points(id, points, None, None)
+    }
+
+    /// New cuts with the last track's end (§4): `None` lets it run to the recording's end.
+    pub fn set_split_points_and_end(
+        &self,
+        id: Id,
+        points: Vec<SplitPoint>,
+        end_ms: Option<u64>,
+    ) -> Result<(), JobError> {
+        self.change_points(id, points, Some(end_ms), None)
     }
 
     /// Commit only if this is still the draft the editor opened.

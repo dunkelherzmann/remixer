@@ -835,6 +835,27 @@ fn manual_cuts_reach_the_written_tracks() {
         .is_err());
 }
 
+/// Detect Silence and Set Track Count replace every cut, and the last track's typed End goes with the old cuts, so
+/// no audio at the recording's end is left out unseen (the Reviewer found it kept). Undo brings it back.
+#[test]
+fn replacing_the_cuts_drops_the_last_end() {
+    let env = Env::new("replace-end");
+    let id = env.long_job();
+    let view = env.real.split(id).unwrap();
+    let ended = env
+        .real
+        .set_manual_cuts(id, view, vec![30_000], vec![None, Some(80_000)])
+        .unwrap();
+    assert_eq!(ended.end_ms, Some(80_000));
+    let v = env.real.detect_silence(id, -50, 1500).unwrap();
+    assert_eq!(v.end_ms, None);
+    let last = v.segments.last().unwrap();
+    assert_eq!(last.start_ms + last.length_ms, v.length_ms);
+    assert_eq!(env.real.undo_split(id).unwrap().end_ms, Some(80_000));
+    let v = env.real.set_track_count(id, 3).unwrap();
+    assert_eq!(v.end_ms, None);
+}
+
 #[test]
 fn split_edits_undo_and_redo() {
     let env = Env::new("split");

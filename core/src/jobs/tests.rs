@@ -2652,7 +2652,7 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
         .add(&[long_item(&env.track("gapless", 440.0, 67.0))])
         .unwrap()[0];
     idle(&r);
-    r.set_split_points(
+    r.set_split_points_and_end(
         id,
         vec![SplitPoint {
             id: 321,
@@ -2661,6 +2661,7 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
             starts_side: true,
             gap_from_ms: None,
         }],
+        Some(60000),
     )
     .unwrap();
     idle(&r);
@@ -2668,6 +2669,7 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
     idle(&r);
     let before = r.job(id).unwrap();
     assert_eq!(before.split_points[0].at_ms, 12000);
+    assert_eq!(before.end_ms, Some(60000));
     assert!(r.use_album_timings(id, R3).is_err());
     assert_eq!(r.job(id).unwrap(), before);
     r.use_release_keep_splits(id, R1).unwrap();
@@ -2688,6 +2690,8 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
     idle(&r);
     let check = |r: &Runner| {
         let job = r.job(id).unwrap();
+        // The album's lengths replace the cuts and the last track's typed end with them.
+        assert_eq!(job.end_ms, None);
         assert_eq!(
             job.split_points
                 .iter()
