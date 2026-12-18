@@ -25,22 +25,6 @@
  },
  {
   "role": "Text",
-  "text": "Tracks · 12",
-  "x": 20,
-  "y": 84,
-  "w": 231,
-  "h": 24
- },
- {
-  "role": "Button",
-  "text": "Number from…",
-  "x": 251,
-  "y": 72,
-  "w": 144,
-  "h": 48
- },
- {
-  "role": "Text",
   "text": "No. 5 is used twice · track 9 has no title",
   "x": 58,
   "y": 138,
@@ -133,7 +117,25 @@
   "x": 0,
   "y": 814,
   "w": 411,
-  "h": 64
+  "h": 64,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 12",
+  "x": 20,
+  "y": 84,
+  "w": 231,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 251,
+  "y": 72,
+  "w": 144,
+  "h": 48
  },
  {
   "role": "Button",

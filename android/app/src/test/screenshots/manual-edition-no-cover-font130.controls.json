@@ -1,0 +1,150 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs",
+  "x": 56,
+  "y": 4,
+  "w": 186,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "XE · 2019 · Digital Media · Fjordlyd",
+  "x": 56,
+  "y": 32,
+  "w": 282,
+  "h": 22
+ },
+ {
+  "role": "Text",
+  "text": "No picture",
+  "x": 20,
+  "y": 116,
+  "w": 52,
+  "h": 34
+ },
+ {
+  "role": "Text",
+  "text": "Mara Lind · 1 disc · 12 tracks",
+  "x": 90,
+  "y": 68,
+  "w": 268,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "text": "No barcode",
+  "x": 90,
+  "y": 100,
+  "w": 102,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Cover Art Archive has no front cover for this edition.",
+  "x": 90,
+  "y": 132,
+  "w": 305,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "Tracks and your songs · 11 of 12 paired",
+  "x": 20,
+  "y": 220,
+  "w": 357,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Salt Road ↳ 01 salt road.flac 3:42 3:42",
+  "x": 0,
+  "y": 256,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Harbour Lights ↳ 02 harbour lights.flac 4:05 4:05",
+  "x": 0,
+  "y": 332,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "3 The Long Shoal ↳ track03.flac 4:57 5:11 +14 s",
+  "x": 0,
+  "y": 409,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "4 Kestrel ↳ 04 kestrel.flac 3:28 3:28",
+  "x": 0,
+  "y": 485,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water ↳ 05 low water.flac 4:47 4:47",
+  "x": 0,
+  "y": 561,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "6 Paper Boats ↳ 06 paper boats.flac 3:56 3:56",
+  "x": 0,
+  "y": 638,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf ↳ 07 northern shelf.flac 4:20 4:20",
+  "x": 0,
+  "y": 714,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound ↳ 08 fogbound.flac 6:02 6:02",
+  "x": 0,
+  "y": 790,
+  "w": 411,
+  "h": 76,
+  "touchW": 411,
+  "touchH": 59
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: go back to the draft unchanged",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: fill the draft with the ticked fields; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

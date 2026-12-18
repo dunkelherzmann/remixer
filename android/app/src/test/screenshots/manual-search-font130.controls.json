@@ -1,0 +1,116 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search MusicBrainz",
+  "x": 56,
+  "y": 4,
+  "w": 222,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 32,
+  "w": 230,
+  "h": 22
+ },
+ {
+  "role": "Clickable",
+  "text": "Artist",
+  "x": 16,
+  "y": 66,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Album",
+  "x": 16,
+  "y": 147,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Song title",
+  "x": 16,
+  "y": 228,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Barcode or link",
+  "x": 16,
+  "y": 309,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Text",
+  "text": "A MusicBrainz release link opens that edition.",
+  "x": 20,
+  "y": 390,
+  "w": 372,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "text": "Search",
+  "x": 16,
+  "y": 430,
+  "w": 379,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "23 releases · page 1 of 3",
+  "x": 20,
+  "y": 496,
+  "w": 371,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "Tidewater Songs Mara Lind · 2019 · NO CD · Fjordlyd · FJ-112 Barcode 0701234567891 1 disc · 12 tracks",
+  "x": 12,
+  "y": 539,
+  "w": 387,
+  "h": 188
+ },
+ {
+  "role": "Clickable",
+  "text": "No picture Tidewater Songs Mara Lind · 2019 · XE Digital Media · Fjordlyd · No number No barcode 1 disc · 12 tracks",
+  "x": 12,
+  "y": 734,
+  "w": 387,
+  "h": 220,
+  "touchW": 387,
+  "touchH": 115
+ },
+ {
+  "role": "Button",
+  "text": "Previous",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Next page",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

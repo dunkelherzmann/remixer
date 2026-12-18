@@ -157,6 +157,16 @@
   "touchH": 68
  },
  {
+  "role": "Clickable",
+  "text": "Search MusicBrainz Artist, album, song, barcode or link",
+  "x": 16,
+  "y": 420,
+  "w": 379,
+  "h": 68,
+  "touchW": 379,
+  "touchH": 68
+ },
+ {
   "role": "Button",
   "label": "Compare Lengths: the release's tracks beside the file's pieces, with the lengths compared",
   "text": "Compare Lengths",

@@ -102,6 +102,9 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,6 +122,8 @@ import com.dnklhrzmnn.herbsremixer.ui.failureText
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.dnklhrzmnn.herbsremixer.ui.ButtonPair
+import com.dnklhrzmnn.herbsremixer.ui.wholeDpHeight
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -142,6 +147,7 @@ fun ManualEditor(
     onDone: () -> Unit = {},
     openRow: Int? = null,
     menuFor: Shared? = null,
+    startView: ManualView = ManualView.FORM,
 ) {
     var loaded by remember { mutableStateOf<Result<Pair<ManualDraft, ManualValues>>?>(null) }
     var longFile by remember { mutableStateOf(false) }
@@ -157,7 +163,7 @@ fun ManualEditor(
     when (val l = loaded) {
         null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         else -> l.fold(
-            onSuccess = { (d, v) -> Editor(source, work, d, v, longFile, onDone, openRow, menuFor) },
+            onSuccess = { (d, v) -> Editor(source, work, d, v, longFile, onDone, openRow, menuFor, startView) },
             onFailure = { e ->
                 BackHandler { onDone() }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -170,11 +176,11 @@ fun ManualEditor(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun Editor(
     source: ManualSource, work: CoroutineContext, opened: ManualDraft, first: ManualValues, longFile: Boolean,
-    onDone: () -> Unit, openRow: Int?, menuFor: Shared?,
+    onDone: () -> Unit, openRow: Int?, menuFor: Shared?, startView: ManualView,
 ) {
     val scheme = MaterialTheme.colorScheme
     val res = LocalContext.current.resources
@@ -231,7 +237,64 @@ private fun Editor(
     }
     val apply = { leave(draft, null) }
     val cancel = { leave(decode(snapshot), openedCovers[snapshot]) }
-    BackHandler { apply() }
+    var view by rememberSaveable { mutableStateOf(startView) }
+    BackHandler(enabled = view == ManualView.FORM) { apply() }
+    val search = remember { SearchModel(source, work, scope) { say(failureText(it, res)) } }
+    LaunchedEffect(Unit) {
+        search.fill(draft, songs)
+        // The view outlives a rotation but the search doesn't: an edition or covers with nothing behind them go
+        // back to the terms (Search Cover searches again when it can).
+        when (view) {
+            ManualView.EDITION -> if (search.opened == null) view = ManualView.SEARCH
+            ManualView.COVER -> if (search.submitted == null) { if (search.canSearch()) search.search() else view = ManualView.SEARCH }
+            else -> {}
+        }
+    }
+    // Back on the form, a busy search's waiting retry stops.
+    LaunchedEffect(view) { if (view == ManualView.FORM) search.stopRetry() }
+    val current = currentCover(source, work, draft, values, coverReads)
+
+    /** A cover from Search Cover or Import is in the draft: read the songs' values again, as after the photo picker. */
+    fun took(v: ManualValues) {
+        values = v; coverReads++
+        draft = draft.copy(cover = CoverEdit.PICKED); saved = saved.copy(cover = CoverEdit.PICKED)
+    }
+
+    /** Import's Apply: the edition's ticked fields fill the draft (kept at once), its front cover too if ticked. */
+    fun importEdition() {
+        val release = search.opened ?: return
+        val withCover = Chip.COVER in search.chips
+        val fields = search.chips.fields()
+        scope.launch {
+            withContext(work) {
+                runCatching {
+                    val imported = source.import(fields)
+                    source.save(imported.draft)
+                    val taken = withCover && runCatching { source.takeCover(release) }.getOrDefault(false)
+                    Triple(imported.draft, taken, if (taken) source.values() else null)
+                }
+            }.onSuccess { (d, taken, v) ->
+                draft = d; saved = d
+                v?.let { took(it) }
+                resets = Shared.entries.associateWith { (resets[it] ?: 0) + 1 }
+                open = null; focusOpen = false
+                view = ManualView.FORM
+                if (withCover && !taken) say(res.getString(R.string.manual_cover_kept))
+            }.onFailure { say(res.getString(R.string.manual_cant_save, failureText(it, res))) }
+        }
+    }
+
+    /** Use Cover: the picked edition's front cover, downloaded once; a failure keeps the current cover. */
+    fun useCover() {
+        val release = search.coverPick ?: run { view = ManualView.FORM; return }
+        search.taking = true; search.takeFailed = false
+        scope.launch {
+            val r = withContext(work) { runCatching { if (source.takeCover(release)) source.values() else null } }
+            search.taking = false
+            val v = r.getOrNull()
+            if (v == null) search.takeFailed = true else { took(v); view = ManualView.FORM }
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -256,6 +319,25 @@ private fun Editor(
         if (focusOpen) list.animateScrollToItem(firstRow + o)
     }
 
+    val subtitle = listOfNotNull(draft.shared.album.text() ?: fieldView(draft, songs, Shared.ALBUM).common,
+        pluralStringResource(R.plurals.manual_songs, songs.size, songs.size)).joinToString(" · ")
+    if (view != ManualView.FORM) {
+        Box(Modifier.fillMaxSize()) {
+            when (view) {
+                ManualView.SEARCH -> SearchScreen(search, subtitle,
+                    onBack = { view = if (search.forCover) ManualView.COVER else ManualView.FORM; search.forCover = false },
+                    onOpen = { id -> search.open(id); view = ManualView.EDITION },
+                    // ✎ from Search Cover: once the new search has answered, the covers show again.
+                    onSearched = { if (search.forCover) { search.forCover = false; view = ManualView.COVER } })
+                ManualView.EDITION -> EditionScreen(search, songs, onBack = { view = ManualView.SEARCH },
+                    onCancel = { view = ManualView.FORM }, onApply = { importEdition() })
+                else -> CoverScreen(search, current, onBack = { search.takeFailed = false; view = ManualView.FORM },
+                    onEditTerms = { search.forCover = true; view = ManualView.SEARCH }, onUse = { useCover() }, onRetry = { useCover() })
+            }
+            SnackbarHost(notes, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
             TopBar(draft, songs, onBack = apply)
@@ -263,8 +345,13 @@ private fun Editor(
                 LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 16.dp)) {
                     item(key = "applies") { AppliesTo(draft, songs, longFile) { choosing = true } }
                     item(key = "cover") {
-                        CoverRow(source, work, draft, values, coverReads,
+                        CoverRow(draft, values, current.picture,
                             onChoose = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onSearch = {
+                                search.coverPick = null; search.takeFailed = false
+                                if (search.submitted == null && search.canSearch()) search.search()
+                                view = ManualView.COVER
+                            },
                             onCover = { draft = draft.copy(cover = it) })
                     }
                     for (f in listOf(Shared.ALBUM, Shared.ALBUM_ARTIST, Shared.ARTIST)) item(key = f.name) {
@@ -301,13 +388,15 @@ private fun Editor(
                             }
                         }
                     }
-                    item(key = "tracks") { TracksHeader(shown.size) { numbering = true } }
+                    // Sticky, so Number from… is never half under the top bar.
+                    stickyHeader(key = "tracks") { TracksHeader(shown.size) { numbering = true } }
                     val w = warnings(draft, songs)
                     if (w.any) item(key = "warn") { WarningLine(w) }
                     itemsIndexed(shown, key = { _, s -> s.source.toString() }) { i, s ->
                         if (open == i) {
                             OpenRow(draft, s, i, shown.size, longFile, focus = focusOpen || openRow == null,
                                 onDraft = { draft = it },
+                                onScroll = { list.scrollBy(it) },
                                 onMove = { by -> draft = move(draft, songs, i, by); open = i + by },
                                 onNext = {
                                     if (i + 1 < shown.size) { open = i + 1; focusOpen = true } else { open = null; focusOpen = false }
@@ -360,27 +449,22 @@ private fun TopBar(draft: ManualDraft, songs: List<ManualSong>, onBack: () -> Un
 private fun BottomBar(onCancel: () -> Unit, onApply: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     HorizontalDivider(color = scheme.outlineVariant)
-    Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val cancel = stringResource(R.string.manual_cancel)
-        val cancelTip = stringResource(R.string.manual_cancel_tip)
-        FilledTonalButton(
-            onClick = onCancel,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" },
-        ) { Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-        val apply = stringResource(R.string.manual_apply)
-        val applyTip = stringResource(R.string.manual_apply_tip)
-        Button(
-            onClick = onApply,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$apply: $applyTip" },
-        ) {
-            Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(apply, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
+    val cancel = stringResource(R.string.manual_cancel)
+    val cancelTip = stringResource(R.string.manual_cancel_tip)
+    val apply = stringResource(R.string.manual_apply)
+    val applyTip = stringResource(R.string.manual_apply_tip)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        com.dnklhrzmnn.herbsremixer.ui.ButtonPair(cancel, apply, icon = true, first = { m ->
+            FilledTonalButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
+                Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }, main = { m, icon ->
+            Button(onClick = onApply, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$apply: $applyTip" }) {
+                if (icon) { Icon(Icons.Outlined.Check, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+                Text(apply, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        })
     }
 }
 
@@ -438,18 +522,13 @@ private fun commonCover(draft: ManualDraft, songs: List<ManualSong>): Pair<Cover
     ticked(draft, songs).mapNotNull { s -> s.cover?.let { it to s.fileId } }
         .groupBy { it.first }.maxByOrNull { it.value.size }?.let { it.key to it.value.first().second }
 
+/** The draft's cover as the editor and Search Cover show it: its picture, how many songs have it, its size. */
 @Composable
-private fun CoverRow(
-    source: ManualSource, work: CoroutineContext, draft: ManualDraft, values: ManualValues, reads: Int,
-    onChoose: () -> Unit, onCover: (CoverEdit) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
+private fun currentCover(source: ManualSource, work: CoroutineContext, draft: ManualDraft, values: ManualValues, reads: Int): CurrentCover {
     val songs = values.songs
     val on = ticked(draft, songs)
     val common = commonCover(draft, songs)
-    val withCover = on.count { it.cover != null }
     val picked = draft.cover == CoverEdit.PICKED
-    val facts = if (picked) values.pickedCover else common?.first
     val file = if (picked) null else common?.second
     var picture by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(file, picked, reads) {
@@ -459,6 +538,30 @@ private fun CoverRow(
             }
         }
     }
+    val facts = if (picked) values.pickedCover else common?.first
+    val withCover = on.count { it.cover != null }
+    val line = when {
+        picked -> stringResource(R.string.manual_cover_picked)
+        withCover == 0 -> stringResource(R.string.manual_cover_none)
+        else -> pluralStringResource(R.plurals.manual_cover_on, on.size, withCover, on.size)
+    }
+    return CurrentCover(picture, line, facts?.let { f ->
+        if (f.width > 0u) stringResource(R.string.manual_cover_facts, f.width.toInt(), f.height.toInt(), f.format) else f.format
+    })
+}
+
+@Composable
+private fun CoverRow(
+    draft: ManualDraft, values: ManualValues, picture: androidx.compose.ui.graphics.ImageBitmap?,
+    onChoose: () -> Unit, onSearch: () -> Unit, onCover: (CoverEdit) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val songs = values.songs
+    val on = ticked(draft, songs)
+    val common = commonCover(draft, songs)
+    val withCover = on.count { it.cover != null }
+    val picked = draft.cover == CoverEdit.PICKED
+    val facts = if (picked) values.pickedCover else common?.first
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val shape = RoundedCornerShape(8.dp)
@@ -492,18 +595,27 @@ private fun CoverRow(
             }
         }
         Spacer(Modifier.size(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val pad = PaddingValues(horizontal = 14.dp)
             val choose = stringResource(R.string.manual_choose_picture)
             val tip = stringResource(R.string.manual_choose_picture_tip)
-            FilledTonalButton(onClick = onChoose, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$choose: $tip" }) {
+            FilledTonalButton(onClick = onChoose, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$choose: $tip" }) {
                 Text(choose, fontWeight = FontWeight.Bold)
             }
+            val find = stringResource(R.string.manual_search_cover)
+            val findTip = stringResource(R.string.manual_search_cover_tip)
+            FilledTonalButton(onClick = onSearch, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$find: $findTip" }) {
+                Text(find, fontWeight = FontWeight.Bold)
+            }
             if (draft.cover == CoverEdit.KEEP) {
-                if (withCover > 0) FilledTonalButton(onClick = { onCover(CoverEdit.REMOVE) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                val remove = stringResource(R.string.manual_remove)
+                val removeTip = stringResource(R.string.manual_remove_cover_tip)
+                if (withCover > 0) FilledTonalButton(onClick = { onCover(CoverEdit.REMOVE) }, contentPadding = pad,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$remove: $removeTip" }) {
                     Text(stringResource(R.string.manual_remove), fontWeight = FontWeight.Bold)
                 }
             } else {
-                FilledTonalButton(onClick = { onCover(CoverEdit.KEEP) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                FilledTonalButton(onClick = { onCover(CoverEdit.KEEP) }, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.manual_keep), fontWeight = FontWeight.Bold)
                 }
             }
@@ -622,7 +734,7 @@ private fun Choice(text: String, count: String?, on: Boolean, tone: androidx.com
 @Composable
 private fun TracksHeader(count: Int, onNumber: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(pluralStringResource(R.plurals.manual_tracks, count, count), Modifier.weight(1f), fontSize = 16.sp,
@@ -691,10 +803,12 @@ private fun TrackRow(draft: ManualDraft, s: ManualSong, twice: Boolean, onOpen: 
 @Composable
 private fun OpenRow(
     draft: ManualDraft, s: ManualSong, index: Int, count: Int, longFile: Boolean, focus: Boolean,
-    onDraft: (ManualDraft) -> Unit, onMove: (Int) -> Unit, onNext: () -> Unit,
+    onDraft: (ManualDraft) -> Unit, onScroll: suspend (Float) -> Unit, onMove: (Int) -> Unit, onNext: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val c = Remixer.colors
+    var rowBottom by remember { mutableStateOf(0f) }
+    val root = androidx.compose.ui.platform.LocalView.current.rootView
     val focusTitle = remember { FocusRequester() }
     val into = remember { BringIntoViewRequester() }
     var cardHeight by remember { mutableIntStateOf(0) }
@@ -709,6 +823,7 @@ private fun OpenRow(
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).bringIntoViewRequester(into)
             .onSizeChanged { cardHeight = it.height; cardWidth = it.width }
+            .onGloballyPositioned { rowBottom = it.positionInWindow().y + it.size.height }
             .onFocusChanged { rowFocused = it.hasFocus }
             .clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
             .border(1.5.dp, scheme.primary, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
@@ -726,7 +841,7 @@ private fun OpenRow(
                 }
             }
         }
-        Spacer(Modifier.size(6.dp))
+        Spacer(Modifier.size(8.dp))
         val missing = titleText.isBlank()
         OutlinedTextField(
             value = titleText,
@@ -735,27 +850,30 @@ private fun OpenRow(
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }),
-            supportingText = if (missing) {
-                {
-                    val hint = s.suggestedTitle
-                    Text(
-                        if (hint != null) stringResource(R.string.manual_title_missing, hint) else stringResource(R.string.manual_title_missing_plain),
-                        color = c.warn,
-                        modifier = if (hint != null) Modifier.clickable { titleText = hint; onDraft(setTitle(draft, s, hint)) } else Modifier,
-                    )
-                }
-            } else null,
-            modifier = Modifier.fillMaxWidth().focusRequester(focusTitle),
+            supportingText = if (missing) { { Text(stringResource(R.string.manual_title_missing_plain), color = c.warn) } } else null,
+            modifier = Modifier.fillMaxWidth().wholeDpHeight().focusRequester(focusTitle),
         )
+        // The file's own title, a target of its own below the field.
+        val hint = s.suggestedTitle
+        if (missing && hint != null) Spacer(Modifier.size(8.dp))
+        if (missing && hint != null) TextButton(
+            onClick = { titleText = hint; onDraft(setTitle(draft, s, hint)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.manual_use_file_title, hint), fontWeight = FontWeight.Bold) }
         Spacer(Modifier.size(8.dp))
         var discFocused by remember { mutableStateOf(false) }
         var artistFocused by remember { mutableStateOf(false) }
+        // No., Disc and Artist share the row 0.9 : 0.8 : 2, the first two in whole dp so the 8 dp gaps stay exact.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val unit = (maxWidth - 16.dp) / 3.7f
+        val noW = kotlin.math.floor((unit * 0.9f).value).dp
+        val discW = kotlin.math.floor((unit * 0.8f).value).dp
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = numberText, onValueChange = { t -> numberText = t.filter { it in '0'..'9' }; onDraft(setNumber(draft, s, numberText)) },
                 label = { Text(stringResource(R.string.manual_no), maxLines = 1) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(0.9f),
+                modifier = Modifier.width(noW),
             )
             OutlinedTextField(
                 value = discText, onValueChange = { t -> discText = t.filter { it in '0'..'9' }; onDraft(setDisc(draft, s, discText)) },
@@ -763,7 +881,7 @@ private fun OpenRow(
                 placeholder = { Text(disc(draft.copy(rows = emptyList()), s), color = scheme.onSurfaceVariant, fontStyle = FontStyle.Italic) },
                 visualTransformation = if (discFocused) VisualTransformation.None else Hint(disc(draft.copy(rows = emptyList()), s), scheme.onSurfaceVariant),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(0.8f).onFocusChanged { discFocused = it.isFocused },
+                modifier = Modifier.width(discW).onFocusChanged { discFocused = it.isFocused },
             )
             val (own, grey) = artist(draft.copy(rows = draft.rows.map { if (it.source == s.source) it.copy(artist = keep()) else it }), s)
             OutlinedTextField(
@@ -777,8 +895,9 @@ private fun OpenRow(
                     else Hint(own.ifEmpty { stringResource(R.string.manual_same_as_album) }, scheme.onSurfaceVariant, grey || own.isEmpty()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { onNext() }),
-                modifier = Modifier.weight(2f).onFocusChanged { artistFocused = it.isFocused },
+                modifier = Modifier.weight(1f).onFocusChanged { artistFocused = it.isFocused },
             )
+        }
         }
     }
     LaunchedEffect(focus) { if (focus) into.bringIntoView() }
@@ -786,7 +905,18 @@ private fun OpenRow(
     // keyboard's height or the row's own height changes (larger text).
     val imeBottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
     LaunchedEffect(imeBottom, cardHeight, rowFocused) {
-        if (imeBottom > 0 && rowFocused) { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+        if (imeBottom > 0 && rowFocused) {
+            // bringIntoView can stay suspended while the list settles (the device test saw it never return), so it
+            // runs beside the check that matters: measure the row against the keyboard's top and scroll by what is
+            // left under it, until none is.
+            launch { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+            repeat(10) {
+                delay(120)
+                val over = rowBottom + gap - (root.height - imeBottom)
+                if (over <= 1f) return@LaunchedEffect
+                onScroll(over)
+            }
+        }
     }
 }
 

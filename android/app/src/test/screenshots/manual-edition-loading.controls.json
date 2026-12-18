@@ -1,0 +1,52 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs",
+  "x": 56,
+  "y": 8,
+  "w": 159,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "NO · 2019 · CD · Fjordlyd FJ-112",
+  "x": 56,
+  "y": 32,
+  "w": 195,
+  "h": 16
+ },
+ {
+  "role": "Text",
+  "text": "Loading tracklist…",
+  "x": 20,
+  "y": 76,
+  "w": 129,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: go back to the draft unchanged",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: fill the draft with the ticked fields; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

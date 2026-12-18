@@ -315,6 +315,17 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    found, and from the job's ⋮. The album fields come first, each at Keep, typed or Removed, with ▾ listing the songs'
    values. Then the tracks, one row open at a time; the keyboard's Next goes to the next title. Every change is kept
    as it is made. Apply and ← keep it; Cancel puts back the draft as it was when the screen opened.
+   **Search MusicBrainz** opens from the same places (and Import's bar beside Edit Tags) over Edit Tags: Artist,
+   Album, Song title and Barcode or link come filled from the draft; only what I submit is sent (Wi-Fi only holds for
+   it too), and a release link opens that edition. The results take the full height, one card per edition, ten to a
+   page with Previous and Next page; once the list scrolls the terms fold into one line with ✎. A tapped edition shows
+   its facts and every release track in order over the song paired with it; a track with no song (Pair Song…) and a
+   song with no track (Pair Track…) stay in place, amber, and a tap on a pair picks another track or none. Import chips
+   choose the fields (Genre and Cover start off), counting the typed values they would replace (Show lists them).
+   Apply fills the draft and returns to Edit Tags; Cancel returns with the draft as it was. **Search Cover** (beside
+   Choose Picture) shows the current cover first, then each result's front cover; an edition without one has its
+   radio disabled, a failed thumbnail says "Download failed" with Try Again, and Embed at is Settings' cover size.
+   Use Cover downloads the picture once; if that fails, the current cover stays ("Download failed. Cover kept.").
 5. **Queue** (named so it isn't confused with Batch, the third way to add): groups (§6) as cards with their state (§8), what
    waits for the user first; a tap opens the job; Pause All and Resume All in its top bar.
    On desktop, select individual rows or use **Select all** and **Deselect all** across the whole queue.

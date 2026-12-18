@@ -1,0 +1,135 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search Cover",
+  "x": 56,
+  "y": 8,
+  "w": 126,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "10 editions · Checking covers: 3 of 10",
+  "x": 56,
+  "y": 32,
+  "w": 232,
+  "h": 16
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 56,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Edit Terms: change the search; your draft stays as it is",
+  "x": 359,
+  "y": 56,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Current cover",
+  "text": "Current cover on 10 of 12 songs 600 × 600 · JPEG",
+  "x": 16,
+  "y": 115,
+  "w": 183,
+  "h": 208
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2019 CD",
+  "text": "NO 2019 CD Cover Art Archive",
+  "x": 211,
+  "y": 115,
+  "w": 184,
+  "h": 208
+ },
+ {
+  "role": "RadioButton",
+  "text": "No picture XE 2019 Digital Media Cover Art Archive No front cover",
+  "x": 16,
+  "y": 335,
+  "w": 183,
+  "h": 232
+ },
+ {
+  "role": "RadioButton",
+  "label": "DE 2020 2×12\" Vinyl",
+  "text": "DE 2020 2×12\" Vinyl Cover Art Archive",
+  "x": 211,
+  "y": 335,
+  "w": 184,
+  "h": 232
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "NO 2021 CD Cover Art Archive",
+  "x": 16,
+  "y": 579,
+  "w": 183,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "SE 2016 CD Cover Art Archive",
+  "x": 211,
+  "y": 579,
+  "w": 184,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "US 2008 CD Cover Art Archive",
+  "x": 16,
+  "y": 775,
+  "w": 183,
+  "h": 208,
+  "touchW": 183,
+  "touchH": 74
+ },
+ {
+  "role": "RadioButton",
+  "label": "Loading cover",
+  "text": "XW 2020 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": 775,
+  "w": 184,
+  "h": 208,
+  "touchW": 184,
+  "touchH": 74
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: keep the current cover",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Use Cover: download this picture once and use it on the ticked songs; if the download fails, the current cover stays",
+  "text": "Use Cover",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

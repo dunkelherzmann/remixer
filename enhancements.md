@@ -176,7 +176,7 @@ My requests in order. Ticked once shipped.
   - [ ] Mac
   - [ ] Linux
   - [ ] Windows
-  - [ ] Android
+  - [x] Android
 - [x] 2026-12-18 (Mac, Linux, Windows): **AcoustID app key in every desktop build.** "ensure we are using any and all id services we can use from the get go", then "Yes, include it": my own installs and public releases carry the app key, as on Android, so fingerprint lookups work out of the box. The personal user key in Settings stays an optional field.
   - [x] Mac
   - [x] Linux

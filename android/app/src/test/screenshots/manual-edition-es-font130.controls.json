@@ -1,0 +1,171 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs",
+  "x": 56,
+  "y": 4,
+  "w": 186,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "NO · 2019 · CD · Fjordlyd FJ-112",
+  "x": 56,
+  "y": 32,
+  "w": 260,
+  "h": 22
+ },
+ {
+  "role": "Image",
+  "label": "Portada",
+  "x": 16,
+  "y": 70,
+  "w": 60,
+  "h": 60
+ },
+ {
+  "role": "Text",
+  "text": "Mara Lind · 1 disco · 12 pistas",
+  "x": 90,
+  "y": 68,
+  "w": 278,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "text": "Código de barras 0701234567891",
+  "x": 90,
+  "y": 100,
+  "w": 300,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Pistas y tus canciones · 11 de 12 emparejadas",
+  "x": 20,
+  "y": 155,
+  "w": 371,
+  "h": 65
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Salt Road ↳ 01 salt road.flac 3:42 3:42",
+  "x": 0,
+  "y": 224,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Harbour Lights ↳ 02 harbour lights.flac 4:05 4:05",
+  "x": 0,
+  "y": 300,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "3 The Long Shoal ↳ track03.flac 4:57 5:11 +14 s",
+  "x": 0,
+  "y": 376,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "4 Kestrel ↳ 04 kestrel.flac 3:28 3:28",
+  "x": 0,
+  "y": 453,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water ↳ 05 low water.flac 4:47 4:47",
+  "x": 0,
+  "y": 529,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "6 Paper Boats ↳ 06 paper boats.flac 3:56 3:56",
+  "x": 0,
+  "y": 605,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf ↳ 07 northern shelf.flac 4:20 4:20",
+  "x": 0,
+  "y": 682,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound ↳ 08 fogbound.flac 6:02 6:02",
+  "x": 0,
+  "y": 758,
+  "w": 411,
+  "h": 76
+ },
+ {
+  "role": "Text",
+  "text": "9 Driftwood · 3:20",
+  "x": 26,
+  "y": 844,
+  "w": 129,
+  "h": 63,
+  "touchW": 129,
+  "touchH": 5
+ },
+ {
+  "role": "Text",
+  "text": "Ninguna canción emparejada",
+  "x": 26,
+  "y": 907,
+  "w": 129,
+  "h": 96,
+  "touchW": 0,
+  "touchH": 0
+ },
+ {
+  "role": "Button",
+  "label": "Emparejar canción…: elige cuál de tus canciones es esta pista",
+  "text": "Emparejar canción…",
+  "x": 163,
+  "y": 900,
+  "w": 228,
+  "h": 48,
+  "touchW": 0,
+  "touchH": 0
+ },
+ {
+  "role": "Button",
+  "label": "Cancelar: vuelve al borrador sin cambios",
+  "text": "Cancelar",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Aplicar: rellena el borrador con los campos marcados; no se escribe nada hasta Escribir etiquetas",
+  "text": "Aplicar",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

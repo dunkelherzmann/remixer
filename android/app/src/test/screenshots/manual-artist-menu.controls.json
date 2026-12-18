@@ -65,7 +65,7 @@
  },
  {
   "role": "Text",
-  "text": "600 × 600 · JPEG",
+  "text": "600 × 600 · JPEG",
   "x": 102,
   "y": 172,
   "w": 108,
@@ -77,15 +77,25 @@
   "text": "Choose Picture",
   "x": 16,
   "y": 206,
-  "w": 147,
+  "w": 127,
   "h": 48
  },
  {
   "role": "Button",
-  "text": "Remove",
-  "x": 171,
+  "label": "Search Cover: find this album's front cover in the Cover Art Archive",
+  "text": "Search Cover",
+  "x": 151,
   "y": 206,
-  "w": 100,
+  "w": 114,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Remove: remove the front cover from the ticked songs; nothing is written until Write Tags",
+  "text": "Remove",
+  "x": 273,
+  "y": 206,
+  "w": 80,
   "h": 48
  },
  {
@@ -246,7 +256,9 @@
   "x": 0,
   "y": 820,
   "w": 411,
-  "h": 64
+  "h": 64,
+  "touchW": 411,
+  "touchH": 48
  },
  {
   "role": "Button",

@@ -1,0 +1,116 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search MusicBrainz",
+  "x": 56,
+  "y": 8,
+  "w": 189,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 32,
+  "w": 173,
+  "h": 16
+ },
+ {
+  "role": "Clickable",
+  "text": "Tidewater Songs Mara Lind · 2019 · NO CD · Fjordlyd · FJ-112 Barcode 0701234567891 1 disc · 12 tracks",
+  "x": 12,
+  "y": 60,
+  "w": 387,
+  "h": 148
+ },
+ {
+  "role": "Clickable",
+  "text": "No picture Tidewater Songs Mara Lind · 2019 · XE Digital Media · Fjordlyd · No number No barcode 1 disc · 12 tracks",
+  "x": 12,
+  "y": 216,
+  "w": 387,
+  "h": 148
+ },
+ {
+  "role": "Clickable",
+  "text": "Tidewater Songs Mara Lind · 2020 · DE 2×12\" Vinyl · Kaimauer · KM-07 Barcode 4012345678906 2 discs · 13 tracks",
+  "x": 12,
+  "y": 372,
+  "w": 387,
+  "h": 148
+ },
+ {
+  "role": "Clickable",
+  "text": "Tidewater (Live) Mara Lind · 2021 · NO CD · Fjordlyd · FJ-131 Barcode 0701234567990 1 disc · 9 tracks",
+  "x": 12,
+  "y": 528,
+  "w": 387,
+  "h": 148
+ },
+ {
+  "role": "Clickable",
+  "text": "Tidewater Sessions Mara Lind Trio · 2016 · SE CD · Strand · STR 4 No barcode 1 disc · 7 tracks",
+  "x": 12,
+  "y": 684,
+  "w": 387,
+  "h": 148
+ },
+ {
+  "role": "Clickable",
+  "text": "Tide Water Marlin Day · 2008 · US CD · Lowtide · LT-22 Barcode 0098765432112 1 disc · 11 tracks",
+  "x": 12,
+  "y": 840,
+  "w": 387,
+  "h": 148,
+  "touchW": 387,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 56,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Edit Terms: change the search; your draft stays as it is",
+  "x": 359,
+  "y": 56,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "23 releases · page 1 of 3",
+  "x": 20,
+  "y": 115,
+  "w": 371,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Previous",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Next page",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

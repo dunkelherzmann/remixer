@@ -1,0 +1,151 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Buscar portada",
+  "x": 56,
+  "y": 4,
+  "w": 170,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "10 ediciones · 8 con portada",
+  "x": 56,
+  "y": 32,
+  "w": 235,
+  "h": 22
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 58,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Editar términos: cambia la búsqueda; tu borrador sigue igual",
+  "x": 359,
+  "y": 58,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "US 2008 CD",
+  "text": "US 2008 CD Cover Art Archive",
+  "x": 16,
+  "y": -32,
+  "w": 183,
+  "h": 231,
+  "touchW": 183,
+  "touchH": 115
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2020 Digital Media",
+  "text": "XW 2020 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": -32,
+  "w": 184,
+  "h": 231,
+  "touchW": 184,
+  "touchH": 115
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2021 Digital Media",
+  "text": "XW 2021 Digital Media Cover Art Archive",
+  "x": 16,
+  "y": 210,
+  "w": 183,
+  "h": 231
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2022 Digital Media",
+  "text": "XW 2022 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": 210,
+  "w": 184,
+  "h": 231
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2019 Digital Media",
+  "text": "XW 2019 Digital Media Cover Art Archive",
+  "x": 16,
+  "y": 453,
+  "w": 183,
+  "h": 231
+ },
+ {
+  "role": "Text",
+  "text": "Incrustar a",
+  "x": 16,
+  "y": 716,
+  "w": 99,
+  "h": 31
+ },
+ {
+  "role": "Button",
+  "label": "500 px: el tamaño con que se incrusta la portada del lanzamiento: 250, 500 o 1200 px, o tal cual. Es el tamaño de portada de Ajustes, así que vale para todo trabajo aún sin escribir",
+  "text": "500 px",
+  "x": 125,
+  "y": 708,
+  "w": 105,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "ajustada a 500 × 500",
+  "x": 241,
+  "y": 700,
+  "w": 154,
+  "h": 65
+ },
+ {
+  "role": "Text",
+  "text": "Falló la descarga. Se mantiene la portada.",
+  "x": 20,
+  "y": 785,
+  "w": 270,
+  "h": 65
+ },
+ {
+  "role": "Button",
+  "label": "Reintentar: vuelve a descargar la portada elegida",
+  "text": "Reintentar",
+  "x": 290,
+  "y": 794,
+  "w": 113,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancelar: mantiene la portada actual",
+  "text": "Cancelar",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Usar portada: descarga esta imagen una vez y úsala en las canciones marcadas; si falla la descarga, se queda la portada actual",
+  "text": "Usar portada",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

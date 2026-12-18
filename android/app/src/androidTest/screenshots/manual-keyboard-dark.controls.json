@@ -1,0 +1,130 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 54,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 54,
+  "w": 87,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Kestrel Songs · 3 songs",
+  "x": 56,
+  "y": 78,
+  "w": 155,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "No. 2 is used twice · track 3 has no title",
+  "x": 58,
+  "y": 108,
+  "w": 262,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Salt Road 01 song.flac 3:20",
+  "x": 0,
+  "y": 144,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Kestrel 02 song.flac 3:20",
+  "x": 0,
+  "y": 208,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "03 song.flac · 3:20",
+  "x": 28,
+  "y": 293,
+  "w": 255,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Move Up",
+  "x": 283,
+  "y": 280,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Move Down",
+  "x": 339,
+  "y": 280,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Title Title missing",
+  "x": 28,
+  "y": 336,
+  "w": 359,
+  "h": 85
+ },
+ {
+  "role": "Button",
+  "text": "Use “03 song” from the file name",
+  "x": 28,
+  "y": 430,
+  "w": 232,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "No.",
+  "x": 28,
+  "y": 486,
+  "w": 83,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Disc",
+  "x": 119,
+  "y": 486,
+  "w": 74,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Artist",
+  "x": 201,
+  "y": 486,
+  "w": 186,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 3",
+  "x": 20,
+  "y": 135,
+  "w": 234,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 254,
+  "y": 123,
+  "w": 141,
+  "h": 48
+ }
+]

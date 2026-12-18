@@ -25,25 +25,19 @@
  },
  {
   "role": "Clickable",
-  "text": "3 The Long Shoal track03.flac 5:11",
-  "x": 0,
-  "y": 23,
-  "w": 411,
-  "h": 64
- },
- {
-  "role": "Clickable",
   "text": "4 Kestrel 04 kestrel.flac 3:28",
   "x": 0,
-  "y": 87,
+  "y": 29,
   "w": 411,
-  "h": 64
+  "h": 64,
+  "touchW": 411,
+  "touchH": 61
  },
  {
   "role": "Clickable",
   "text": "5 Low Water 05 low water.flac 4:47",
   "x": 0,
-  "y": 151,
+  "y": 93,
   "w": 411,
   "h": 64
  },
@@ -51,7 +45,7 @@
   "role": "Clickable",
   "text": "5 Paper Boats 06 paper boats.flac 3:56",
   "x": 0,
-  "y": 215,
+  "y": 157,
   "w": 411,
   "h": 64
  },
@@ -59,7 +53,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
   "x": 0,
-  "y": 279,
+  "y": 221,
   "w": 411,
   "h": 64
  },
@@ -67,7 +61,7 @@
   "role": "Clickable",
   "text": "8 Fogbound 08 fogbound.flac 6:02",
   "x": 0,
-  "y": 343,
+  "y": 285,
   "w": 411,
   "h": 64
  },
@@ -75,7 +69,7 @@
   "role": "Text",
   "text": "track09.flac · 2:58",
   "x": 28,
-  "y": 427,
+  "y": 369,
   "w": 255,
   "h": 24
  },
@@ -83,7 +77,7 @@
   "role": "Button",
   "label": "Move Up",
   "x": 283,
-  "y": 415,
+  "y": 357,
   "w": 48,
   "h": 48
  },
@@ -91,38 +85,38 @@
   "role": "Button",
   "label": "Move Down",
   "x": 339,
-  "y": 415,
+  "y": 357,
   "w": 48,
   "h": 48
  },
  {
   "role": "Clickable",
-  "text": "Title",
+  "text": "Title Title missing",
   "x": 28,
-  "y": 469,
+  "y": 413,
   "w": 359,
   "h": 84
  },
  {
-  "role": "Clickable",
-  "text": "Title missing · from file name: “track09”",
-  "x": 44,
-  "y": 537,
-  "w": 228,
-  "h": 16
+  "role": "Button",
+  "text": "Use “track09” from the file name",
+  "x": 28,
+  "y": 505,
+  "w": 233,
+  "h": 48
  },
  {
   "role": "Clickable",
   "text": "No.",
   "x": 28,
   "y": 561,
-  "w": 84,
+  "w": 83,
   "h": 64
  },
  {
   "role": "Clickable",
   "text": "Disc",
-  "x": 120,
+  "x": 119,
   "y": 561,
   "w": 74,
   "h": 64
@@ -130,9 +124,9 @@
  {
   "role": "Clickable",
   "text": "Artist",
-  "x": 202,
+  "x": 201,
   "y": 561,
-  "w": 185,
+  "w": 186,
   "h": 64
  },
  {
@@ -158,6 +152,22 @@
   "y": 769,
   "w": 411,
   "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 12",
+  "x": 20,
+  "y": 84,
+  "w": 231,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 251,
+  "y": 72,
+  "w": 144,
+  "h": 48
  },
  {
   "role": "Button",

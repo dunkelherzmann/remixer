@@ -1,0 +1,82 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Buscar en MusicBrainz",
+  "x": 56,
+  "y": 4,
+  "w": 255,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 canciones",
+  "x": 56,
+  "y": 32,
+  "w": 264,
+  "h": 22
+ },
+ {
+  "role": "Clickable",
+  "text": "Artista",
+  "x": 16,
+  "y": 66,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Álbum",
+  "x": 16,
+  "y": 147,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Título de la canción",
+  "x": 16,
+  "y": 228,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Clickable",
+  "text": "Código de barras o enlace",
+  "x": 16,
+  "y": 309,
+  "w": 379,
+  "h": 73
+ },
+ {
+  "role": "Text",
+  "text": "Un enlace a una publicación de MusicBrainz abre esa edición.",
+  "x": 20,
+  "y": 390,
+  "w": 375,
+  "h": 64
+ },
+ {
+  "role": "Button",
+  "text": "Buscar",
+  "x": 16,
+  "y": 462,
+  "w": 379,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Las consultas están limitadas al Wi-Fi. Tu borrador se conserva; vuelve a buscar con Wi-Fi.",
+  "x": 20,
+  "y": 528,
+  "w": 371,
+  "h": 97
+ }
+]

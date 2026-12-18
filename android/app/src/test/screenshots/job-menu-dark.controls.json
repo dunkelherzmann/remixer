@@ -105,15 +105,15 @@
  },
  {
   "role": "Clickable",
-  "text": "Export Tracklist…",
+  "text": "Search MusicBrainz",
   "x": 187,
-  "y": 109,
+  "y": 108,
   "w": 220,
   "h": 48
  },
  {
   "role": "Clickable",
-  "text": "Export Cue Sheet…",
+  "text": "Export Tracklist…",
   "x": 187,
   "y": 157,
   "w": 220,
@@ -121,15 +121,15 @@
  },
  {
   "role": "Clickable",
-  "text": "Pause This Job",
+  "text": "Export Cue Sheet…",
   "x": 187,
-  "y": 206,
+  "y": 205,
   "w": 220,
   "h": 48
  },
  {
   "role": "Clickable",
-  "text": "Cancel Job…",
+  "text": "Pause This Job",
   "x": 187,
   "y": 254,
   "w": 220,
@@ -137,9 +137,17 @@
  },
  {
   "role": "Clickable",
+  "text": "Cancel Job…",
+  "x": 187,
+  "y": 302,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
   "text": "Help",
   "x": 187,
-  "y": 303,
+  "y": 351,
   "w": 220,
   "h": 48
  }

@@ -394,6 +394,15 @@ class ImportShellTest {
         compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
         compose.onNodeWithText("Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3").performClick()
     }
+    /** Back from Edit Tags: the checks are gone and Start is in the bar again. */
+    private fun afterTags() {
+        tagTwo()
+        compose.onNode(androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasText("Edit Tags")).performClick()
+        compose.waitForIdle()
+    }
+    @Test fun pictureAfterTags() { open(MOCKUP); afterTags(); shot("import-after-tags") }
+    @Test fun pictureAfterTagsDark() { open(MOCKUP, dark = true); afterTags(); shot("import-after-tags-dark") }
+    @Test fun pictureAfterTagsLargeText() { open(MOCKUP, font = 1.3f); afterTags(); shot("import-after-tags-font130") }
     @Test fun pictureSheet() { open(MOCKUP, sheet = true); shot("import-sheet") }
     @Test fun pictureSheetDark() { open(MOCKUP, dark = true, sheet = true); shot("import-sheet-dark") }
 

@@ -25,17 +25,9 @@
  },
  {
   "role": "Clickable",
-  "text": "5 Low Water 05 low water.flac 4:47",
-  "x": 0,
-  "y": 29,
-  "w": 411,
-  "h": 78
- },
- {
-  "role": "Clickable",
   "text": "5 Paper Boats 06 paper boats.flac 3:56",
   "x": 0,
-  "y": 107,
+  "y": 49,
   "w": 411,
   "h": 78
  },
@@ -43,7 +35,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
   "x": 0,
-  "y": 186,
+  "y": 127,
   "w": 411,
   "h": 78
  },
@@ -51,7 +43,7 @@
   "role": "Clickable",
   "text": "8 Fogbound 08 fogbound.flac 6:02",
   "x": 0,
-  "y": 264,
+  "y": 205,
   "w": 411,
   "h": 78
  },
@@ -59,7 +51,7 @@
   "role": "Text",
   "text": "track09.flac · 2:58",
   "x": 28,
-  "y": 358,
+  "y": 300,
   "w": 255,
   "h": 32
  },
@@ -67,7 +59,7 @@
   "role": "Button",
   "label": "Move Up",
   "x": 283,
-  "y": 350,
+  "y": 292,
   "w": 48,
   "h": 48
  },
@@ -75,38 +67,38 @@
   "role": "Button",
   "label": "Move Down",
   "x": 339,
-  "y": 350,
+  "y": 292,
   "w": 48,
   "h": 48
  },
  {
   "role": "Clickable",
-  "text": "Title",
+  "text": "Title Title missing",
   "x": 28,
-  "y": 404,
+  "y": 348,
   "w": 359,
-  "h": 97
+  "h": 98
  },
  {
-  "role": "Clickable",
-  "text": "Title missing · from file name: “track09”",
-  "x": 44,
-  "y": 481,
-  "w": 287,
-  "h": 21
+  "role": "Button",
+  "text": "Use “track09” from the file name",
+  "x": 28,
+  "y": 454,
+  "w": 302,
+  "h": 48
  },
  {
   "role": "Clickable",
   "text": "No.",
   "x": 28,
   "y": 510,
-  "w": 84,
+  "w": 83,
   "h": 72
  },
  {
   "role": "Clickable",
   "text": "Disc",
-  "x": 120,
+  "x": 119,
   "y": 510,
   "w": 74,
   "h": 72
@@ -114,9 +106,9 @@
  {
   "role": "Clickable",
   "text": "Artist",
-  "x": 202,
+  "x": 201,
   "y": 510,
-  "w": 185,
+  "w": 186,
   "h": 72
  },
  {
@@ -142,6 +134,22 @@
   "y": 755,
   "w": 411,
   "h": 78
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 12",
+  "x": 20,
+  "y": 94,
+  "w": 200,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 220,
+  "y": 85,
+  "w": 175,
+  "h": 48
  },
  {
   "role": "Button",

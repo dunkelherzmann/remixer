@@ -25,7 +25,7 @@
     </plurals>
     <string name="manual_cover_none">Sin portada</string>
     <string name="manual_cover_picked">Imagen nueva</string>
-    <string name="manual_cover_facts">%1$d × %2$d · %3$s</string>
+    <string name="manual_cover_facts">%1$d × %2$d · %3$s</string>
     <string name="manual_choose_picture">Elegir imagen</string>
     <string name="manual_choose_picture_tip">elige un JPEG o PNG; se guarda con el borrador hasta Escribir etiquetas</string>
     <string name="manual_picture_failed">Esa imagen no se puede usar: %s</string>
@@ -74,7 +74,6 @@
     <string name="manual_disc">Disco</string>
     <string name="manual_artist">Artista</string>
     <string name="manual_same_as_album">Igual que el álbum</string>
-    <string name="manual_title_missing">Falta el título · del nombre del archivo: «%s»</string>
     <string name="manual_title_missing_plain">Falta el título</string>
     <string name="manual_move_up">Subir</string>
     <string name="manual_move_down">Bajar</string>
@@ -96,4 +95,167 @@
     <string name="manual_clear_checks">Quitar las marcas</string>
     <string name="manual_clear_checks_tip">desmárcalas; Iniciar vuelve a agrupar todos los archivos automáticamente</string>
     <string name="manual_start_failed">Editar etiquetas no se inició: %s</string>
+    <string name="manual_search">Buscar en MusicBrainz</string>
+    <string name="manual_search_line">Artista, álbum, canción, código de barras o enlace</string>
+    <string name="manual_search_tip">mantén juntas las canciones marcadas como un álbum y busca su álbum</string>
+    <string name="manual_search_button">Buscar</string>
+    <string name="manual_song_title">Título de la canción</string>
+    <string name="manual_code">Código de barras o enlace</string>
+    <string name="manual_optional">opcional</string>
+    <string name="manual_link_line">Un enlace a una publicación de MusicBrainz abre esa edición.</string>
+    <string name="manual_searching">Buscando en MusicBrainz…</string>
+    <string name="manual_no_results">No hay publicaciones para %s. Prueba con menos palabras o un código de barras.</string>
+    <string name="manual_offline">Sin conexión. Tu borrador se conserva; vuelve a buscar cuando tengas conexión.</string>
+    <string name="manual_wifi_only">Las consultas están limitadas al Wi-Fi. Tu borrador se conserva; vuelve a buscar con Wi-Fi.</string>
+    <string name="manual_mb_busy">MusicBrainz está ocupado. Se vuelve a intentar en 10 s.</string>
+    <string name="manual_mb_busy_stopped">MusicBrainz está ocupado. Vuelve a buscar en un momento.</string>
+    <string name="manual_late">Esa respuesta llegó demasiado tarde para usarla.</string>
+    <string name="manual_bad_link">Ese enlace no es de una publicación de MusicBrainz.</string>
+    <string name="manual_no_release">MusicBrainz no tiene ninguna publicación en ese enlace.</string>
+    <string name="manual_no_front_line">Cover Art Archive no tiene portada para esta edición.</string>
+    <plurals name="manual_releases">
+        <item quantity="one">%d publicación</item>
+        <item quantity="many">%d publicaciones</item>
+        <item quantity="other">%d publicaciones</item>
+    </plurals>
+    <plurals name="manual_songs_found">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <string name="manual_page">página %1$d de %2$d</string>
+    <string name="manual_edit_terms">Editar términos</string>
+    <string name="manual_edit_terms_tip">cambia la búsqueda; tu borrador sigue igual</string>
+    <string name="manual_previous">Anterior</string>
+    <string name="manual_next_page">Página siguiente</string>
+    <string name="manual_barcode">Código de barras %s</string>
+    <string name="manual_no_barcode">Sin código de barras</string>
+    <string name="manual_no_number">Sin número</string>
+    <plurals name="manual_discs">
+        <item quantity="one">%d disco</item>
+        <item quantity="many">%d discos</item>
+        <item quantity="other">%d discos</item>
+    </plurals>
+    <plurals name="manual_track_count">
+        <item quantity="one">%d pista</item>
+        <item quantity="many">%d pistas</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <string name="manual_open_edition_tip">muestra las pistas de esta edición junto a tus canciones</string>
+    <string name="manual_on_disc">disco %1$d · pista %2$s</string>
+    <string name="manual_loading_tracklist">Cargando la lista de pistas…</string>
+    <string name="manual_no_front">Sin portada</string>
+    <string name="manual_paired">Pistas y tus canciones · %1$d de %2$d emparejadas</string>
+    <string name="manual_disc_n">Disco %d</string>
+    <string name="manual_no_song">Ninguna canción emparejada</string>
+    <string name="manual_no_track">Ninguna pista para esta canción</string>
+    <string name="manual_pair_song">Emparejar canción…</string>
+    <string name="manual_pair_track">Emparejar pista…</string>
+    <string name="manual_pair_song_title">Canción para %s</string>
+    <string name="manual_pair_track_title">Pista para %s</string>
+    <string name="manual_no_track_choice">Ninguna pista</string>
+    <string name="manual_import">Importar</string>
+    <string name="manual_titles">Títulos</string>
+    <string name="manual_numbers">Números</string>
+    <string name="manual_discs_chip">Discos</string>
+    <string name="manual_cover_chip">Portada</string>
+    <plurals name="manual_replaces">
+        <item quantity="one">Sustituye %d valor que escribiste</item>
+        <item quantity="many">Sustituye %d valores que escribiste</item>
+        <item quantity="other">Sustituye %d valores que escribiste</item>
+    </plurals>
+    <string name="manual_show">Mostrar</string>
+    <string name="manual_close">Cerrar</string>
+    <string name="manual_replaced_title">Valores que escribiste</string>
+    <string name="manual_replaced_line">“%1$s” → “%2$s”</string>
+    <string name="manual_search_cancel_tip">vuelve al borrador sin cambios</string>
+    <string name="manual_import_apply_tip">rellena el borrador con los campos marcados; no se escribe nada hasta Escribir etiquetas</string>
+    <string name="manual_search_cover">Buscar portada</string>
+    <string name="manual_search_cover_tip">busca la portada de este álbum en Cover Art Archive</string>
+    <string name="manual_current_cover">Portada actual</string>
+    <plurals name="manual_cover_on">
+        <item quantity="one">en %1$d de %2$d canción</item>
+        <item quantity="many">en %1$d de %2$d canciones</item>
+        <item quantity="other">en %1$d de %2$d canciones</item>
+    </plurals>
+    <string name="manual_caa">Cover Art Archive</string>
+    <string name="manual_no_picture">Sin imagen</string>
+    <string name="manual_loading_cover">Cargando portada</string>
+    <string name="manual_download_failed">Falló la descarga</string>
+    <string name="manual_try_again">Reintentar</string>
+    <string name="manual_cover_kept">Falló la descarga. Se mantiene la portada.</string>
+    <string name="manual_use_cover">Usar portada</string>
+    <string name="manual_use_cover_tip">descarga esta imagen una vez y úsala en las canciones marcadas; si falla la descarga, se queda la portada actual</string>
+    <string name="manual_cover_cancel_tip">mantiene la portada actual</string>
+    <plurals name="manual_editions">
+        <item quantity="one">%d edición</item>
+        <item quantity="many">%d ediciones</item>
+        <item quantity="other">%d ediciones</item>
+    </plurals>
+    <plurals name="manual_with_front">
+        <item quantity="one">%d con portada</item>
+        <item quantity="many">%d con portada</item>
+        <item quantity="other">%d con portada</item>
+    </plurals>
+    <string name="manual_checking_covers">Comprobando portadas: %1$d de %2$d</string>
+    <string name="manual_embed_at">Incrustar a</string>
+    <string name="manual_scaled">ajustada a %1$d × %1$d</string>
+    <string name="manual_as_is">incrustada tal cual</string>
+    <string name="manual_use_file_title">Usar «%s» del nombre del archivo</string>
+    <string name="manual_remove_cover_tip">quita la portada de las canciones marcadas; no se escribe nada hasta Escribir etiquetas</string>
+    <string name="manual_open_edition">Abrir edición</string>
+    <string name="manual_pair_song_tip">elige cuál de tus canciones es esta pista</string>
+    <string name="manual_pair_track_tip">elige cuál de las pistas de esta edición es la canción, o ninguna</string>
+    <string name="manual_try_again_tip">vuelve a descargar la portada elegida</string>
+    <string name="manual_ask_again_tip">volver a preguntar a MusicBrainz</string>
+    <plurals name="manual_replaces_album">
+        <item quantity="one">Sustituye %d álbum que escribiste</item>
+        <item quantity="many">Sustituye %d álbumes que escribiste</item>
+        <item quantity="other">Sustituye %d álbumes que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_album_artist">
+        <item quantity="one">Sustituye %d artista del álbum que escribiste</item>
+        <item quantity="many">Sustituye %d artistas del álbum que escribiste</item>
+        <item quantity="other">Sustituye %d artistas del álbum que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_artist">
+        <item quantity="one">Sustituye %d artista que escribiste</item>
+        <item quantity="many">Sustituye %d artistas que escribiste</item>
+        <item quantity="other">Sustituye %d artistas que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_year">
+        <item quantity="one">Sustituye %d año que escribiste</item>
+        <item quantity="many">Sustituye %d años que escribiste</item>
+        <item quantity="other">Sustituye %d años que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_genre">
+        <item quantity="one">Sustituye %d género que escribiste</item>
+        <item quantity="many">Sustituye %d géneros que escribiste</item>
+        <item quantity="other">Sustituye %d géneros que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_disc">
+        <item quantity="one">Sustituye %d número de disco que escribiste</item>
+        <item quantity="many">Sustituye %d números de disco que escribiste</item>
+        <item quantity="other">Sustituye %d números de disco que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_disc_count">
+        <item quantity="one">Sustituye %d total de discos que escribiste</item>
+        <item quantity="many">Sustituye %d totales de discos que escribiste</item>
+        <item quantity="other">Sustituye %d totales de discos que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_track_count">
+        <item quantity="one">Sustituye %d total de pistas que escribiste</item>
+        <item quantity="many">Sustituye %d totales de pistas que escribiste</item>
+        <item quantity="other">Sustituye %d totales de pistas que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_title">
+        <item quantity="one">Sustituye %d título que escribiste</item>
+        <item quantity="many">Sustituye %d títulos que escribiste</item>
+        <item quantity="other">Sustituye %d títulos que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_number">
+        <item quantity="one">Sustituye %d número de pista que escribiste</item>
+        <item quantity="many">Sustituye %d números de pista que escribiste</item>
+        <item quantity="other">Sustituye %d números de pista que escribiste</item>
+    </plurals>
 </resources>

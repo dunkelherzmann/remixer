@@ -69,8 +69,8 @@ sealed interface Dest {
     data object Queue : Dest
     /** Full screens with ← (no bottom bar): a job and Settings from ☰. */
     data class Job(val jobId: String) : Dest
-    /** Edit Tags for a job: tagging its songs by hand. */
-    data class EditTags(val jobId: String) : Dest
+    /** Edit Tags for a job: tagging its songs by hand; [search] opens it on Search MusicBrainz. */
+    data class EditTags(val jobId: String, val search: Boolean = false) : Dest
     data object Settings : Dest
 }
 
@@ -82,12 +82,13 @@ interface Navigator {
 
 private fun Dest.key(): String = when (this) {
     Dest.Import -> "import"; Dest.Queue -> "queue"
-    Dest.Settings -> "settings"; is Dest.Job -> "job:$jobId"; is Dest.EditTags -> "tags:$jobId"
+    Dest.Settings -> "settings"; is Dest.Job -> "job:$jobId"; is Dest.EditTags -> (if (search) "search:" else "tags:") + jobId
 }
 
 private fun destOf(key: String): Dest = when {
     key.startsWith("job:") -> Dest.Job(key.removePrefix("job:"))
     key.startsWith("tags:") -> Dest.EditTags(key.removePrefix("tags:"))
+    key.startsWith("search:") -> Dest.EditTags(key.removePrefix("search:"), search = true)
     else -> mapOf("import" to Dest.Import, "queue" to Dest.Queue,
         "settings" to Dest.Settings)[key] ?: Dest.Import
 }
@@ -151,7 +152,7 @@ fun RemixerApp() {
                 Dest.Queue -> QueueScreen(nav)
                 Dest.Settings -> SettingsScreen(nav)
                 is Dest.Job -> JobScreen(top.jobId, nav)
-                is Dest.EditTags -> ManualScreen(top.jobId, nav)
+                is Dest.EditTags -> ManualScreen(top.jobId, nav, top.search)
             }
             // ☰'s sheet covers the screen in sight but not the bar, where Menu shows selected (design/menu.png).
             if (menuOpen) MainMenu(nav, onDismiss = { menuOpen = false })

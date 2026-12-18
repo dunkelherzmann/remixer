@@ -1,0 +1,266 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs",
+  "x": 56,
+  "y": 8,
+  "w": 159,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "NO · 2019 · CD · Fjordlyd FJ-112",
+  "x": 56,
+  "y": 32,
+  "w": 195,
+  "h": 16
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water ↳ 05 low water.flac 4:47 4:47",
+  "x": 0,
+  "y": 21,
+  "w": 411,
+  "h": 60,
+  "touchW": 411,
+  "touchH": 49
+ },
+ {
+  "role": "Clickable",
+  "text": "6 Paper Boats ↳ 06 paper boats.flac 3:56 3:56",
+  "x": 0,
+  "y": 81,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf ↳ 07 northern shelf.flac 4:20 4:20",
+  "x": 0,
+  "y": 141,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound ↳ 08 fogbound.flac 6:02 6:02",
+  "x": 0,
+  "y": 201,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Text",
+  "text": "9 Driftwood · 3:20",
+  "x": 26,
+  "y": 271,
+  "w": 129,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "No song paired",
+  "x": 26,
+  "y": 295,
+  "w": 95,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Pair Song…: choose which of your songs this track is",
+  "text": "Pair Song…",
+  "x": 260,
+  "y": 271,
+  "w": 131,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "track09.flac · 2:58",
+  "x": 26,
+  "y": 339,
+  "w": 132,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "No track for this song",
+  "x": 26,
+  "y": 363,
+  "w": 136,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
+  "text": "Pair Track…",
+  "x": 260,
+  "y": 339,
+  "w": 131,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "10 Ebb ↳ 10 weatherglass.flac 4:11 4:11",
+  "x": 0,
+  "y": 397,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Clickable",
+  "text": "11 Lantern Hill ↳ 11 tern.flac 3:19 3:19",
+  "x": 0,
+  "y": 457,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Clickable",
+  "text": "12 Tidewater ↳ 12 slack tide.flac 5:33 5:33",
+  "x": 0,
+  "y": 517,
+  "w": 411,
+  "h": 60
+ },
+ {
+  "role": "Text",
+  "text": "Import",
+  "x": 20,
+  "y": 593,
+  "w": 45,
+  "h": 24
+ },
+ {
+  "role": "Checkbox",
+  "text": "Album",
+  "x": 16,
+  "y": 629,
+  "w": 92,
+  "h": 32,
+  "touchW": 92,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Album artist",
+  "x": 116,
+  "y": 629,
+  "w": 130,
+  "h": 32,
+  "touchW": 130,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Track artist",
+  "x": 254,
+  "y": 629,
+  "w": 124,
+  "h": 32,
+  "touchW": 124,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Year",
+  "x": 16,
+  "y": 685,
+  "w": 80,
+  "h": 32,
+  "touchW": 80,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Genre",
+  "x": 104,
+  "y": 685,
+  "w": 70,
+  "h": 32,
+  "touchW": 70,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Titles",
+  "x": 182,
+  "y": 685,
+  "w": 87,
+  "h": 32,
+  "touchW": 87,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Numbers",
+  "x": 277,
+  "y": 685,
+  "w": 109,
+  "h": 32,
+  "touchW": 109,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Discs",
+  "x": 16,
+  "y": 741,
+  "w": 86,
+  "h": 32,
+  "touchW": 86,
+  "touchH": 48
+ },
+ {
+  "role": "Checkbox",
+  "text": "Cover",
+  "x": 110,
+  "y": 741,
+  "w": 69,
+  "h": 32,
+  "touchW": 69,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Replaces 3 titles you typed",
+  "x": 20,
+  "y": 797,
+  "w": 315,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Show",
+  "x": 335,
+  "y": 785,
+  "w": 60,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: go back to the draft unchanged",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: fill the draft with the ticked fields; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]
