@@ -101,12 +101,13 @@ impl Editor {
 
     /// The tour's sample draft: the album set, the genre removed, the first row's own title and two rows sharing a
     /// number, for its warning. The `screen` adds: a picked picture refused (`-error`), the album details folded
-    /// (`-folded`) or open whatever the window (`-open`, `-menu`), the Number from… prompt (`-number`).
+    /// (`-folded`, `-hover`) or open whatever the window (`-open`, `-menu`), the Number from… prompt (`-number`).
     #[cfg(feature = "pictures")]
     pub fn picture_sample(&mut self, b: &dyn Backend, screen: &str) {
         let error = screen == "edit-tags-error";
         match screen {
-            "edit-tags-folded" => self.album_open = Some(false),
+            // Folded from the first frame, so the hovered file name stays put and its hover text shows.
+            "edit-tags-folded" | "edit-tags-hover" => self.album_open = Some(false),
             "edit-tags-open" | "edit-tags-menu" => self.album_open = Some(true),
             "edit-tags-number" => self.number_from = Some("1".into()),
             _ => {}
@@ -218,6 +219,12 @@ impl Editor {
         let warning = invalid
             .clone()
             .or_else(|| (!warnings.is_empty()).then(|| warnings.join("  ")));
+        // The list holds whole rows only; what is left goes above the footer, so it sits at the window's bottom
+        // whether or not a message takes a line.
+        let spare = ui.available_height() - self.fit.footer - 1.;
+        if self.fit.footer > 0. && spare > 0. {
+            ui.add_space(spare);
+        }
         let top = ui.cursor().top();
         // The warning line is always there, empty when all is well, so the rows above it don't move.
         let shown = [self.message.clone(), Some(warning.unwrap_or_default())];

@@ -378,3 +378,31 @@ fn file_names_show_whole_in_a_full_window() {
     }
     assert!(seen >= 3, "file names drawn");
 }
+
+#[test]
+fn a_file_name_shows_its_hover_text() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    editor.album_open = Some(false);
+    let name = editor.values.songs[editor.order[2]].file_name.clone();
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.);
+    let mut draw = |ui: &mut Ui| {
+        ui.allocate_ui(egui::vec2(820., 640.), |ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        });
+    };
+    let at = find(&frame(&ctx, vec![], &mut draw), &name).expect("the file name is drawn");
+    let mut drawn = 0;
+    for _ in 0..4 {
+        let output = frame(&ctx, vec![egui::Event::PointerMoved(at)], &mut draw);
+        drawn = output
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == name))
+            .count();
+    }
+    assert_eq!(drawn, 2, "{name} and its hover text");
+}
