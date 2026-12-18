@@ -1002,7 +1002,12 @@ fn licence_lines() -> &'static [&'static str] {
             lines.extend(include_str!("../assets/Inter-LICENSE.txt").lines());
         }
         lines.push("");
-        lines.extend(THIRD_PARTY_NOTICES.lines());
+        // The Cargo.lock stamp is for third_party_notices_match_the_lockfile, not for people.
+        lines.extend(
+            THIRD_PARTY_NOTICES
+                .lines()
+                .filter(|l| !l.starts_with("Cargo.lock ")),
+        );
         lines
     })
 }
@@ -1019,7 +1024,7 @@ fn is_rule(line: &str) -> bool {
 /// The licence text as paragraphs: the source wraps its text at about 80 columns, and a box narrower than that would
 /// break each source line into a full row and a stub, so a line joins the one before it when that one ran long (60
 /// characters or more) at the same indent. Titles, rules, blank lines, list items ("(c) ", "2. ", "- ", and
-/// "* " as in MPL's frame) and the "Used by:" and Cargo.lock lines stay on their own.
+/// "* " as in MPL's frame) and the "Used by:" lines stay on their own.
 fn licence_paragraphs() -> Vec<String> {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let item = |text: &str| {
@@ -1043,8 +1048,7 @@ fn licence_paragraphs() -> Vec<String> {
             && !is_rule(last)
             && !is_rule(line)
             && !item(text)
-            && !text.starts_with("Used by:")
-            && !text.starts_with("Cargo.lock ");
+            && !text.starts_with("Used by:");
         match paragraphs.last_mut() {
             Some(paragraph) if joins => {
                 paragraph.push(' ');
@@ -1194,8 +1198,9 @@ fn licences(ui: &mut Ui) {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
                 ui.spacing_mut().item_spacing.y = 0.;
-                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.4 keeps it above 4.5:1.
-                ui.spacing_mut().scroll.fade.strength = 0.4;
+                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.35 keeps even the
+                // descenders' tips above 4.5:1.
+                ui.spacing_mut().scroll.fade.strength = 0.35;
                 let lines = licence_rows(
                     ui,
                     ui.available_width() - ui.spacing().scroll.allocated_width(),
@@ -1271,6 +1276,10 @@ mod licence_tests {
         ] {
             assert!(text.contains(part), "About's licences lack {part}");
         }
+        assert!(
+            !text.contains("Cargo.lock "),
+            "the Cargo.lock stamp isn't shown (RC8f's Designer)"
+        );
         assert_eq!(
             text.contains("The Inter Project Authors"),
             cfg!(not(target_os = "macos")),
