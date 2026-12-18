@@ -96,6 +96,9 @@ pub struct TagSet {
     /// Below the match threshold: not tagged from the release unless matched by hand (Match to Track…).
     pub unmatched: bool,
     pub changes: Vec<TagChange>,
+    /// Tagged by hand with a new title, artist or album while keeping MusicBrainz IDs of what it was: check them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stale_ids: bool,
 }
 
 /// The Tags step of a job (§10.4).

@@ -242,6 +242,13 @@ If Windows cannot preserve them on the temporary file, stop before writing audio
   `Artist/Album (Year)/NN Title.mp3`; with discs `D-NN Title`) in the output folder chosen in Settings. Characters
   a file system refuses are replaced with "_" (`\ / : * ? " < > |`), as Picard does; a word without a value leaves
   nothing (empty brackets and folders go), and names are cut to 255 bytes. An existing file is never replaced.
+- **Tags entered by hand:** any job can be tagged by hand, with or without a release, offline too. Its draft holds the
+  album fields entered once, a row per file (or per part of a long file) and the cover. It is saved with the job and
+  survives a restart, and while it exists the job isn't looked up. Each file starts from its own tags, or the
+  release's when the job has one. A field left at Keep stays as it is and Remove takes it out. Files left out of the
+  selection aren't touched. IDs are never made up. When a file keeps its MusicBrainz IDs but gets a new title, artist
+  or album, the preview flags it, and the draft can remove them. The cover stays, is replaced by a picked JPEG or PNG
+  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values.
 
 ## 8. The queue
 

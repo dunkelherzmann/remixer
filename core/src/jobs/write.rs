@@ -45,6 +45,8 @@ pub(crate) struct Planned {
     pub number: String,
     pub length_ms: u64,
     pub unmatched: bool,
+    /// Tagged by hand with a new identity while keeping the file's MusicBrainz IDs.
+    pub stale_ids: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -136,7 +138,7 @@ pub(crate) fn track_values(
     }
 }
 
-fn stem(p: &Path) -> String {
+pub(crate) fn stem(p: &Path) -> String {
     p.file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default()
@@ -265,14 +267,7 @@ pub(crate) fn plan(i: &PlanInput) -> Result<Plan, JobError> {
         } else {
             None
         };
-        let dest = if i.how == How::InPlace {
-            source.clone()
-        } else {
-            i.output_dir.join(
-                tags::file_path(&i.settings.file_naming, &values, &ext(&source))?
-                    .replace('/', std::path::MAIN_SEPARATOR_STR),
-            )
-        };
+        let dest = dest(i.how, &source, &values, i.settings, i.output_dir)?;
         files.push(Planned {
             source,
             span,
@@ -286,6 +281,7 @@ pub(crate) fn plan(i: &PlanInput) -> Result<Plan, JobError> {
             // Tags shows the same source interval as Split. Only the writer uses the trimmed span.
             length_ms: seg.length_ms,
             unmatched: matched.is_none(),
+            stale_ids: false,
         });
     }
     let folder = files
@@ -304,8 +300,25 @@ pub(crate) fn plan(i: &PlanInput) -> Result<Plan, JobError> {
     })
 }
 
+/// Where a file goes: the source itself in place, else its name from the naming pattern in the output folder.
+pub(crate) fn dest(
+    how: How,
+    source: &Path,
+    values: &TagValues,
+    settings: &Settings,
+    output_dir: &Path,
+) -> Result<PathBuf, JobError> {
+    if how == How::InPlace {
+        return Ok(source.to_path_buf());
+    }
+    Ok(output_dir.join(
+        tags::file_path(&settings.file_naming, values, &ext(source))?
+            .replace('/', std::path::MAIN_SEPARATOR_STR),
+    ))
+}
+
 // Missing or unreadable tags can be replaced. A pipe or device cannot.
-fn existing_tags(path: &Path) -> Result<TagValues, JobError> {
+pub(crate) fn existing_tags(path: &Path) -> Result<TagValues, JobError> {
     match tags::read(path) {
         Ok(values) => Ok(values),
         #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -336,6 +349,7 @@ pub(crate) fn tag_sets(plan: &Plan) -> Result<Vec<TagSet>, JobError> {
                     .unwrap_or_default(),
                 unmatched: f.unmatched,
                 changes: changes(&old, &f.values),
+                stale_ids: f.stale_ids,
             })
         })
         .collect()
@@ -830,6 +844,7 @@ fn matched_tag_preview_rejects_replaced_source_without_waiting_for_a_writer() {
             number: "1".into(),
             length_ms: 1000,
             unmatched: false,
+            stale_ids: false,
         }],
         album: String::new(),
         artist: String::new(),

@@ -16,6 +16,9 @@ use hrx_core::model::{
     PickReason, Progress, QueueSection, Release, Segment, Settings, SplitPoint, Step, TagChange,
     TagPreview, TagSet, Track, Version,
 };
+use hrx_core::model::{
+    CoverEdit, FieldEdit, IdsEdit, ManualDraft, ManualRow, RowSource, SharedFields,
+};
 
 // ---------------------------------------------------------------------------------------------------------------
 // The model, as hrx-core declares it (core/src/model)
@@ -122,6 +125,64 @@ pub struct Job {
     pub album_timings: bool,
     #[uniffi(default = false)]
     pub hand_points: bool,
+    #[uniffi(default = None)]
+    pub manual: Option<ManualDraft>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum FieldEdit {
+    Keep,
+    Set(String),
+    Remove,
+}
+
+#[uniffi::remote(Record)]
+pub struct SharedFields {
+    pub album: FieldEdit,
+    pub album_artist: FieldEdit,
+    pub artist: FieldEdit,
+    pub date: FieldEdit,
+    pub genre: FieldEdit,
+    pub disc: FieldEdit,
+    pub disc_total: FieldEdit,
+    pub track_total: FieldEdit,
+}
+
+#[uniffi::remote(Enum)]
+pub enum RowSource {
+    File(u64),
+    Segment(u64),
+}
+
+#[uniffi::remote(Record)]
+pub struct ManualRow {
+    pub source: RowSource,
+    pub title: FieldEdit,
+    pub track: FieldEdit,
+    pub artist: FieldEdit,
+    pub disc: FieldEdit,
+}
+
+#[uniffi::remote(Enum)]
+pub enum CoverEdit {
+    Keep,
+    Picked,
+    Remove,
+}
+
+#[uniffi::remote(Enum)]
+pub enum IdsEdit {
+    Keep,
+    Remove,
+}
+
+#[uniffi::remote(Record)]
+pub struct ManualDraft {
+    pub selection: Vec<u64>,
+    pub shared: SharedFields,
+    pub rows: Vec<ManualRow>,
+    pub cover: CoverEdit,
+    pub ids: IdsEdit,
 }
 
 #[uniffi::remote(Enum)]
@@ -260,6 +321,8 @@ pub struct TagSet {
     pub file_name: String,
     pub unmatched: bool,
     pub changes: Vec<TagChange>,
+    #[uniffi(default = false)]
+    pub stale_ids: bool,
 }
 
 #[uniffi::remote(Record)]
@@ -754,6 +817,13 @@ pub trait Backend: Send + Sync {
 
     // Tags (§7, §10.4)
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError>;
+    /// Edit Tags: tags the job by hand from a draft saved with it (`selection`: the files to tag, empty for all).
+    fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError>;
+    fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError>;
+    /// A JPEG or PNG picked as the cover.
+    fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError>;
+    /// Back to automatic tagging; the draft is dropped.
+    fn discard_manual(&self, job_id: u64) -> Result<(), BackendError>;
     /// Match to Track…: the release's track (its number) for the file at `index` in the preview, or None for Leave
     /// Unmatched.
     fn match_to_track(

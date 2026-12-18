@@ -1,0 +1,26 @@
+{
+ "M-tab": {
+  "entries": [
+   "E112"
+  ],
+  "file": "desktop/src/theme.rs",
+  "at_head": {
+   "herbs-remixer:a_selected_settings_section_is_readable_in_both_themes": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:a_selected_settings_section_is_readable_in_both_themes": "FAILED"
+  }
+ },
+ "M-band": {
+  "entries": [
+   "B73"
+  ],
+  "file": "desktop/src/views.rs",
+  "at_head": {
+   "herbs-remixer:the_first_row_starts_below_the_heading_band": "ok"
+  },
+  "mutated": {
+   "herbs-remixer:the_first_row_starts_below_the_heading_band": "FAILED"
+  }
+ }
+}

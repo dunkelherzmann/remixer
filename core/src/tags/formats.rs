@@ -189,6 +189,9 @@ pub(super) fn write_handle(
                 let info = PictureInformation::from_picture(&picture).ok();
                 flac.insert_picture(picture, info)
                     .map_err(|e| write_err(path, e))?;
+            } else if values.remove_front_cover {
+                vc.remove_picture_type(PictureType::CoverFront);
+                flac.remove_picture_type(PictureType::CoverFront);
             }
             flac.set_vorbis_comments(vc);
             save(path, file, &flac, id3)
@@ -358,6 +361,8 @@ fn write_id3(tag: &mut Id3v2Tag, values: &TagValues, picture: Option<Picture>, i
     if let Some(picture) = picture {
         tag.remove_picture_type(PictureType::CoverFront);
         tag.insert_picture(picture);
+    } else if values.remove_front_cover {
+        tag.remove_picture_type(PictureType::CoverFront);
     }
 }
 
@@ -550,6 +555,8 @@ fn write_ogg(
         let info = PictureInformation::from_picture(&picture).ok();
         vc.insert_picture(picture, info)
             .map_err(|e| write_err(path, e))?;
+    } else if values.remove_front_cover {
+        vc.remove_picture_type(PictureType::CoverFront);
     }
     Ok(())
 }
@@ -637,6 +644,8 @@ fn write_mp4(ilst: &mut Ilst, values: &TagValues, picture: Option<Picture>) {
         // MP4 covers have no picture type: the new one replaces them.
         ilst.remove_pictures();
         ilst.insert_picture(picture);
+    } else if values.remove_front_cover {
+        ilst.remove_pictures();
     }
 }
 

@@ -7,10 +7,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use hrx_core::model::{
-    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, Done, FileKind,
-    Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, MediaHint, PickReason,
-    Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview, TagSet, Track,
-    Version, SNAP_WINDOW_MS,
+    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit, Done,
+    FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, ManualDraft,
+    MediaHint, PickReason, Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview,
+    TagSet, Track, Version, SNAP_WINDOW_MS,
 };
 
 use crate::api::{
@@ -122,6 +122,7 @@ impl Fake {
                         title: f.name.clone(),
                         length_ms: f.length_ms,
                         file_name: f.name.clone(),
+                        stale_ids: false,
                         unmatched: false,
                         changes: vec![],
                     })
@@ -444,6 +445,7 @@ impl FakeJob {
                     title: title.clone(),
                     length_ms: s.length_ms,
                     file_name: format!("{:02} {title}.mp3", i + 1),
+                    stale_ids: false,
                     unmatched,
                     changes: track
                         .map_or_else(Vec::new, |t| changes_for(t, release, settings, None)),
@@ -604,6 +606,7 @@ fn job(
         paused: false,
         split_points: vec![],
         cue_titles: None,
+        manual: None,
         album_timings: false,
         hand_points: false,
         release_id: None,
@@ -967,6 +970,7 @@ fn abbey_road_job(id: u64) -> FakeJob {
                 title: title.to_string(),
                 length_ms: s * SEC,
                 file_name: format!("{n:0>2} {title}.mp3"),
+                stale_ids: false,
                 unmatched: false,
                 changes,
             }
@@ -1017,6 +1021,7 @@ fn simple_tracks_job(
             title: n.trim_end_matches(".mp3").to_string(),
             length_ms: s * SEC,
             file_name: n.to_string(),
+            stale_ids: false,
             unmatched: false,
             changes: vec![],
         })
@@ -1924,6 +1929,41 @@ impl Backend for Fake {
                 confidence: 100,
             });
             Ok(candidates_view(fj, settings))
+        })
+    }
+
+    fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            let mut draft = fj.job.manual.clone().unwrap_or_default();
+            if !selection.is_empty() {
+                draft.selection = selection;
+            }
+            fj.job.manual = Some(draft.clone());
+            fj.job.state = JobState::ReadyToWrite;
+            Ok(draft)
+        })
+    }
+
+    fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            fj.job.manual = Some(draft);
+            Ok(())
+        })
+    }
+
+    fn set_manual_cover(&self, job_id: u64, _picture: Vec<u8>) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            if let Some(draft) = fj.job.manual.as_mut() {
+                draft.cover = CoverEdit::Picked;
+            }
+            Ok(())
+        })
+    }
+
+    fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, _| {
+            fj.job.manual = None;
+            Ok(())
         })
     }
 

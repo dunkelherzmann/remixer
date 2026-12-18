@@ -237,6 +237,12 @@ pub(super) fn bar(dark: bool) -> Color32 {
 pub(super) fn sidebar(dark: bool) -> Color32 {
     palette(dark).sidebar
 }
+/// The label of the chosen section in a list of sections, on the selection fill.
+/// The sidebar's selected destination uses the same strong ink: the link blue fell under 4.5:1 on the Mac (both
+/// themes) and on Linux (dark).
+pub(super) fn selected_section(visuals: &egui::Visuals) -> Color32 {
+    visuals.strong_text_color()
+}
 pub(super) fn primary_color(dark: bool) -> Color32 {
     palette(dark).primary
 }
@@ -560,5 +566,21 @@ mod tests {
             (middle - field.center().y).abs() <= 1.5,
             "text middle at {middle}, field {field:?}"
         );
+    }
+
+    #[test]
+    fn a_selected_settings_section_is_readable_in_both_themes() {
+        for dark in [false, true] {
+            let mut style = egui::Style::default();
+            style.visuals = if dark {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            apply(&mut style);
+            let v = &style.visuals;
+            let ratio = contrast(selected_section(v), v.selection.bg_fill);
+            assert!(ratio >= 4.5, "dark {dark}: {ratio:.2}:1");
+        }
     }
 }

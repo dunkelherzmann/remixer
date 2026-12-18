@@ -69,6 +69,7 @@ My requests in order. Ticked once shipped.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
+  Not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields had no edge at 6349509; RC8b-desktop-light-fields outlines them since.
 - [ ] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
   - [ ] Linux
   - [ ] macOS
@@ -117,20 +118,22 @@ My requests in order. Ticked once shipped.
   I verified the Mac and Pixel installs and the NAS copy. Linux and Windows did not answer.
 - [ ] Start the desktop visual redesign with the proposed Import and Split views, navigation and clearer tag comparisons.
   - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+  - [x] macOS
+  - [x] Windows
+  Linux not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields (RC8b) and compact Split cuts the selected row (RC8c-desktop-split-whole-rows).
 - [ ] Refine the secondary desktop screens and exercise the workflows on macOS and Windows.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
+  Not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields had no edge at 6349509; RC8b-desktop-light-fields outlines them since.
 - [ ] Compare track splitting and identification with three lenses. Offer release timings when a long recording matches the album total, alongside Detect Silence.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of my other desktop apps.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+- [x] Make desktop navigation easier to follow using conventions from overlapping music apps and match the appearance of my other desktop apps.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
 - [ ] Stop keeping History and remove successfully finished jobs from the queue. Keep generated files and unfinished work.
   - [ ] Linux
   - [x] macOS

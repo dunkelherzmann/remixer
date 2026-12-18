@@ -189,7 +189,7 @@ impl SettingsView {
                 for (i, label) in ["Files", "Audio", "Matching", "Network and cache"].iter().enumerate() {
                     let selected = self.section == i;
                     let mut text = egui::RichText::new(*label);
-                    if selected { text = text.family(super::emphasis()).color(ui.visuals().hyperlink_color); }
+                    if selected { text = text.family(super::emphasis()).color(super::theme::selected_section(ui.visuals())); }
                     if ui.add_sized([165., 36.], egui::Button::selectable(selected, text)).clicked() {
                         self.section = i;
                     }
