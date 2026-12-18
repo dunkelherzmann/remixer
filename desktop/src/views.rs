@@ -1156,6 +1156,11 @@ fn licences(ui: &mut Ui) {
                 {
                     area = area.vertical_scroll_offset(at as f32 * row);
                 }
+                // egui draws each line on whole pixels: start the box on one too, or at a display scale such as 1.5 its
+                // edges fall between pixels and a sliver of the next line shows under the last.
+                let ppp = ui.pixels_per_point();
+                let top = ui.cursor().top();
+                ui.add_space((top * ppp).ceil() / ppp - top);
                 area.show_rows(ui, row, lines.len(), |ui, range| {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         for line in &lines[range] {
@@ -1339,8 +1344,8 @@ mod licence_tests {
             .collect();
         assert!(!lines.is_empty(), "{at}: no licence lines drawn");
         let clip = lines[0].0;
-        // egui rounds the box's clip and each line to whole pixels apart: allow a pixel, not a cut line.
-        let px = 1. / scale;
+        // Both the box and each line sit on whole pixels, so they meet to within rounding.
+        let px = 0.02;
         let mut last = f32::MIN;
         for (_, text) in &lines {
             let size = text.galley.job.sections[0].format.font_id.size;
