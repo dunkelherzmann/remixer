@@ -122,6 +122,7 @@ import com.dnklhrzmnn.herbsremixer.ui.failureText
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.dnklhrzmnn.herbsremixer.ui.ButtonPair
 import com.dnklhrzmnn.herbsremixer.ui.wholeDpHeight
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
@@ -448,27 +449,22 @@ private fun TopBar(draft: ManualDraft, songs: List<ManualSong>, onBack: () -> Un
 private fun BottomBar(onCancel: () -> Unit, onApply: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     HorizontalDivider(color = scheme.outlineVariant)
-    Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val cancel = stringResource(R.string.manual_cancel)
-        val cancelTip = stringResource(R.string.manual_cancel_tip)
-        FilledTonalButton(
-            onClick = onCancel,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" },
-        ) { Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-        val apply = stringResource(R.string.manual_apply)
-        val applyTip = stringResource(R.string.manual_apply_tip)
-        Button(
-            onClick = onApply,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$apply: $applyTip" },
-        ) {
-            Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(apply, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
+    val cancel = stringResource(R.string.manual_cancel)
+    val cancelTip = stringResource(R.string.manual_cancel_tip)
+    val apply = stringResource(R.string.manual_apply)
+    val applyTip = stringResource(R.string.manual_apply_tip)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        com.dnklhrzmnn.herbsremixer.ui.ButtonPair(cancel, apply, icon = true, first = { m ->
+            FilledTonalButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
+                Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }, main = { m, icon ->
+            Button(onClick = onApply, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$apply: $applyTip" }) {
+                if (icon) { Icon(Icons.Outlined.Check, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+                Text(apply, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        })
     }
 }
 

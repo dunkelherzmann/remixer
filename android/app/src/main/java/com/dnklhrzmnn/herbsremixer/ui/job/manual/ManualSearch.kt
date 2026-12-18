@@ -102,6 +102,7 @@ import com.dnklhrzmnn.herbsremixer.ui.wholeDpHeight
 import com.dnklhrzmnn.herbsremixer.ui.wholeDpChip
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.launch
+import com.dnklhrzmnn.herbsremixer.ui.ButtonPair
 
 // ---- pieces the three screens share
 
@@ -155,21 +156,20 @@ private fun ThumbBar(
             }
         }
     }
-    Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val cancel = stringResource(R.string.manual_cancel)
-        FilledTonalButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
-            Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-        Button(onClick = onOk, enabled = okEnabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$ok: $okTip" },
-            colors = ButtonDefaults.buttonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
-            Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(ok, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    val cancel = stringResource(R.string.manual_cancel)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        ButtonPair(cancel, ok, icon = true, first = { m ->
+            FilledTonalButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
+                Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        }, main = { m, icon ->
+            Button(onClick = onOk, enabled = okEnabled, modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$ok: $okTip" },
+                colors = ButtonDefaults.buttonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                if (icon) { Icon(Icons.Outlined.Check, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+                Text(ok, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        })
     }
 }
 
@@ -256,20 +256,23 @@ internal fun SearchScreen(
             }
             if (model.total > 0) {
                 HorizontalDivider(color = scheme.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = { model.goTo(model.page - 1); scope.launch { list.scrollToItem(1) } },
-                        enabled = model.page > 0 && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
-                        Text(stringResource(R.string.manual_previous), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                    FilledTonalButton(onClick = { model.goTo(model.page + 1); scope.launch { list.scrollToItem(1) } },
-                        enabled = model.page + 1 < model.pages() && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
-                        Text(stringResource(R.string.manual_next_page), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
+                val previous = stringResource(R.string.manual_previous)
+                val next = stringResource(R.string.manual_next_page)
+                Box(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center) {
+                    ButtonPair(previous, next, icon = false, first = { m ->
+                        OutlinedButton(onClick = { model.goTo(model.page - 1); scope.launch { list.scrollToItem(1) } },
+                            enabled = model.page > 0 && !model.busy, modifier = m.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
+                            Text(previous, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
+                    }, main = { m, _ ->
+                        FilledTonalButton(onClick = { model.goTo(model.page + 1); scope.launch { list.scrollToItem(1) } },
+                            enabled = model.page + 1 < model.pages() && !model.busy, modifier = m.heightIn(min = 48.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
+                            Text(next, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
+                    })
                 }
             }
         }

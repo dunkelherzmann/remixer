@@ -2,6 +2,9 @@ package com.dnklhrzmnn.herbsremixer.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -37,4 +40,30 @@ fun Modifier.wholeDpChip(): Modifier = layout { m, c ->
     val w = kotlin.math.ceil(kotlin.math.ceil(natural / density) * density).toInt().coerceIn(c.minWidth, c.maxWidth)
     val p = m.measure(c.copy(minWidth = w, maxWidth = w))
     layout(w, p.height) { p.place(0, 0) }
+}
+
+/**
+ * A bar of two buttons whose labels are never cut: side by side (the main one with its icon when [icon] and it fits),
+ * else stacked full width with the main button on top. [first] is the secondary button, [main] the main one; each gets
+ * its modifier, and [main] whether to draw its icon.
+ */
+@Composable
+fun ButtonPair(
+    firstLabel: String, mainLabel: String, icon: Boolean,
+    first: @Composable (Modifier) -> Unit, main: @Composable (Modifier, Boolean) -> Unit,
+) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val style = TextStyle(fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    val full = maxWidth
+    val share = (full - 8.dp) / 2
+    val pad = 48.dp // a button's own padding, 24 dp a side
+    val withIcon = icon && fitsOneLine(listOf(firstLabel to share, mainLabel to share), style, listOf(pad, pad + 28.dp))
+    val plain = withIcon || fitsOneLine(listOf(firstLabel to share, mainLabel to share), style, listOf(pad, pad))
+    if (plain) androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        first(Modifier.weight(1f))
+        main(Modifier.weight(1f), withIcon)
+    } else androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        main(Modifier.fillMaxWidth(), icon && fitsOneLine(listOf(mainLabel to full), style, listOf(pad + 28.dp)))
+        first(Modifier.fillMaxWidth())
+    }
 }

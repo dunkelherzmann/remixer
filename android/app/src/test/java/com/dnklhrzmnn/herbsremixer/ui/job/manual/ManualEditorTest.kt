@@ -198,7 +198,7 @@ class ManualEditorTest {
 
     private fun searched(dark: Boolean = false, font: Float = 1f, source: Tidewater.Source = Tidewater.Source()): Tidewater.Source {
         open(source, dark = dark, font = font, startView = ManualView.SEARCH)
-        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.onNode(hasClickAction() and hasText(text(com.dnklhrzmnn.herbsremixer.R.string.manual_search_button))).performClick()
         compose.waitForIdle()
         return source
     }
@@ -213,10 +213,10 @@ class ManualEditorTest {
     private fun covers(dark: Boolean = false, font: Float = 1f): Tidewater.Source {
         val source = Tidewater.Source().apply { failThumbs = setOf("tw-de-vinyl"); failTake = true }
         open(source, dark = dark, font = font)
-        compose.onNode(hasClickAction() and hasText("Search Cover")).performClick()
+        compose.onNode(hasClickAction() and hasText(text(com.dnklhrzmnn.herbsremixer.R.string.manual_search_cover))).performClick()
         compose.waitForIdle()
         compose.onAllNodesWithText("NO 2019 CD").onFirst().performClick()
-        compose.onNodeWithText("Use Cover").performClick()
+        compose.onNodeWithText(text(com.dnklhrzmnn.herbsremixer.R.string.manual_use_cover)).performClick()
         compose.waitForIdle()
         return source
     }
@@ -224,12 +224,12 @@ class ManualEditorTest {
     @Test fun searchSendsTheDraftsAlbumAndPagesByTen() {
         val source = searched()
         assertEquals("Tidewater Songs", source.queries.single().first.album)
-        compose.onNodeWithText("23 releases · page 1 of 3").assertExists()
+        compose.onNodeWithText("23 releases · page 1\u00A0of\u00A03").assertExists()
         compose.onNodeWithText("Next page").performClick()
         compose.onNodeWithText("Next page").performClick()
         compose.waitForIdle()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
-        compose.onNodeWithText("23 releases · page 3 of 3").assertExists()
+        compose.onNodeWithText("23 releases · page 3\u00A0of\u00A03").assertExists()
         assertEquals("the first answer held 25", 1, source.queries.size)
     }
 
@@ -433,7 +433,7 @@ class ManualEditorTest {
     @Test fun aLateSearchAnswerIsAskedForAgainOnce() {
         val source = Tidewater.Source().apply { lateSearches = 1 }
         searched(source = source)
-        compose.onNodeWithText("23 releases · page 1 of 3").assertExists()
+        compose.onNodeWithText("23 releases · page 1\u00A0of\u00A03").assertExists()
     }
     @Test fun twoLateSearchAnswersOfferTryAgain() {
         val source = Tidewater.Source().apply { lateSearches = 2 }
@@ -441,7 +441,7 @@ class ManualEditorTest {
         compose.onNodeWithText("No releases", substring = true).assertDoesNotExist()
         compose.onNode(hasClickAction() and hasText("Try Again")).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("23 releases · page 1 of 3").assertExists()
+        compose.onNodeWithText("23 releases · page 1\u00A0of\u00A03").assertExists()
     }
     @Test fun aLateEditionAnswerIsAskedForAgainOnce() {
         edition(source = Tidewater.Source().apply { lateEditions = 1 })
@@ -466,7 +466,7 @@ class ManualEditorTest {
         source.searchError = null
         compose.onNode(hasClickAction() and hasText("Next page")).performClick()
         compose.waitForIdle()
-        compose.onAllNodesWithText("23 releases · page 2 of 3").onFirst().assertExists()
+        compose.onAllNodesWithText("23 releases · page 2\u00A0of\u00A03").onFirst().assertExists()
         assertEquals(listOf(0u, 10u, 10u), source.queries.map { it.second })
     }
 
@@ -491,7 +491,7 @@ class ManualEditorTest {
     @Test fun aPendingCoverSaysItIsLoading() {
         checking()
         compose.onAllNodesWithContentDescription("Loading cover").onFirst().assertExists()
-        compose.onNodeWithText("10 editions · Checking covers: 3 of 10").assertExists()
+        compose.onNodeWithText("10 editions · Checking covers: 3\u00A0of\u00A010").assertExists()
     }
     @Test fun searchCoverSaysHowManyCoversHaveAnswered() {
         checking()
@@ -501,9 +501,30 @@ class ManualEditorTest {
     @Test fun pictureCoverCheckingDark() { checkingShot(dark = true, name = "manual-cover-checking-dark") }
     @Test fun pictureCoverCheckingLargeText() { checkingShot(font = 1.3f, name = "manual-cover-checking-font130") }
     @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun pictureCoverSizeSpanishLargeText() { coverSize(font = 1.3f); shot("manual-cover-size-es-font130") }
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun pictureEditionSpanishLargeText() { edition(font = 1.3f); shot("manual-edition-es-font130") }
+    /** No bar button cuts its label: every button's text is drawn whole (Spanish, larger text). */
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun barLabelsAreNeverCutInSpanishAtLargeText() {
+        fun whole(label: String) {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            compose.onAllNodesWithText(label).onFirst().fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            val t = layouts[0]
+            org.junit.Assert.assertFalse("$label is cut (lines ${t.lineCount}, size ${t.size}, width ${t.layoutInput.constraints}, " +
+                "overflow w ${t.didOverflowWidth} h ${t.didOverflowHeight}, ellipsized ${(0 until t.lineCount).map { t.isLineEllipsized(it) }})",
+                // Centred text spans its whole constraint, so width overflow is judged by each line's own width.
+                (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) - t.getLineLeft(it) > t.layoutInput.constraints.maxWidth } ||
+                    t.didOverflowHeight)
+        }
+        checking(font = 1.3f)
+        whole(text(com.dnklhrzmnn.herbsremixer.R.string.manual_use_cover)); whole(text(com.dnklhrzmnn.herbsremixer.R.string.manual_cancel))
+    }
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
     @Test fun theSpanishCheckingLineFitsAtLargeText() {
         checking(font = 1.3f)
-        val node = compose.onNodeWithText("10 ediciones · Comprobando portadas: 3 de 10").fetchSemanticsNode()
+        val node = compose.onNodeWithText("10 ediciones · Comprobando portadas: 3\u00A0de\u00A010").fetchSemanticsNode()
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
         org.junit.Assert.assertFalse("the subtitle is cut short", layouts[0].isLineEllipsized(0) || layouts[0].hasVisualOverflow)
@@ -517,7 +538,7 @@ class ManualEditorTest {
         source.lateSearches = 1
         compose.onNode(hasClickAction() and hasText("Next page")).performClick()
         compose.waitForIdle()
-        compose.onAllNodesWithText("23 releases · page 1 of 3").onFirst().assertExists()
+        compose.onAllNodesWithText("23 releases · page 1\u00A0of\u00A03").onFirst().assertExists()
     }
 
     @Test fun aBusyEditionPromisesNoRetryAndOffersTryAgain() {
@@ -564,3 +585,6 @@ class ManualEditorTest {
 
 /** Material's indeterminate arc is longest about 2.4 s after it starts (measured in Robolectric). */
 private const val SPINNER_FRAME_MS = 2_400L
+
+private fun text(id: Int): String =
+    androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
