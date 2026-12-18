@@ -181,6 +181,10 @@
         <item quantity="one">%d with a front cover</item>
         <item quantity="other">%d with a front cover</item>
     </plurals>
+    <plurals name="manual_covers_failed">
+        <item quantity="one">%d failed</item>
+        <item quantity="other">%d failed</item>
+    </plurals>
     <string name="manual_checking_covers">Checking covers: %1$d of %2$d</string>
     <string name="manual_embed_at">Embed at</string>
     <string name="manual_scaled">scaled to fit %1$d × %1$d</string>

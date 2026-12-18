@@ -1,0 +1,133 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "x": 4,
+  "y": 5,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Buscar portada",
+  "x": 56,
+  "y": 4,
+  "w": 170,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "10 ediciones · 8 con portada · 1 fallida",
+  "x": 56,
+  "y": 32,
+  "w": 316,
+  "h": 22
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 58,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Editar términos: cambia la búsqueda; tu borrador sigue igual",
+  "x": 359,
+  "y": 58,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Portada actual",
+  "text": "Portada actual en 10 de 12 canciones 600 × 600 · JPEG",
+  "x": 16,
+  "y": 117,
+  "w": 183,
+  "h": 295
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2019 CD",
+  "text": "NO 2019 CD Cover Art Archive",
+  "x": 211,
+  "y": 117,
+  "w": 184,
+  "h": 295
+ },
+ {
+  "role": "RadioButton",
+  "text": "Sin imagen XE 2019 Digital Media Cover Art Archive Sin portada",
+  "x": 16,
+  "y": 424,
+  "w": 183,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "text": "Falló la descarga DE 2020 2×12\" Vinyl Cover Art Archive",
+  "x": 211,
+  "y": 424,
+  "w": 184,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2021 CD",
+  "text": "NO 2021 CD Cover Art Archive",
+  "x": 16,
+  "y": 699,
+  "w": 183,
+  "h": 199,
+  "touchW": 183,
+  "touchH": 82
+ },
+ {
+  "role": "RadioButton",
+  "label": "SE 2016 CD",
+  "text": "SE 2016 CD Cover Art Archive",
+  "x": 211,
+  "y": 699,
+  "w": 184,
+  "h": 199,
+  "touchW": 184,
+  "touchH": 82
+ },
+ {
+  "role": "Text",
+  "text": "Falló la descarga. Se mantiene la portada.",
+  "x": 20,
+  "y": 785,
+  "w": 270,
+  "h": 65
+ },
+ {
+  "role": "Button",
+  "label": "Reintentar: vuelve a descargar la portada elegida",
+  "text": "Reintentar",
+  "x": 290,
+  "y": 794,
+  "w": 113,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancelar: mantiene la portada actual",
+  "text": "Cancelar",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Usar portada: descarga esta imagen una vez y úsala en las canciones marcadas; si falla la descarga, se queda la portada actual",
+  "text": "Usar portada",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]
