@@ -9,6 +9,14 @@
 //! - [`MusicBrainz::front_cover`]: the Cover Art Archive's front cover at 250, 500, 1200 px or the original. Cached.
 //!
 //! Search and TOC answers aren't cached: the hints and the lengths change from one run to the next.
+//!
+//! Tagging by hand (docs/studies/manual-tagging.md, steps 3 and 4) adds [`search`] (the query routes and a page of
+//! editions or songs), [`pairing`] (the suggested pairing of the job's files with an edition's tracks and the chosen
+//! fields brought into the draft) and [`cover`] (covers across editions). They share this client's queue and cache.
+
+pub mod cover;
+pub mod pairing;
+pub mod search;
 
 use std::sync::Arc;
 
@@ -49,6 +57,21 @@ pub enum MusicBrainzError {
     BadTrackCount { count: usize },
     #[error("MusicBrainz's answer couldn't be read: {reason}")]
     BadAnswer { reason: String },
+    /// Not a MusicBrainz release link or id; nothing was sent.
+    #[error("Not a MusicBrainz release link or ID: {text}")]
+    BadLink { text: String },
+    /// A barcode is digits only (spaces and dashes are dropped, leading zeroes kept); nothing was sent.
+    #[error("Not a barcode: {text}")]
+    BadBarcode { text: String },
+    /// A newer search or a hand edit came first: this answer is late and was dropped.
+    #[error("A newer search or edit replaced this one")]
+    Superseded,
+    /// The chosen picture is larger than the limit, or its pixels would be.
+    #[error("The picture is too large: {reason}")]
+    CoverTooLarge { reason: String },
+    /// The chosen picture isn't a JPEG or PNG that can be read.
+    #[error("The picture can't be read as a JPEG or PNG")]
+    BadCover,
 }
 
 impl MusicBrainzError {
@@ -344,6 +367,9 @@ fn non_empty(s: Option<String>) -> Option<String> {
 
 #[derive(Deserialize)]
 struct RawReleaseList {
+    /// All the matches MusicBrainz has (searches), not only this page's.
+    #[serde(default)]
+    count: u32,
     #[serde(default)]
     releases: Vec<RawRelease>,
 }
