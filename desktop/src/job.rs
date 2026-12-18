@@ -135,10 +135,13 @@ impl JobView {
         }
     }
 
-    /// Detect Silence's question open in Check cuts.
+    /// Detect Silence's question open in Check cuts, its count set as Detect Silence… sets it.
     #[cfg(feature = "pictures")]
-    pub(super) fn detect_picture(&mut self, on: bool) {
-        self.detect = on;
+    pub(super) fn detect_picture(&mut self, sections: Option<u32>) {
+        self.detect = sections.is_some();
+        if let Some(n) = sections {
+            self.gap_count = n;
+        }
     }
 
     /// Edit Hints open, the artist filled in and the album left empty.
@@ -486,10 +489,15 @@ impl JobView {
                 ui.heading("Detect Silence");
                 ui.horizontal(|ui| -> Result<(), BackendError> {
                     ui.label("Use the strongest gaps for");
+                    let unit = if self.gap_count == 1 {
+                        " track"
+                    } else {
+                        " tracks"
+                    };
                     ui.add(
                         egui::DragValue::new(&mut self.gap_count)
                             .range(1..=9999)
-                            .suffix(" tracks"),
+                            .suffix(unit),
                     );
                     if ui.button("Find gaps for count").clicked() {
                         b.set_track_count(id, self.gap_count)?;

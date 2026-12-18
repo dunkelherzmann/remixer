@@ -155,7 +155,10 @@ impl eframe::App for Tour {
             name == "manual-invalid",
         );
         self.app.job.album_sample = name == "release-album";
-        self.app.job.detect_picture(name == "split-detect");
+        self.app.job.detect_picture(
+            (name == "split-detect")
+                .then(|| self.app.backend.job(2).unwrap().split_points.len() as u32 + 1),
+        );
         self.app.job.hints_picture(name == "release-hints");
         if name == "import-partial" {
             ui.push_id("partial", |ui| self.app.ui(ui, frame));
