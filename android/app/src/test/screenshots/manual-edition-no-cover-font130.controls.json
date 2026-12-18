@@ -25,6 +25,14 @@
  },
  {
   "role": "Text",
+  "text": "No picture",
+  "x": 20,
+  "y": 126,
+  "w": 52,
+  "h": 34
+ },
+ {
+  "role": "Text",
   "text": "Mara Lind · 1 disc · 12 tracks",
   "x": 90,
   "y": 79,

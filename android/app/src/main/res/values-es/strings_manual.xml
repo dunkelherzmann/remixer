@@ -108,6 +108,8 @@
     <string name="manual_offline">Sin conexión. Tu borrador se conserva; vuelve a buscar cuando tengas conexión.</string>
     <string name="manual_wifi_only">Las consultas están limitadas al Wi-Fi. Tu borrador se conserva; vuelve a buscar con Wi-Fi.</string>
     <string name="manual_mb_busy">MusicBrainz está ocupado. Se vuelve a intentar en 10 s.</string>
+    <string name="manual_mb_busy_stopped">MusicBrainz está ocupado. Vuelve a buscar en un momento.</string>
+    <string name="manual_late">Esa respuesta llegó demasiado tarde para usarla.</string>
     <string name="manual_bad_link">Ese enlace no es de una publicación de MusicBrainz.</string>
     <string name="manual_no_release">MusicBrainz no tiene ninguna publicación en ese enlace.</string>
     <string name="manual_no_front_line">Cover Art Archive no tiene portada para esta edición.</string>
@@ -204,6 +206,7 @@
     <string name="manual_pair_song_tip">elige cuál de tus canciones es esta pista</string>
     <string name="manual_pair_track_tip">elige cuál de las pistas de esta edición es la canción, o ninguna</string>
     <string name="manual_try_again_tip">vuelve a descargar la portada elegida</string>
+    <string name="manual_ask_again_tip">volver a preguntar a MusicBrainz</string>
     <plurals name="manual_replaces_album">
         <item quantity="one">Sustituye %d álbum que escribiste</item>
         <item quantity="many">Sustituye %d álbumes que escribiste</item>

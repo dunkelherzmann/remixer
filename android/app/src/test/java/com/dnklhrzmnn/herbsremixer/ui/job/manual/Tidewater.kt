@@ -140,9 +140,14 @@ object Tidewater {
         /** What the next search throws (offline, MusicBrainz busy), and whether it finds nothing. */
         var searchError: Throwable? = null
         var nothing = false
-        override fun search(query: Query, offset: UInt): Page {
+        /** How many answers come back late (null, as after an autosave), and the results per reply. */
+        var lateSearches = 0
+        var lateEditions = 0
+        var pageSize = 25
+        override fun search(query: Query, offset: UInt): Page? {
             queries += query to offset
             searchError?.let { throw it }
+            if (lateSearches > 0) { lateSearches--; return null }
             val found = when {
                 nothing -> emptyList()
                 // As the core: a link that isn't a release is refused; a well-formed one MusicBrainz lacks is not found.
@@ -154,9 +159,9 @@ object Tidewater {
                 }
                 else -> EDITIONS
             }
-            return Page(found.drop(offset.toInt()).take(25), emptyList(), found.size.toUInt(), offset)
+            return Page(found.drop(offset.toInt()).take(pageSize), emptyList(), found.size.toUInt(), offset)
         }
-        override fun edition(releaseId: String) =
+        override fun edition(releaseId: String) = if (lateEditions > 0) { lateEditions--; null } else
             EDITION.copy(edition = EDITIONS.first { it.id == releaseId }, pairing = pairing)
         override fun pair(row: RowSource, track: TrackRef?): TrackPairing {
             val pairs = pairing.pairs.map { p ->

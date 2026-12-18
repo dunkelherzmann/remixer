@@ -100,6 +100,8 @@
     <string name="manual_offline">Offline. Your draft is kept; search again when connected.</string>
     <string name="manual_wifi_only">Lookups are set to Wi-Fi only. Your draft is kept; search again on Wi-Fi.</string>
     <string name="manual_mb_busy">MusicBrainz is busy. Trying again in 10 s.</string>
+    <string name="manual_mb_busy_stopped">MusicBrainz is busy. Search again in a moment.</string>
+    <string name="manual_late">That answer came too late to use.</string>
     <string name="manual_bad_link">That link isn\'t a MusicBrainz release.</string>
     <string name="manual_no_release">MusicBrainz has no release at that link.</string>
     <string name="manual_no_front_line">Cover Art Archive has no front cover for this edition.</string>
@@ -188,6 +190,7 @@
     <string name="manual_pair_song_tip">choose which of your songs this track is</string>
     <string name="manual_pair_track_tip">choose which of this edition\'s tracks the song is, or none</string>
     <string name="manual_try_again_tip">download the picked cover again</string>
+    <string name="manual_ask_again_tip">ask MusicBrainz again</string>
     <plurals name="manual_replaces_album">
         <item quantity="one">Replaces %d album you typed</item>
         <item quantity="other">Replaces %d albums you typed</item>

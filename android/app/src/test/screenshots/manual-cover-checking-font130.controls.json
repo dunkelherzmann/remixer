@@ -1,0 +1,110 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search Cover",
+  "x": 56,
+  "y": 4,
+  "w": 148,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "10 editions · Checking covers: 2 of 10",
+  "x": 56,
+  "y": 32,
+  "w": 334,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 69,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Edit Terms: change the search; your draft stays as it is",
+  "x": 359,
+  "y": 69,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Current cover",
+  "text": "Current cover on 10 of 12 songs 600 × 600 · JPEG",
+  "x": 16,
+  "y": 128,
+  "w": 183,
+  "h": 231
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2019 CD",
+  "text": "NO 2019 CD Cover Art Archive",
+  "x": 211,
+  "y": 128,
+  "w": 184,
+  "h": 231
+ },
+ {
+  "role": "RadioButton",
+  "text": "No picture XE 2019 Digital Media Cover Art Archive No front cover",
+  "x": 16,
+  "y": 371,
+  "w": 183,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "text": "DE 2020 2×12\" Vinyl Cover Art Archive",
+  "x": 211,
+  "y": 371,
+  "w": 184,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "text": "NO 2021 CD Cover Art Archive",
+  "x": 16,
+  "y": 646,
+  "w": 183,
+  "h": 199
+ },
+ {
+  "role": "RadioButton",
+  "text": "SE 2016 CD Cover Art Archive",
+  "x": 211,
+  "y": 646,
+  "w": 184,
+  "h": 199
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: keep the current cover",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Use Cover: download this picture once and use it on the ticked songs; if the download fails, the current cover stays",
+  "text": "Use Cover",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

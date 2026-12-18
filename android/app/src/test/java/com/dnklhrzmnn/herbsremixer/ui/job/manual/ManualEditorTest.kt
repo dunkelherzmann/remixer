@@ -401,6 +401,99 @@ class ManualEditorTest {
     @Test fun pictureEditionNoCoverDark() { noCover(dark = true); shot("manual-edition-no-cover-dark") }
     @Test fun pictureEditionNoCoverLargeText() { noCover(font = 1.3f); shot("manual-edition-no-cover-font130") }
 
+    // --- Reviewer round 4: leaving, rotating, late answers, a failed page ----------------------------------------
+
+    @Test fun leavingABusySearchStopsItsRetry() {
+        var source: Tidewater.Source? = null
+        searchState(false, 1f) { s, _ -> source = s; s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("musicbrainz.org isn't answering: waiting to retry") }
+        val asked = source!!.queries.size
+        source!!.searchError = null
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        repeat(3) { compose.mainClock.advanceTimeBy(RETRY_MS + 100); compose.waitForIdle() }
+        assertEquals(asked, source!!.queries.size)
+        compose.onNode(hasClickAction() and hasText("Search Cover")).assertExists()
+    }
+
+    @Test fun aRotationOnTheEditionScreenComesBackToSearch() {
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        val source = Tidewater.Source()
+        restore.setContent { RemixerTheme { ManualEditor(source, onDone = { done++ }, startView = ManualView.SEARCH) } }
+        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("FJ-112", substring = true).onFirst().performClick()
+        compose.waitForIdle()
+        restore.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNodeWithText("Loading tracklist…").assertDoesNotExist()
+        compose.onNode(hasClickAction() and hasText("Search")).assertExists()
+    }
+
+    @Test fun aLateSearchAnswerIsAskedForAgainOnce() {
+        val source = Tidewater.Source().apply { lateSearches = 1 }
+        searched(source = source)
+        compose.onNodeWithText("23 releases · page 1 of 3").assertExists()
+    }
+    @Test fun twoLateSearchAnswersOfferTryAgain() {
+        val source = Tidewater.Source().apply { lateSearches = 2 }
+        searched(source = source)
+        compose.onNodeWithText("No releases", substring = true).assertDoesNotExist()
+        compose.onNode(hasClickAction() and hasText("Try Again")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("23 releases · page 1 of 3").assertExists()
+    }
+    @Test fun aLateEditionAnswerIsAskedForAgainOnce() {
+        edition(source = Tidewater.Source().apply { lateEditions = 1 })
+        compose.onNodeWithText("Loading tracklist…").assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("import")
+    }
+    @Test fun twoLateEditionAnswersOfferTryAgain() {
+        edition(source = Tidewater.Source().apply { lateEditions = 2 })
+        compose.onNodeWithText("Loading tracklist…").assertDoesNotExist()
+        compose.onNode(hasClickAction() and hasText("Try Again")).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("import")
+    }
+
+    @Test fun aFailedPageLeavesTheLastLoadedPageShown() {
+        val source = Tidewater.Source().apply { pageSize = 10 }
+        searched(source = source)
+        source.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("No network: waiting to retry")
+        compose.onNode(hasClickAction() and hasText("Next page")).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Offline. Your draft is kept; search again when connected.").onFirst().assertExists()
+        source.searchError = null
+        compose.onNode(hasClickAction() and hasText("Next page")).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("23 releases · page 2 of 3").onFirst().assertExists()
+        assertEquals(listOf(0u, 10u, 10u), source.queries.map { it.second })
+    }
+
+    /** Search Cover while the editions' covers are still being asked for: the results already drew a few. */
+    private fun checking(dark: Boolean = false, font: Float = 1f) {
+        val gate = Gate()
+        open(Tidewater.Source(), dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
+        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.waitForIdle()
+        gate.hold = true
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNode(hasClickAction() and hasText("Search Cover")).performClick()
+        compose.waitForIdle()
+    }
+    @Test fun searchCoverSaysHowManyCoversHaveAnswered() {
+        checking()
+        compose.onNodeWithText("Checking covers:", substring = true).assertExists()
+    }
+    @Test fun pictureCoverChecking() { checking(); shot("manual-cover-checking") }
+    @Test fun pictureCoverCheckingDark() { checking(dark = true); shot("manual-cover-checking-dark") }
+    @Test fun pictureCoverCheckingLargeText() { checking(font = 1.3f); shot("manual-cover-checking-font130") }
+
+    @Test fun searchCoverCountsTheEditionsThatHaveAFrontCover() {
+        // Ten editions on the page: tw-xe-dig has none, tw-de-vinyl's download fails (not counted: unknown).
+        covers()
+        compose.onNodeWithText("10 editions · 8 with a front cover").assertExists()
+    }
+
     @Test fun pictureSearchBusy() { busy(); shot("manual-search-busy") }
     @Test fun pictureSearchBusyDark() { busy(dark = true); shot("manual-search-busy-dark") }
     @Test fun pictureSearchBusyLargeText() { busy(font = 1.3f); shot("manual-search-busy-font130") }

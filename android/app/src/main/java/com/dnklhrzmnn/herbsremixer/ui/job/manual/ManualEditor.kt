@@ -239,7 +239,18 @@ private fun Editor(
     var view by rememberSaveable { mutableStateOf(startView) }
     BackHandler(enabled = view == ManualView.FORM) { apply() }
     val search = remember { SearchModel(source, work, scope) { say(failureText(it, res)) } }
-    LaunchedEffect(Unit) { search.fill(draft, songs) }
+    LaunchedEffect(Unit) {
+        search.fill(draft, songs)
+        // The view outlives a rotation but the search doesn't: an edition or covers with nothing behind them go
+        // back to the terms (Search Cover searches again when it can).
+        when (view) {
+            ManualView.EDITION -> if (search.opened == null) view = ManualView.SEARCH
+            ManualView.COVER -> if (search.submitted == null) { if (search.canSearch()) search.search() else view = ManualView.SEARCH }
+            else -> {}
+        }
+    }
+    // Back on the form, a busy search's waiting retry stops.
+    LaunchedEffect(view) { if (view == ManualView.FORM) search.stopRetry() }
     val current = currentCover(source, work, draft, values, coverReads)
 
     /** A cover from Search Cover or Import is in the draft: read the songs' values again, as after the photo picker. */

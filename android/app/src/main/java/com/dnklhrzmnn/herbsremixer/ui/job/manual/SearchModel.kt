@@ -142,12 +142,23 @@ class SearchModel(
         send(q, onLink, onDone)
     }
 
+    /** A busy MusicBrainz is asked again in [RETRY_MS]; leaving the search (or a new search) stops that. */
+    var retrying by mutableStateOf(false)
+        private set
+    private var again: () -> Unit = {}
+
     private fun send(q: Query, onLink: (String) -> Unit, onDone: () -> Unit) {
         val g = ++generation
-        submitted = q; hits.clear(); total = 0; page = 0; failure = null; busy = true
+        again = { send(q, onLink, onDone) }
+        submitted = q; hits.clear(); total = 0; page = 0; failure = null; busy = true; retrying = false
         scope.launch {
-            val r = withContext(work) { runCatching { source.search(q, 0u) } }
+            // A late answer (an autosave made the search stale) is asked for once more, then offered as Try Again.
+            var r = withContext(work) { runCatching { source.search(q, 0u) } }
             if (g != generation) return@launch
+            if (r.getOrNull() == null && r.isSuccess) {
+                r = withContext(work) { runCatching { source.search(q, 0u) ?: throw Late() } }
+                if (g != generation) return@launch
+            }
             busy = false
             r.onSuccess { p ->
                 if (p == null) return@onSuccess
@@ -158,10 +169,19 @@ class SearchModel(
             // The core gave up on a busy MusicBrainz; this screen tries again while nothing newer was asked.
             val e = r.exceptionOrNull() ?: return@launch
             if (troubleOf(e, q.link.isNotEmpty()) == Trouble.BUSY) {
+                retrying = true
                 delay(RETRY_MS)
-                if (g == generation) send(q, onLink, onDone)
+                if (g == generation && retrying) send(q, onLink, onDone)
             }
         }
+    }
+
+    /** Try Again after a late answer: the same search once more. */
+    fun tryAgain() = again()
+
+    /** The search screen was left: a waiting retry is dropped (Search starts a new one). */
+    fun stopRetry() {
+        if (retrying) { retrying = false; generation++ }
     }
 
     private fun add(p: Page) {
@@ -177,6 +197,7 @@ class SearchModel(
     fun goTo(n: Int) {
         val q = submitted ?: return
         if (n < 0 || n >= pages()) return
+        val before = page
         page = n
         val need = minOf(total, (n + 1) * SCREEN_PAGE)
         if (hits.size >= need) return
@@ -187,7 +208,8 @@ class SearchModel(
                 val offset = hits.size.toUInt()
                 val r = withContext(work) { runCatching { source.search(q, offset) } }
                 if (g != generation) return@launch
-                val p = r.getOrElse { failure = it; break } ?: break
+                // A failed page goes back to the one before, so Next asks for it again.
+                val p = r.getOrElse { failure = it; page = before; break } ?: break
                 if (p.editions.isEmpty() && p.songs.isEmpty()) break
                 add(p)
             }
@@ -200,8 +222,12 @@ class SearchModel(
         opened = releaseId
         edition = null; pairing = null; imported = null; editionFailure = null; chips = FIRST_CHIPS
         scope.launch {
-            val r = withContext(work) { runCatching { source.edition(releaseId) } }
+            var r = withContext(work) { runCatching { source.edition(releaseId) } }
             if (opened != releaseId) return@launch
+            if (r.isSuccess && r.getOrNull() == null) {
+                r = withContext(work) { runCatching { source.edition(releaseId) ?: throw Late() } }
+                if (opened != releaseId) return@launch
+            }
             r.onSuccess { v ->
                 if (v == null) return@onSuccess
                 edition = v; pairing = v.pairing
@@ -267,13 +293,17 @@ class SearchModel(
 const val RETRY_MS = 10_000L
 
 /** What went wrong with a search or an edition, in the terms the screen words it. */
-enum class Trouble { OFFLINE, WIFI_ONLY, BUSY, BAD_LINK, NO_RELEASE, OTHER }
+enum class Trouble { OFFLINE, WIFI_ONLY, BUSY, BAD_LINK, NO_RELEASE, LATE, OTHER }
+
+/** An answer that came back late twice (a newer change made it stale): the screen offers Try Again. */
+class Late : Exception("late")
 
 /**
  * The core says why in its own English words (net/mod.rs NetError, musicbrainz BadLink); ManualEditorTest's failure tests use them.
  * [link]: the terms were a release link, so a refusal or an unknown release is about that link.
  */
 fun troubleOf(e: Throwable, link: Boolean): Trouble = when {
+    e is Late -> Trouble.LATE
     e is BackendException.Io && e.reason.startsWith("No network") -> Trouble.OFFLINE
     e is BackendException.Io && e.reason.startsWith("No Wi-Fi") -> Trouble.WIFI_ONLY
     e is BackendException.Io && e.reason.contains("isn't answering") -> Trouble.BUSY

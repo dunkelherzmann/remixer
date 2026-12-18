@@ -105,10 +105,11 @@ import kotlinx.coroutines.launch
 // ---- pieces the three screens share
 
 /** A search's or an edition's failure, with what to do next. */
-fun troubleText(e: Throwable, link: Boolean, res: android.content.res.Resources): String = when (troubleOf(e, link)) {
+fun troubleText(e: Throwable, link: Boolean, res: android.content.res.Resources, retrying: Boolean = true): String = when (troubleOf(e, link)) {
     Trouble.OFFLINE -> res.getString(R.string.manual_offline)
     Trouble.WIFI_ONLY -> res.getString(R.string.manual_wifi_only)
-    Trouble.BUSY -> res.getString(R.string.manual_mb_busy)
+    Trouble.BUSY -> res.getString(if (retrying) R.string.manual_mb_busy else R.string.manual_mb_busy_stopped)
+    Trouble.LATE -> res.getString(R.string.manual_late)
     Trouble.BAD_LINK -> res.getString(R.string.manual_bad_link)
     Trouble.NO_RELEASE -> res.getString(R.string.manual_no_release)
     Trouble.OTHER -> failureText(e, res)
@@ -193,6 +194,9 @@ private fun ThumbBox(thumb: Thumb?, size: Dp, description: String? = null) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(size).clip(shape).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, shape)) {
         if (thumb is Thumb.Got) Image(thumb.image, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // As on Search Cover's cards: an edition without a front cover says so in its box.
+        if (thumb == Thumb.None) Text(stringResource(R.string.manual_no_picture), Modifier.align(Alignment.Center).padding(4.dp),
+            fontSize = 11.sp, lineHeight = 13.sp, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center, color = scheme.onSurfaceVariant)
     }
 }
 
@@ -278,7 +282,7 @@ private fun CountLine(model: SearchModel) {
     val failure = model.failure
     val line = when {
         model.busy -> stringResource(R.string.manual_searching)
-        failure != null -> troubleText(failure, q?.link?.isNotEmpty() == true, res)
+        failure != null -> troubleText(failure, q?.link?.isNotEmpty() == true, res, model.retrying)
         q == null -> null
         model.total == 0 -> stringResource(R.string.manual_no_results, model.termsLine())
         else -> {
@@ -290,6 +294,16 @@ private fun CountLine(model: SearchModel) {
     val bad = failure != null || (q != null && !model.busy && model.total == 0)
     Text(line, Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp), fontSize = 14.sp,
         color = if (bad) Remixer.colors.warn else scheme.onSurfaceVariant, fontWeight = if (bad) FontWeight.Bold else FontWeight.Normal)
+    if (!model.busy && failure is Late) TryAgain(Modifier.padding(start = 8.dp)) { model.tryAgain() }
+}
+
+@Composable
+private fun TryAgain(modifier: Modifier, onClick: () -> Unit) {
+    val label = stringResource(R.string.manual_try_again)
+    val tip = stringResource(R.string.manual_ask_again_tip)
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $tip" }) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable
@@ -442,6 +456,7 @@ internal fun EditionScreen(
                         val f = model.editionFailure
                         Text(if (f != null) troubleText(f, true, res) else stringResource(R.string.manual_loading_tracklist),
                             Modifier.padding(20.dp), fontSize = 15.sp, color = if (f != null) Remixer.colors.warn else scheme.onSurfaceVariant)
+                        if (f is Late) TryAgain(Modifier.padding(start = 8.dp)) { model.opened?.let(model::open) }
                     }
                 } else {
                     val e = v.edition
