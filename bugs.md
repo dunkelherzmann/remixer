@@ -61,11 +61,10 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
+- [x] Batch scans can follow linked folders, block opening pipes or confuse two paths that display alike.
   - [x] Linux
   - [x] macOS
-  - [ ] Windows
-  Windows isn't proved yet: one clause's test uses symbolic links and pipes and runs only on Linux and macOS (RC4c). Linux and macOS are proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
+  - [x] Windows
 - [ ] Review Tags leads to a dead end when there are no release matches.
   - [ ] Linux
   - [x] macOS
@@ -136,11 +135,10 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [x] Windows
-- [ ] Undo can overwrite new tags or change another library through a hard link.
+- [x] Undo can overwrite new tags or change another library through a hard link.
   - [x] Linux
   - [x] macOS
-  - [ ] Windows
-  Windows isn't proved yet: one clause's test uses a hard link and runs only on Linux and macOS (RC4c). Linux and macOS are proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
+  - [x] Windows
 - [ ] Choosing a track hides the menu needed to correct or clear the match.
   - [ ] Linux
   - [x] macOS
@@ -183,11 +181,10 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [x] Windows
-- [ ] Editing tags in place can lose file attributes such as Finder tags.
+- [x] Editing tags in place can lose file attributes such as Finder tags.
   - [x] Linux
   - [x] macOS
-  - [ ] Windows
-  Windows isn't proved yet: one clause's test uses an extended attribute and runs only on Linux and macOS (RC4c). Linux and macOS are proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
+  - [x] Windows
 - [x] Removing an output during the final check can leave the original eligible for deletion.
   - [x] Linux
   - [x] macOS
@@ -220,7 +217,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [ ] Windows
-  Windows isn't proved yet: one clause's test uses file modes and runs only on Linux and macOS (RC4c). Linux and macOS are proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
+  On Windows a tagged copy of an owner-only recording inherited Everyone read access in a shared folder (RC4c, tagged_copy_preserves_private_permissions).
 - [x] Windows refuses to replace a recording while Remixer still holds its temporary file open for writing.
   - [x] Windows
 - [ ] Queued copies can expose private recordings through temporary files or fallback copies in shared folders.
@@ -261,10 +258,9 @@ Bug reports, in order. Ticked once fixed.
 - [ ] Undo and recovery can remove an empty folder that belonged to me before the write.
   - [x] Linux
   - [x] macOS
-  - [ ] Windows
+  - [x] Windows
   - [ ] Android
-  Windows isn't proved yet: one clause's test uses a read-only folder and runs only on Linux and macOS (RC4c). Linux and macOS are proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
-  I still need the Android check; the desktop is proved in docs/recheck/RC4-desktop-file-safety.md and RC4b-desktop-file-safety-linux-windows.md.
+  Android still needs checking. RC4, RC4b and RC4c cover the desktop.
 - [ ] A 3000 px original cover can appear to be missing even when Remixer can embed it.
   - [ ] Linux
   - [x] macOS
