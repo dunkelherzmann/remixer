@@ -36,8 +36,19 @@ pub struct Editor {
     number_from: Option<String>,
     message: Option<String>,
     cover: Option<(Option<u64>, Option<egui::TextureHandle>)>,
-    /// Album details unfolded; None until chosen: unfolded where three song rows fit below them.
+    /// Album details unfolded as chosen; None until then: unfolded where three song rows fit below them.
     album_open: Option<bool>,
+    /// What the last frame measured: the room the editor had, whether three rows fit under the open details, the
+    /// details' height cap once they were opened by hand where they don't, and one song row's height.
+    fit: Fit,
+}
+
+#[derive(Default)]
+struct Fit {
+    room: f32,
+    too_short: bool,
+    cap: Option<f32>,
+    row: f32,
 }
 
 fn facts(c: &CoverFacts) -> String {
@@ -78,21 +89,27 @@ impl Editor {
             message: None,
             cover: None,
             album_open: None,
+            fit: Fit::default(),
         })
     }
 
     /// The tour's sample draft: the album set, the genre removed, the first row's own title and two rows sharing a
-    /// number, for its warning; with `error`, a picked picture refused.
+    /// number, for its warning. The `screen` adds: a picked picture refused (`-error`), the album details folded
+    /// (`-folded`) or open whatever the window (`-open`, `-menu`), the Number from… prompt (`-number`).
     #[cfg(feature = "pictures")]
-    pub fn picture_sample(&mut self, b: &dyn Backend, error: bool, folded: bool) {
-        if folded {
-            self.album_open = Some(false);
+    pub fn picture_sample(&mut self, b: &dyn Backend, screen: &str) {
+        let error = screen == "edit-tags-error";
+        match screen {
+            "edit-tags-folded" => self.album_open = Some(false),
+            "edit-tags-open" | "edit-tags-menu" => self.album_open = Some(true),
+            "edit-tags-number" => self.number_from = Some("1".into()),
+            _ => {}
         }
         use hrx_core::model::ManualRow;
         self.draft.rows.clear();
         self.draft.shared.album = FieldEdit::Set("Tidewater Songs".into());
         self.draft.shared.genre = FieldEdit::Remove;
-        let sources: Vec<_> = self.values.songs.iter().map(|s| s.source.clone()).collect();
+        let sources: Vec<_> = self.values.songs.iter().map(|s| s.source).collect();
         for (i, source) in sources.into_iter().take(3).enumerate() {
             let mut row = ManualRow::new(source);
             match i {
@@ -134,43 +151,66 @@ impl Editor {
     pub fn show(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<Action, BackendError> {
         let mut action = Action::Editing;
         let command = ui.input(|i| i.modifiers.command && i.key_pressed(Key::Enter));
-        let footer = 60.;
-        // The song rows scroll below their fixed header, as Manual timing's do. The album details fold to their
-        // heading where they would leave less than three rows (a compact window), and scroll on their own past that.
-        let room = (ui.available_height() - footer).max(160.);
-        let rows = room - 74. - 3. * 32.;
-        let open = *self.album_open.get_or_insert(rows >= 150.);
-        egui::ScrollArea::vertical()
+        let warnings = model::warnings(&self.draft, &self.values.songs);
+        let invalid = model::invalid(&self.draft, &self.values.songs);
+        // A message (a refused picture, a bad paste) gets a line of its own above the warnings.
+        let lines = usize::from(self.message.is_some()) + 1;
+        let footer = 40. + 20. * lines as f32;
+        // The song rows scroll below their fixed header, as Manual timing's do. The album details open where three
+        // whole rows still fit below them and fold to their heading where they don't (measured on the last frame,
+        // again whenever the window's size changes); opened by hand there, they scroll in what leaves three rows.
+        let room = ui.available_height();
+        if room != self.fit.room {
+            self.fit = Fit {
+                room,
+                row: self.fit.row,
+                ..Fit::default()
+            };
+        }
+        let open = self.album_open.unwrap_or(!self.fit.too_short);
+        let output = egui::ScrollArea::vertical()
             .id_salt(("edit-tags", self.job))
             .auto_shrink([false, true])
-            .max_height(rows.max(80.))
-            .show(ui, |ui| self.album(ui, b, open))
-            .inner?;
+            .max_height(self.fit.cap.unwrap_or(f32::INFINITY))
+            .show(ui, |ui| self.album(ui, b, open));
+        output.inner?;
         ui.add_space(2.);
         ui.separator();
-        self.songs(ui, footer);
+        let list = self.songs(ui, footer);
+        let three = 3. * self.fit.row;
+        if open && self.fit.row > 0. && list + 0.5 < three {
+            if self.album_open.is_none() {
+                self.fit.too_short = true;
+            } else {
+                let shown = output.inner_rect.height();
+                self.fit.cap = Some((shown - (three - list)).max(80.));
+            }
+            ui.ctx().request_repaint();
+        }
         if self.draft != self.saved {
             match b.set_manual(self.job, self.draft.clone()) {
                 Ok(()) => self.saved = self.draft.clone(),
                 Err(e) => self.message = Some(e.to_string()),
             }
         }
-        let warnings = model::warnings(&self.draft, &self.values.songs);
-        let invalid = model::invalid(&self.draft, &self.values.songs);
         let warn = ui.visuals().warn_fg_color;
-        if let Some(text) = self
-            .message
+        let warning = invalid
             .clone()
-            .or(invalid.clone())
-            .or_else(|| (!warnings.is_empty()).then(|| warnings.join("  ")))
-        {
-            ui.add(
-                egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
-                    .truncate(),
-            )
-            .on_hover_text(text);
-        } else {
-            ui.label("");
+            .or_else(|| (!warnings.is_empty()).then(|| warnings.join("  ")));
+        for text in [self.message.clone(), warning] {
+            match text {
+                Some(text) => {
+                    ui.add(
+                        egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
+                            .truncate(),
+                    )
+                    .on_hover_text(text);
+                }
+                None if self.message.is_none() => {
+                    ui.label("");
+                }
+                None => {}
+            }
         }
         let changes = model::changes(&self.draft, &self.values.songs);
         ui.horizontal(|ui| {
@@ -197,7 +237,7 @@ impl Editor {
                     }
                     // What Apply changes, then where the draft lives; cut short before it reaches Cancel.
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        let note = "Draft kept with the job; no files written.";
+                        let note = "Draft kept with the job.";
                         let style = ui.style().clone();
                         let mut line = egui::text::LayoutJob::default();
                         RichText::new(format!("{changes}  ")).append_to(
@@ -403,6 +443,9 @@ impl Editor {
                 })
                 .response
                 .on_hover_text("Keep each song’s value, use one of them, or remove the tag");
+            if field == Shared::Artist {
+                crate::theme::picture_field(ui, "edit-tags-artist-menu", &menu);
+            }
             let name = format!("{} values", field.label());
             menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
             let text = self.shared_text.entry(field.label()).or_insert(start);
@@ -592,7 +635,8 @@ impl Editor {
         }
     }
 
-    fn songs(&mut self, ui: &mut Ui, footer: f32) {
+    /// The song rows under their header; returns the height the rows were given, a whole number of rows.
+    fn songs(&mut self, ui: &mut Ui, footer: f32) -> f32 {
         let tickable = self.tickable();
         let count = self.values.songs.len();
         let mut moved = None;
@@ -675,13 +719,15 @@ impl Editor {
                 self.focus = Some(to);
             }
         }
-        let width = ui.available_width();
+        // The rows leave the scroll bar its own width, as the licence box does; the header lines up with them.
+        let width = ui.available_width() - ui.spacing().scroll.allocated_width();
         // Handle, tick, No., Title, Artist, Disc, File, Length.
-        let fixed = 16. + 22. + 44. + 46. + 52.;
+        // The tick's cell is as wide as a checkbox is in a 24-point row.
+        let fixed = 16. + 24. + 44. + 46. + 52.;
         let flex = (width - fixed - 7. * ui.spacing().item_spacing.x).max(300.);
         let widths = [
             16.,
-            22.,
+            24.,
             44.,
             flex * 0.44,
             flex * 0.28,
@@ -707,10 +753,13 @@ impl Editor {
         });
         ui.separator();
         let mut drop_at = None;
+        // Whole rows only, so the list never ends on half a row.
+        let pitch = self.fit.row.max(1.);
+        let list = (((ui.available_height() - footer).max(72.) / pitch).floor() * pitch).max(pitch);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])
-            .max_height((ui.available_height() - footer).max(72.))
+            .max_height(list)
             .show(ui, |ui| {
                 for pos in 0..self.order.len() {
                     let i = self.order[pos];
@@ -742,7 +791,13 @@ impl Editor {
                         let song = &self.values.songs[i];
                         let mut on = model::ticked(&self.draft, song);
                         let tick = ui
-                            .add_enabled(tickable, egui::Checkbox::without_text(&mut on))
+                            .add_enabled_ui(tickable, |ui| {
+                                ui.add_sized(
+                                    vec2(widths[1], 22.),
+                                    egui::Checkbox::without_text(&mut on),
+                                )
+                            })
+                            .inner
                             .on_hover_text(
                                 "Ticked songs get the album details; unticked ones aren’t written",
                             );
@@ -765,11 +820,15 @@ impl Editor {
                             egui::Layout::left_to_right(egui::Align::Center),
                             |ui| {
                                 ui.set_min_width(widths[6]);
-                                ui.add(
-                                    egui::Label::new(RichText::new(&song.file_name).weak())
-                                        .truncate(),
-                                )
-                                .on_hover_text(&song.file_name);
+                                let file = ui
+                                    .add(
+                                        egui::Label::new(RichText::new(&song.file_name).weak())
+                                            .truncate(),
+                                    )
+                                    .on_hover_text(&song.file_name);
+                                if pos == 2 {
+                                    crate::theme::picture_field(ui, "edit-tags-file", &file);
+                                }
                             },
                         );
                         ui.allocate_ui_with_layout(
@@ -781,6 +840,9 @@ impl Editor {
                             },
                         );
                     });
+                    if pos == 0 {
+                        self.fit.row = row.response.rect.height() + ui.spacing().item_spacing.y;
+                    }
                     if self.selected == Some(pos) {
                         ui.painter().rect_stroke(
                             row.response.rect.expand(1.),
@@ -801,6 +863,7 @@ impl Editor {
                 self.selected = Some(to);
             }
         }
+        list
     }
 
     /// One editable cell; `flag` frames it amber, for the warning that names it.
@@ -843,7 +906,7 @@ impl Editor {
                 })
             });
         }
-        let r = ui.add(edit);
+        let r = ui.add_sized(vec2(width, 22.), edit);
         if flag {
             ui.painter().rect_stroke(
                 r.rect,

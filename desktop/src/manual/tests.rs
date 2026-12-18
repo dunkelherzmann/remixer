@@ -167,6 +167,7 @@ fn the_open_form_and_the_footer_stay_inside_a_narrow_window() {
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = Some(true);
         let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
         let output = frame(&ctx, vec![], &mut |ui| {
             ui.allocate_ui(egui::vec2(width, 640.), |ui| {
                 editor.show(ui, backend.as_ref()).unwrap();
@@ -188,4 +189,88 @@ fn the_open_form_and_the_footer_stay_inside_a_narrow_window() {
             assert!(right <= width + 0.5, "{name} ends at {right}, past {width}");
         }
     }
+}
+
+#[test]
+fn rows_lengths_and_apply_end_at_the_headers_right_edge() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    // At 400 points high the rows scroll, so the scroll bar takes its width.
+    for (width, height, open) in [
+        (1000., 640., true),
+        (1000., 400., true),
+        (1000., 640., false),
+        (720., 400., false),
+    ] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(open);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            ui.allocate_ui(egui::vec2(width, height), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        };
+        frame(&ctx, vec![], &mut draw);
+        let output = frame(&ctx, vec![], &mut draw);
+        let right = |pred: &dyn Fn(&str) -> bool| {
+            output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if pred(t.galley.text()) => {
+                        Some(t.visual_bounding_rect().max.x)
+                    }
+                    _ => None,
+                })
+                .fold(f32::MIN, f32::max)
+        };
+        // Number from…'s text ends 8 points inside its button; a digit's glyph may overhang its cell by a point.
+        let edge = right(&|t| t == "Number from…") + 8.;
+        let length = right(&|t| t == "Length");
+        let values = right(&|t| t.len() <= 5 && t.contains(':'));
+        // Apply's text is centred in a button 125 points wide.
+        let apply = find(&output, "Apply").map_or(0., |c| c.x + 62.5);
+        assert!(values > 0. && apply > 0., "drawn at {width}");
+        for (name, x) in [("Length", length), ("lengths", values), ("Apply", apply)] {
+            assert!(
+                x <= width + 1.5 && (x - edge).abs() <= 9.,
+                "{name} ends at {x}, Number from… at {edge} ({width}, open {open})"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let rows_under = |height: f32, opened: Option<bool>| {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = opened;
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for _ in 0..4 {
+            frame(&ctx, vec![], &mut |ui| {
+                ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                    editor.show(ui, backend.as_ref()).unwrap();
+                });
+            });
+        }
+        let open = editor.album_open.unwrap_or(!editor.fit.too_short);
+        let row = editor.fit.row;
+        (open, editor.fit.cap, row)
+    };
+    let (open, cap, row) = rows_under(640., None);
+    assert!(
+        open && cap.is_none() && row > 20.,
+        "room for the form and three rows"
+    );
+    let (open, _, _) = rows_under(400., None);
+    assert!(!open, "too short: the details open folded");
+    let (open, cap, _) = rows_under(400., Some(true));
+    assert!(
+        open && cap.is_some(),
+        "opened by hand, they scroll in less height"
+    );
 }

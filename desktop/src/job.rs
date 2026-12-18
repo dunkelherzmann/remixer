@@ -145,10 +145,10 @@ impl JobView {
 
     /// Edit Tags open on a job with the tour's sample draft, or closed.
     #[cfg(feature = "pictures")]
-    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, bool, bool)>) {
-        self.edit_tags = sample.map(|(id, error, folded)| {
+    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, &str)>) {
+        self.edit_tags = sample.map(|(id, screen)| {
             let mut editor = edit_tags::Editor::open(b, id).unwrap();
-            editor.picture_sample(b, error, folded);
+            editor.picture_sample(b, screen);
             editor
         });
     }
@@ -221,7 +221,7 @@ impl JobView {
                             b.export_tracklist(id)?,
                         ));
                     }
-                    ui.menu_button("Job", |ui| -> Result<(), BackendError> {
+                    let menu = ui.menu_button("Job", |ui| -> Result<(), BackendError> {
                         if job.manual.is_some()
                             && ui
                                 .button("Find album automatically")
@@ -354,9 +354,9 @@ impl JobView {
                             action = Some(Action::Help)
                         }
                         Ok(())
-                    })
-                    .inner
-                    .transpose()?;
+                    });
+                    crate::theme::picture_field(ui, "job-menu", &menu.response);
+                    menu.inner.transpose()?;
                     Ok(())
                 },
             )
@@ -1268,7 +1268,6 @@ impl JobView {
                         ["Track", "Length", "Output file", "Status"],
                         true,
                         false,
-                        Some(1),
                     );
                     for (i, t) in preview.tracks.iter().enumerate() {
                         let state = if t.unmatched { "Unmatched" } else { "Matched" };
@@ -1290,7 +1289,6 @@ impl JobView {
                                     ],
                                     false,
                                     true,
-                                    Some(1),
                                 )
                             })
                             .inner
@@ -1376,7 +1374,6 @@ impl JobView {
                                     ["Tag", "Change", "Original", "New"],
                                     true,
                                     false,
-                                    None,
                                 );
                                 if t.changes.is_empty() {
                                     ui.label("No tag changes.");
@@ -1396,7 +1393,6 @@ impl JobView {
                                         ],
                                         false,
                                         false,
-                                        None,
                                     );
                                 }
                             });
@@ -1604,8 +1600,6 @@ fn row<const N: usize>(
     values: [&str; N],
     header: bool,
     selectable: bool,
-    // The column whose values line up at its right edge (a length); every other starts at its left.
-    right: Option<usize>,
 ) -> bool {
     let mut clicked = false;
     let mut frame = egui::Frame::new();
@@ -1626,12 +1620,8 @@ fn row<const N: usize>(
                     egui::Sense::hover()
                 };
                 let label = egui::Label::new(value).truncate().sense(sense);
-                // Text starts at the column's left edge, as in every other table; a length sits at its right.
-                let layout = if right == Some(i) {
-                    egui::Layout::right_to_left(egui::Align::Center)
-                } else {
-                    egui::Layout::left_to_right(egui::Align::Center)
-                };
+                // Every column's text starts at its left edge, as in every other table.
+                let layout = egui::Layout::left_to_right(egui::Align::Center);
                 let size = vec2(width * ratio, ui.spacing().interact_size.y);
                 let response = ui
                     .allocate_ui_with_layout(size, layout, |ui| {

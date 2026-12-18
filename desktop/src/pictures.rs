@@ -113,6 +113,11 @@ impl eframe::App for Tour {
             ("edit-tags", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-open", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-menu", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-hover", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-number", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-job", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -174,11 +179,7 @@ impl eframe::App for Tour {
             }
             self.app.job.edit_tags_picture(
                 self.app.backend.as_ref(),
-                name.starts_with("edit-tags").then_some((
-                    songs,
-                    name == "edit-tags-error",
-                    name == "edit-tags-folded",
-                )),
+                name.starts_with("edit-tags").then_some((songs, name)),
             );
             self.app.pending = None;
             self.app.selection = Default::default();
@@ -229,12 +230,22 @@ impl eframe::App for Tour {
         self.hover = match name {
             "manual-hover" => field("manual-end"),
             "about-hover" => field("about-licences"),
+            "edit-tags-hover" => field("edit-tags-file"),
             _ => None,
         }
         .map(|(_, rect)| rect.center());
         // Other Releases… opens with a click a frame after the screen has drawn its button.
-        if name == "release-menu" && self.frame == i as u32 * 4 + 1 {
-            self.click = field("other-releases").map(|(_, rect)| rect.center());
+        // So do a field's ▾ list in Edit Tags… and the Job menu.
+        if self.frame == i as u32 * 4 + 1 {
+            let menu = match name {
+                "release-menu" => field("other-releases"),
+                "edit-tags-menu" => field("edit-tags-artist-menu"),
+                "edit-tags-job" => field("job-menu"),
+                _ => None,
+            };
+            if let Some((_, rect)) = menu {
+                self.click = Some(rect.center());
+            }
         }
         if name == "settings-focus" {
             if let Some((id, _)) = field("output-folder") {
