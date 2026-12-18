@@ -10,10 +10,10 @@ The dialog held focus in failing and passing runs alike, and the window and inpu
 
 The fault needed `anAlbumFieldStaysInViewWhileARowIsOpen`, which ends with the keyboard up, plus any test before it
 in the same process: either test alone passed. When that test hides the keyboard before its activity ends, the
-failing order passes. The app never ends its window with the keyboard up, and `AboutFocusTest` found no fault on the
-nearest path a person can take: three times in one run, it brought up the keyboard in a Settings sheet, turned the
-phone, cancelled the sheet, left Settings by its ←, then pressed Back on About and on Help. So this came from the
-test, not the app.
+failing order passes. No usual path in the app ends its window that way, and `AboutFocusTest` found no fault on the
+nearest paths a person can take. Three times in one run, it brought up the keyboard in a Settings sheet, went Home
+and back, turned the phone, cancelled the sheet, left Settings by its ←, then pressed Back on About and on Help. So
+this came from the test (its own ComponentActivity ending), not the app.
 
 ## 2026-12-15: job and source removal
 

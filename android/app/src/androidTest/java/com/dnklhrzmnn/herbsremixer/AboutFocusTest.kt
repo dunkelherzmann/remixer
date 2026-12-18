@@ -27,6 +27,9 @@ class AboutFocusTest {
     private val pkg = context.packageName
 
     @After fun tearDown() {
+        // A failed check can leave a dialog up: closed by its own control, so the next test starts at the bar.
+        device.findObject(By.text("Close"))?.click()
+        device.findObject(By.desc("Back: close Help"))?.click()
         device.unfreezeRotation()
         device.pressHome()
     }
@@ -37,13 +40,18 @@ class AboutFocusTest {
     }
 
     /**
-     * As a person would, three times in one process: the keyboard up in a Settings sheet, the phone turned (the window
-     * is made again with the keyboard up), the sheet cancelled and Settings left by its ←.
+     * As a person would, three times in one process: the keyboard up in a Settings sheet, Home and back to the app, the
+     * phone turned (the window is made again with the keyboard up), the sheet cancelled and Settings left by its ←.
      */
     @Test fun backClosesAboutAndHelpAfterTheKeyboard() {
         open()
         repeat(3) {
             tap("Menu"); tap("Settings"); tap("File naming")
+            (device.wait(Until.findObject(By.clazz("android.widget.EditText")), 10_000) ?: error("no field")).click()
+            keyboardUp()
+            device.pressHome(); settle()
+            context.startActivity(launch()); settle()
+            if (!device.hasObject(By.text("Cancel"))) tap("File naming")
             (device.wait(Until.findObject(By.clazz("android.widget.EditText")), 10_000) ?: error("no field")).click()
             keyboardUp()
             device.setOrientationLeft(); settle(); device.setOrientationNatural(); settle()
@@ -55,6 +63,8 @@ class AboutFocusTest {
         }
     }
 
+    private fun launch() = Intent(Intent.ACTION_MAIN).setClassName(pkg, "$pkg.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     private fun keyboardUp() {
         val until = SystemClock.uptimeMillis() + 10_000
         while ("mInputShown=true" !in shell("dumpsys input_method")) {
@@ -65,9 +75,7 @@ class AboutFocusTest {
 
     private fun open() {
         shell("pm grant $pkg android.permission.POST_NOTIFICATIONS")
-        context.startActivity(
-            Intent(Intent.ACTION_MAIN).setClassName(pkg, "$pkg.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        context.startActivity(launch())
         assertTrue("the app didn't open", device.wait(Until.hasObject(By.text("Queue")), 20_000))
     }
 
