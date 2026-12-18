@@ -48,9 +48,9 @@ My requests in order. Ticked once shipped.
   in part superseded by E124 (2026-12-16): the Keep/Delete files question went with it.
 - [x] After a successful job, ask whether to remove the original source file (2026-12-15). Keep the original unless I explicitly choose removal. Protect in-place edits and originals still needed by another job.
   - [x] Android
-- [ ] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
-  - [ ] Android
-  I have the local tag only. I still need to verify the published APK, checksum and instructions.
+- [x] 2026-12-16 (Android): **Push Remixer to GitHub and publish the latest APK.** Version 0.1.311 ([retired](docs/releases-retired.md)) includes a signed APK, its checksum and instructions for installing and updating, including the warning about private test builds.
+  - [x] Android
+  Published in [v0.2.2](https://github.com/dunkelherzmann/remixer/releases/tag/v0.2.2) (release 488224923), 2026-12-18: the APK, its checksum and install notes. I downloaded every file from releases/latest and all checksums matched. The APK is versionCode 200002 and is signed with the same certificate as the Pixel's 0.1.434, so it updates that copy.
 
 ## 2026-12-16
 
@@ -70,11 +70,11 @@ My requests in order. Ticked once shipped.
   - [ ] macOS
   - [ ] Windows
   Not met in RC8f (docs/recheck/RC8-desktop-look.md): Review & save centres its columns and compact Find album ends on half a row (RC8g).
-- [ ] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
-  I still need to verify all three published packages, their checksums and installation instructions.
+- [x] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+  Published in [v0.2.2](https://github.com/dunkelherzmann/remixer/releases/tag/v0.2.2), 2026-12-18. Each package was built on its own computer. The public install scripts verified the checksums and installed 0.2.2 on the Mac, on Linux (Flatpak) and on Windows (Program Files, all users).
 - [ ] Clear the desktop queue in one operation. Select all, deselect all or choose individual jobs.
   - [ ] Linux
   - [x] macOS
