@@ -9,6 +9,8 @@ struct Tour {
     dir: PathBuf,
     index: Arc<AtomicUsize>,
     frame: u32,
+    /// Where the pointer rests for a hover picture.
+    hover: Option<egui::Pos2>,
 }
 pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&dir)?;
@@ -29,13 +31,17 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         options,
         Box::new(move |cc| {
             configure(&cc.egui_ctx);
-            cc.egui_ctx
-                .all_styles_mut(|style| style.animation_time = 0.);
+            cc.egui_ctx.all_styles_mut(|style| {
+                style.animation_time = 0.;
+                // A hovered field's picture shows the field, not its tooltip.
+                style.interaction.tooltip_delay = f32::INFINITY;
+            });
             Ok(Box::new(Tour {
                 app: App::new(hrx_ffi::api::fake_backend()),
                 dir,
                 index: Default::default(),
                 frame: 0,
+                hover: None,
             }))
         }),
     )?;
@@ -44,7 +50,10 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
 impl eframe::App for Tour {
     fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
         input.events.clear();
-        input.events.push(egui::Event::PointerGone);
+        input.events.push(match self.hover {
+            Some(at) => egui::Event::PointerMoved(at),
+            None => egui::Event::PointerGone,
+        });
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let screens = [
@@ -59,11 +68,13 @@ impl eframe::App for Tour {
             ("split", Page::Job(2), Some(Step::Split)),
             ("manual", Page::Job(2), Some(Step::Split)),
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
+            ("manual-hover", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
             ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
             ("settings", Page::Settings, None),
+            ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
             ("settings-matching", Page::Settings, None),
             ("settings-network", Page::Settings, None),
@@ -116,6 +127,21 @@ impl eframe::App for Tour {
         }
         #[cfg(not(target_os = "macos"))]
         ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
+        // A field the tour hovers or focuses, where the screen drew it in its first frame.
+        let field = |key: &str| {
+            ui.data(|d| {
+                d.get_temp::<(egui::Id, egui::Rect)>(egui::Id::unique(("picture-field", key)))
+            })
+        };
+        self.hover = (name == "manual-hover")
+            .then(|| field("manual-end"))
+            .flatten()
+            .map(|(_, rect)| rect.center());
+        if name == "settings-focus" {
+            if let Some((id, _)) = field("output-folder") {
+                ui.memory_mut(|m| m.request_focus(id));
+            }
+        }
         self.app.page = page;
         self.app.job.step = step;
         self.app.job.manual_picture(

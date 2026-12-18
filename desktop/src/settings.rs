@@ -46,8 +46,10 @@ fn files(ui: &mut Ui, s: &mut Settings) {
         egui::RichText::new("Output folder inside your home folder").family(super::emphasis()),
     );
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut s.output_folder).desired_width(300.))
+        let field = ui
+            .add(egui::TextEdit::singleline(&mut s.output_folder).desired_width(300.))
             .labelled_by(folder.id);
+        crate::theme::picture_field(ui, "output-folder", &field);
         if ui.button("Choose Folder…").clicked() {
             if let Some(base) = directories::BaseDirs::new() {
                 if let Some(folder) = rfd::FileDialog::new()

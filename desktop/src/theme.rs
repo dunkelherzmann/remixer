@@ -1,7 +1,7 @@
 //! Platform colours and type shared with Herb's Download Manager.
 use super::*;
 use egui::theme::{DefaultStyle, StyleProvider};
-use egui::widget_style::{StyleArgs, TextEditStyle};
+use egui::widget_style::{ButtonStyle, StyleArgs, TextEditStyle, WidgetState};
 use egui::{pos2, vec2, Color32, Stroke};
 
 // Keep the installed sans faces and egui's symbols as fallbacks for track names.
@@ -88,30 +88,61 @@ pub(super) fn configure(ctx: &egui::Context) {
 
 fn styles(ctx: &egui::Context) {
     ctx.all_styles_mut(apply);
-    ctx.add_widget_theme(Fields);
+    ctx.add_widget_theme::<TextEditStyle>(Fields);
+    ctx.add_widget_theme::<ButtonStyle>(Fields);
 }
 
 /// Text fields get the outline; buttons keep their borderless capsules, though egui draws both
-/// frames from the same widget visuals.
+/// frames from the same widget visuals. Number values (egui's DragValue, drawn as a button until
+/// clicked) look like the text fields they turn into.
 struct Fields;
+
+impl Fields {
+    /// The field's frame: the separator outline in light mode (none in dark, where the fill sets the
+    /// field apart from buttons), and the accent, 2 pt, while it has the keyboard, as Herb's Download
+    /// Manager draws a focused field.
+    fn frame(style: &egui::Style, state: WidgetState, frame: &mut egui::Frame) {
+        let p = palette(style.visuals.dark_mode);
+        let stroke = if state == WidgetState::Active {
+            Stroke::new(2., p.primary)
+        } else if style.visuals.dark_mode {
+            Stroke::NONE
+        } else {
+            // The separator, as Herb's Download Manager outlines its fields (widgets::field_in).
+            Stroke::new(1., p.separator)
+        };
+        // Keep the inner size whatever the stroke, so focusing a field doesn't move its text.
+        frame.stroke = Stroke::NONE;
+        frame.inner_margin = style.spacing.button_padding.into();
+        *frame = frame.apply_stroke_and_expansion_without_layout_shift(stroke, 0.);
+    }
+}
+
+impl StyleProvider<ButtonStyle> for Fields {
+    fn style(&mut self, args: &StyleArgs<'_>) -> ButtonStyle {
+        let mut button: ButtonStyle = DefaultStyle.style(args);
+        if args.has_class(&egui::DragValue::CLASS) {
+            let frame = &mut button.atom_layout.frame;
+            frame.fill = args.style.visuals.text_edit_bg_color();
+            frame.corner_radius = args.style.visuals.widgets.inactive.corner_radius;
+            // A pressed number is being dragged, not typed in: no focus outline.
+            let state = match args.state {
+                WidgetState::Active => WidgetState::Hovered,
+                s => s,
+            };
+            Self::frame(args.style, state, frame);
+        }
+        button
+    }
+}
 
 impl StyleProvider<TextEditStyle> for Fields {
     fn style(&mut self, args: &StyleArgs<'_>) -> TextEditStyle {
         if args.has_class(&egui::TextEdit::CLASS_READ_ONLY) {
             return DefaultStyle.style(args);
         }
-        let mut style = args.style.clone();
-        if !style.visuals.dark_mode {
-            let w = &mut style.visuals.widgets;
-            for state in [&mut w.inactive, &mut w.hovered] {
-                // The separator, as Herb's Download Manager outlines its fields (widgets::field_in).
-                state.bg_stroke = Stroke::new(1., palette(false).separator);
-            }
-        }
-        let mut field: TextEditStyle = DefaultStyle.style(&StyleArgs {
-            style: &style,
-            ..*args
-        });
+        let mut field: TextEditStyle = DefaultStyle.style(args);
+        Self::frame(args.style, args.state, &mut field.atom_layout.frame);
         // A field taller than its line keeps the text level with the labels beside it.
         field.atom_layout.align2 = Some(egui::Align2::LEFT_CENTER);
         field
@@ -171,7 +202,8 @@ fn palette(dark: bool) -> Palette {
         danger: pair(0xc42b1c, 0xff99a4),
         ink: pair(0x1a1a1a, 0xffffff),
         sheet: pair(0xf9f9f9, 0x202020),
-        field: pair(0xffffff, 0x2d2d2d),
+        // Dark: WinUI's text box fill over the content (#0B white), a step below the buttons' grey.
+        field: pair(0xffffff, 0x232323),
         stripe: pair(0xfafafa, 0x1d1d1d),
         link: pair(0x003e92, 0x99ebff),
         primary: pair(0x0067c0, 0x005fb8),
@@ -265,6 +297,14 @@ fn apply(style: &mut egui::Style) {
         state.expansion = 0.;
     }
     w.active.bg_stroke = v.selection.stroke;
+}
+
+/// Notes where a field is, so the pictures tour can hover or focus it.
+pub(super) fn picture_field(ui: &Ui, key: &'static str, r: &egui::Response) {
+    #[cfg(all(debug_assertions, feature = "pictures"))]
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique(("picture-field", key)), (r.id, r.rect)));
+    #[cfg(not(all(debug_assertions, feature = "pictures")))]
+    let _ = (ui, key, r);
 }
 
 pub(super) fn destination(
@@ -432,6 +472,56 @@ mod tests {
             "buttons stay borderless: {:?}",
             capsule.stroke
         );
+    }
+
+    #[test]
+    fn dark_fields_are_filled_apart_from_buttons_and_the_content() {
+        let p = palette(true);
+        for (other, name) in [(p.button, "button"), (p.content, "content")] {
+            let c = contrast(p.field, other);
+            assert!(c >= 1.1, "dark field vs {name}: {c:.2}");
+        }
+    }
+
+    #[test]
+    fn number_values_look_like_text_fields_and_focus_shows_the_accent() {
+        for (theme, dark) in [(egui::Theme::Light, false), (egui::Theme::Dark, true)] {
+            let ctx = egui::Context::default();
+            styles(&ctx);
+            ctx.set_theme(theme);
+            let p = palette(dark);
+            let (mut n, mut text, mut number, mut field) = (5, String::new(), None, None);
+            let focused = egui::Id::unique("focused");
+            ctx.memory_mut(|m| m.request_focus(focused));
+            let mut out = None;
+            for _ in 0..2 {
+                out = Some(crate::ui_test::frame(&ctx, vec![], &mut |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
+                        number = Some(ui.add(egui::DragValue::new(&mut n)).rect);
+                        field = Some(
+                            ui.add(egui::TextEdit::singleline(&mut text).id(focused))
+                                .rect,
+                        );
+                    });
+                }));
+            }
+            let out = out.unwrap();
+            let frame = frames(&out, number.unwrap())
+                .into_iter()
+                .find(|r| r.fill != Color32::TRANSPARENT)
+                .expect("the number's frame");
+            assert_eq!(frame.fill, p.field, "a number is filled like a field");
+            let outline = if dark { 0. } else { 1. };
+            assert_eq!(frame.stroke.width, outline, "{frame:?}");
+            if !dark {
+                assert_eq!(frame.stroke.color, p.separator);
+            }
+            let ring = frames(&out, field.unwrap())
+                .into_iter()
+                .find(|r| r.stroke.width > 0.)
+                .expect("the focused field's outline");
+            assert_eq!(ring.stroke, Stroke::new(2., p.primary));
+        }
     }
 
     #[test]
