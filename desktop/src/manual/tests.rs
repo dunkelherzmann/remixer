@@ -312,3 +312,69 @@ fn the_heading_keeps_queue_title_and_job_on_one_row_with_edit_tags_open() {
         );
     }
 }
+
+#[test]
+fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut capped = 0;
+    for (width, height) in [(1000., 560.), (1000., 470.), (1000., 430.), (1000., 400.), (720., 470.), (560., 300.)] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for _ in 0..6 {
+            frame(&ctx, vec![], &mut |ui| {
+                ui.allocate_ui(egui::vec2(width, height), |ui| {
+                    editor.show(ui, backend.as_ref()).unwrap();
+                });
+            });
+        }
+        let fit = &editor.fit;
+        match (editor.album_open, fit.cap) {
+            (Some(true), Some(cap)) => {
+                capped += 1;
+                assert!(
+                    fit.stops.iter().any(|s| (s - cap).abs() < 0.5),
+                    "{width}x{height}: cap {cap} not at a row's end {:?}",
+                    fit.stops
+                );
+            }
+            (Some(true), None) => {}
+            (Some(false), _) => assert!(fit.no_room, "{width}x{height}: folded without saying why"),
+            other => panic!("{width}x{height}: {other:?}"),
+        }
+    }
+    assert!(capped > 0, "some size caps the details");
+}
+
+#[test]
+fn file_names_show_whole_in_a_full_window() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    editor.album_open = Some(false);
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    let mut output = None;
+    for _ in 0..3 {
+        output = Some(frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(820., 640.), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        }));
+    }
+    let output = output.unwrap();
+    let mut seen = 0;
+    for song in &editor.values.songs {
+        let Some(galley) = output.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text() == song.file_name => Some(t.galley.clone()),
+            _ => None,
+        }) else {
+            continue;
+        };
+        seen += 1;
+        assert!(!galley.elided, "{} is cut short", song.file_name);
+    }
+    assert!(seen >= 3, "file names drawn");
+}

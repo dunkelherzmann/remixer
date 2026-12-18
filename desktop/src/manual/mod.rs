@@ -49,6 +49,10 @@ struct Fit {
     too_short: bool,
     cap: Option<f32>,
     row: f32,
+    /// Where each row of album fields ends, from the top of the details: the cap stops there, never mid-row.
+    stops: Vec<f32>,
+    /// Opened by hand where not even one row of fields fits above three songs: they stay folded.
+    no_room: bool,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
 }
@@ -193,7 +197,14 @@ impl Editor {
             if self.album_open.is_none() {
                 self.fit.too_short = true;
             } else {
-                self.fit.cap = Some((shown - (three - list)).max(80.));
+                let room = shown - (three - list);
+                match self.fit.stops.iter().rev().find(|&&stop| stop <= room + 0.5) {
+                    Some(&stop) => self.fit.cap = Some(stop),
+                    None => {
+                        self.album_open = Some(false);
+                        self.fit.no_room = true;
+                    }
+                }
             }
             ui.ctx().request_repaint();
         }
@@ -309,10 +320,13 @@ impl Editor {
                 )
                 .on_hover_text(if open {
                     "Fold the album details, to see more songs"
+                } else if self.fit.no_room {
+                    "Make the window taller to show the album details above three songs"
                 } else {
                     "Show the album details"
                 })
                 .clicked()
+                && !(self.fit.no_room && !open)
             {
                 self.album_open = Some(!open);
             }
@@ -330,6 +344,8 @@ impl Editor {
         if !open {
             return Ok(());
         }
+        let top = ui.min_rect().top();
+        self.fit.stops.clear();
         ui.add_space(4.);
         // The cover sits beside the fields while three of them still fit at 150 points, else above them; the fields
         // share the width left, so the form never grows wider than the window.
@@ -344,20 +360,21 @@ impl Editor {
                 })
                 .inner?;
                 ui.add_space(10.);
-                ui.vertical(|ui| self.fields(ui, gap));
+                ui.vertical(|ui| self.fields(ui, gap, top));
                 Ok(())
             })
             .inner
         } else {
             self.cover(ui, b)?;
             ui.add_space(6.);
-            self.fields(ui, gap);
+            self.fields(ui, gap, top);
             Ok(())
         }
     }
 
     /// The album fields in rows: four to a row where they fit at 170 points each, three at 150, else two.
-    fn fields(&mut self, ui: &mut Ui, gap: f32) {
+    /// `top` is where the details start: the end of each row is kept in `fit.stops`.
+    fn fields(&mut self, ui: &mut Ui, gap: f32, top: f32) {
         let room = ui.available_width();
         let columns: usize = if room >= 4. * 170. + 3. * gap {
             4
@@ -396,6 +413,7 @@ impl Editor {
                 }
             });
             ui.add_space(4.);
+            self.fit.stops.push(ui.min_rect().bottom() - top);
         }
     }
 
@@ -739,14 +757,28 @@ impl Editor {
         // The tick's cell is as wide as a checkbox is in a 24-point row.
         let fixed = 16. + 24. + 44. + 46. + 52.;
         let flex = (width - fixed - 7. * ui.spacing().item_spacing.x).max(300.);
+        // The file names always show whole where the window allows: File takes what the longest needs from Title,
+        // up to 42% of the room, and Title keeps at least a third.
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let longest = self
+            .values
+            .songs
+            .iter()
+            .map(|s| {
+                let galley = ui.painter().layout_no_wrap(s.file_name.clone(), font.clone(), Color32::WHITE);
+                galley.size().x + 4.
+            })
+            .fold(0., f32::max);
+        let file = longest.clamp(flex * 0.28, flex * 0.42);
+        let artist = flex * 0.24;
         let widths = [
             16.,
             24.,
             44.,
-            flex * 0.44,
-            flex * 0.28,
+            flex - file - artist,
+            artist,
             46.,
-            flex * 0.28,
+            file,
             52.,
         ];
         ui.horizontal(|ui| {
