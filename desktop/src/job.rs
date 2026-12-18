@@ -2046,7 +2046,8 @@ mod tests {
                 ..Default::default()
             };
             let mut output = ctx.run_ui(input, |ui| {
-                ui.set_max_size(vec2(680., 385.));
+                // The job view's room in the smallest window (760 by 520), as the compact pictures measure it.
+                ui.set_max_size(vec2(728., 420.));
                 assert!(view.show(ui, backend.as_ref(), None, 2).unwrap().is_none());
             });
             output.textures_delta.clear();
@@ -2066,7 +2067,7 @@ mod tests {
                     if text.galley.text() == button {
                         let bounds = text.visual_bounding_rect();
                         assert!(
-                            bounds.right() < 680. && bounds.bottom() < 385.,
+                            bounds.right() < 728. && bounds.bottom() < 420.,
                             "{button}: {bounds:?}"
                         );
                         found = true;
@@ -2107,7 +2108,7 @@ mod tests {
                         ..Default::default()
                     },
                     |ui| {
-                        ui.set_max_size(vec2(680., 480.));
+                        ui.set_max_size(vec2(728., 480.));
                         view.show(ui, backend.as_ref(), None, id).unwrap();
                     },
                 );
