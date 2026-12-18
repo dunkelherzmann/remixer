@@ -296,7 +296,8 @@ impl JobView {
                     line(
                         &mut columns[1],
                         &format!(
-                            "{count} tracks · {}",
+                            "{} · {}",
+                            crate::quantity(count as u32, "track", "tracks"),
                             total.map(time).unwrap_or_else(|| "—".into())
                         ),
                         15.,
@@ -386,9 +387,15 @@ impl JobView {
         let mut apply = None;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if fits {
-                if crate::primary(ui, &format!("Split into {count} tracks"))
-                    .on_hover_text("Review the new cuts. Undo restores the previous cuts.")
-                    .clicked()
+                if crate::primary(
+                    ui,
+                    &format!(
+                        "Split into {}",
+                        crate::quantity(count as u32, "track", "tracks")
+                    ),
+                )
+                .on_hover_text("Review the new cuts. Undo restores the previous cuts.")
+                .clicked()
                 {
                     apply = Some(true);
                 }

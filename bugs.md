@@ -50,8 +50,8 @@ Bug reports, in order. Ticked once fixed.
 - [x] The Pixel test script can miss an existing install when Android returns an empty package path. Require a successful package inventory before installing or cleaning up a test copy.
   - [x] Android
 
-- [ ] The menu button shows a missing character on Windows.
-  - [ ] Windows
+- [x] The menu button shows a missing character on Windows.
+  - [x] Windows
 
 - [ ] Building a Flatpak against the Linux host can link a newer libc than the runtime provides.
   - [ ] Linux
@@ -78,10 +78,10 @@ Bug reports, in order. Ticked once fixed.
   - [x] macOS
   - [ ] Windows
   superseded by E124 (stop keeping History).
-- [ ] The first desktop window clipped tag details and lacked the planned tables, artwork, queue progress, pin and action placement. Dark release text was hard to read.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+- [x] The first desktop window clipped tag details and lacked the planned tables, artwork, queue progress, pin and action placement. Dark release text was hard to read.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
 - [ ] The Linux picker test could interrupt the desktop document portal. Give it a private runtime directory.
   - [ ] Linux
   I verified a private runtime with a test double. I still need a live Linux picker run.
@@ -280,10 +280,10 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] Headings and labels look too similar to body text. Artist and settings details are small and About omits the app icon.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+- [x] Headings and labels look too similar to body text. Artist and settings details are small and About omits the app icon.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
 - [ ] Dragging the corner of a wide split warning sets the cursor instead of moving the point.
   - [ ] Linux
   - [x] macOS
@@ -343,8 +343,8 @@ Bug reports, in order. Ticked once fixed.
   - [x] Android
 - [x] Android counts picks as files and some selection actions are too small or hard to read.
   - [x] Android
-- [ ] On Windows the Keep originals button needs visible focus.
-  - [ ] Windows
+- [x] On Windows the Keep originals button needs visible focus.
+  - [x] Windows
 - [x] Android Help still describes three import choices and counts jobs. The queue selection icon lacks a long-press explanation.
   - [x] Android
 - [x] One unreadable document in an Android provider folder can block readable songs.
@@ -367,22 +367,24 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] At 760 by 520 the Split toolbar wraps and Review Release falls below the visible window.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
-- [ ] History can lose its headings and clip the first job in the Mac window tour.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+- [x] At 760 by 520 the Split toolbar wraps and Review Release falls below the visible window.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] History can lose its headings and clip the first job in the Mac window tour.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+  superseded by E124 (2026-12-16): no History.
 - [ ] A single output says Wrote 1 files. History also uses plurals for one track or entry.
-  - [ ] Linux
-  - [ ] macOS
+  - [x] Linux
+  - [x] macOS
   - [ ] Windows
-- [ ] Disabled selection controls in light mode have 3.14 to 1 contrast on the Mac.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+  Windows not checked in RC8 (docs/recheck/RC8-desktop-look.md); the History clause is superseded by E124.
+- [x] Disabled selection controls in light mode have 3.14 to 1 contrast on the Mac.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
 - [ ] Forgotten Gods stays at six tracks after choosing the 11-track release. Restored points and Detect Silence can block the new timing plan.
   - [ ] Linux
   - [x] macOS
@@ -391,8 +393,9 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] The compact Windows Release view clips the first alternative above the footer.
-  - [ ] Windows
+- [x] The compact Windows Release view clips the first alternative above the footer.
+  - [x] Windows
+  superseded by E120 (2026-12-16): the alternatives moved into the Other Releases… menu.
 - [ ] A restored album without a new match score shows Best match and 0/100. Label it as a saved choice.
   - [ ] Linux
   - [x] macOS
@@ -430,10 +433,10 @@ Bug reports, in order. Ticked once fixed.
 - [ ] The Linux window test can exit with Directory not empty during temporary session cleanup after both input checksums pass. The same binary passed on retry.
   - [ ] Linux
   I simulated delayed unmounts. I still need a live Linux session cleanup check.
-- [ ] Desktop navigation hides the way back from a job. Its colours, type and window layout differ from my other apps.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
+- [x] Desktop navigation hides the way back from a job. Its colours, type and window layout differ from my other apps.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
 - [ ] A recording can jump back to album matching after checking cuts or skip straight to tags when keeping cuts. The next step is unclear.
   - [ ] Linux
   - [x] macOS
@@ -452,12 +455,12 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] The open job loses the Queue highlight and the footer omits write status.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
-- [ ] Selected cut text fades below readable contrast on compact Linux.
-  - [ ] Linux
+- [x] The open job loses the Queue highlight and the footer omits write status.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] Selected cut text fades below readable contrast on compact Linux.
+  - [x] Linux
 - [x] Android Queue and Next controls under the wizard steps measure less than 48 dp.
   - [x] Android
 - [ ] Returning to the same album can switch Tracklist only back to audio output.
@@ -478,13 +481,13 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [x] macOS
   - [ ] Windows
-- [ ] The compact toolbar loses the active Queue colour inside a job.
-  - [ ] Linux
-  - [ ] macOS
-  - [ ] Windows
-- [ ] Selected cuts need higher contrast even without a fade in the compact table.
-  - [ ] Linux
-  - [ ] macOS
+- [x] The compact toolbar loses the active Queue colour inside a job.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] Selected cuts need higher contrast even without a fade in the compact table.
+  - [x] Linux
+  - [x] macOS
 - [ ] Back from tag review jumps to the first flagged cut instead of keeping the listening position.
   - [ ] Linux
   - [x] macOS
@@ -601,3 +604,5 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [x] Windows
+- [ ] 2026-12-18 (Linux): **Compact Split cuts the selected cut row at the list's bottom edge.** *Found in testing* (RC8 re-check): at 760 by 520 the selected row's descenders fall below the list, and at full size the last row is cut mid-line with no fade, unlike the other tables. Board piece RC8c-desktop-split-whole-rows.
+  - [ ] Linux
