@@ -186,6 +186,10 @@ any segment's recordings appear on, from:
 - AcoustID: at most 3 requests a second, with the app's key [R]. From 2027-01-01 AcoustID asks for a user key for
   lookups [R]; what that means for an app is **unproved** (§13). Settings has a field for the user's own AcoustID
   API key (AcoustID Settings ▸ API key, Picard's wording).
+- Every build carries the app's AcoustID application key, on the phone and on the desktop, my own installs and public
+  releases alike: AcoustID app keys are meant to ship inside apps, as Picard's does (my decision of 2026-12-18). It comes
+  from a key file outside the repo at build time (a repository secret on GitHub) and never enters the repo, a log or
+  a test. No other private key goes into a build.
 - MusicBrainz: at most 1 request a second, with a proper User-Agent naming the app and its version [R].
 - Cover Art Archive: no rate limit [R]; images at 250, 500 or 1200 px, or the original.
 - All requests go through one queue that keeps these limits (§8), retries on a timeout, a dropped connection or a busy server (503, 502, 504, 429) with growing waits,
