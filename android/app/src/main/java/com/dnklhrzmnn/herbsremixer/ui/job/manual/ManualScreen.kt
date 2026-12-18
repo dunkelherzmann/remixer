@@ -9,12 +9,12 @@ import kotlinx.coroutines.Dispatchers
 
 /** Edit Tags for job [jobId] on the app's backend, a full screen with ←; Apply, ← and Cancel go back to the job. */
 @Composable
-fun ManualScreen(jobId: String, nav: Navigator) {
+fun ManualScreen(jobId: String, nav: Navigator, search: Boolean = false) {
     val id = jobId.toULongOrNull()
     if (id == null) {
         LaunchedEffect(Unit) { nav.back() }
         return
     }
     val source = remember(id) { BackendManual(CoreLink.backend, id) }
-    ManualEditor(source, Dispatchers.IO, onDone = { nav.back() })
+    ManualEditor(source, Dispatchers.IO, onDone = { nav.back() }, startView = if (search) ManualView.SEARCH else ManualView.FORM)
 }

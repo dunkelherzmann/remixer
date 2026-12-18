@@ -1,0 +1,712 @@
+package com.dnklhrzmnn.herbsremixer.ui.job.manual
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dnklhrzmnn.herbsremixer.R
+import com.dnklhrzmnn.herbsremixer.core.CoverSize
+import com.dnklhrzmnn.herbsremixer.core.DraftField
+import com.dnklhrzmnn.herbsremixer.core.Edition
+import com.dnklhrzmnn.herbsremixer.core.EditionTrack
+import com.dnklhrzmnn.herbsremixer.core.ManualSong
+import com.dnklhrzmnn.herbsremixer.core.Song
+import com.dnklhrzmnn.herbsremixer.core.TrackPair
+import com.dnklhrzmnn.herbsremixer.core.TrackRef
+import com.dnklhrzmnn.herbsremixer.theme.Remixer
+import com.dnklhrzmnn.herbsremixer.ui.failureText
+import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
+import kotlinx.coroutines.launch
+
+// ---- pieces the three screens share
+
+@Composable
+private fun ScreenTop(title: String, subtitle: String, onBack: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.job_back))
+        }
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontSize = 14.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Cancel and the screen's own action, at the thumb; [note] above them says what failed, with Try Again. */
+@Composable
+private fun ThumbBar(
+    cancelTip: String, ok: String, okTip: String, okEnabled: Boolean, onCancel: () -> Unit, onOk: () -> Unit,
+    note: String? = null, onRetry: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    HorizontalDivider(color = scheme.outlineVariant)
+    note?.let {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(it, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Remixer.colors.warn)
+            onRetry?.let { r -> TextButton(onClick = r, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_try_again), fontWeight = FontWeight.Bold) } }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val cancel = stringResource(R.string.manual_cancel)
+        FilledTonalButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
+            Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        Button(onClick = onOk, enabled = okEnabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$ok: $okTip" }) {
+            Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(ok, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The submitted terms in one line; ✎ opens them again. */
+@Composable
+private fun FoldedTerms(line: String, onEdit: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val edit = stringResource(R.string.manual_edit_terms)
+    val tip = stringResource(R.string.manual_edit_terms_tip)
+    Row(
+        Modifier.fillMaxWidth().background(scheme.surfaceContainer).heightIn(min = 48.dp).clickable(onClick = onEdit)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        Text(line, Modifier.weight(1f).padding(start = 12.dp), fontSize = 15.sp, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) { Icon(Icons.Outlined.Edit, "$edit: $tip") }
+    }
+}
+
+@Composable
+private fun ThumbBox(thumb: Thumb?, size: Dp, description: String? = null) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    Box(Modifier.size(size).clip(shape).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, shape)) {
+        if (thumb is Thumb.Got) Image(thumb.image, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+private const val SEP = " · "
+
+@Composable
+private fun barcode(e: Edition) = e.barcode?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.manual_barcode, it) }
+    ?: stringResource(R.string.manual_no_barcode)
+
+@Composable
+private fun discsTracks(discs: Int, tracks: Int) =
+    pluralStringResource(R.plurals.manual_discs, discs, discs) + SEP + pluralStringResource(R.plurals.manual_track_count, tracks, tracks)
+
+/** Country, year, format, then label and catalogue number: the edition's bar line. */
+private fun editionFacts(e: Edition) = listOfNotNull(
+    e.country, e.year?.toString(), e.format,
+    listOfNotNull(e.label, e.catalogNumber).joinToString(" ").ifEmpty { null },
+).joinToString(SEP)
+
+// ---- Search MusicBrainz: the terms, then the results
+
+/** Search MusicBrainz (layout.md, Android 11-12; frames 6-7). */
+@Composable
+internal fun SearchScreen(
+    model: SearchModel, subtitle: String, onBack: () -> Unit, onOpen: (String) -> Unit, onSearched: () -> Unit = {},
+) {
+    val scheme = MaterialTheme.colorScheme
+    val res = LocalContext.current.resources
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    BackHandler { onBack() }
+    val folded by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    Surface(Modifier.fillMaxSize(), color = scheme.background) {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            ScreenTop(stringResource(R.string.manual_search), subtitle, onBack)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 16.dp)) {
+                    item(key = "terms") { Terms(model) { model.search(onLink = onOpen) { onSearched() } } }
+                    item(key = "count") {
+                        val q = model.submitted
+                        val line = when {
+                            model.busy -> stringResource(R.string.manual_searching)
+                            model.failure != null -> failureText(model.failure!!, res)
+                            q == null -> null
+                            model.total == 0 -> stringResource(R.string.manual_no_results, model.termsLine())
+                            else -> {
+                                val found = if (q.song.isNotEmpty()) pluralStringResource(R.plurals.manual_songs_found, model.total, model.total)
+                                    else pluralStringResource(R.plurals.manual_releases, model.total, model.total)
+                                found + SEP + stringResource(R.string.manual_page, model.page + 1, model.pages())
+                            }
+                        }
+                        line?.let {
+                            val bad = model.failure != null || (q != null && !model.busy && model.total == 0)
+                            Text(it, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 6.dp), fontSize = 14.sp,
+                                color = if (bad) Remixer.colors.warn else scheme.onSurfaceVariant, fontWeight = if (bad) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                    items(model.shown(), key = { h -> when (h) { is Hit.Ed -> "e:" + h.e.id; is Hit.Rec -> "s:" + h.s.recordingId } }) { h ->
+                        when (h) {
+                            is Hit.Ed -> {
+                                LaunchedEffect(h.e.id) { model.thumb(h.e.id) }
+                                EditionCard(h.e, model.thumbs[h.e.id], selected = h.e.id == model.opened) { onOpen(h.e.id) }
+                            }
+                            is Hit.Rec -> SongCard(h.s, onOpen)
+                        }
+                    }
+                }
+                if (folded) FoldedTerms(model.termsLine()) { scope.launch { list.animateScrollToItem(0) } }
+            }
+            if (model.total > 0) {
+                HorizontalDivider(color = scheme.outlineVariant)
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = { model.goTo(model.page - 1); scope.launch { list.scrollToItem(1) } },
+                        enabled = model.page > 0 && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.manual_previous), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                    FilledTonalButton(onClick = { model.goTo(model.page + 1); scope.launch { list.scrollToItem(1) } },
+                        enabled = model.page + 1 < model.pages() && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.manual_next_page), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Terms(model: SearchModel, onSearch: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val go = KeyboardActions(onSearch = { if (model.canSearch()) onSearch() })
+    val keys = KeyboardOptions(imeAction = ImeAction.Search)
+    val optional: @Composable () -> Unit = { Text(stringResource(R.string.manual_optional), fontStyle = FontStyle.Italic, color = scheme.onSurfaceVariant) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(model.artist, { model.artist = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.manual_artist), maxLines = 1) },
+                singleLine = true, keyboardOptions = keys, keyboardActions = go)
+            OutlinedTextField(model.album, { model.album = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.manual_album), maxLines = 1) },
+                singleLine = true, keyboardOptions = keys, keyboardActions = go)
+        }
+        Spacer(Modifier.size(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(model.song, { model.song = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.manual_song_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
+            OutlinedTextField(model.code, { model.code = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.manual_code), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
+        }
+        Text(stringResource(R.string.manual_link_line), Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), fontSize = 13.sp, color = scheme.onSurfaceVariant)
+        Button(onClick = onSearch, enabled = model.canSearch(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.manual_search_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** One edition with the desktop's columns as lines; "No barcode" where it has none. */
+@Composable
+private fun EditionCard(e: Edition, thumb: Thumb?, selected: Boolean, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    val tip = stringResource(R.string.manual_open_edition_tip)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(shape)
+            .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
+            .border(if (selected) 1.5.dp else 0.8.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
+            .clickable(onClickLabel = tip, onClick = onOpen).padding(12.dp),
+    ) {
+        ThumbBox(thumb, 48.dp)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(e.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val dim = Modifier.padding(top = 1.dp)
+            Text(listOfNotNull(e.artist.ifEmpty { null }, e.year?.toString(), e.country).joinToString(SEP), dim, fontSize = 14.sp, color = scheme.onSurfaceVariant)
+            Text(listOfNotNull(e.format, e.label, e.catalogNumber ?: stringResource(R.string.manual_no_number)).joinToString(SEP), dim,
+                fontSize = 14.sp, color = scheme.onSurfaceVariant)
+            Text(barcode(e), dim, fontSize = 14.sp, color = scheme.onSurfaceVariant)
+            Text(discsTracks(e.discs.toInt(), e.tracks.toInt()), dim, fontSize = 14.sp, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A song-title result: the recording, then each edition it is on; a tap opens that edition. */
+@Composable
+private fun SongCard(s: Song, onOpen: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    val tip = stringResource(R.string.manual_open_edition_tip)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(shape).background(scheme.surfaceContainerLow)
+            .border(0.8.dp, scheme.outlineVariant, shape).padding(vertical = 8.dp),
+    ) {
+        Text(listOfNotNull(s.title, s.artist.ifEmpty { null }, s.lengthMs?.let { clock(it) }).joinToString(SEP),
+            Modifier.padding(horizontal = 12.dp), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+        s.appearances.forEach { a ->
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = tip) { onOpen(a.releaseId) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Text(listOfNotNull(a.releaseTitle, a.year?.toString(), a.country, a.format).joinToString(SEP), fontSize = 14.sp, color = scheme.onSurface)
+                Text(stringResource(R.string.manual_on_disc, a.disc.toInt(), a.number), fontSize = 13.sp, color = scheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+// ---- the edition: its tracks paired with my songs, then Import
+
+/** A line of the edition's list: a release track (with the song paired to it, if any), or a song with no track. */
+private sealed interface Line {
+    data class Track(val disc: Int, val discs: Int, val t: EditionTrack, val pair: TrackPair?) : Line
+    data class Lone(val pair: TrackPair) : Line
+    data class Disc(val n: Int, val title: String?) : Line
+}
+
+/** Release order, with each song that has no track kept in place: after the track the song before it is paired with. */
+private fun lines(v: com.dnklhrzmnn.herbsremixer.core.EditionView, pairs: List<TrackPair>): List<Line> {
+    val byTrack = pairs.filter { it.track != null }.associateBy { it.track!!.id }
+    val after = mutableMapOf<String?, MutableList<TrackPair>>()
+    var anchor: String? = null
+    for (p in pairs) {
+        if (p.track != null) anchor = p.track!!.id else after.getOrPut(anchor) { mutableListOf() } += p
+    }
+    val out = mutableListOf<Line>()
+    after[null]?.forEach { out += Line.Lone(it) }
+    for (d in v.discs) {
+        if (v.discs.size > 1) out += Line.Disc(d.position.toInt(), d.title)
+        for (t in d.tracks) {
+            out += Line.Track(d.position.toInt(), v.discs.size, t, byTrack[t.id])
+            after[t.id]?.forEach { out += Line.Lone(it) }
+        }
+    }
+    return out
+}
+
+/** The edition (layout.md, Android 13-15; frames 8-9). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun EditionScreen(
+    model: SearchModel, songs: List<ManualSong>, onBack: () -> Unit, onCancel: () -> Unit, onApply: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val res = LocalContext.current.resources
+    BackHandler { onBack() }
+    val v = model.edition
+    val pairing = model.pairing
+    var pickFor by remember { mutableStateOf<ManualSong?>(null) }
+    var songFor by remember { mutableStateOf<Line.Track?>(null) }
+    var showing by remember { mutableStateOf(false) }
+    fun song(p: TrackPair?) = p?.let { pp -> songs.firstOrNull { it.source == pp.source } }
+    Surface(Modifier.fillMaxSize(), color = scheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenTop(v?.edition?.title ?: stringResource(R.string.manual_search), v?.edition?.let { editionFacts(it) } ?: model.termsLine(), onBack)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                if (v == null || pairing == null) {
+                    item(key = "loading") {
+                        val f = model.editionFailure
+                        Text(if (f != null) failureText(f, res) else stringResource(R.string.manual_loading_tracklist),
+                            Modifier.padding(20.dp), fontSize = 15.sp, color = if (f != null) Remixer.colors.warn else scheme.onSurfaceVariant)
+                    }
+                } else {
+                    val e = v.edition
+                    item(key = "head") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val thumb = model.thumbs[e.id]
+                            ThumbBox(thumb, 60.dp, stringResource(R.string.manual_cover))
+                            Column(Modifier.padding(start = 14.dp)) {
+                                Text(listOfNotNull(e.artist.ifEmpty { null }, discsTracks(e.discs.toInt(), e.tracks.toInt())).joinToString(SEP),
+                                    fontSize = 15.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                                Text(barcode(e), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+                                when (thumb) {
+                                    is Thumb.Got -> Text(stringResource(R.string.manual_cover), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+                                    Thumb.None -> Text(stringResource(R.string.manual_no_front), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+                                    else -> {}
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = scheme.outlineVariant)
+                        val paired = pairing.pairs.count { it.track != null }
+                        Text(stringResource(R.string.manual_paired, paired, pairing.pairs.size),
+                            Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp), fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant)
+                    }
+                    val all = lines(v, pairing.pairs)
+                    items(all.size, key = { i ->
+                        when (val l = all[i]) { is Line.Track -> "t:" + l.t.id; is Line.Lone -> "l:" + l.pair.source; is Line.Disc -> "d:${l.n}" }
+                    }) { i ->
+                        when (val l = all[i]) {
+                            is Line.Disc -> Text(listOfNotNull(stringResource(R.string.manual_disc_n, l.n), l.title).joinToString(SEP),
+                                Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            is Line.Track -> {
+                                val s = song(l.pair)
+                                if (s == null) Unpaired("${l.t.number} ${l.t.title}" + (l.t.lengthMs?.let { SEP + clock(it) } ?: ""),
+                                    stringResource(R.string.manual_no_song), stringResource(R.string.manual_pair_song)) { songFor = l }
+                                else PairedRow(l, s) { pickFor = s }
+                            }
+                            is Line.Lone -> song(l.pair)?.let { s ->
+                                Unpaired("${s.fileName}$SEP${clock(s.lengthMs)}", stringResource(R.string.manual_no_track),
+                                    stringResource(R.string.manual_pair_track)) { pickFor = s }
+                            }
+                        }
+                    }
+                    item(key = "import") { ImportChips(model) { showing = true } }
+                }
+            }
+            ThumbBar(stringResource(R.string.manual_search_cancel_tip), stringResource(R.string.manual_apply),
+                stringResource(R.string.manual_import_apply_tip), okEnabled = model.imported != null, onCancel = onCancel, onOk = onApply)
+        }
+    }
+    val tracks = v?.discs?.flatMap { d -> d.tracks.map { d.position.toInt() to it } }.orEmpty()
+    pickFor?.let { s ->
+        Choose(stringResource(R.string.manual_pair_track_title, s.fileName), onDismiss = { pickFor = null },
+            choices = tracks.map { (d, t) ->
+                (if (v!!.discs.size > 1) "$d-" else "") + "${t.number} ${t.title}" + (t.lengthMs?.let { SEP + clock(it) } ?: "")
+            } + stringResource(R.string.manual_no_track_choice),
+        ) { i ->
+            pickFor = null
+            val tr = tracks.getOrNull(i)?.let { (d, t) -> TrackRef(d.toUInt(), t.position, t.id) }
+            model.pair(s.source, tr)
+        }
+    }
+    songFor?.let { l ->
+        Choose(stringResource(R.string.manual_pair_song_title, "${l.t.number} ${l.t.title}"), onDismiss = { songFor = null },
+            choices = songs.map { "${it.fileName}$SEP${clock(it.lengthMs)}" },
+        ) { i ->
+            songFor = null
+            model.pair(songs[i].source, TrackRef(l.disc.toUInt(), l.t.position, l.t.id))
+        }
+    }
+    if (showing) model.imported?.let { imp ->
+        AlertDialog(
+            onDismissRequest = { showing = false },
+            title = { Text(stringResource(R.string.manual_replaced_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    imp.replaced.forEach { r ->
+                        val where = r.row?.let { row -> songs.firstOrNull { it.source == row }?.fileName }
+                        Text(listOfNotNull(where, fieldName(r.field)).joinToString(SEP), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                        Text(stringResource(R.string.manual_replaced_line, r.typed ?: "", r.imported), fontSize = 14.sp,
+                            color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showing = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_close)) } },
+        )
+    }
+}
+
+@Composable
+private fun fieldName(f: DraftField): String = stringResource(when (f) {
+    DraftField.ALBUM -> R.string.manual_album; DraftField.ALBUM_ARTIST -> R.string.manual_album_artist
+    DraftField.ARTIST -> R.string.manual_artist; DraftField.DATE -> R.string.manual_year; DraftField.GENRE -> R.string.manual_genre
+    DraftField.DISC -> R.string.manual_disc_number; DraftField.DISC_TOTAL -> R.string.manual_disc_count
+    DraftField.TRACK_TOTAL -> R.string.manual_tracks_on_disc; DraftField.TITLE -> R.string.manual_title_field
+    DraftField.TRACK -> R.string.manual_no
+})
+
+/** A track and the song paired with it; a tap pairs another track with the song, or none. */
+@Composable
+private fun PairedRow(l: Line.Track, s: ManualSong, onTap: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val warn = Remixer.colors.warn
+    val off = l.pair?.takeIf { it.questionable }?.lengthGapMs?.let { gap ->
+        val secs = -gap / 1000
+        (if (secs >= 0) "+" else "−") + "${kotlin.math.abs(secs)} s"
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.manual_pair_track), onClick = onTap)
+            .heightIn(min = 56.dp).padding(start = 16.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.widthIn(min = 36.dp).clip(RoundedCornerShape(6.dp)).background(scheme.surfaceVariant).padding(horizontal = 6.dp, vertical = 3.dp),
+            contentAlignment = Alignment.Center) {
+            Text(l.t.number, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(l.t.title, fontSize = 16.sp, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("↳ " + s.fileName, fontSize = 13.sp, color = if (off != null) warn else scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+            Text(l.t.lengthMs?.let { clock(it) } ?: "", fontSize = 14.sp, color = scheme.onSurfaceVariant)
+            Text(listOfNotNull(clock(s.lengthMs), off).joinToString(" "), fontSize = 13.sp,
+                color = if (off != null) warn else scheme.onSurfaceVariant, fontWeight = if (off != null) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}
+
+/** A track with no song, or a song with no track: amber, in place, with the button that pairs it. */
+@Composable
+private fun Unpaired(title: String, line: String, button: String, onPair: () -> Unit) {
+    val c = Remixer.colors
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(shape).background(c.warnBackground)
+            .border(1.dp, c.warn, shape).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.warn, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(line, fontSize = 13.sp, color = scheme.onSurfaceVariant)
+        }
+        OutlinedButton(onClick = onPair, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp),
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = scheme.background)) {
+            Text(button, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ImportChips(model: SearchModel, onShow: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        Text(stringResource(R.string.manual_import), Modifier.padding(start = 4.dp, bottom = 4.dp), fontSize = 14.sp,
+            fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (chip in Chip.entries) {
+                val on = chip in model.chips
+                FilterChip(
+                    selected = on, onClick = { model.toggle(chip) },
+                    label = { Text(stringResource(chipName(chip)), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal) },
+                    leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null,
+                )
+            }
+        }
+        val n = model.imported?.replaced?.size ?: 0
+        if (n > 0) Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(pluralStringResource(R.plurals.manual_replaces, n, n), Modifier.weight(1f), fontSize = 14.sp,
+                fontWeight = FontWeight.Bold, color = Remixer.colors.warn)
+            TextButton(onClick = onShow, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_show), fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+private fun chipName(c: Chip) = when (c) {
+    Chip.ALBUM -> R.string.manual_album; Chip.ALBUM_ARTIST -> R.string.manual_album_artist
+    Chip.TRACK_ARTIST -> R.string.manual_track_artist; Chip.YEAR -> R.string.manual_year; Chip.GENRE -> R.string.manual_genre
+    Chip.TITLES -> R.string.manual_titles; Chip.NUMBERS -> R.string.manual_numbers; Chip.DISCS -> R.string.manual_discs_chip
+    Chip.COVER -> R.string.manual_cover_chip
+}
+
+/** A list to pick one from. */
+@Composable
+private fun Choose(title: String, choices: List<String>, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                choices.forEachIndexed { i, c ->
+                    Text(c, Modifier.fillMaxWidth().clickable { onPick(i) }.heightIn(min = 48.dp).padding(vertical = 12.dp), fontSize = 15.sp)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_cancel)) } },
+    )
+}
+
+// ---- Search Cover
+
+/** What Search Cover shows for the draft's own cover. */
+data class CurrentCover(val picture: ImageBitmap?, val line: String, val facts: String?)
+
+/** Search Cover (layout.md, Android 16-19; frame 10). */
+@Composable
+internal fun CoverScreen(
+    model: SearchModel, current: CurrentCover, onBack: () -> Unit, onEditTerms: () -> Unit, onUse: () -> Unit, onRetry: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    BackHandler { onBack() }
+    LaunchedEffect(Unit) { model.readCoverSize() }
+    val editions = model.coverEditions()
+    val fronts = editions.count { model.thumbs[it.id] is Thumb.Got }
+    val subtitle = pluralStringResource(R.plurals.manual_editions, editions.size, editions.size) + SEP +
+        pluralStringResource(R.plurals.manual_with_front, fronts, fronts)
+    Surface(Modifier.fillMaxSize(), color = scheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenTop(stringResource(R.string.manual_search_cover), subtitle, onBack)
+            FoldedTerms(model.termsLine(), onEditTerms)
+            LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(key = "current") {
+                    CoverCard(stringResource(R.string.manual_current_cover), current.line, current.facts, current.picture?.let { Thumb.Got(it) } ?: Thumb.None,
+                        picked = model.coverPick == null, enabled = true, onPick = { model.coverPick = null }, onRetry = {})
+                }
+                items(editions, key = { it.id }) { e ->
+                    LaunchedEffect(e.id) { model.thumb(e.id) }
+                    val t = model.thumbs[e.id]
+                    CoverCard(listOfNotNull(e.country, e.year?.toString(), e.format).joinToString(" "), stringResource(R.string.manual_caa),
+                        if (t == Thumb.None) stringResource(R.string.manual_no_front) else null, t,
+                        picked = model.coverPick == e.id, enabled = t is Thumb.Got, onPick = { model.coverPick = e.id }, onRetry = { model.thumb(e.id) })
+                }
+                item(key = "size", span = { GridItemSpan(2) }) { EmbedAt(model) }
+            }
+            ThumbBar(stringResource(R.string.manual_cover_cancel_tip), stringResource(R.string.manual_use_cover),
+                stringResource(R.string.manual_use_cover_tip), okEnabled = !model.taking, onCancel = onBack, onOk = onUse,
+                note = if (model.takeFailed) stringResource(R.string.manual_cover_kept) else null, onRetry = if (model.takeFailed) onRetry else null)
+        }
+    }
+}
+
+@Composable
+private fun CoverCard(
+    title: String, source: String, line: String?, thumb: Thumb?, picked: Boolean, enabled: Boolean, onPick: () -> Unit, onRetry: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(if (picked) scheme.secondaryContainer else scheme.surfaceContainerLow)
+            .border(if (picked) 2.dp else 0.8.dp, if (picked) scheme.primary else scheme.outlineVariant, shape)
+            .selectable(picked, enabled = enabled, role = Role.RadioButton, onClick = onPick).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val box = RoundedCornerShape(8.dp)
+        Box(Modifier.size(104.dp).clip(box).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, box), contentAlignment = Alignment.Center) {
+            when (thumb) {
+                is Thumb.Got -> Image(thumb.image, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Thumb.None -> Text(stringResource(R.string.manual_no_picture), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = scheme.onSurfaceVariant)
+                Thumb.Failed -> Text(stringResource(R.string.manual_download_failed), Modifier.padding(6.dp), fontSize = 13.sp,
+                    textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = Remixer.colors.warn)
+                else -> {}
+            }
+        }
+        if (thumb == Thumb.Failed) TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.manual_try_again), fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.size(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            RadioButton(selected = picked, onClick = null, enabled = enabled)
+        }
+        Text(source, Modifier.fillMaxWidth(), fontSize = 13.sp, color = scheme.onSurfaceVariant)
+        line?.let {
+            val none = !enabled
+            Text(it, Modifier.fillMaxWidth(), fontSize = 13.sp, color = if (none) Remixer.colors.warn else scheme.onSurfaceVariant,
+                fontWeight = if (none) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}
+
+private fun px(s: CoverSize): Int? = when (s) { CoverSize.PX250 -> 250; CoverSize.PX500 -> 500; CoverSize.PX1200 -> 1200; CoverSize.ORIGINAL -> null }
+
+@Composable
+private fun sizeName(s: CoverSize) = px(s)?.let { stringResource(R.string.tags_px, it) } ?: stringResource(R.string.tags_original)
+
+/** Embed at: Settings' cover art size, and what it does to the picked picture. */
+@Composable
+private fun EmbedAt(model: SearchModel) {
+    val scheme = MaterialTheme.colorScheme
+    val size = model.coverSize ?: return
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.manual_embed_at), fontSize = 15.sp, color = scheme.onSurfaceVariant)
+        Spacer(Modifier.width(10.dp))
+        Box {
+            val tip = stringResource(R.string.tags_cover_tip)
+            val said = sizeName(size)
+            FilledTonalButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$said: $tip" },
+                contentPadding = PaddingValues(start = 14.dp, end = 8.dp)) {
+                Text(sizeName(size), fontSize = 15.sp)
+                Icon(Icons.Outlined.ArrowDropDown, null)
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }, containerColor = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, scheme.outlineVariant)) {
+                for (s in CoverSize.entries) DropdownMenuItem(
+                    text = { Text(sizeName(s), fontSize = 16.sp) },
+                    leadingIcon = { if (s == size) Icon(Icons.Outlined.Check, null) else Spacer(Modifier.size(24.dp)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { open = false; model.setSize(s) },
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(px(size)?.let { stringResource(R.string.manual_scaled, it) } ?: stringResource(R.string.manual_as_is),
+            Modifier.weight(1f), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+    }
+}

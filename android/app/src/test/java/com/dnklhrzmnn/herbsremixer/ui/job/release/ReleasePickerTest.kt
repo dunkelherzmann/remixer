@@ -127,6 +127,7 @@ class ReleasePickerTest {
         searching: Boolean = false, useTip: Boolean = false, reads: () -> Int = { 0 },
         work: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
         onEditTags: (() -> Unit)? = null,
+        onSearch: (() -> Unit)? = null,
     ) {
         compose.setContent {
             val base = LocalDensity.current
@@ -141,7 +142,7 @@ class ReleasePickerTest {
                         ReleasePicker(
                             source, reads = reads(), onUsed = { used++ }, browseFor = browseFor, compareOpen = compare,
                             searchingNow = searching, useTipOpen = useTip, work = work,
-                            onEditTags = onEditTags,
+                            onEditTags = onEditTags, onSearch = onSearch,
                         )
                     }
                 }
@@ -526,9 +527,12 @@ class ReleasePickerTest {
     @Test fun withNoReleasesItOffersEditTags() {
         none()
         var edits = 0
-        open(onEditTags = { edits++ })
+        var searches = 0
+        open(onEditTags = { edits++ }, onSearch = { searches++ })
         compose.onNodeWithText("Type the album once, then each title").performClick()
+        compose.onNodeWithText("Artist, album, song, barcode or link").performClick()
         assertEquals(1, edits)
+        assertEquals(1, searches)
     }
 
     @Test fun editTagsIsOfferedOnlyWhenNoReleaseIsFound() {
@@ -555,9 +559,9 @@ class ReleasePickerTest {
     private fun none() { source.view = RumoursReleases.view(picked = null, auto = false, list = emptyList()) }
     @Test fun pictureNone() { none(); open(); shot("release-none") }
     @Test fun pictureNoneDark() { none(); open(dark = true); shot("release-none-dark") }
-    @Test fun pictureNoneEditTags() { none(); open(onEditTags = {}); shot("release-none-edit-tags") }
-    @Test fun pictureNoneEditTagsLargeText() { none(); open(font = 1.3f, onEditTags = {}); shot("release-none-edit-tags-font130") }
-    @Test fun pictureNoneEditTagsDark() { none(); open(dark = true, onEditTags = {}); shot("release-none-edit-tags-dark") }
+    @Test fun pictureNoneEditTags() { none(); open(onEditTags = {}, onSearch = {}); shot("release-none-edit-tags") }
+    @Test fun pictureNoneEditTagsLargeText() { none(); open(font = 1.3f, onEditTags = {}, onSearch = {}); shot("release-none-edit-tags-font130") }
+    @Test fun pictureNoneEditTagsDark() { none(); open(dark = true, onEditTags = {}, onSearch = {}); shot("release-none-edit-tags-dark") }
     @Test fun pictureSearching() { list(); open(browseFor = 0, searching = true); shot("release-searching") }
     @Test fun pictureSearchingDark() { list(); open(dark = true, browseFor = 0, searching = true); shot("release-searching-dark") }
     @Test fun pictureUseTip() { list(); open(browseFor = 0, useTip = true); shot("release-use-tip") }

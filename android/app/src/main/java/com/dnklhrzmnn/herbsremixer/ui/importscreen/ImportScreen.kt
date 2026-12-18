@@ -353,12 +353,14 @@ fun ImportScreen(nav: Navigator, work: ImportWork? = ImportWork.app) {
             // After any Add still copying: the single worker keeps the order.
             OffMain.run({ work.start(selected) }) { if (said(it, R.string.import_start_failed).isSuccess) nav.open(Dest.Queue) }
         }
-        override fun editTags(selected: List<ULong>) {
+        override fun editTags(selected: List<ULong>) = together(selected, search = false)
+        override fun searchTags(selected: List<ULong>) = together(selected, search = true)
+        fun together(selected: List<ULong>, search: Boolean) {
             if (work == null) return
             OffMain.run({ work.startTogether(selected) }) { r ->
                 said(r, R.string.manual_start_failed).onSuccess { id ->
                     // The job under the editor, so Apply and Cancel land on it.
-                    nav.open(Dest.Queue); nav.open(Dest.Job(id.toString())); nav.open(Dest.EditTags(id.toString()))
+                    nav.open(Dest.Queue); nav.open(Dest.Job(id.toString())); nav.open(Dest.EditTags(id.toString(), search))
                 }
             }
         }

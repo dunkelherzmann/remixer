@@ -88,4 +88,92 @@
     <string name="manual_clear_checks">Clear the checks</string>
     <string name="manual_clear_checks_tip">uncheck them; Start then groups every file automatically</string>
     <string name="manual_start_failed">Edit Tags didn\'t start: %s</string>
+    <string name="manual_search">Search MusicBrainz</string>
+    <string name="manual_search_line">Artist, album, song, barcode or link</string>
+    <string name="manual_search_tip">keep the checked songs together as one album and search for their album</string>
+    <string name="manual_search_button">Search</string>
+    <string name="manual_song_title">Song title</string>
+    <string name="manual_code">Barcode or link</string>
+    <string name="manual_optional">optional</string>
+    <string name="manual_link_line">A MusicBrainz release link opens that edition.</string>
+    <string name="manual_searching">Searching MusicBrainz…</string>
+    <string name="manual_no_results">No releases for %s. Try fewer words or a barcode.</string>
+    <plurals name="manual_releases">
+        <item quantity="one">%d release</item>
+        <item quantity="other">%d releases</item>
+    </plurals>
+    <plurals name="manual_songs_found">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="manual_page">page %1$d of %2$d</string>
+    <string name="manual_edit_terms">Edit Terms</string>
+    <string name="manual_edit_terms_tip">change the search; your draft stays as it is</string>
+    <string name="manual_previous">Previous</string>
+    <string name="manual_next_page">Next page</string>
+    <string name="manual_barcode">Barcode %s</string>
+    <string name="manual_no_barcode">No barcode</string>
+    <string name="manual_no_number">No number</string>
+    <plurals name="manual_discs">
+        <item quantity="one">%d disc</item>
+        <item quantity="other">%d discs</item>
+    </plurals>
+    <plurals name="manual_track_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <string name="manual_open_edition_tip">show this edition\'s tracks beside your songs</string>
+    <string name="manual_on_disc">disc %1$d · track %2$s</string>
+    <string name="manual_loading_tracklist">Loading tracklist…</string>
+    <string name="manual_no_front">No front cover</string>
+    <string name="manual_paired">Tracks and your songs · %1$d of %2$d paired</string>
+    <string name="manual_disc_n">Disc %d</string>
+    <string name="manual_no_song">No song paired</string>
+    <string name="manual_no_track">No track for this song</string>
+    <string name="manual_pair_song">Pair Song…</string>
+    <string name="manual_pair_track">Pair Track…</string>
+    <string name="manual_pair_song_title">Song for %s</string>
+    <string name="manual_pair_track_title">Track for %s</string>
+    <string name="manual_no_track_choice">No track</string>
+    <string name="manual_import">Import</string>
+    <string name="manual_titles">Titles</string>
+    <string name="manual_numbers">Numbers</string>
+    <string name="manual_discs_chip">Discs</string>
+    <string name="manual_cover_chip">Cover</string>
+    <plurals name="manual_replaces">
+        <item quantity="one">Replaces %d value you typed</item>
+        <item quantity="other">Replaces %d values you typed</item>
+    </plurals>
+    <string name="manual_show">Show</string>
+    <string name="manual_close">Close</string>
+    <string name="manual_replaced_title">Values you typed</string>
+    <string name="manual_replaced_line">“%1$s” → “%2$s”</string>
+    <string name="manual_search_cancel_tip">go back to the draft unchanged</string>
+    <string name="manual_import_apply_tip">fill the draft with the ticked fields; nothing is written until Write Tags</string>
+    <string name="manual_search_cover">Search Cover</string>
+    <string name="manual_search_cover_tip">find this album\'s front cover in the Cover Art Archive</string>
+    <string name="manual_current_cover">Current cover</string>
+    <plurals name="manual_cover_on">
+        <item quantity="one">on %1$d of %2$d song</item>
+        <item quantity="other">on %1$d of %2$d songs</item>
+    </plurals>
+    <string name="manual_caa">Cover Art Archive</string>
+    <string name="manual_no_picture">No picture</string>
+    <string name="manual_download_failed">Download failed</string>
+    <string name="manual_try_again">Try Again</string>
+    <string name="manual_cover_kept">Download failed. Cover kept.</string>
+    <string name="manual_use_cover">Use Cover</string>
+    <string name="manual_use_cover_tip">download this picture once and use it on the ticked songs; if the download fails, the current cover stays</string>
+    <string name="manual_cover_cancel_tip">keep the current cover</string>
+    <plurals name="manual_editions">
+        <item quantity="one">%d edition</item>
+        <item quantity="other">%d editions</item>
+    </plurals>
+    <plurals name="manual_with_front">
+        <item quantity="one">%d with a front cover</item>
+        <item quantity="other">%d with a front cover</item>
+    </plurals>
+    <string name="manual_embed_at">Embed at</string>
+    <string name="manual_scaled">scaled to fit %1$d × %1$d</string>
+    <string name="manual_as_is">embedded as it is</string>
 </resources>

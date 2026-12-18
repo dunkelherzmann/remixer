@@ -143,7 +143,17 @@
   "longPress": true,
   "x": 16,
   "y": 858,
-  "w": 379,
+  "w": 165,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Search MusicBrainz: keep the checked songs together as one album and search for their album",
+  "text": "Search MusicBrainz",
+  "longPress": true,
+  "x": 189,
+  "y": 858,
+  "w": 206,
   "h": 48
  }
 ]

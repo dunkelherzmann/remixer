@@ -32,12 +32,14 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.TextButton
@@ -113,6 +115,8 @@ interface ImportActions {
     fun start(selected: List<ULong>)
     /** Edit Tags: the checked songs become one job, tagged by hand. */
     fun editTags(selected: List<ULong>) {}
+    /** Search MusicBrainz: the same, opened on the search for their album. */
+    fun searchTags(selected: List<ULong>) {}
 }
 
 /** A length as the mockups write it: 3:58, 39:54, 1:02:03. */
@@ -279,7 +283,8 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                     ) { Text(data.visuals.message) }
                 }
             }
-            if (items.isNotEmpty() && tagging != null) TagBar(selected.size) { actions.editTags(selected); tagging = null }
+            if (items.isNotEmpty() && tagging != null) TagBar(selected.size, onEdit = { actions.editTags(selected); tagging = null },
+                onSearch = { actions.searchTags(selected); tagging = null })
             else if (items.isNotEmpty()) ActionBar(all.size, selected.size,
                 onClear = { actions.clearAll { say(cleared, it) } }, onStart = { actions.start(selected) })
         }
@@ -514,26 +519,41 @@ private fun SelectionBar(count: Int, added: Int, length: String, onClose: () -> 
     }
 }
 
-/** The bar at the thumb while songs are checked: Edit Tags for them as one album. */
+/** The bar at the thumb while songs are checked: Edit Tags or Search MusicBrainz for them as one album (frame 1). */
 @Composable
-private fun TagBar(count: Int, onEdit: () -> Unit) {
+private fun TagBar(count: Int, onEdit: () -> Unit, onSearch: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     HorizontalDivider(color = scheme.outlineVariant)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val edit = stringResource(R.string.manual_title)
-        val tip = stringResource(R.string.manual_edit_tags_tip)
+        val editTip = stringResource(R.string.manual_edit_tags_tip)
         Box(Modifier.weight(1f)) {
-            Tip(edit, tip) {
-                Button(
-                    onClick = onEdit, enabled = count > 0,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$edit: $tip" },
+            Tip(edit, editTip) {
+                FilledTonalButton(
+                    onClick = onEdit, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$edit: $editTip" },
                 ) {
                     Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(edit, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(edit, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        val search = stringResource(R.string.manual_search)
+        val searchTip = stringResource(R.string.manual_search_tip)
+        Box(Modifier.weight(1.25f)) {
+            Tip(search, searchTip) {
+                Button(
+                    onClick = onSearch, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$search: $searchTip" },
+                ) {
+                    Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(search, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }

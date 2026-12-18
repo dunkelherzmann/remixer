@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
  * the Split step if a split point is flagged, else Tags).
  */
 @Composable
-fun ReleaseStep(jobId: String, onUsed: () -> Unit = {}, onEditTags: (() -> Unit)? = null) {
+fun ReleaseStep(jobId: String, onUsed: () -> Unit = {}, onEditTags: (() -> Unit)? = null, onSearch: (() -> Unit)? = null) {
     val id = jobId.toULongOrNull() ?: return
     var reads by remember { mutableIntStateOf(0) }
     DisposableEffect(id) {
@@ -24,5 +24,5 @@ fun ReleaseStep(jobId: String, onUsed: () -> Unit = {}, onEditTags: (() -> Unit)
         onDispose { watch.close() }
     }
     val source = remember(id) { BackendRelease(CoreLink.backend, id) }
-    ReleasePicker(source, WebCovers, reads = reads, work = Dispatchers.IO, onUsed = onUsed, onEditTags = onEditTags)
+    ReleasePicker(source, WebCovers, reads = reads, work = Dispatchers.IO, onUsed = onUsed, onEditTags = onEditTags, onSearch = onSearch)
 }

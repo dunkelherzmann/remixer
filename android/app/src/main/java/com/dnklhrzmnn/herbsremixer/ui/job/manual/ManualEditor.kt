@@ -142,6 +142,7 @@ fun ManualEditor(
     onDone: () -> Unit = {},
     openRow: Int? = null,
     menuFor: Shared? = null,
+    startView: ManualView = ManualView.FORM,
 ) {
     var loaded by remember { mutableStateOf<Result<Pair<ManualDraft, ManualValues>>?>(null) }
     var longFile by remember { mutableStateOf(false) }
@@ -157,7 +158,7 @@ fun ManualEditor(
     when (val l = loaded) {
         null -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         else -> l.fold(
-            onSuccess = { (d, v) -> Editor(source, work, d, v, longFile, onDone, openRow, menuFor) },
+            onSuccess = { (d, v) -> Editor(source, work, d, v, longFile, onDone, openRow, menuFor, startView) },
             onFailure = { e ->
                 BackHandler { onDone() }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -174,7 +175,7 @@ fun ManualEditor(
 @Composable
 private fun Editor(
     source: ManualSource, work: CoroutineContext, opened: ManualDraft, first: ManualValues, longFile: Boolean,
-    onDone: () -> Unit, openRow: Int?, menuFor: Shared?,
+    onDone: () -> Unit, openRow: Int?, menuFor: Shared?, startView: ManualView,
 ) {
     val scheme = MaterialTheme.colorScheme
     val res = LocalContext.current.resources
@@ -231,7 +232,53 @@ private fun Editor(
     }
     val apply = { leave(draft, null) }
     val cancel = { leave(decode(snapshot), openedCovers[snapshot]) }
-    BackHandler { apply() }
+    var view by rememberSaveable { mutableStateOf(startView) }
+    BackHandler(enabled = view == ManualView.FORM) { apply() }
+    val search = remember { SearchModel(source, work, scope) { say(failureText(it, res)) } }
+    LaunchedEffect(Unit) { search.fill(draft, songs) }
+    val current = currentCover(source, work, draft, values, coverReads)
+
+    /** A cover from Search Cover or Import is in the draft: read the songs' values again, as after the photo picker. */
+    fun took(v: ManualValues) {
+        values = v; coverReads++
+        draft = draft.copy(cover = CoverEdit.PICKED); saved = saved.copy(cover = CoverEdit.PICKED)
+    }
+
+    /** Import's Apply: the edition's ticked fields fill the draft (kept at once), its front cover too if ticked. */
+    fun importEdition() {
+        val release = search.opened ?: return
+        val withCover = Chip.COVER in search.chips
+        val fields = search.chips.fields()
+        scope.launch {
+            withContext(work) {
+                runCatching {
+                    val imported = source.import(fields)
+                    source.save(imported.draft)
+                    val taken = withCover && runCatching { source.takeCover(release) }.getOrDefault(false)
+                    Triple(imported.draft, taken, if (taken) source.values() else null)
+                }
+            }.onSuccess { (d, taken, v) ->
+                draft = d; saved = d
+                v?.let { took(it) }
+                resets = Shared.entries.associateWith { (resets[it] ?: 0) + 1 }
+                open = null; focusOpen = false
+                view = ManualView.FORM
+                if (withCover && !taken) say(res.getString(R.string.manual_cover_kept))
+            }.onFailure { say(res.getString(R.string.manual_cant_save, failureText(it, res))) }
+        }
+    }
+
+    /** Use Cover: the picked edition's front cover, downloaded once; a failure keeps the current cover. */
+    fun useCover() {
+        val release = search.coverPick ?: run { view = ManualView.FORM; return }
+        search.taking = true; search.takeFailed = false
+        scope.launch {
+            val r = withContext(work) { runCatching { if (source.takeCover(release)) source.values() else null } }
+            search.taking = false
+            val v = r.getOrNull()
+            if (v == null) search.takeFailed = true else { took(v); view = ManualView.FORM }
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -256,6 +303,25 @@ private fun Editor(
         if (focusOpen) list.animateScrollToItem(firstRow + o)
     }
 
+    val subtitle = listOfNotNull(draft.shared.album.text() ?: fieldView(draft, songs, Shared.ALBUM).common,
+        pluralStringResource(R.plurals.manual_songs, songs.size, songs.size)).joinToString(" · ")
+    if (view != ManualView.FORM) {
+        Box(Modifier.fillMaxSize()) {
+            when (view) {
+                ManualView.SEARCH -> SearchScreen(search, subtitle,
+                    onBack = { view = if (search.forCover) ManualView.COVER else ManualView.FORM; search.forCover = false },
+                    onOpen = { id -> search.open(id); view = ManualView.EDITION },
+                    // ✎ from Search Cover: once the new search has answered, the covers show again.
+                    onSearched = { if (search.forCover) { search.forCover = false; view = ManualView.COVER } })
+                ManualView.EDITION -> EditionScreen(search, songs, onBack = { view = ManualView.SEARCH },
+                    onCancel = { view = ManualView.FORM }, onApply = { importEdition() })
+                else -> CoverScreen(search, current, onBack = { search.takeFailed = false; view = ManualView.FORM },
+                    onEditTerms = { search.forCover = true; view = ManualView.SEARCH }, onUse = { useCover() }, onRetry = { useCover() })
+            }
+            SnackbarHost(notes, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
             TopBar(draft, songs, onBack = apply)
@@ -263,8 +329,13 @@ private fun Editor(
                 LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 16.dp)) {
                     item(key = "applies") { AppliesTo(draft, songs, longFile) { choosing = true } }
                     item(key = "cover") {
-                        CoverRow(source, work, draft, values, coverReads,
+                        CoverRow(draft, values, current.picture,
                             onChoose = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            onSearch = {
+                                search.coverPick = null; search.takeFailed = false
+                                if (search.submitted == null && search.canSearch()) search.search()
+                                view = ManualView.COVER
+                            },
                             onCover = { draft = draft.copy(cover = it) })
                     }
                     for (f in listOf(Shared.ALBUM, Shared.ALBUM_ARTIST, Shared.ARTIST)) item(key = f.name) {
@@ -438,18 +509,13 @@ private fun commonCover(draft: ManualDraft, songs: List<ManualSong>): Pair<Cover
     ticked(draft, songs).mapNotNull { s -> s.cover?.let { it to s.fileId } }
         .groupBy { it.first }.maxByOrNull { it.value.size }?.let { it.key to it.value.first().second }
 
+/** The draft's cover as the editor and Search Cover show it: its picture, how many songs have it, its size. */
 @Composable
-private fun CoverRow(
-    source: ManualSource, work: CoroutineContext, draft: ManualDraft, values: ManualValues, reads: Int,
-    onChoose: () -> Unit, onCover: (CoverEdit) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
+private fun currentCover(source: ManualSource, work: CoroutineContext, draft: ManualDraft, values: ManualValues, reads: Int): CurrentCover {
     val songs = values.songs
     val on = ticked(draft, songs)
     val common = commonCover(draft, songs)
-    val withCover = on.count { it.cover != null }
     val picked = draft.cover == CoverEdit.PICKED
-    val facts = if (picked) values.pickedCover else common?.first
     val file = if (picked) null else common?.second
     var picture by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(file, picked, reads) {
@@ -459,6 +525,30 @@ private fun CoverRow(
             }
         }
     }
+    val facts = if (picked) values.pickedCover else common?.first
+    val withCover = on.count { it.cover != null }
+    val line = when {
+        picked -> stringResource(R.string.manual_cover_picked)
+        withCover == 0 -> stringResource(R.string.manual_cover_none)
+        else -> pluralStringResource(R.plurals.manual_cover_on, on.size, withCover, on.size)
+    }
+    return CurrentCover(picture, line, facts?.let { f ->
+        if (f.width > 0u) stringResource(R.string.manual_cover_facts, f.width.toInt(), f.height.toInt(), f.format) else f.format
+    })
+}
+
+@Composable
+private fun CoverRow(
+    draft: ManualDraft, values: ManualValues, picture: androidx.compose.ui.graphics.ImageBitmap?,
+    onChoose: () -> Unit, onSearch: () -> Unit, onCover: (CoverEdit) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val songs = values.songs
+    val on = ticked(draft, songs)
+    val common = commonCover(draft, songs)
+    val withCover = on.count { it.cover != null }
+    val picked = draft.cover == CoverEdit.PICKED
+    val facts = if (picked) values.pickedCover else common?.first
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val shape = RoundedCornerShape(8.dp)
@@ -497,6 +587,11 @@ private fun CoverRow(
             val tip = stringResource(R.string.manual_choose_picture_tip)
             FilledTonalButton(onClick = onChoose, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$choose: $tip" }) {
                 Text(choose, fontWeight = FontWeight.Bold)
+            }
+            val find = stringResource(R.string.manual_search_cover)
+            val findTip = stringResource(R.string.manual_search_cover_tip)
+            FilledTonalButton(onClick = onSearch, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$find: $findTip" }) {
+                Text(find, fontWeight = FontWeight.Bold)
             }
             if (draft.cover == CoverEdit.KEEP) {
                 if (withCover > 0) FilledTonalButton(onClick = { onCover(CoverEdit.REMOVE) }, modifier = Modifier.heightIn(min = 48.dp)) {

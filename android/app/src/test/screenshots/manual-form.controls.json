@@ -82,9 +82,18 @@
  },
  {
   "role": "Button",
-  "text": "Remove",
+  "label": "Search Cover: find this album's front cover in the Cover Art Archive",
+  "text": "Search Cover",
   "x": 171,
   "y": 206,
+  "w": 134,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Remove",
+  "x": 16,
+  "y": 254,
   "w": 100,
   "h": 48
  },
@@ -92,7 +101,7 @@
   "role": "Clickable",
   "text": "Album Sets 12 songs",
   "x": 16,
-  "y": 268,
+  "y": 316,
   "w": 379,
   "h": 84
  },
@@ -100,7 +109,7 @@
   "role": "Button",
   "label": "Album choices",
   "x": 347,
-  "y": 280,
+  "y": 328,
   "w": 48,
   "h": 48
  },
@@ -108,7 +117,7 @@
   "role": "Clickable",
   "text": "Album artist Keeps each song's value",
   "x": 16,
-  "y": 360,
+  "y": 408,
   "w": 379,
   "h": 84
  },
@@ -116,7 +125,7 @@
   "role": "Button",
   "label": "Album artist choices",
   "x": 347,
-  "y": 372,
+  "y": 420,
   "w": 48,
   "h": 48
  },
@@ -124,7 +133,7 @@
   "role": "Clickable",
   "text": "Track artist Keeps each song's value",
   "x": 16,
-  "y": 452,
+  "y": 500,
   "w": 379,
   "h": 84
  },
@@ -132,7 +141,7 @@
   "role": "Button",
   "label": "Track artist choices",
   "x": 347,
-  "y": 464,
+  "y": 512,
   "w": 48,
   "h": 48
  },
@@ -140,7 +149,7 @@
   "role": "Clickable",
   "text": "Year",
   "x": 16,
-  "y": 544,
+  "y": 592,
   "w": 185,
   "h": 64
  },
@@ -148,7 +157,7 @@
   "role": "Button",
   "label": "Year choices",
   "x": 153,
-  "y": 556,
+  "y": 604,
   "w": 48,
   "h": 48
  },
@@ -156,7 +165,7 @@
   "role": "Clickable",
   "text": "Genre Removes from 12",
   "x": 209,
-  "y": 544,
+  "y": 592,
   "w": 186,
   "h": 84
  },
@@ -164,7 +173,7 @@
   "role": "Button",
   "label": "Genre choices",
   "x": 347,
-  "y": 556,
+  "y": 604,
   "w": 48,
   "h": 48
  },
@@ -172,7 +181,7 @@
   "role": "Clickable",
   "text": "Disc number",
   "x": 16,
-  "y": 636,
+  "y": 684,
   "w": 121,
   "h": 64
  },
@@ -180,7 +189,7 @@
   "role": "Button",
   "label": "Disc number choices",
   "x": 89,
-  "y": 648,
+  "y": 696,
   "w": 48,
   "h": 48
  },
@@ -188,7 +197,7 @@
   "role": "Clickable",
   "text": "Disc count",
   "x": 145,
-  "y": 636,
+  "y": 684,
   "w": 121,
   "h": 64
  },
@@ -196,7 +205,7 @@
   "role": "Button",
   "label": "Disc count choices",
   "x": 218,
-  "y": 648,
+  "y": 696,
   "w": 48,
   "h": 48
  },
@@ -204,7 +213,7 @@
   "role": "Clickable",
   "text": "Tracks on disc",
   "x": 274,
-  "y": 636,
+  "y": 684,
   "w": 121,
   "h": 64
  },
@@ -212,7 +221,7 @@
   "role": "Button",
   "label": "Tracks on disc choices",
   "x": 347,
-  "y": 648,
+  "y": 696,
   "w": 48,
   "h": 48
  },
@@ -220,7 +229,7 @@
   "role": "Text",
   "text": "Tracks · 12",
   "x": 20,
-  "y": 730,
+  "y": 778,
   "w": 231,
   "h": 24
  },
@@ -228,7 +237,7 @@
   "role": "Button",
   "text": "Number from…",
   "x": 251,
-  "y": 718,
+  "y": 766,
   "w": 144,
   "h": 48
  },
@@ -236,17 +245,9 @@
   "role": "Text",
   "text": "No. 5 is used twice · track 9 has no title",
   "x": 58,
-  "y": 784,
+  "y": 832,
   "w": 267,
   "h": 24
- },
- {
-  "role": "Clickable",
-  "text": "1 Salt Road 01 salt road.flac 3:42",
-  "x": 0,
-  "y": 820,
-  "w": 411,
-  "h": 64
  },
  {
   "role": "Button",

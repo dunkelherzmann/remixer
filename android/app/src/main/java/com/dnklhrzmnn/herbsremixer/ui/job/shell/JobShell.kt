@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
@@ -133,6 +134,8 @@ interface JobActions : ExportActions {
     fun setTracklistOnly(on: Boolean)
     /** Edit Tags for this job's songs (design/manual-tagging/layout.md, Android 1). */
     fun editTags() {}
+    /** Search MusicBrainz for this job's songs (layout.md, Android 1 and 11). */
+    fun searchMusicBrainz() {}
 }
 
 /** The mounted release picker may need a decision before leaving via Next or a step label. */
@@ -326,6 +329,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
                 menu = false
                 when (what) {
                     Item.EditTags -> actions.editTags()
+                    Item.Search -> actions.searchMusicBrainz()
                     Item.Tracklist -> show(Open.Tracklist)
                     Item.Cue -> show(Open.Cue)
                     Item.Pause -> if (frame.paused) actions.resume() else actions.pause()
@@ -337,7 +341,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
     }
 }
 
-private enum class Item { EditTags, Tracklist, Cue, Pause, Cancel, Help }
+private enum class Item { EditTags, Search, Tracklist, Cue, Pause, Cancel, Help }
 
 /** ⋮ on a job's screen [18]: what acts on this job only. */
 @Composable
@@ -355,6 +359,7 @@ private fun JobMenu(expanded: Boolean, frame: JobFrame, onDismiss: () -> Unit, p
             onClick = { pick(item) },
         )
         row(Item.EditTags, Icons.Outlined.Edit, R.string.manual_title)
+        row(Item.Search, Icons.Outlined.Search, R.string.manual_search)
         HorizontalDivider()
         if (frame.longFile) {
             row(Item.Tracklist, Icons.AutoMirrored.Outlined.FormatListBulleted, R.string.job_export_tracklist)

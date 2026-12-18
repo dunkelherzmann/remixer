@@ -96,4 +96,100 @@
     <string name="manual_clear_checks">Quitar las marcas</string>
     <string name="manual_clear_checks_tip">desmárcalas; Iniciar vuelve a agrupar todos los archivos automáticamente</string>
     <string name="manual_start_failed">Editar etiquetas no se inició: %s</string>
+    <string name="manual_search">Buscar en MusicBrainz</string>
+    <string name="manual_search_line">Artista, álbum, canción, código de barras o enlace</string>
+    <string name="manual_search_tip">mantén juntas las canciones marcadas como un álbum y busca su álbum</string>
+    <string name="manual_search_button">Buscar</string>
+    <string name="manual_song_title">Título de la canción</string>
+    <string name="manual_code">Código de barras o enlace</string>
+    <string name="manual_optional">opcional</string>
+    <string name="manual_link_line">Un enlace a una publicación de MusicBrainz abre esa edición.</string>
+    <string name="manual_searching">Buscando en MusicBrainz…</string>
+    <string name="manual_no_results">No hay publicaciones para %s. Prueba con menos palabras o un código de barras.</string>
+    <plurals name="manual_releases">
+        <item quantity="one">%d publicación</item>
+        <item quantity="many">%d publicaciones</item>
+        <item quantity="other">%d publicaciones</item>
+    </plurals>
+    <plurals name="manual_songs_found">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <string name="manual_page">página %1$d de %2$d</string>
+    <string name="manual_edit_terms">Editar términos</string>
+    <string name="manual_edit_terms_tip">cambia la búsqueda; tu borrador sigue igual</string>
+    <string name="manual_previous">Anterior</string>
+    <string name="manual_next_page">Página siguiente</string>
+    <string name="manual_barcode">Código de barras %s</string>
+    <string name="manual_no_barcode">Sin código de barras</string>
+    <string name="manual_no_number">Sin número</string>
+    <plurals name="manual_discs">
+        <item quantity="one">%d disco</item>
+        <item quantity="many">%d discos</item>
+        <item quantity="other">%d discos</item>
+    </plurals>
+    <plurals name="manual_track_count">
+        <item quantity="one">%d pista</item>
+        <item quantity="many">%d pistas</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <string name="manual_open_edition_tip">muestra las pistas de esta edición junto a tus canciones</string>
+    <string name="manual_on_disc">disco %1$d · pista %2$s</string>
+    <string name="manual_loading_tracklist">Cargando la lista de pistas…</string>
+    <string name="manual_no_front">Sin portada</string>
+    <string name="manual_paired">Pistas y tus canciones · %1$d de %2$d emparejadas</string>
+    <string name="manual_disc_n">Disco %d</string>
+    <string name="manual_no_song">Ninguna canción emparejada</string>
+    <string name="manual_no_track">Ninguna pista para esta canción</string>
+    <string name="manual_pair_song">Emparejar canción…</string>
+    <string name="manual_pair_track">Emparejar pista…</string>
+    <string name="manual_pair_song_title">Canción para %s</string>
+    <string name="manual_pair_track_title">Pista para %s</string>
+    <string name="manual_no_track_choice">Ninguna pista</string>
+    <string name="manual_import">Importar</string>
+    <string name="manual_titles">Títulos</string>
+    <string name="manual_numbers">Números</string>
+    <string name="manual_discs_chip">Discos</string>
+    <string name="manual_cover_chip">Portada</string>
+    <plurals name="manual_replaces">
+        <item quantity="one">Sustituye %d valor que escribiste</item>
+        <item quantity="many">Sustituye %d valores que escribiste</item>
+        <item quantity="other">Sustituye %d valores que escribiste</item>
+    </plurals>
+    <string name="manual_show">Mostrar</string>
+    <string name="manual_close">Cerrar</string>
+    <string name="manual_replaced_title">Valores que escribiste</string>
+    <string name="manual_replaced_line">“%1$s” → “%2$s”</string>
+    <string name="manual_search_cancel_tip">vuelve al borrador sin cambios</string>
+    <string name="manual_import_apply_tip">rellena el borrador con los campos marcados; no se escribe nada hasta Escribir etiquetas</string>
+    <string name="manual_search_cover">Buscar portada</string>
+    <string name="manual_search_cover_tip">busca la portada de este álbum en Cover Art Archive</string>
+    <string name="manual_current_cover">Portada actual</string>
+    <plurals name="manual_cover_on">
+        <item quantity="one">en %1$d de %2$d canción</item>
+        <item quantity="many">en %1$d de %2$d canciones</item>
+        <item quantity="other">en %1$d de %2$d canciones</item>
+    </plurals>
+    <string name="manual_caa">Cover Art Archive</string>
+    <string name="manual_no_picture">Sin imagen</string>
+    <string name="manual_download_failed">Falló la descarga</string>
+    <string name="manual_try_again">Reintentar</string>
+    <string name="manual_cover_kept">Falló la descarga. Se mantiene la portada.</string>
+    <string name="manual_use_cover">Usar portada</string>
+    <string name="manual_use_cover_tip">descarga esta imagen una vez y úsala en las canciones marcadas; si falla la descarga, se queda la portada actual</string>
+    <string name="manual_cover_cancel_tip">mantiene la portada actual</string>
+    <plurals name="manual_editions">
+        <item quantity="one">%d edición</item>
+        <item quantity="many">%d ediciones</item>
+        <item quantity="other">%d ediciones</item>
+    </plurals>
+    <plurals name="manual_with_front">
+        <item quantity="one">%d con portada</item>
+        <item quantity="many">%d con portada</item>
+        <item quantity="other">%d con portada</item>
+    </plurals>
+    <string name="manual_embed_at">Incrustar a</string>
+    <string name="manual_scaled">ajustada a %1$d × %1$d</string>
+    <string name="manual_as_is">incrustada tal cual</string>
 </resources>

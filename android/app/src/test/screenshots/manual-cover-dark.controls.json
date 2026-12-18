@@ -1,0 +1,154 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search Cover",
+  "x": 56,
+  "y": 4,
+  "w": 126,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "10 editions · 5 with a front cover",
+  "x": 56,
+  "y": 28,
+  "w": 215,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 56,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Edit Terms: change the search; your draft stays as it is",
+  "x": 359,
+  "y": 56,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Current cover",
+  "text": "Current cover on 10 of 12 songs 600 × 600 · JPEG",
+  "x": 16,
+  "y": 114,
+  "w": 184,
+  "h": 208
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2019 CD",
+  "text": "NO 2019 CD Cover Art Archive",
+  "x": 212,
+  "y": 114,
+  "w": 183,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "text": "No picture XE 2019 Digital Media Cover Art Archive No front cover",
+  "x": 16,
+  "y": 334,
+  "w": 184,
+  "h": 232
+ },
+ {
+  "role": "RadioButton",
+  "text": "Download failed DE 2020 2×12\" Vinyl Cover Art Archive",
+  "x": 212,
+  "y": 334,
+  "w": 183,
+  "h": 256
+ },
+ {
+  "role": "Button",
+  "text": "Try Again",
+  "x": 261,
+  "y": 450,
+  "w": 86,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2021 CD",
+  "text": "NO 2021 CD Cover Art Archive",
+  "x": 16,
+  "y": 602,
+  "w": 184,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "label": "SE 2016 CD",
+  "text": "SE 2016 CD Cover Art Archive",
+  "x": 212,
+  "y": 602,
+  "w": 183,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "label": "US 2008 CD",
+  "text": "US 2008 CD Cover Art Archive",
+  "x": 16,
+  "y": 798,
+  "w": 184,
+  "h": 184
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2020 Digital Media",
+  "text": "XW 2020 Digital Media Cover Art Archive",
+  "x": 212,
+  "y": 798,
+  "w": 183,
+  "h": 208
+ },
+ {
+  "role": "Text",
+  "text": "Download failed. Cover kept.",
+  "x": 20,
+  "y": 814,
+  "w": 297,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Try Again",
+  "x": 317,
+  "y": 802,
+  "w": 86,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: keep the current cover",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Use Cover: download this picture once and use it on the ticked songs; if the download fails, the current cover stays",
+  "text": "Use Cover",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

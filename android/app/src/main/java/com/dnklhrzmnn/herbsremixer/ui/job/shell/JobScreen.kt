@@ -90,6 +90,7 @@ fun JobScreen(jobId: String, nav: Navigator) {
             fun again(call: () -> Unit) { runCatching(call); reads++ }
             override fun back() = nav.back()
             override fun editTags() = nav.open(Dest.EditTags(jobId))
+            override fun searchMusicBrainz() = nav.open(Dest.EditTags(jobId, search = true))
             override fun undo() = again { backend.undoSplit(id) }
             override fun redo() = again { backend.redoSplit(id) }
             override fun pause() = again { backend.pauseJob(id) }
@@ -117,7 +118,8 @@ fun JobScreen(jobId: String, nav: Navigator) {
     JobShell(frame, step, ::navigate, actions) { s ->
         when (s) {
             JobStep.Split -> SplitStep(jobId)
-            JobStep.Release -> ReleaseStep(jobId, onUsed = { reads++ }, onEditTags = { nav.open(Dest.EditTags(jobId)) })
+            JobStep.Release -> ReleaseStep(jobId, onUsed = { reads++ }, onEditTags = { nav.open(Dest.EditTags(jobId)) },
+                onSearch = { nav.open(Dest.EditTags(jobId, search = true)) })
             JobStep.Tags -> TagsStep(jobId, onCheckSplitPoint = { if (frame.longFile) step = JobStep.Split })
         }
     }

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -132,6 +133,7 @@ fun ReleasePicker(
     searchingNow: Boolean = false,
     useTipOpen: Boolean = false,
     onEditTags: (() -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     var view by remember { mutableStateOf(runCatching { source.candidates() }) }
     val level = remember { runCatching { source.bestMatchLevel() }.getOrDefault(85) }
@@ -282,7 +284,7 @@ fun ReleasePicker(
             else ReleaseList(
                 v, open, version, level, covers, work, artist, album, searching,
                 onArtist = { artist = it }, onAlbum = { album = it }, onSearch = { search() },
-                onOpen = { pick(it) }, onVersion = { version = it }, onEditTags = onEditTags,
+                onOpen = { pick(it) }, onVersion = { version = it }, onEditTags = onEditTags, onSearchMb = onSearch,
             )
             SnackbarHost(notes, Modifier.align(Alignment.BottomCenter)) { d ->
                 Snackbar(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), shape = RoundedCornerShape(12.dp)) {
@@ -434,7 +436,7 @@ private fun BigAnswer(v: CandidatesView, level: Int, covers: Covers, work: Corou
 }
 
 @Composable
-private fun EditTagsRow(onClick: () -> Unit) {
+private fun ByHandRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, line: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
@@ -442,10 +444,10 @@ private fun EditTagsRow(onClick: () -> Unit) {
             .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Edit, null, tint = scheme.onSurface)
+        Icon(icon, null, tint = scheme.onSurface)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(stringResource(R.string.manual_title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-            Text(stringResource(R.string.manual_release_line), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+            Text(line, fontSize = 14.sp, color = scheme.onSurfaceVariant)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant)
     }
@@ -461,7 +463,7 @@ private fun ReleaseList(
     v: CandidatesView, open: Int?, version: String?, level: Int, covers: Covers, work: CoroutineContext,
     artist: String, album: String, searching: Boolean,
     onArtist: (String) -> Unit, onAlbum: (String) -> Unit, onSearch: () -> Unit,
-    onOpen: (Int) -> Unit, onVersion: (String) -> Unit, onEditTags: (() -> Unit)? = null,
+    onOpen: (Int) -> Unit, onVersion: (String) -> Unit, onEditTags: (() -> Unit)? = null, onSearchMb: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
@@ -489,8 +491,12 @@ private fun ReleaseList(
             Spacer(Modifier.height(10.dp))
             // No release found: tag the songs by hand (manual-tagging/android.png frame 2).
             if (!searching && v.candidates.isEmpty() && onEditTags != null) {
-                EditTagsRow(onEditTags)
-                Spacer(Modifier.height(10.dp))
+                ByHandRow(Icons.Outlined.Edit, stringResource(R.string.manual_title), stringResource(R.string.manual_release_line), onEditTags)
+                Spacer(Modifier.height(8.dp))
+                onSearchMb?.let {
+                    ByHandRow(Icons.Outlined.Search, stringResource(R.string.manual_search), stringResource(R.string.manual_search_line), it)
+                    Spacer(Modifier.height(10.dp))
+                }
             }
         }
         itemsIndexed(v.candidates, key = { _, c -> c.release.id }) { i, c ->
