@@ -805,6 +805,13 @@ impl Runner {
                     continue;
                 }
                 JobState::Waiting => Need::Start,
+                // Its files were put back above; tracks tagged by hand need no lookup to write again.
+                JobState::Writing { .. }
+                    if job.manual.is_some() && job.kind == JobKind::TagTracks =>
+                {
+                    job.state = manual::ready(job);
+                    continue;
+                }
                 JobState::Writing { .. } => {
                     job.state = JobState::Failed {
                         cause: "The app stopped while writing".into(),

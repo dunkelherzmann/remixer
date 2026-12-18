@@ -3472,3 +3472,52 @@ fn a_draft_refuses_values_it_cannot_write() {
     assert!(r.set_manual_cover(id, DARK).is_ok());
     assert_eq!(r.job(id).unwrap().manual.unwrap().cover, CoverEdit::Picked);
 }
+
+#[test]
+fn a_long_file_tagged_by_hand_before_its_analysis_ends_still_gets_its_parts() {
+    let env = Env::new("manual-long");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    // Edit Tags while the analysis is still to come.
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Hand Long");
+    r.set_manual(id, d).unwrap();
+    idle(&r);
+    let job = r.job(id).unwrap();
+    assert!(job.manual.is_some());
+    let preview = r.tag_preview(id).unwrap();
+    assert!(preview.splits && !preview.tracks.is_empty());
+    assert!(preview.tracks.iter().all(|t| !t.unmatched));
+    assert_eq!(
+        r.write(id, true).unwrap().files as usize,
+        preview.tracks.len()
+    );
+    for out in wavs_in(&env.out()) {
+        assert_eq!(
+            tags::read(&out).unwrap().album.as_deref(),
+            Some("Hand Long")
+        );
+    }
+}
+
+#[test]
+fn a_hand_tagged_job_stopped_while_writing_reopens_ready_without_a_lookup() {
+    let env = Env::new("manual-writing");
+    let (r, id, _) = offline_tracks(&env);
+    r.start_manual(id, vec![]).unwrap();
+    drop(r);
+    // The app stopped mid-write (no journal left, as after its files were put back).
+    let mut store = crate::store::Store::open(&env.config().root).unwrap();
+    let mut jobs = store.queue().to_vec();
+    jobs[0].state = JobState::Writing {
+        progress: Progress { done: 0, total: 2 },
+    };
+    store.save_queue(jobs).unwrap();
+    drop(store);
+    let asked = env.fake.lookups.load(Ordering::SeqCst);
+    let r = env.runner();
+    assert_eq!(state(&r, id), JobState::ReadyToWrite);
+    assert!(!r.run_next());
+    assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
+}

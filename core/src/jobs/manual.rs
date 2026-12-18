@@ -246,12 +246,20 @@ impl Runner {
             draft.selection = selection;
         }
         check(&job, &draft)?;
-        let w = st.work(id);
-        w.gen += 1;
-        w.need = None;
-        w.retry_at = None;
         job.manual = Some(draft.clone());
-        job.state = ready(&job);
+        if job.kind == JobKind::SplitLongFile {
+            // A long file's parts come from its analysis: the queue finishes that stage, whose end settles the job
+            // as one tagged by hand (`settled`).
+            if !st.busy(id) && !st.work(id).segments.is_empty() {
+                job.state = ready(&job);
+            }
+        } else {
+            let w = st.work(id);
+            w.gen += 1;
+            w.need = None;
+            w.retry_at = None;
+            job.state = ready(&job);
+        }
         st.put(job)?;
         drop(st);
         self.changed(&[Event::Job(id), Event::Queue]);
