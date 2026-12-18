@@ -1,2 +1,0 @@
-- [x] 2026-12-18 (Linux): **A Linux build from a git worktree says version 0.2.0.** *Found in testing* (installing 992a81a): `linux/build.sh` compiles inside the Flatpak SDK sandbox, which sees only the source folder. In a git worktree `.git` points outside it, so the build couldn't count the commits and About said 0.2.0, not 0.2.27. The script now counts them on the host with `scripts/version.sh` and hands the number into the sandbox; a build from a fresh worktree on Linux now says 0.2.28, as `version.sh` does.
-  - [x] Linux
