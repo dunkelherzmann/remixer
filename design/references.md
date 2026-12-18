@@ -173,5 +173,12 @@ the measured ones (a step of the same grey ramp, or the other theme's value).
 | Faint and off (`faint`, `off`, `frame`) | `#9aa0a6`, `#bdc1c6` | `#80868b`, `#5f6368` | Derived: between secondary text and lines on the same ramp |
 | Snackbar action | `#8ab4f8` | `#0b57d0` | Derived: Material's inverse primary (dark: 4.5:1 on the light snackbar) |
 
+Desktop text fields: in light mode a 1 pt outline in the separator colour (`#e6e6e6` Mac, `#dbdbdc` Linux,
+`#e5e5e5` Windows), as Herb's Download Manager already draws its fields (`widgets::field_in`), so the two apps match.
+An empty bezeled NSTextField on macOS 27.2 (Aqua, drawn offscreen, 2026-12-17) measured `#e0e0e0`, 6 levels from the
+Mac's separator. The corner follows the buttons' 6 pt. Dark fields have no outline: their fill sets them apart, the
+manual timing table's included (its own grey outline, both themes, was removed on 2026-12-17). A field's text is
+centred in its height.
+
 Not from the Files app: the warning amber, the error red of Queue's badge (Material 3's error colours) and the
 mockups' orange note numbers, which are not part of the app.
