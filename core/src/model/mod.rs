@@ -5,12 +5,14 @@
 mod files;
 mod job;
 mod library;
+mod manual;
 mod release;
 mod settings;
 
 pub use files::*;
 pub use job::*;
 pub use library::*;
+pub use manual::*;
 pub use release::*;
 pub use settings::*;
 

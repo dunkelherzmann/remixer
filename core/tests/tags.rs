@@ -310,6 +310,7 @@ fn values() -> TagValues {
         mb_artist_ids: vec![ARTIST_1.into(), ARTIST_2.into()],
         mb_album_artist_ids: vec![ARTIST_1.into()],
         acoustid_id: Some(ACOUSTID.into()),
+        remove_front_cover: false,
     }
 }
 
@@ -1081,4 +1082,196 @@ fn an_unsynchronised_tag_is_written_and_read_back() {
         std::fs::remove_file(&file).unwrap();
     }
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+// ---------- tagging by hand (MT3): a job with no release, written and read back by mutagen ----------
+
+mod manual {
+    use super::*;
+    use hrx_core::acoustid::{AcoustIdError, Match};
+    use hrx_core::identify::{IdentifyError, Lookups};
+    use hrx_core::jobs::{Config, Outside, Runner};
+    use hrx_core::model::{
+        AddWay, AddedItem, AddedWhat, AudioFile, CoverEdit, CoverSize, FieldEdit, FileKind, Hints,
+        ManualDraft, ManualRow, RowSource,
+    };
+    use hrx_core::musicbrainz::Release;
+    use hrx_core::net::NetError;
+    use std::sync::Arc;
+
+    /// No network at all: nothing is ever identified.
+    struct Offline;
+
+    fn offline() -> IdentifyError {
+        IdentifyError::AcoustId(AcoustIdError::Net(NetError::Offline))
+    }
+
+    impl Lookups for Offline {
+        fn acoustid(&self, _: &str, _: u32) -> Result<Vec<Match>, IdentifyError> {
+            Err(offline())
+        }
+        fn release(&self, _: &str) -> Result<Release, IdentifyError> {
+            Err(offline())
+        }
+        fn search(&self, _: Option<&str>, _: Option<&str>) -> Result<Vec<Release>, IdentifyError> {
+            Err(offline())
+        }
+        fn toc_lookup(&self, _: &[u64]) -> Result<Vec<Release>, IdentifyError> {
+            Err(offline())
+        }
+    }
+
+    impl Outside for Offline {
+        fn front_cover(&self, _: &str, _: CoverSize) -> Result<Option<Vec<u8>>, IdentifyError> {
+            Err(offline())
+        }
+    }
+
+    fn job(r: &Runner, sources: &[PathBuf], first_id: u64) -> u64 {
+        let files: Vec<AudioFile> = sources
+            .iter()
+            .enumerate()
+            .map(|(n, p)| AudioFile {
+                id: first_id + n as u64,
+                uri: p.display().to_string(),
+                name: p.file_name().unwrap().to_string_lossy().into_owned(),
+                kind: FileKind::Track,
+                length_ms: 3_000,
+                hints: Hints::default(),
+            })
+            .collect();
+        let item = AddedItem {
+            id: first_id + 100,
+            way: AddWay::TagTracks,
+            label: "Tracks".into(),
+            what: AddedWhat::Tracks {
+                count: files.len() as u32,
+            },
+            length_ms: 3_000 * files.len() as u64,
+            hints: Hints::default(),
+            files,
+        };
+        r.add(&[item]).unwrap()[0]
+    }
+
+    /// Edit Tags on the job: album fields once, a title and number per file, the given cover choice.
+    fn tag_by_hand(r: &Runner, id: u64, prefix: &str, cover: Option<&[u8]>, remove: bool) {
+        r.start_manual(id, vec![]).unwrap();
+        let mut d = ManualDraft::default();
+        d.shared.album = FieldEdit::Set(format!("{prefix} Album"));
+        d.shared.date = FieldEdit::Set("2001".into());
+        d.shared.genre = FieldEdit::Set("Jazz".into());
+        for (n, f) in r.job(id).unwrap().files.iter().enumerate() {
+            let mut row = ManualRow::new(RowSource::File(f.id));
+            row.title = FieldEdit::Set(format!("{prefix} {}", n + 1));
+            row.track = FieldEdit::Set((n + 1).to_string());
+            d.rows.push(row);
+        }
+        if remove {
+            d.cover = CoverEdit::Remove;
+        }
+        r.set_manual(id, d).unwrap();
+        if let Some(c) = cover {
+            r.set_manual_cover(id, c).unwrap();
+        }
+        r.write(id, false).unwrap();
+    }
+
+    fn keys(ext: &str) -> [&'static str; 4] {
+        match ext {
+            "mp3" | "wav" => ["TIT2", "TALB", "TPE1", "TCON"],
+            "m4a" => ["©nam", "©alb", "©ART", "©gen"],
+            _ => ["TITLE", "ALBUM", "ARTIST", "GENRE"],
+        }
+    }
+
+    fn written(dir: &Path, album: &str) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if p.to_string_lossy().contains(album) {
+                    out.push(p);
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn an_album_with_no_release_tagged_by_hand_reads_back_in_every_format() {
+        let dir = scratch();
+        let names: Vec<&str> = FORMATS.iter().map(|f| f.0).collect();
+        let sources: Vec<PathBuf> = names.iter().map(|n| copy_to(&pretagged(n), &dir)).collect();
+        let before: Vec<Vec<u8>> = sources.iter().map(|p| std::fs::read(p).unwrap()).collect();
+        let r = Runner::open(
+            Config::new(dir.join("data"), dir.join("out")),
+            Arc::new(Offline),
+        )
+        .unwrap();
+        let png = picture("png", "red");
+
+        let picked = job(&r, &sources, 1_000);
+        assert!(r.run_next(), "one offline try");
+        assert!(r.tag_preview(picked).is_err(), "no release to write");
+        tag_by_hand(&r, picked, "Picked", Some(&png), false);
+        let outs = written(&dir.join("out"), "Picked Album");
+        assert_eq!(outs.len(), names.len(), "{outs:?}");
+        for out in &outs {
+            let ext = out.extension().unwrap().to_str().unwrap();
+            let dump = mutagen(out);
+            let [title, album, artist, genre] = keys(ext);
+            let one = |k: &str| dump.keys.get(k).and_then(|v| v.first().cloned());
+            assert!(
+                one(title).is_some_and(|t| t.starts_with("Picked ")),
+                "{out:?}: {dump:?}"
+            );
+            assert_eq!(one(album).as_deref(), Some("Picked Album"), "{out:?}");
+            assert_eq!(one(genre).as_deref(), Some("Jazz"), "{out:?}");
+            // A field the draft keeps stays as the file had it.
+            assert_eq!(
+                one(artist).as_deref(),
+                Some("Old Artist"),
+                "{out:?}: {dump:?}"
+            );
+            // No MusicBrainz ID is made up.
+            assert!(
+                !dump
+                    .keys
+                    .keys()
+                    .any(|k| k.to_lowercase().contains("musicbrainz")),
+                "{out:?}: {dump:?}"
+            );
+            let fronts: Vec<_> = dump.pictures.iter().filter(|p| p.0 == 3).collect();
+            assert_eq!(fronts, [&(3, sha256(&png))], "{out:?}");
+        }
+
+        // Remove takes the old front cover out of the formats that had one.
+        let covered: Vec<PathBuf> = sources
+            .iter()
+            .filter(|p| {
+                matches!(
+                    p.extension().unwrap().to_str().unwrap(),
+                    "mp3" | "flac" | "m4a"
+                )
+            })
+            .cloned()
+            .collect();
+        assert!(covered.iter().all(|p| !mutagen(p).pictures.is_empty()));
+        let removed = job(&r, &covered, 2_000);
+        tag_by_hand(&r, removed, "Plain", None, true);
+        let outs = written(&dir.join("out"), "Plain Album");
+        assert_eq!(outs.len(), covered.len(), "{outs:?}");
+        for out in &outs {
+            assert!(mutagen(out).pictures.iter().all(|p| p.0 != 3), "{out:?}");
+        }
+
+        let after: Vec<Vec<u8>> = sources.iter().map(|p| std::fs::read(p).unwrap()).collect();
+        assert!(before == after, "the originals are untouched");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

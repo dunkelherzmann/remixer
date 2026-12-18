@@ -22,7 +22,7 @@ use hrx_core::identify::{IdentifyError, Lookups, Services};
 use hrx_core::jobs::{Config, Event, JobError, Outside, Runner};
 use hrx_core::model::{
     AddWay, AddedItem, AddedWhat, AudioFile, CoverSize, Done, FileKind, Guess, HistoryEntry, Job,
-    JobKind, Settings, SplitPoint, TagPreview,
+    JobKind, ManualDraft, Settings, SplitPoint, TagPreview,
 };
 use hrx_core::musicbrainz::{self, MusicBrainz};
 use hrx_core::net::{Connectivity, Net, NetConfig, Network};
@@ -1461,6 +1461,22 @@ impl Backend for Real {
 
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError> {
         Ok(self.runner.tag_preview(job_id)?)
+    }
+
+    fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError> {
+        Ok(self.runner.start_manual(job_id, selection)?)
+    }
+
+    fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError> {
+        Ok(self.runner.set_manual(job_id, draft)?)
+    }
+
+    fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
+        Ok(self.runner.set_manual_cover(job_id, &picture)?)
+    }
+
+    fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
+        Ok(self.runner.discard_manual(job_id)?)
     }
 
     fn match_to_track(

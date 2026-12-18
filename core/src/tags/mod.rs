@@ -61,6 +61,9 @@ pub struct TagValues {
     pub mb_artist_ids: Vec<String>,
     pub mb_album_artist_ids: Vec<String>,
     pub acoustid_id: Option<String>,
+    /// Take the front cover out when no new one is given (a cover chosen by hand set to Remove).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub remove_front_cover: bool,
 }
 
 /// A field of [`TagValues`] that holds text, in the order the formats' tables list them.

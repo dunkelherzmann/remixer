@@ -21,6 +21,7 @@
 //! that was working runs again from its start (lookups are cached), and a write cut off by a kill is put back from
 //! its journal (`write.rs`). Pause All lasts while the app runs.
 
+mod manual;
 mod outputs;
 mod pipeline;
 mod publication;
@@ -321,6 +322,9 @@ impl State {
 
 /// The state a job's lookups put it in: what it waits for, or ready to write.
 fn settled(job: &Job, w: &Work) -> JobState {
+    if job.manual.is_some() {
+        return manual::ready(job);
+    }
     let Some(found) = &w.identified else {
         return JobState::NeedsYourPick {
             reason: PickReason::Release { candidates: 0 },
@@ -788,6 +792,18 @@ impl Runner {
             }
             let need = match &job.state {
                 JobState::Done { .. } | JobState::Failed { retries: false, .. } => continue,
+                // Tracks tagged by hand need no lookup; a long file's parts come from its analysis.
+                JobState::Waiting
+                | JobState::Fingerprinting { .. }
+                | JobState::LookingUp
+                | JobState::NeedsYourPick { .. }
+                | JobState::ReadyToWrite
+                | JobState::Failed { .. }
+                    if job.manual.is_some() && job.kind == JobKind::TagTracks =>
+                {
+                    job.state = manual::ready(job);
+                    continue;
+                }
                 JobState::Waiting => Need::Start,
                 JobState::Writing { .. } => {
                     job.state = JobState::Failed {
@@ -965,6 +981,7 @@ impl Runner {
                     paused: false,
                     split_points,
                     cue_titles,
+                    manual: None,
                     release_id: None,
                     album_timings: false,
                     hand_points: false,
@@ -994,6 +1011,7 @@ impl Runner {
                     paused: false,
                     split_points: Vec::new(),
                     cue_titles: None,
+                    manual: None,
                     release_id: None,
                     album_timings: false,
                     hand_points: false,
@@ -1234,11 +1252,12 @@ impl Runner {
         if job.kind == JobKind::SplitLongFile && w.segments.is_empty() {
             return Err(invalid("Wait for the current cuts to be analysed"));
         }
-        if w.identified.is_none() {
+        let draft = job.manual.as_ref().filter(|_| how != How::Tracklist);
+        if w.identified.is_none() && draft.is_none() {
             return Err(invalid("the job hasn't been identified yet"));
         }
         let release = release_of(job, w);
-        if release.is_none() && how != How::Tracklist {
+        if release.is_none() && how != How::Tracklist && draft.is_none() {
             return Err(invalid("pick a release first"));
         }
         let vinyl = job.hints.media == Some(MediaHint::Vinyl);
@@ -1247,7 +1266,7 @@ impl Runner {
         } else {
             Vec::new()
         };
-        let mut plan = write::plan(&PlanInput {
+        let input = PlanInput {
             job,
             how,
             sources: &sources,
@@ -1258,7 +1277,19 @@ impl Runner {
             numbers: &numbers,
             settings: &settings,
             output_dir: &output_dir,
-        })?;
+        };
+        let mut plan = match draft {
+            None => write::plan(&input)?,
+            Some(draft) => {
+                // A long file's parts, or a release's values for looked-up tracks, are where the draft starts.
+                let base = if how == How::Split || (release.is_some() && !w.segments.is_empty()) {
+                    Some(write::plan(&input)?)
+                } else {
+                    None
+                };
+                manual::plan(job, draft, how, base, &settings, &output_dir)?
+            }
+        };
         if library && matches!(how, How::Copies | How::Split) {
             write::fresh_paths(&mut plan)?;
         }
@@ -1278,6 +1309,7 @@ impl Runner {
             subtitle: job.subtitle.clone(),
             folder: self.shown(&plan.folder),
             cover_url: release
+                .filter(|_| job.manual.is_none())
                 .filter(|r| r.has_front_cover != Some(false))
                 .map(|r| format!("https://coverartarchive.org/release/{}/front-500", r.id)),
             cover_px: settings.cover_size.px(),
@@ -1968,7 +2000,7 @@ impl Runner {
     }
 
     fn write_inner(&self, id: Id, split_anyway: bool, verify: bool) -> Result<Written, JobError> {
-        let (plan, cover, settings, sources, prior_state) = {
+        let (plan, cover, picked, settings, sources, prior_state) = {
             let mut st = self.lock();
             let mut job = st.job(id)?;
             if !write::journal_gone(&st.root, id) {
@@ -1978,7 +2010,9 @@ impl Runner {
             }
             let ok = match &job.state {
                 JobState::ReadyToWrite => true,
-                JobState::NeedsYourPick { reason } => !matches!(reason, PickReason::Release { .. }),
+                JobState::NeedsYourPick { reason } => {
+                    job.manual.is_some() || !matches!(reason, PickReason::Release { .. })
+                }
                 _ => false,
             };
             if !ok {
@@ -2018,10 +2052,16 @@ impl Runner {
                 plan.proofs = Some(proofs);
             }
             let settings = st.store.settings().clone();
+            let picked = match (&job.manual, plan.how) {
+                (Some(draft), how) if how != How::Tracklist => {
+                    Some(manual::cover(&st.root, id, draft)?)
+                }
+                _ => None,
+            };
             let cover = job
                 .release_id
                 .as_ref()
-                .filter(|_| plan.how != How::Tracklist)
+                .filter(|_| plan.how != How::Tracklist && job.manual.is_none())
                 .map(|release| {
                     let cached = st
                         .work(id)
@@ -2044,7 +2084,7 @@ impl Runner {
                 job.files.iter().map(|f| path_of(&f.uri)).collect()
             };
             st.put(job)?;
-            (plan, cover, settings, sources, prior_state)
+            (plan, cover, picked, settings, sources, prior_state)
         };
         self.changed(&[Event::Job(id), Event::Queue]);
         // Fetch missing or resized artwork outside the queue lock. As in lookup, a missing cover is optional.
@@ -2057,6 +2097,7 @@ impl Runner {
                     .flatten()
             })
         });
+        let cover = picked.unwrap_or(cover);
         let root = self.shared.cfg.root.clone();
         let result = outputs::remember_sources(&root, id, &sources)
             .map_err(|e| (write::Journal::default(), e))
