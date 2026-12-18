@@ -387,6 +387,9 @@ pub(crate) fn cover_kind(cover: &[u8]) -> Result<&'static str, TagError> {
     }
 }
 
+#[cfg(windows)]
+mod copy_acl;
+
 /// Copies `source` to `dest` (making its folders) and tags the copy; the source is never changed. An existing
 /// `dest` is refused, and a failure leaves nothing at `dest`.
 pub fn tag_copy(
@@ -409,6 +412,9 @@ pub fn tag_copy(
     fs::create_dir_all(dir).map_err(|e| TagError::io(dir, e))?;
     let part = undo::part_path(dest);
     let mut input = crate::audio::open_regular(source).map_err(|e| TagError::io(source, e))?;
+    #[cfg(windows)]
+    let mut output = copy_acl::create(&input, &part).map_err(|e| TagError::io(&part, e))?;
+    #[cfg(not(windows))]
     let mut output = private_part(&part, true).map_err(|e| TagError::io(&part, e))?;
     let result = (|| {
         std::io::copy(&mut input, &mut output).map_err(|e| TagError::io(source, e))?;
