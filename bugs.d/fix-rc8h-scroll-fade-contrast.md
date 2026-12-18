@@ -1,0 +1,4 @@
+- [x] 2026-12-18 (Linux, macOS, Windows): **The edge fade of scrolling tables dims the edge row's text below 4.5:1 in light mode.** *Found in testing* (RC8f's design check): egui's default fade lightened text at a table's edge to about 3:1. The app now uses a lighter fade on every table, so text at the edge keeps 4.5:1 or more on every system in both themes.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows

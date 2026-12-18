@@ -264,6 +264,9 @@ fn apply(style: &mut egui::Style) {
     style.spacing.scroll.floating_width = 4.;
     style.spacing.scroll.floating_allocated_width = 8.;
     style.spacing.scroll.dormant_handle_opacity = 0.35;
+    // egui's edge fade at 0.5 lightens text touching a table's edge to about 3:1 in light mode; at 0.3 body text keeps
+    // 4.5:1 there on every system, in both themes, on the plain and the striped rows.
+    style.spacing.scroll.fade.strength = 0.3;
     let v = &mut style.visuals;
     let p = palette(v.dark_mode);
     v.disabled_alpha = if v.dark_mode { 0.55 } else { 0.70 };
@@ -581,6 +584,33 @@ mod tests {
             let v = &style.visuals;
             let ratio = contrast(selected_section(v), v.selection.bg_fill);
             assert!(ratio >= 4.5, "dark {dark}: {ratio:.2}:1");
+        }
+    }
+
+    #[test]
+    fn body_text_under_a_tables_edge_fade_keeps_4_5_to_1() {
+        for dark in [false, true] {
+            let mut style = egui::Style::default();
+            style.visuals = if dark {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            apply(&mut style);
+            let v = &style.visuals;
+            let ink = v.widgets.noninteractive.fg_stroke.color;
+            // egui lays the background colour over the edge at this opacity, blended in gamma space; text that
+            // touches the edge gets all of it.
+            let strength = style.spacing.scroll.fade.strength;
+            for (name, bg) in [("content", v.panel_fill), ("stripe", v.faint_bg_color)] {
+                let faded = Color32::from_rgb(
+                    (f32::from(ink.r()) + (f32::from(bg.r()) - f32::from(ink.r())) * strength).round() as u8,
+                    (f32::from(ink.g()) + (f32::from(bg.g()) - f32::from(ink.g())) * strength).round() as u8,
+                    (f32::from(ink.b()) + (f32::from(bg.b()) - f32::from(ink.b())) * strength).round() as u8,
+                );
+                let ratio = contrast(faded, bg);
+                assert!(ratio >= 4.5, "dark {dark}, {name}: {ratio:.2}:1");
+            }
         }
     }
 }
