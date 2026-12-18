@@ -75,9 +75,9 @@
   "role": "Button",
   "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
-  "x": 270,
+  "x": 260,
   "y": 287,
-  "w": 121,
+  "w": 131,
   "h": 48
  },
  {
@@ -100,9 +100,9 @@
   "role": "Button",
   "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
   "text": "Pair Track…",
-  "x": 267,
+  "x": 260,
   "y": 355,
-  "w": 124,
+  "w": 131,
   "h": 48
  },
  {
@@ -152,15 +152,15 @@
   "text": "Album artist",
   "x": 116,
   "y": 645,
-  "w": 129,
+  "w": 130,
   "h": 32,
-  "touchW": 129,
+  "touchW": 130,
   "touchH": 48
  },
  {
   "role": "Checkbox",
   "text": "Track artist",
-  "x": 253,
+  "x": 254,
   "y": 645,
   "w": 124,
   "h": 32,
@@ -172,25 +172,25 @@
   "text": "Year",
   "x": 16,
   "y": 693,
-  "w": 79,
+  "w": 80,
   "h": 32,
-  "touchW": 79,
+  "touchW": 80,
   "touchH": 48
  },
  {
   "role": "Checkbox",
   "text": "Genre",
-  "x": 103,
+  "x": 104,
   "y": 693,
-  "w": 69,
+  "w": 70,
   "h": 32,
-  "touchW": 69,
+  "touchW": 70,
   "touchH": 48
  },
  {
   "role": "Checkbox",
   "text": "Titles",
-  "x": 181,
+  "x": 182,
   "y": 693,
   "w": 87,
   "h": 32,
@@ -200,7 +200,7 @@
  {
   "role": "Checkbox",
   "text": "Numbers",
-  "x": 275,
+  "x": 277,
   "y": 693,
   "w": 109,
   "h": 32,
@@ -222,9 +222,9 @@
   "text": "Cover",
   "x": 110,
   "y": 741,
-  "w": 68,
+  "w": 69,
   "h": 32,
-  "touchW": 68,
+  "touchW": 69,
   "touchH": 48
  },
  {

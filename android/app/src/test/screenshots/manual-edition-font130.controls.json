@@ -143,9 +143,9 @@
   "role": "Button",
   "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
-  "x": 246,
+  "x": 236,
   "y": 830,
-  "w": 145,
+  "w": 155,
   "h": 48
  },
  {

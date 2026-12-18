@@ -105,6 +105,12 @@
     <string name="manual_link_line">Un enlace a una publicación de MusicBrainz abre esa edición.</string>
     <string name="manual_searching">Buscando en MusicBrainz…</string>
     <string name="manual_no_results">No hay publicaciones para %s. Prueba con menos palabras o un código de barras.</string>
+    <string name="manual_offline">Sin conexión. Tu borrador se conserva; vuelve a buscar cuando tengas conexión.</string>
+    <string name="manual_wifi_only">Las consultas están limitadas al Wi-Fi. Tu borrador se conserva; vuelve a buscar con Wi-Fi.</string>
+    <string name="manual_mb_busy">MusicBrainz está ocupado. Se vuelve a intentar en 10 s.</string>
+    <string name="manual_bad_link">Ese enlace no es de una publicación de MusicBrainz.</string>
+    <string name="manual_no_release">MusicBrainz no tiene ninguna publicación en ese enlace.</string>
+    <string name="manual_no_front_line">Cover Art Archive no tiene portada para esta edición.</string>
     <plurals name="manual_releases">
         <item quantity="one">%d publicación</item>
         <item quantity="many">%d publicaciones</item>

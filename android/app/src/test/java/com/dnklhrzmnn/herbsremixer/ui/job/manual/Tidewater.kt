@@ -145,7 +145,10 @@ object Tidewater {
             searchError?.let { throw it }
             val found = when {
                 nothing -> emptyList()
+                // As the core: a link that isn't a release is refused; a well-formed one MusicBrainz lacks is not found.
                 query.link.isNotEmpty() -> EDITIONS.filter { query.link.contains(it.id) }.ifEmpty {
+                    if (Regex("musicbrainz\\.org/release/[0-9a-f-]{36}").containsMatchIn(query.link))
+                        throw com.dnklhrzmnn.herbsremixer.core.BackendException.NotFound("Release")
                     throw com.dnklhrzmnn.herbsremixer.core.BackendException.Invalid(
                         com.dnklhrzmnn.herbsremixer.core.InvalidCode.Other, "Not a MusicBrainz release link or ID: ${query.link}")
                 }

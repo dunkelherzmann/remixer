@@ -22,7 +22,9 @@ import com.dnklhrzmnn.herbsremixer.core.RowSource
 import com.dnklhrzmnn.herbsremixer.core.Song
 import com.dnklhrzmnn.herbsremixer.core.TrackPairing
 import com.dnklhrzmnn.herbsremixer.core.TrackRef
+import com.dnklhrzmnn.herbsremixer.core.BackendException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
@@ -137,6 +139,10 @@ class SearchModel(
         val c = code.trim()
         val link = isReleaseLink(c)
         val q = Query(artist.trim(), album.trim(), song.trim(), if (link) "" else c, if (link) c else "")
+        send(q, onLink, onDone)
+    }
+
+    private fun send(q: Query, onLink: (String) -> Unit, onDone: () -> Unit) {
         val g = ++generation
         submitted = q; hits.clear(); total = 0; page = 0; failure = null; busy = true
         scope.launch {
@@ -149,6 +155,12 @@ class SearchModel(
                 onDone()
                 if (q.link.isNotEmpty() && p.editions.size == 1) onLink(p.editions[0].id)
             }.onFailure { failure = it }
+            // The core gave up on a busy MusicBrainz; this screen tries again while nothing newer was asked.
+            val e = r.exceptionOrNull() ?: return@launch
+            if (troubleOf(e, q.link.isNotEmpty()) == Trouble.BUSY) {
+                delay(RETRY_MS)
+                if (g == generation) send(q, onLink, onDone)
+            }
         }
     }
 
@@ -250,4 +262,22 @@ class SearchModel(
         coverSize = size
         scope.launch { withContext(work) { runCatching { source.setCoverSize(size) } }.onFailure(onFailure) }
     }
+}
+
+const val RETRY_MS = 10_000L
+
+/** What went wrong with a search or an edition, in the terms the screen words it. */
+enum class Trouble { OFFLINE, WIFI_ONLY, BUSY, BAD_LINK, NO_RELEASE, OTHER }
+
+/**
+ * The core says why in its own English words (net/mod.rs NetError, musicbrainz BadLink); ManualEditorTest's failure tests use them.
+ * [link]: the terms were a release link, so a refusal or an unknown release is about that link.
+ */
+fun troubleOf(e: Throwable, link: Boolean): Trouble = when {
+    e is BackendException.Io && e.reason.startsWith("No network") -> Trouble.OFFLINE
+    e is BackendException.Io && e.reason.startsWith("No Wi-Fi") -> Trouble.WIFI_ONLY
+    e is BackendException.Io && e.reason.contains("isn't answering") -> Trouble.BUSY
+    e is BackendException.Invalid && e.reason.startsWith("Not a MusicBrainz release link") -> Trouble.BAD_LINK
+    e is BackendException.NotFound && link -> Trouble.NO_RELEASE
+    else -> Trouble.OTHER
 }

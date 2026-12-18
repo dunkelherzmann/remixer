@@ -139,9 +139,9 @@
   "role": "Button",
   "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
-  "x": 270,
+  "x": 260,
   "y": 667,
-  "w": 121,
+  "w": 131,
   "h": 48
  },
  {
@@ -164,9 +164,9 @@
   "role": "Button",
   "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
   "text": "Pair Track…",
-  "x": 267,
+  "x": 260,
   "y": 735,
-  "w": 124,
+  "w": 131,
   "h": 48
  },
  {

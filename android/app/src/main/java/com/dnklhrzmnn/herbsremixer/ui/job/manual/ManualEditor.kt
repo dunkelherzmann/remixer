@@ -102,6 +102,9 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -380,6 +383,7 @@ private fun Editor(
                         if (open == i) {
                             OpenRow(draft, s, i, shown.size, longFile, focus = focusOpen || openRow == null,
                                 onDraft = { draft = it },
+                                onScroll = { list.scrollBy(it) },
                                 onMove = { by -> draft = move(draft, songs, i, by); open = i + by },
                                 onNext = {
                                     if (i + 1 < shown.size) { open = i + 1; focusOpen = true } else { open = null; focusOpen = false }
@@ -791,10 +795,12 @@ private fun TrackRow(draft: ManualDraft, s: ManualSong, twice: Boolean, onOpen: 
 @Composable
 private fun OpenRow(
     draft: ManualDraft, s: ManualSong, index: Int, count: Int, longFile: Boolean, focus: Boolean,
-    onDraft: (ManualDraft) -> Unit, onMove: (Int) -> Unit, onNext: () -> Unit,
+    onDraft: (ManualDraft) -> Unit, onScroll: suspend (Float) -> Unit, onMove: (Int) -> Unit, onNext: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val c = Remixer.colors
+    var rowBottom by remember { mutableStateOf(0f) }
+    val root = androidx.compose.ui.platform.LocalView.current.rootView
     val focusTitle = remember { FocusRequester() }
     val into = remember { BringIntoViewRequester() }
     var cardHeight by remember { mutableIntStateOf(0) }
@@ -809,6 +815,7 @@ private fun OpenRow(
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).bringIntoViewRequester(into)
             .onSizeChanged { cardHeight = it.height; cardWidth = it.width }
+            .onGloballyPositioned { rowBottom = it.positionInWindow().y + it.size.height }
             .onFocusChanged { rowFocused = it.hasFocus }
             .clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
             .border(1.5.dp, scheme.primary, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
@@ -826,7 +833,7 @@ private fun OpenRow(
                 }
             }
         }
-        Spacer(Modifier.size(6.dp))
+        Spacer(Modifier.size(8.dp))
         val missing = titleText.isBlank()
         OutlinedTextField(
             value = titleText,
@@ -840,6 +847,7 @@ private fun OpenRow(
         )
         // The file's own title, a target of its own below the field.
         val hint = s.suggestedTitle
+        if (missing && hint != null) Spacer(Modifier.size(8.dp))
         if (missing && hint != null) TextButton(
             onClick = { titleText = hint; onDraft(setTitle(draft, s, hint)) },
             modifier = Modifier.heightIn(min = 48.dp),
@@ -883,7 +891,18 @@ private fun OpenRow(
     // keyboard's height or the row's own height changes (larger text).
     val imeBottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
     LaunchedEffect(imeBottom, cardHeight, rowFocused) {
-        if (imeBottom > 0 && rowFocused) { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+        if (imeBottom > 0 && rowFocused) {
+            // bringIntoView can stay suspended while the list settles (the device test saw it never return), so it
+            // runs beside the check that matters: measure the row against the keyboard's top and scroll by what is
+            // left under it, until none is.
+            launch { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+            repeat(10) {
+                delay(120)
+                val over = rowBottom + gap - (root.height - imeBottom)
+                if (over <= 1f) return@LaunchedEffect
+                onScroll(over)
+            }
+        }
     }
 }
 

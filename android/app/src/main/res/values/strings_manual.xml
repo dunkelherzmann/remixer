@@ -97,6 +97,12 @@
     <string name="manual_link_line">A MusicBrainz release link opens that edition.</string>
     <string name="manual_searching">Searching MusicBrainz…</string>
     <string name="manual_no_results">No releases for %s. Try fewer words or a barcode.</string>
+    <string name="manual_offline">Offline. Your draft is kept; search again when connected.</string>
+    <string name="manual_wifi_only">Lookups are set to Wi-Fi only. Your draft is kept; search again on Wi-Fi.</string>
+    <string name="manual_mb_busy">MusicBrainz is busy. Trying again in 10 s.</string>
+    <string name="manual_bad_link">That link isn\'t a MusicBrainz release.</string>
+    <string name="manual_no_release">MusicBrainz has no release at that link.</string>
+    <string name="manual_no_front_line">Cover Art Archive has no front cover for this edition.</string>
     <plurals name="manual_releases">
         <item quantity="one">%d release</item>
         <item quantity="other">%d releases</item>

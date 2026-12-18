@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -71,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -100,6 +102,16 @@ import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.launch
 
 // ---- pieces the three screens share
+
+/** A search's or an edition's failure, with what to do next. */
+fun troubleText(e: Throwable, link: Boolean, res: android.content.res.Resources): String = when (troubleOf(e, link)) {
+    Trouble.OFFLINE -> res.getString(R.string.manual_offline)
+    Trouble.WIFI_ONLY -> res.getString(R.string.manual_wifi_only)
+    Trouble.BUSY -> res.getString(R.string.manual_mb_busy)
+    Trouble.BAD_LINK -> res.getString(R.string.manual_bad_link)
+    Trouble.NO_RELEASE -> res.getString(R.string.manual_no_release)
+    Trouble.OTHER -> failureText(e, res)
+}
 
 @Composable
 private fun ScreenTop(title: String, subtitle: String, onBack: () -> Unit) {
@@ -147,7 +159,8 @@ private fun ThumbBar(
         FilledTonalButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$cancel: $cancelTip" }) {
             Text(cancel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-        Button(onClick = onOk, enabled = okEnabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$ok: $okTip" }) {
+        Button(onClick = onOk, enabled = okEnabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$ok: $okTip" },
+            colors = ButtonDefaults.buttonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
             Icon(Icons.Outlined.Check, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(ok, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -240,11 +253,13 @@ internal fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(onClick = { model.goTo(model.page - 1); scope.launch { list.scrollToItem(1) } },
-                        enabled = model.page > 0 && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        enabled = model.page > 0 && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
                         Text(stringResource(R.string.manual_previous), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                     FilledTonalButton(onClick = { model.goTo(model.page + 1); scope.launch { list.scrollToItem(1) } },
-                        enabled = model.page + 1 < model.pages() && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        enabled = model.page + 1 < model.pages() && !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(disabledContentColor = scheme.onSurfaceVariant)) {
                         Text(stringResource(R.string.manual_next_page), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -262,7 +277,7 @@ private fun CountLine(model: SearchModel) {
     val failure = model.failure
     val line = when {
         model.busy -> stringResource(R.string.manual_searching)
-        failure != null -> failureText(failure, res)
+        failure != null -> troubleText(failure, q?.link?.isNotEmpty() == true, res)
         q == null -> null
         model.total == 0 -> stringResource(R.string.manual_no_results, model.termsLine())
         else -> {
@@ -286,7 +301,7 @@ private fun Terms(model: SearchModel, onSearch: () -> Unit) {
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     @Composable
     fun Pair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) =
-        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth()) }
+        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth()) }
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.weight(1f)); second(Modifier.weight(1f)) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Pair({ m ->
@@ -296,16 +311,19 @@ private fun Terms(model: SearchModel, onSearch: () -> Unit) {
             OutlinedTextField(model.album, { model.album = it }, m, label = { Text(stringResource(R.string.manual_album), maxLines = 1) },
                 singleLine = true, keyboardOptions = keys, keyboardActions = go)
         })
-        Spacer(Modifier.size(6.dp))
+        Spacer(Modifier.size(8.dp))
         Pair({ m ->
             OutlinedTextField(model.song, { model.song = it }, m, label = { Text(stringResource(R.string.manual_song_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
         }, { m ->
-            OutlinedTextField(model.code, { model.code = it }, m, label = { Text(stringResource(R.string.manual_code), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
+            // A pasted link is long: it wraps to three lines rather than hide its end (Enter still searches).
+            OutlinedTextField(model.code, { model.code = it.replace("\n", "") }, m,
+                label = { Text(stringResource(R.string.manual_code), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = optional, singleLine = false, maxLines = 3, keyboardOptions = keys, keyboardActions = go)
         })
         Text(stringResource(R.string.manual_link_line), Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), fontSize = 13.sp, color = scheme.onSurfaceVariant)
-        Button(onClick = onSearch, enabled = model.canSearch(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Button(onClick = onSearch, enabled = model.canSearch(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(disabledContentColor = scheme.onSurfaceVariant)) {
             Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.manual_search_button), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -411,12 +429,14 @@ internal fun EditionScreen(
     fun song(p: TrackPair?) = p?.let { pp -> songs.firstOrNull { it.source == pp.source } }
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
         Column(Modifier.fillMaxSize()) {
-            ScreenTop(v?.edition?.title ?: stringResource(R.string.manual_search), v?.edition?.let { editionFacts(it) } ?: model.termsLine(), onBack)
+            // While its tracklist loads, the bar already names the edition from its results card.
+            val e0 = v?.edition ?: model.hits.firstNotNullOfOrNull { (it as? Hit.Ed)?.e?.takeIf { e -> e.id == model.opened } }
+            ScreenTop(e0?.title ?: stringResource(R.string.manual_search), e0?.let { editionFacts(it) } ?: model.termsLine(), onBack)
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
                 if (v == null || pairing == null) {
                     item(key = "loading") {
                         val f = model.editionFailure
-                        Text(if (f != null) failureText(f, res) else stringResource(R.string.manual_loading_tracklist),
+                        Text(if (f != null) troubleText(f, true, res) else stringResource(R.string.manual_loading_tracklist),
                             Modifier.padding(20.dp), fontSize = 15.sp, color = if (f != null) Remixer.colors.warn else scheme.onSurfaceVariant)
                     }
                 } else {
@@ -429,7 +449,7 @@ internal fun EditionScreen(
                                 Text(listOfNotNull(e.artist.ifEmpty { null }, discsTracks(e.discs.toInt(), e.tracks.toInt())).joinToString(SEP),
                                     fontSize = 15.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
                                 Text(barcode(e), fontSize = 14.sp, color = scheme.onSurfaceVariant)
-                                if (thumb == Thumb.None) Text(stringResource(R.string.manual_no_front), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+                                if (thumb == Thumb.None) Text(stringResource(R.string.manual_no_front_line), fontSize = 14.sp, color = scheme.onSurfaceVariant)
                             }
                         }
                         HorizontalDivider(color = scheme.outlineVariant)
@@ -558,7 +578,15 @@ private fun Unpaired(title: String, line: String, button: String, tip: String, o
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.warn, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(line, fontSize = 13.sp, color = scheme.onSurfaceVariant)
         }
-        OutlinedButton(onClick = onPair, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).semantics { contentDescription = "$button: $tip" },
+        // Pair Song… and Pair Track… share one width so the buttons line up down the list.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labels = listOf(stringResource(R.string.manual_pair_song), stringResource(R.string.manual_pair_track))
+        val style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold).merge(MaterialTheme.typography.labelLarge)
+        val widest = with(androidx.compose.ui.platform.LocalDensity.current) {
+            labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp()
+        }
+        OutlinedButton(onClick = onPair, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).widthIn(min = widest + 56.dp)
+            .semantics { contentDescription = "$button: $tip" },
             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = scheme.background)) {
             Text(button, fontWeight = FontWeight.Bold, color = scheme.onSurface)
         }
@@ -579,6 +607,7 @@ private fun ImportChips(model: SearchModel, onShow: () -> Unit) {
                     selected = on, onClick = { model.toggle(chip) },
                     label = { Text(stringResource(chipName(chip)), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal) },
                     leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null,
+                    modifier = Modifier.wholeDp(),
                 )
             }
         }
@@ -702,9 +731,17 @@ private fun CoverCard(
             }
         }
         Spacer(Modifier.size(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            RadioButton(selected = picked, onClick = null, enabled = enabled)
+        // The radio sits level with the title's first line, however many lines the title takes.
+        var firstLine by remember { mutableStateOf(0.dp) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val radio = 24.dp
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Text(title, Modifier.weight(1f).padding(top = maxOf(0.dp, (radio - firstLine) / 2)), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { firstLine = with(density) { it.getLineBottom(0).toDp() } })
+            Box(Modifier.padding(top = maxOf(0.dp, (firstLine - radio) / 2)).size(radio), contentAlignment = Alignment.Center) {
+                RadioButton(selected = picked, onClick = null, enabled = enabled)
+            }
         }
         Text(source, Modifier.fillMaxWidth(), fontSize = 13.sp, color = scheme.onSurfaceVariant)
         line?.let {
@@ -751,4 +788,12 @@ private fun EmbedAt(model: SearchModel) {
         Text(px(size)?.let { stringResource(R.string.manual_scaled, it) } ?: stringResource(R.string.manual_as_is),
             Modifier.weight(1f), fontSize = 14.sp, color = scheme.onSurfaceVariant)
     }
+}
+
+/** Rounds a part's width up to whole dp, so a row of them keeps its spacing exact (a chip's text width is fractional). */
+private fun Modifier.wholeDp(): Modifier = layout { m, c ->
+    val natural = m.maxIntrinsicWidth(if (c.hasBoundedHeight) c.maxHeight else Int.MAX_VALUE)
+    val w = kotlin.math.ceil(kotlin.math.ceil(natural / density) * density).toInt().coerceIn(c.minWidth, c.maxWidth)
+    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+    layout(w, p.height) { p.place(0, 0) }
 }

@@ -35,7 +35,7 @@
   "role": "Clickable",
   "text": "Album",
   "x": 16,
-  "y": 155,
+  "y": 157,
   "w": 379,
   "h": 72
  },
@@ -43,7 +43,7 @@
   "role": "Clickable",
   "text": "Song title",
   "x": 16,
-  "y": 233,
+  "y": 237,
   "w": 379,
   "h": 72
  },
@@ -51,15 +51,15 @@
   "role": "Clickable",
   "text": "Barcode or link",
   "x": 16,
-  "y": 312,
+  "y": 318,
   "w": 379,
-  "h": 72
+  "h": 133
  },
  {
   "role": "Text",
   "text": "A MusicBrainz release link opens that edition.",
   "x": 20,
-  "y": 392,
+  "y": 459,
   "w": 372,
   "h": 32
  },
@@ -67,16 +67,16 @@
   "role": "Button",
   "text": "Search",
   "x": 16,
-  "y": 432,
+  "y": 499,
   "w": 379,
   "h": 48
  },
  {
   "role": "Text",
-  "text": "Not a MusicBrainz release link or ID: https:\/\/musicbrainz.org\/release\/0f1e2d3c-0000-4000-8000-000000000000",
+  "text": "That link isn't a MusicBrainz release.",
   "x": 20,
-  "y": 498,
+  "y": 565,
   "w": 371,
-  "h": 129
+  "h": 32
  }
 ]

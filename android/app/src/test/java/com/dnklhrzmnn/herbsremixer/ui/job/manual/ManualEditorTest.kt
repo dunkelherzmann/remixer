@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -324,7 +325,7 @@ class ManualEditorTest {
     private fun mbBusy(dark: Boolean = false, font: Float = 1f) =
         searchState(dark, font) { s, _ -> s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("musicbrainz.org isn't answering: waiting to retry") }
     private fun badLink(dark: Boolean = false, font: Float = 1f) =
-        searchState(dark, font, code = "https://musicbrainz.org/release/0f1e2d3c-0000-4000-8000-000000000000") { _, _ -> }
+        searchState(dark, font, code = "https://musicbrainz.org/recording/0f1e2d3c-0000-4000-8000-000000000000") { _, _ -> }
     private fun loading(dark: Boolean = false, font: Float = 1f) {
         val gate = Gate()
         open(Tidewater.Source(), dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
@@ -346,7 +347,28 @@ class ManualEditorTest {
     }
     @Test fun aLinkThatIsNotAReleaseSaysSo() {
         badLink()
-        compose.onNodeWithText("Not a MusicBrainz release link or ID", substring = true).assertExists()
+        compose.onNodeWithText("That link isn't a MusicBrainz release.").assertExists()
+        // The link stays in its field only; the message doesn't repeat it.
+        compose.onAllNodesWithText("recording/", substring = true, useUnmergedTree = true).assertCountEquals(1)
+    }
+    @Test fun aReleaseLinkMusicBrainzLacksSaysSo() {
+        searchState(false, 1f, code = "https://musicbrainz.org/release/0f1e2d3c-0000-4000-8000-000000000000") { _, _ -> }
+        compose.onNodeWithText("MusicBrainz has no release at that link.").assertExists()
+    }
+    @Test fun offlineAndBusySayWhatHappensNext() {
+        offline()
+        compose.onNodeWithText("Offline. Your draft is kept; search again when connected.").assertExists()
+    }
+    @Test fun aBusyMusicBrainzIsAskedAgainAfterTenSeconds() {
+        var source: Tidewater.Source? = null
+        searchState(false, 1f) { s, _ -> source = s; s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("musicbrainz.org isn't answering: waiting to retry") }
+        compose.onNodeWithText("MusicBrainz is busy. Trying again in 10 s.").assertExists()
+        val before = source!!.queries.size
+        source!!.searchError = null
+        compose.mainClock.advanceTimeBy(RETRY_MS + 100)
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(before + 1, source!!.queries.size)
+        compose.onNodeWithText("23 releases", substring = true).assertExists()
     }
 
     @Test fun pictureSearchBusy() { busy(); shot("manual-search-busy") }

@@ -51,9 +51,9 @@
   "role": "Button",
   "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
-  "x": 246,
+  "x": 236,
   "y": 159,
-  "w": 145,
+  "w": 155,
   "h": 48
  },
  {
@@ -76,9 +76,9 @@
   "role": "Button",
   "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
   "text": "Pair Track…",
-  "x": 242,
+  "x": 236,
   "y": 242,
-  "w": 149,
+  "w": 155,
   "h": 48
  },
  {
@@ -138,15 +138,15 @@
   "text": "Track artist",
   "x": 16,
   "y": 645,
-  "w": 148,
+  "w": 149,
   "h": 32,
-  "touchW": 148,
+  "touchW": 149,
   "touchH": 48
  },
  {
   "role": "Checkbox",
   "text": "Year",
-  "x": 172,
+  "x": 173,
   "y": 645,
   "w": 89,
   "h": 32,
@@ -156,11 +156,11 @@
  {
   "role": "Checkbox",
   "text": "Genre",
-  "x": 269,
+  "x": 270,
   "y": 645,
-  "w": 82,
+  "w": 83,
   "h": 32,
-  "touchW": 82,
+  "touchW": 83,
   "touchH": 48
  },
  {

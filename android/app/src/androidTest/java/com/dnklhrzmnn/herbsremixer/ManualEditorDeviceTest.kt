@@ -197,8 +197,13 @@ class ManualEditorDeviceTest {
                     ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())?.bottom ?: 0
                 keyboardTop = (decor.height - ime).toFloat()
             }
-            val artist = compose.onNode(hasSetTextAction() and hasText("Artist")).fetchSemanticsNode().boundsInWindow
-            org.junit.Assert.assertTrue("$name: Artist ends at ${artist.bottom}, the keyboard starts at $keyboardTop", artist.bottom <= keyboardTop + 1)
+            // Unclipped: boundsInWindow stops at the list's edge, which the keyboard has already moved up.
+            val node = compose.onNode(hasSetTextAction() and hasText("Artist")).fetchSemanticsNode()
+            val artistBottom = node.positionInWindow.y + node.size.height
+            val listBox = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInWindow
+            val title = compose.onNode(hasSetTextAction() and hasText("Title", substring = true)).fetchSemanticsNode()
+            org.junit.Assert.assertTrue("$name: Artist ends at $artistBottom, the keyboard starts at $keyboardTop " +
+                "(list ${listBox.top}..${listBox.bottom}, title at ${title.positionInWindow.y})", artistBottom <= keyboardTop + 1)
             val dir = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
                 ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
             device.takeScreenshot(File(dir, "$name.png"))

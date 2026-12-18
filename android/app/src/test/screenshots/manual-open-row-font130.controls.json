@@ -27,7 +27,7 @@
   "role": "Clickable",
   "text": "5 Paper Boats 06 paper boats.flac 3:56",
   "x": 0,
-  "y": 59,
+  "y": 49,
   "w": 411,
   "h": 78
  },
@@ -35,7 +35,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
   "x": 0,
-  "y": 138,
+  "y": 128,
   "w": 411,
   "h": 78
  },
@@ -43,7 +43,7 @@
   "role": "Clickable",
   "text": "8 Fogbound 08 fogbound.flac 6:02",
   "x": 0,
-  "y": 216,
+  "y": 206,
   "w": 411,
   "h": 78
  },
@@ -51,7 +51,7 @@
   "role": "Text",
   "text": "track09.flac · 2:58",
   "x": 28,
-  "y": 310,
+  "y": 300,
   "w": 255,
   "h": 32
  },
@@ -59,7 +59,7 @@
   "role": "Button",
   "label": "Move Up",
   "x": 283,
-  "y": 302,
+  "y": 292,
   "w": 48,
   "h": 48
  },
@@ -67,7 +67,7 @@
   "role": "Button",
   "label": "Move Down",
   "x": 339,
-  "y": 302,
+  "y": 292,
   "w": 48,
   "h": 48
  },
@@ -75,7 +75,7 @@
   "role": "Clickable",
   "text": "Title Title missing",
   "x": 28,
-  "y": 356,
+  "y": 348,
   "w": 359,
   "h": 97
  },

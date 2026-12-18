@@ -682,7 +682,8 @@ private fun ActionBar(auto: Boolean, can: Boolean, useTipOpen: Boolean, onCompar
         Button(
             onCompare, m.heightIn(min = 52.dp).semantics { contentDescription = "$compare: $compareTip" },
             enabled = can,
-            colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
+            colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface,
+                disabledContentColor = scheme.onSurfaceVariant),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) { Text(compare, style = label, textAlign = TextAlign.Center) }
     }
@@ -691,6 +692,7 @@ private fun ActionBar(auto: Boolean, can: Boolean, useTipOpen: Boolean, onCompar
         Button(
             onUse, m.heightIn(min = 52.dp).semantics { contentDescription = "$use: $useTip" },
             enabled = can,
+            colors = ButtonDefaults.buttonColors(disabledContentColor = scheme.onSurfaceVariant),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) {
             Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
