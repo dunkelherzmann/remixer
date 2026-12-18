@@ -652,3 +652,90 @@ fn find_album_automatically_asks_before_dropping_typed_values() {
     assert!(click(&ctx, "Drop and Find Album", &mut draw));
     assert!(backend.job(id).unwrap().manual.is_none());
 }
+
+/// One frame at `size`, then each text drawn with the part of it that shows (cut to its clip).
+fn texts_at(
+    ctx: &egui::Context,
+    size: egui::Vec2,
+    draw: &mut impl FnMut(&mut Ui),
+) -> Vec<(String, egui::Rect)> {
+    let mut output = egui::Context::run_ui(
+        ctx,
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+            ..Default::default()
+        },
+        |ui| draw(ui),
+    );
+    output.textures_delta.clear();
+    output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some((
+                t.galley.text().to_string(),
+                t.visual_bounding_rect().intersect(s.clip_rect),
+            )),
+            _ => None,
+        })
+        .filter(|(t, r)| !t.is_empty() && r.is_positive())
+        .collect()
+}
+
+/// In a compact window and a full one, the steps row's buttons keep clear of the step labels, and view B's footer
+/// keeps its height with nothing of the tracks or ticks over it.
+#[test]
+fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
+    let (backend, id, mut view) = searchable();
+    let ctx = egui::Context::default();
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    assert!(click(&ctx, "Search MusicBrainz…", &mut draw));
+    assert!(click(&ctx, "Search", &mut draw));
+    wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
+    assert!(click(&ctx, "Open Edition", &mut draw));
+    wait_for(&ctx, "Tracks and your songs · ", &mut draw);
+    for size in [egui::vec2(728., 440.), egui::vec2(1040., 660.)] {
+        // The second frame draws with the ticks' height the first measured.
+        texts_at(&ctx, size, &mut draw);
+        let texts = texts_at(&ctx, size, &mut draw);
+        let at = |label: &str| {
+            texts
+                .iter()
+                .find(|(t, _)| t == label)
+                .map(|(_, r)| *r)
+                .unwrap_or_else(|| panic!("“{label}” at {size:?}"))
+        };
+        let steps = at("1   Find album").union(at("2   Review & save"));
+        for button in [
+            "Search MusicBrainz…",
+            "Edit Tags…",
+            "Other Releases…",
+            "Edit Hints…",
+        ] {
+            assert!(
+                !at(button).intersects(steps),
+                "{button} covers the step labels at {size:?}"
+            );
+        }
+        let apply = at("Apply");
+        let cancel = at("Cancel");
+        // Text clipped by a squashed footer shows only a sliver of itself.
+        assert!(
+            apply.height() >= 8. && cancel.height() >= 8.,
+            "footer squashed at {size:?}"
+        );
+        assert!(
+            apply.bottom() <= size.y,
+            "Apply below the window at {size:?}"
+        );
+        let footer = apply.union(cancel).expand2(egui::vec2(size.x, 2.));
+        for (t, r) in &texts {
+            if t != "Apply" && t != "Cancel" && !t.starts_with("Tracklist loaded") {
+                assert!(!r.intersects(footer), "“{t}” over the footer at {size:?}");
+            }
+        }
+    }
+}

@@ -129,10 +129,13 @@ impl eframe::App for Tour {
             ("search-none", Page::Job(songs), Some(Step::Release)),
             ("search-offline", Page::Job(songs), Some(Step::Release)),
             ("search-busy", Page::Job(songs), Some(Step::Release)),
+            ("search-searching", Page::Job(songs), Some(Step::Release)),
+            ("search-loading", Page::Job(songs), Some(Step::Release)),
             ("cover", Page::Job(songs), Some(Step::Release)),
             ("cover-thumb-failed", Page::Job(songs), Some(Step::Release)),
             ("cover-offline", Page::Job(songs), Some(Step::Release)),
             ("cover-kept", Page::Job(songs), Some(Step::Release)),
+            ("cover-loading", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -162,6 +165,8 @@ impl eframe::App for Tour {
         });
         // Do not capture a hover tooltip left by the worker's mouse.
         if self.frame == i as u32 * 4 {
+            // A menu the screen before opened (edit-tags-job's Job menu) stays open otherwise.
+            egui::Popup::close_all(ui.ctx());
             self.app.excluded.clear();
             if name == "import-partial" {
                 self.app

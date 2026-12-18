@@ -158,7 +158,8 @@ impl Editor {
     /// (the fake's editions) and the second row titled Dreams: `search` (results), `search-edition` (view B),
     /// `search-row` (a song row's search, view B), `search-none` (no hits: the album stays Tidewater Songs),
     /// `search-offline`, `search-busy`, `cover` (cards), `cover-thumb-failed`, `cover-offline` and `cover-kept` (a
-    /// failed download, back in the editor).
+    /// failed download, back in the editor), and the busy states `search-searching`, `search-loading` (an edition's
+    /// tracklist) and `cover-loading` (the thumbnails).
     #[cfg(feature = "pictures")]
     pub fn search_picture(&mut self, ctx: &egui::Context, b: Arc<dyn Backend>, screen: &str) {
         use hrx_core::musicbrainz::MusicBrainzError;
@@ -189,6 +190,7 @@ impl Editor {
                 c.settle(ctx);
                 c.picture(
                     screen == "cover-thumb-failed",
+                    screen == "cover-loading",
                     (screen == "cover-offline").then(offline).flatten(),
                 );
             }
@@ -197,6 +199,13 @@ impl Editor {
         let row = (screen == "search-row").then(|| self.order[1]);
         self.open_search(row);
         if let Some(Sub::Search(s)) = self.sub.as_mut() {
+            if matches!(screen, "search-searching" | "search-loading") {
+                if screen == "search-loading" {
+                    s.picture(ctx, false, None);
+                }
+                s.hold(ctx, screen == "search-loading");
+                return;
+            }
             let refused = match screen {
                 "search-offline" => offline(),
                 "search-busy" => busy(),
@@ -291,18 +300,42 @@ impl Editor {
     pub fn open_cover(&mut self, ctx: &egui::Context) {
         let Some(b) = self.shared.clone() else { return };
         let current = self.cover.as_ref().and_then(|c| c.1.clone());
-        let n = self.ticked().len();
-        let line = match self.draft.cover {
-            CoverEdit::Picked => format!("Picked · sets {}", model::songs(n)),
-            CoverEdit::Remove => format!("Removes the cover from {}", model::songs(n)),
-            CoverEdit::Keep => "Kept as it is".into(),
+        let songs = self.ticked();
+        let n = songs.len();
+        // The current cover's card: which songs have it, then its size and format.
+        let (source, size) = match self.draft.cover {
+            CoverEdit::Picked => (
+                format!("Picked · sets {}", model::songs(n)),
+                self.values.picked_cover.as_ref().map(facts),
+            ),
+            CoverEdit::Remove => (format!("Removes the cover from {}", model::songs(n)), None),
+            CoverEdit::Keep => {
+                let mut kinds: Vec<(&CoverFacts, usize)> = Vec::new();
+                for c in songs.iter().filter_map(|s| s.cover.as_ref()) {
+                    match kinds.iter_mut().find(|(k, _)| *k == c) {
+                        Some((_, k)) => *k += 1,
+                        None => kinds.push((c, 1)),
+                    }
+                }
+                kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
+                match kinds.first() {
+                    Some((c, k)) => (format!("on {k} of {}", model::songs(n)), Some(facts(c))),
+                    None => ("No cover on these songs".into(), None),
+                }
+            }
         };
+        drop(songs);
         self.sub = Some(Sub::Cover(cover::CoverSearch::new(
             self.job,
             b,
             ctx,
             self.query(None),
-            (current, line),
+            cover::Current {
+                texture: current,
+                source,
+                size: size.unwrap_or_default(),
+                songs: n,
+            },
         )));
     }
 

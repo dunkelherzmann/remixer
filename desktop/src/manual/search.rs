@@ -214,6 +214,8 @@ pub struct Search {
     show_replaced: bool,
     error: Option<String>,
     status: String,
+    /// The height of view B's ticks under the track list, as last drawn.
+    below: f32,
 }
 
 impl Search {
@@ -247,15 +249,12 @@ impl Search {
             show_replaced: false,
             error: None,
             status: String::new(),
+            below: 120.,
         }
     }
 
-    fn submit(&mut self, ctx: &Context, offset: u32) {
-        let query = if offset == 0 {
-            self.terms.clone()
-        } else {
-            self.submitted.clone().unwrap_or_default()
-        };
+    /// Sends `query` for the page at `offset`.
+    fn submit(&mut self, ctx: &Context, query: Query, offset: u32) {
         if [
             &query.artist,
             &query.album,
@@ -350,7 +349,7 @@ impl Search {
                 Ok(None) => self.status = "That answer came too late to use.".into(),
                 Err(e) => {
                     self.status = String::new();
-                    self.error = Some(format!("{}. Your draft is kept.", said(&e)));
+                    self.error = Some(failed(&e, "Your draft is kept."));
                 }
             }
         }
@@ -392,7 +391,7 @@ impl Search {
             Ok(None) => self.status = "That answer came too late to use.".into(),
             Err(e) => {
                 self.status = String::new();
-                self.error = Some(format!("{}. Your draft is kept.", said(&e)));
+                self.error = Some(failed(&e, "Your draft is kept."));
             }
         }
     }
@@ -408,11 +407,28 @@ impl Search {
             self.found(ctx, Err(e));
             return;
         }
-        self.submit(ctx, 0);
+        self.submit(ctx, self.terms.clone(), 0);
         self.settle(ctx);
         if open {
             self.open(ctx, 0);
             self.settle(ctx);
+        }
+    }
+
+    /// The tour's busy states: the search asked and not yet answered, or (`edition`) the first result opened and its
+    /// tracklist still loading. A channel whose sender is never dropped holds the answer back.
+    pub fn hold(&mut self, ctx: &Context, edition: bool) {
+        fn held<T>() -> Pending<T> {
+            let (tx, rx) = mpsc::channel();
+            std::mem::forget(tx);
+            Pending(rx)
+        }
+        if edition {
+            self.open(ctx, 0);
+            self.loading = Some(held());
+        } else {
+            self.submit(ctx, self.terms.clone(), 0);
+            self.searching = Some((held(), 0));
         }
     }
 
@@ -425,6 +441,22 @@ impl Search {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
     }
+}
+
+/// A failed search's message: why, what to do next where there is a next step, then `kept` ("Your draft is kept.").
+pub fn failed(e: &BackendError, kept: &str) -> String {
+    let why = said(e);
+    let next = if why == "No network" {
+        " Search again when connected."
+    } else if why.ends_with("isn't answering")
+        || why.starts_with("The server answered 5")
+        || why.ends_with("429")
+    {
+        " Try again in a minute."
+    } else {
+        ""
+    };
+    format!("{why}.{next} {kept}")
 }
 
 /// An error as a search says it: the search has already tried again, so no "waiting to retry" (the queue's words for
@@ -477,42 +509,24 @@ impl Search {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         let mut outcome = Outcome::Open;
-        if let Some(source) = self.row {
-            if let Some(s) = self.songs.iter().find(|s| s.source == source) {
-                ui.label(
-                    RichText::new(format!(
-                        "Fills one song: {} ({})",
-                        s.name,
-                        length(s.length_ms)
-                    ))
-                    .weak(),
-                );
-            }
-        }
-        match self.view {
-            View::Terms => self.terms(ui, &ctx),
-            View::Edition => {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(self.terms_line()).weak());
-                    if ui
-                        .button("Edit Terms…")
-                        .on_hover_text("Change the search; your draft stays as it is")
-                        .clicked()
-                    {
-                        self.view = View::Terms;
-                        self.error = None;
-                    }
-                });
-                ui.separator();
-                self.edition(ui);
-            }
-        }
-        // Footer: the problem, if any, then the state and the buttons.
+        // The footer keeps its height; the views above it scroll within the rest.
         let footer = 64.;
-        let spare = ui.available_height() - footer;
-        if spare > 0. {
-            ui.add_space(spare);
-        }
+        let body = egui::Rect::from_min_size(
+            ui.cursor().min,
+            vec2(
+                ui.available_width(),
+                (ui.available_height() - footer).max(0.),
+            ),
+        );
+        let mut inner = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(body)
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        inner.set_clip_rect(body.intersect(ui.clip_rect()));
+        self.body(&mut inner, &ctx);
+        ui.advance_cursor_after_rect(body);
+        // Footer: the problem, if any, then the state and the buttons.
         let warn = amber(ui);
         ui.label(match &self.error {
             Some(e) => RichText::new(format!("⚠  {e}")).color(warn).strong(),
@@ -569,130 +583,165 @@ impl Search {
         outcome
     }
 
+    /// What sits above the footer: the row searched for, if any, then view A or view B.
+    fn body(&mut self, ui: &mut Ui, ctx: &Context) {
+        if let Some(source) = self.row {
+            if let Some(s) = self.songs.iter().find(|s| s.source == source) {
+                ui.label(
+                    RichText::new(format!(
+                        "Fills one song: {} ({})",
+                        s.name,
+                        length(s.length_ms)
+                    ))
+                    .weak(),
+                );
+            }
+        }
+        match self.view {
+            View::Terms => self.terms(ui, ctx),
+            View::Edition => {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(self.terms_line()).weak());
+                    if ui
+                        .button("Edit Terms…")
+                        .on_hover_text("Change the search; your draft stays as it is")
+                        .clicked()
+                    {
+                        self.view = View::Terms;
+                        self.error = None;
+                    }
+                });
+                ui.separator();
+                self.edition(ui);
+            }
+        }
+    }
+
     fn terms(&mut self, ui: &mut Ui, ctx: &Context) {
+        let busy = self.searching.is_some();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Search MusicBrainz").strong().size(15.));
+            ui.label(RichText::new("Filled from the draft. Only what you submit is sent.").weak());
+        });
+        ui.add_space(4.);
+        // Four equal boxes, their labels above, then Search.
+        let gap = 12.;
+        let search_w = 96.;
+        let w = ((ui.available_width() - search_w - 4. * gap) / 4.).max(90.);
         let mut enter = false;
-        egui::Grid::new(("mb-terms", self.job))
-            .num_columns(4)
-            .spacing(vec2(10., 6.))
-            .show(ui, |ui| {
-                let boxes: [(&str, &str); 4] = [
-                    ("Artist", "artist"),
-                    ("Album", "album"),
-                    ("Song title", "song"),
-                    ("Barcode", "barcode"),
-                ];
-                for (n, (label, key)) in boxes.iter().enumerate() {
-                    ui.label(*label);
-                    let text = match *key {
+        let mut search = false;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            for (label, key) in [
+                ("Artist", "artist"),
+                ("Album", "album"),
+                ("Song title", "song"),
+                ("Barcode", "barcode"),
+            ] {
+                ui.vertical(|ui| {
+                    ui.set_width(w);
+                    ui.label(RichText::new(label).strong());
+                    let text = match key {
                         "artist" => &mut self.terms.artist,
                         "album" => &mut self.terms.album,
                         "song" => &mut self.terms.song,
                         _ => &mut self.terms.barcode,
                     };
-                    let r = ui.add(TextEdit::singleline(text).desired_width(240.).hint_text(
-                        if *key == "album" {
-                            "or a MusicBrainz release link"
-                        } else {
-                            ""
-                        },
-                    ));
+                    let optional = matches!(key, "song" | "barcode");
+                    let r = ui.add(
+                        TextEdit::singleline(text)
+                            .desired_width(w)
+                            .hint_text(if optional { "optional" } else { "" }),
+                    );
                     enter |= r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                    if n % 2 == 1 {
-                        ui.end_row();
-                    }
-                }
-            });
-        ui.horizontal(|ui| {
-            let busy = self.searching.is_some();
-            if ui
-                .add_enabled_ui(!busy, |ui| crate::primary(ui, "Search"))
-                .inner
-                .on_hover_text("Ask MusicBrainz for these terms; only what you submit is sent")
-                .clicked()
-                || (enter && !busy)
-            {
-                self.terms = as_link(&self.terms);
-                self.submit(ctx, 0);
-            }
-            if let Some(page) = &self.page {
-                let pages = page.total.div_ceil(PAGE_SIZE).max(1);
-                let at = page.offset / PAGE_SIZE + 1;
-                let (prev, next) = (page.offset > 0, page.offset + PAGE_SIZE < page.total);
-                let offset = page.offset;
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(next && !busy, Button::new("Next")).clicked() {
-                        self.submit(ctx, offset + PAGE_SIZE);
-                    }
-                    if ui
-                        .add_enabled(prev && !busy, Button::new("Previous"))
-                        .clicked()
-                    {
-                        self.submit(ctx, offset.saturating_sub(PAGE_SIZE));
-                    }
-                    ui.label(RichText::new(format!("page {at} of {pages}")).weak());
                 });
             }
+            ui.vertical(|ui| {
+                ui.label("");
+                search = ui
+                    .add_enabled_ui(!busy, |ui| crate::primary(ui, "Search"))
+                    .inner
+                    .on_hover_text("Ask MusicBrainz for these terms; only what you submit is sent")
+                    .clicked();
+            });
         });
-        ui.separator();
+        if search || (enter && !busy) {
+            let q = as_link(&Query {
+                link: String::new(),
+                ..self.terms.clone()
+            });
+            self.submit(ctx, q, 0);
+        }
+        // A release link or ID opens that edition directly.
+        ui.add_space(4.);
+        let mut open_link = false;
+        ui.horizontal(|ui| {
+            ui.label("Or paste a MusicBrainz release link or ID");
+            let w = (ui.available_width() - 80.).clamp(120., 330.);
+            let r = ui.add(
+                TextEdit::singleline(&mut self.terms.link)
+                    .desired_width(w)
+                    .hint_text("https://musicbrainz.org/release/…"),
+            );
+            let typed = !self.terms.link.trim().is_empty();
+            open_link |= r.lost_focus() && typed && ui.input(|i| i.key_pressed(Key::Enter));
+            open_link |= ui
+                .add_enabled(typed && !busy, Button::new("Open").min_size(vec2(64., 26.)))
+                .on_hover_text("Open this edition without searching")
+                .clicked();
+        });
+        if open_link && !busy {
+            let q = Query {
+                link: self.terms.link.trim().to_string(),
+                ..Query::default()
+            };
+            self.submit(ctx, q, 0);
+        }
+        ui.add_space(4.);
+        if let Some(page) = &self.page {
+            let pages = page.total.div_ceil(PAGE_SIZE).max(1);
+            let at = page.offset / PAGE_SIZE + 1;
+            let (prev, next) = (page.offset > 0, page.offset + PAGE_SIZE < page.total);
+            let offset = page.offset;
+            let n = page.total;
+            let what = if page.songs.is_empty() {
+                "release"
+            } else {
+                "song"
+            };
+            let mut to = None;
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "{n} {what}{} · page {at} of {pages} · double-click or Enter opens one",
+                        if n == 1 { "" } else { "s" }
+                    ))
+                    .weak(),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .add_enabled(next && !busy, Button::new("Next ›"))
+                        .clicked()
+                    {
+                        to = Some(offset + PAGE_SIZE);
+                    }
+                    if ui
+                        .add_enabled(prev && !busy, Button::new("‹ Previous"))
+                        .clicked()
+                    {
+                        to = Some(offset.saturating_sub(PAGE_SIZE));
+                    }
+                });
+            });
+            if let Some(offset) = to {
+                let q = self.submitted.clone().unwrap_or_default();
+                self.submit(ctx, q, offset);
+            }
+        }
         if self.results.is_empty() {
             return;
         }
-        let mut open = None;
-        let height = (ui.available_height() - 72.).max(60.);
-        egui::ScrollArea::both()
-            .id_salt(("mb-results", self.job))
-            .max_height(height)
-            .auto_shrink([false, true])
-            .show(ui, |ui| {
-                egui::Grid::new(("mb-results-grid", self.job))
-                    .striped(true)
-                    .spacing(vec2(14., 6.))
-                    .show(ui, |ui| {
-                        for h in [
-                            "Artist",
-                            "Title",
-                            "Year",
-                            "Country",
-                            "Format",
-                            "Label",
-                            "Catalogue no.",
-                            "Barcode",
-                            "Discs · tracks",
-                        ] {
-                            ui.label(RichText::new(h).strong());
-                        }
-                        ui.end_row();
-                        for (i, r) in self.results.iter().enumerate() {
-                            let on = self.selected == Some(i);
-                            let first = ui.selectable_label(on, &r.artist);
-                            let year = r.year.map(|y| y.to_string());
-                            let cells = [
-                                r.title.as_str(),
-                                or(&year, "—"),
-                                or(&r.country, "—"),
-                                or(&r.format, "—"),
-                                or(&r.label, "—"),
-                                or(&r.catalog, "No number"),
-                                or(&r.barcode, "No barcode"),
-                                r.discs_tracks.as_str(),
-                            ];
-                            let mut clicked = first.clicked();
-                            let mut double = first.double_clicked();
-                            for c in cells {
-                                let l = ui.selectable_label(on, c);
-                                clicked |= l.clicked();
-                                double |= l.double_clicked();
-                            }
-                            if clicked {
-                                self.selected = Some(i);
-                            }
-                            if double {
-                                open = Some(i);
-                            }
-                            ui.end_row();
-                        }
-                    });
-            });
+        let open = self.results_table(ui);
         let n = self.results.len();
         ui.input(|i| {
             if let Some(s) = self.selected {
@@ -705,12 +754,105 @@ impl Search {
             }
         });
         let typing = ui.ctx().memory(|m| m.focused().is_some());
+        let mut open = open;
         if !typing && ui.input(|i| i.key_pressed(Key::Enter)) {
             open = open.or(self.selected);
         }
         if let Some(i) = open {
             self.open(ctx, i);
         }
+    }
+
+    /// The results: nine columns fitted to the width (a long value is cut short, whole on hover), one band per row,
+    /// the selected row highlighted across. The row double-clicked, if any.
+    fn results_table(&mut self, ui: &mut Ui) -> Option<usize> {
+        const COLUMNS: [(&str, f32); 9] = [
+            ("Artist", 1.3),
+            ("Title", 1.8),
+            ("Year", 0.5),
+            ("Country", 0.65),
+            ("Format", 0.8),
+            ("Label", 1.0),
+            ("Catalogue no.", 1.0),
+            ("Barcode", 1.15),
+            ("Discs · tracks", 0.95),
+        ];
+        let total: f32 = COLUMNS.iter().map(|c| c.1).sum();
+        let pad = 6.;
+        let row_h = 26.;
+        let width = ui.available_width();
+        let widths: Vec<f32> = COLUMNS.iter().map(|c| width * c.1 / total).collect();
+        let cells = |ui: &mut Ui, rect: egui::Rect, texts: &[RichText]| {
+            let mut x = rect.left();
+            for (t, w) in texts.iter().zip(&widths) {
+                let cell = egui::Rect::from_min_size(
+                    egui::pos2(x + pad, rect.top()),
+                    vec2((w - 2. * pad).max(8.), rect.height()),
+                );
+                ui.put(
+                    cell,
+                    egui::Label::new(t.clone()).truncate().selectable(false),
+                );
+                x += w;
+            }
+        };
+        let (head, _) = ui.allocate_exact_size(vec2(width, row_h), egui::Sense::hover());
+        cells(ui, head, &COLUMNS.map(|c| RichText::new(c.0).strong()));
+        let line = ui.visuals().widgets.noninteractive.bg_stroke;
+        ui.painter().hline(head.x_range(), head.bottom(), line);
+        let mut open = None;
+        egui::ScrollArea::vertical()
+            .id_salt(("mb-results", self.job))
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 2.;
+                for (i, r) in self.results.iter().enumerate() {
+                    let (rect, resp) =
+                        ui.allocate_exact_size(vec2(width, row_h), egui::Sense::click());
+                    let on = self.selected == Some(i);
+                    let v = ui.visuals();
+                    let fill = if on {
+                        Some(v.selection.bg_fill)
+                    } else if resp.hovered() {
+                        Some(v.widgets.hovered.weak_bg_fill)
+                    } else if i % 2 == 1 {
+                        Some(v.faint_bg_color)
+                    } else {
+                        None
+                    };
+                    if let Some(f) = fill {
+                        ui.painter().rect_filled(rect, 4., f);
+                    }
+                    let strong = on.then_some(v.selection.stroke.color);
+                    let year = r.year.map(|y| y.to_string());
+                    let texts = [
+                        r.artist.as_str(),
+                        r.title.as_str(),
+                        or(&year, "—"),
+                        or(&r.country, "—"),
+                        or(&r.format, "—"),
+                        or(&r.label, "—"),
+                        or(&r.catalog, "No number"),
+                        or(&r.barcode, "No barcode"),
+                        r.discs_tracks.as_str(),
+                    ]
+                    .map(|t| {
+                        let t = RichText::new(t);
+                        match strong {
+                            Some(c) => t.color(c),
+                            None => t,
+                        }
+                    });
+                    cells(ui, rect, &texts);
+                    if resp.clicked() {
+                        self.selected = Some(i);
+                    }
+                    if resp.double_clicked() {
+                        open = Some(i);
+                    }
+                }
+            });
+        open
     }
 
     fn edition(&mut self, ui: &mut Ui) {
@@ -783,7 +925,7 @@ impl Search {
                     .map(|x| x.name.clone())
                     .unwrap_or_default()
             };
-            let height = (ui.available_height() - 140.).max(80.);
+            let height = (ui.available_height() - self.below).max(60.);
             egui::ScrollArea::vertical()
                 .id_salt(("mb-tracks", self.job))
                 .max_height(height)
@@ -918,6 +1060,8 @@ impl Search {
                 Err(e) => self.error = Some(e.to_string()),
             }
         }
+        // The ticks below the tracks: their height, measured, keeps them in view next frame.
+        let start = ui.cursor().top();
         ui.separator();
         let mut changed = false;
         ui.horizontal_wrapped(|ui| {
@@ -983,6 +1127,7 @@ impl Search {
                 }
             }
         }
+        self.below = ui.cursor().top() - start + 8.;
     }
 }
 
@@ -1019,7 +1164,7 @@ mod tests {
         };
         let mut s = Search::new(id, backend.clone(), songs, terms, Some(source));
         let ctx = egui::Context::default();
-        s.submit(&ctx, 0);
+        s.submit(&ctx, s.terms.clone(), 0);
         for _ in 0..500 {
             s.poll(&ctx);
             if s.searching.is_none() {

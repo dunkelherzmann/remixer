@@ -1,7 +1,7 @@
 //! Edit Tags… ▸ Search Cover… (design/manual-tagging/desktop.png, layout.md rows 22–25): one card per edition the
 //! draft's artist and album find, each with its front cover's thumbnail from the Cover Art Archive, the current cover
 //! first. Use Cover takes the picked picture once, at Settings' cover art size; if that fails the cover stays.
-use egui::{vec2, Button, Context, RichText, TextureHandle, Ui};
+use egui::{vec2, Button, Context, RichText, TextEdit, TextureHandle, Ui};
 use hrx_core::model::CoverSize;
 use hrx_core::musicbrainz::search::{Edition, Page, Query};
 use hrx_ffi::api::{Backend, BackendError};
@@ -34,11 +34,21 @@ struct Card {
     thumb: Thumb,
 }
 
+/// The current cover's card: its picture, which songs have it, its size and format, and how many songs a new one sets.
+pub struct Current {
+    pub texture: Option<TextureHandle>,
+    pub source: String,
+    pub size: String,
+    pub songs: usize,
+}
+
 pub struct CoverSearch {
     job: u64,
     backend: Arc<dyn Backend>,
     terms: Query,
-    current: (Option<TextureHandle>, String),
+    /// Edit Terms… open: the artist and album boxes in place of the terms line.
+    editing: bool,
+    current: Current,
     cards: Vec<Card>,
     /// The picked card; None is the current cover.
     picked: Option<usize>,
@@ -77,13 +87,14 @@ impl CoverSearch {
         backend: Arc<dyn Backend>,
         ctx: &Context,
         terms: Query,
-        current: (Option<TextureHandle>, String),
+        current: Current,
     ) -> CoverSearch {
         let (send, events) = mpsc::channel();
-        let s = CoverSearch {
+        let mut s = CoverSearch {
             job,
             backend,
             terms,
+            editing: false,
             current,
             cards: Vec::new(),
             picked: None,
@@ -93,10 +104,20 @@ impl CoverSearch {
             taking: false,
             error: None,
         };
-        s.spawn(ctx, |b, job, q| {
+        s.search(ctx);
+        s
+    }
+
+    /// Asks for the editions of the terms. A new channel, so an earlier search's thumbnails don't land on these cards.
+    fn search(&mut self, ctx: &Context) {
+        (self.send, self.events) = mpsc::channel();
+        self.cards.clear();
+        self.picked = None;
+        self.error = None;
+        self.searching = true;
+        self.spawn(ctx, |b, job, q| {
             vec![Event::Found(b.manual_search(job, q, 0))]
         });
-        s
     }
 
     fn spawn(
@@ -160,10 +181,8 @@ impl CoverSearch {
                         }
                         Ok(None) => {}
                         Err(e) => {
-                            self.error = Some(format!(
-                                "{}. The cover is kept as it was.",
-                                super::search::said(&e)
-                            ))
+                            self.error =
+                                Some(super::search::failed(&e, "The cover is kept as it was."))
                         }
                     }
                 }
@@ -250,19 +269,66 @@ impl CoverSearch {
             .filter(|c| !matches!(c.thumb, Thumb::None | Thumb::Loading))
             .count();
         let n = self.cards.len();
-        let terms = [("Artist", &self.terms.artist), ("Album", &self.terms.album)]
-            .iter()
-            .filter(|(_, v)| !v.trim().is_empty())
-            .map(|(k, v)| format!("{k}: {}", v.trim()))
-            .collect::<Vec<_>>()
-            .join("  ·  ");
-        ui.label(
-            RichText::new(format!(
-                "{terms}  ·  {n} edition{} · {fronts} with a front cover",
-                if n == 1 { "" } else { "s" }
-            ))
-            .weak(),
-        );
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Search Cover").strong().size(15.));
+            ui.label(
+                RichText::new(format!(
+                    "Front covers of the editions that match. The one you use goes on {}.",
+                    super::model::songs(self.current.songs)
+                ))
+                .weak(),
+            );
+        });
+        if self.editing {
+            let mut go = false;
+            ui.horizontal(|ui| {
+                for (label, text) in [
+                    ("Artist", &mut self.terms.artist),
+                    ("Album", &mut self.terms.album),
+                ] {
+                    ui.label(label);
+                    let r = ui.add(TextEdit::singleline(text).desired_width(200.));
+                    go |= r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                }
+                go |= ui
+                    .add_enabled_ui(!self.searching, |ui| crate::primary(ui, "Search"))
+                    .inner
+                    .on_hover_text("Find the editions of these terms; only what you submit is sent")
+                    .clicked();
+            });
+            if go && !self.searching {
+                self.editing = false;
+                self.search(&ctx);
+            }
+        } else {
+            let terms = [("Artist", &self.terms.artist), ("Album", &self.terms.album)]
+                .iter()
+                .filter(|(_, v)| !v.trim().is_empty())
+                .map(|(_, v)| v.trim().to_string())
+                .collect::<Vec<_>>()
+                .join(" · ");
+            // No editions (none found, or the search failed): the message says why, so no count.
+            let line = if n == 0 {
+                terms
+            } else {
+                format!(
+                    "{terms} · {n} edition{}, {fronts} with a front cover",
+                    if n == 1 { "" } else { "s" }
+                )
+            };
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(line).weak());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .add_enabled(!self.searching, Button::new("Edit Terms…"))
+                        .on_hover_text("Change the artist or album and search again")
+                        .clicked()
+                    {
+                        self.editing = true;
+                    }
+                });
+            });
+        }
         ui.separator();
         let mut retry = None;
         let height = (ui.available_height() - 110.).max(120.);
@@ -273,46 +339,42 @@ impl CoverSearch {
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(12., 12.);
-                    let current_line = self.current.1.clone();
-                    let current = self.current.0.clone();
+                    let c = &self.current;
+                    let size = if c.texture.is_none() && c.size.is_empty() {
+                        "No picture".to_string()
+                    } else {
+                        c.size.clone()
+                    };
                     if card(
                         ui,
                         self.picked.is_none(),
                         true,
-                        current.as_ref(),
+                        c.texture.as_ref(),
                         "Current cover",
-                        &current_line,
-                        None,
+                        &c.source,
+                        (&size, false),
+                        false,
                     )
                     .0
                     {
                         self.picked = None;
                     }
                     for (i, c) in self.cards.iter().enumerate() {
-                        let e = &c.edition;
-                        let line = [
-                            e.year.map(|y| y.to_string()),
-                            e.country.clone(),
-                            e.format.clone(),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join(" · ");
-                        let (texture, note, pickable) = match &c.thumb {
-                            Thumb::Shown(t) => (Some(t), None, true),
-                            Thumb::Loading => (None, Some("Loading cover"), false),
-                            Thumb::None => (None, Some("No front cover"), false),
-                            Thumb::Failed => (None, Some("Download failed"), false),
+                        let (texture, size, warn, pickable) = match &c.thumb {
+                            Thumb::Shown(t) => (Some(t), "Size not given", false, true),
+                            Thumb::Loading => (None, "Loading cover…", false, false),
+                            Thumb::None => (None, "No front cover", true, false),
+                            Thumb::Failed => (None, "Download failed", true, false),
                         };
                         let (clicked, again) = card(
                             ui,
                             self.picked == Some(i),
                             pickable,
                             texture,
-                            &e.title,
-                            &format!("{line}\nCover Art Archive"),
-                            note.map(|n| (n, matches!(c.thumb, Thumb::Failed))),
+                            &edition_name(&c.edition),
+                            "Cover Art Archive",
+                            (size, warn),
+                            matches!(c.thumb, Thumb::Failed),
                         );
                         if clicked && pickable {
                             self.picked = Some(i);
@@ -398,15 +460,37 @@ impl CoverSearch {
     }
 }
 
-/// One card: the picture, a radio and the edition's lines. Returns (clicked, Try Again clicked).
+/// An edition as a card names it: country and year, then format ("NO 2019 · CD"), else its title.
+fn edition_name(e: &Edition) -> String {
+    let place = [e.country.clone(), e.year.map(|y| y.to_string())]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let name = [Some(place).filter(|p| !p.is_empty()), e.format.clone()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    if name.is_empty() {
+        e.title.clone()
+    } else {
+        name
+    }
+}
+
+/// One card: the picture, a radio with the edition, its source, then its size (amber when there is no picture to
+/// take, with Try Again beside a failed download). Returns (clicked, Try Again clicked).
+#[allow(clippy::too_many_arguments)]
 fn card(
     ui: &mut Ui,
     on: bool,
     pickable: bool,
     texture: Option<&TextureHandle>,
     title: &str,
-    line: &str,
-    note: Option<(&str, bool)>,
+    source: &str,
+    size: (&str, bool),
+    retry: bool,
 ) -> (bool, bool) {
     let mut again = false;
     let frame = egui::Frame::group(ui.style())
@@ -418,9 +502,10 @@ fn card(
         .corner_radius(8.)
         .inner_margin(8.);
     let r = frame.show(ui, |ui| {
-        ui.set_width(150.);
+        ui.set_width(170.);
         ui.vertical(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(150., 150.), egui::Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(vec2(170., 150.), egui::Sense::hover());
+            let rect = egui::Rect::from_center_size(rect.center(), vec2(150., 150.));
             match texture {
                 Some(t) => {
                     egui::Image::new(t)
@@ -434,20 +519,30 @@ fn card(
                     ui.painter().text(
                         rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        note.map(|n| n.0).unwrap_or("No picture"),
+                        "No picture",
                         egui::FontId::proportional(12.),
                         ui.visuals().weak_text_color(),
                     );
                 }
             }
             ui.add_enabled_ui(pickable, |ui| ui.radio(on, RichText::new(title).strong()));
-            ui.label(RichText::new(line).small().weak());
-            if let Some((_, true)) = note {
-                again = ui
-                    .small_button("Try Again")
-                    .on_hover_text("Download the thumbnail again")
-                    .clicked();
-            }
+            ui.label(RichText::new(source).small().weak());
+            ui.horizontal(|ui| {
+                let text = RichText::new(size.0).small();
+                ui.label(if size.1 {
+                    text.color(ui.visuals().warn_fg_color)
+                } else {
+                    text.weak()
+                });
+                if retry {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        again = ui
+                            .small_button("Try Again")
+                            .on_hover_text("Download the thumbnail again")
+                            .clicked();
+                    });
+                }
+            });
         });
     });
     let clicked = ui
@@ -473,9 +568,15 @@ impl CoverSearch {
         }
     }
 
-    /// The tour's states the fake can't reach: the last card's thumbnail failed (Try Again), or the search refused.
+    /// The tour's states the fake can't reach: the last card's thumbnail failed (Try Again), every thumbnail still
+    /// loading, or the search refused.
     #[cfg(feature = "pictures")]
-    pub fn picture(&mut self, thumb_failed: bool, refused: Option<BackendError>) {
+    pub fn picture(&mut self, thumb_failed: bool, loading: bool, refused: Option<BackendError>) {
+        if loading {
+            for c in &mut self.cards {
+                c.thumb = Thumb::Loading;
+            }
+        }
         if thumb_failed {
             if let Some(c) = self.cards.last_mut() {
                 c.thumb = Thumb::Failed;
@@ -483,10 +584,7 @@ impl CoverSearch {
         }
         if let Some(e) = refused {
             self.cards.clear();
-            self.error = Some(format!(
-                "{}. The cover is kept as it was.",
-                super::search::said(&e)
-            ));
+            self.error = Some(super::search::failed(&e, "The cover is kept as it was."));
         }
     }
 }

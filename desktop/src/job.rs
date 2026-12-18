@@ -183,6 +183,54 @@ impl JobView {
         }
     }
 
+    /// The width Find album's buttons take in the steps row.
+    fn find_album_width(&self) -> f32 {
+        let gap = 6.;
+        let mut w = 150. + gap + 110. + gap;
+        if self.edit_tags.is_some() {
+            w += 125. + gap + 115. + gap;
+        }
+        w
+    }
+
+    /// Search MusicBrainz… and Edit Tags…, then Find album's own buttons greyed while the editor is open.
+    fn find_album_buttons(
+        &mut self,
+        ui: &mut Ui,
+        b: &dyn Backend,
+        job: &Job,
+    ) -> Result<(), BackendError> {
+        let id = job.id;
+        let searching = self.edit_tags.as_ref().and_then(|e| e.searching());
+        if search_button(ui, searching == Some("search"), editable(job)) {
+            if self.edit_tags.is_none() {
+                self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+            }
+            let editor = self.edit_tags.as_mut().unwrap();
+            editor.shared = self.backend.clone();
+            editor.open_search(None);
+        }
+        if edit_tags_button(
+            ui,
+            // Search Cover… is part of Edit Tags…, so Edit Tags… stays the open one.
+            self.edit_tags.is_some() && searching != Some("search"),
+            editable(job) && searching.is_none(),
+        ) {
+            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+        }
+        if self.edit_tags.is_some() {
+            // Find album's own buttons stay in sight beside the open editor.
+            ui.visuals_mut().disabled_alpha = 0.83;
+            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)] {
+                let greyed = ui
+                    .add_enabled(false, Button::new(name).min_size(vec2(width, 28.)))
+                    .on_disabled_hover_text("Apply or cancel the tag edits first");
+                crate::theme::picture_field(ui, "edit-tags-hints", &greyed);
+            }
+        }
+        Ok(())
+    }
+
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -425,7 +473,9 @@ impl JobView {
             self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
         }
         self.edit_tags = self.edit_tags.take().filter(|e| e.job() == id);
-        let step = self.step.get_or_insert(Step::Release);
+        // A copy, so the steps row can borrow the view; written back after the row.
+        let mut current = *self.step.get_or_insert(Step::Release);
+        let step = &mut current;
         let albums = (*step == Step::Release
             && self.edit_tags.is_none()
             && job.manual.is_none()
@@ -433,6 +483,7 @@ impl JobView {
             && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }))
         .then(|| b.candidates(id))
         .transpose()?;
+        let mut fold = false;
         ui.horizontal(|ui| -> Result<(), BackendError> {
             ui.spacing_mut().item_spacing.x = 6.;
             let mut number = 0;
@@ -486,43 +537,15 @@ impl JobView {
                     }
                 });
             } else if !long && *step == Step::Release {
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| -> Result<(), BackendError> {
-                        let searching = self.edit_tags.as_ref().and_then(|e| e.searching());
-                        if search_button(ui, searching == Some("search"), editable(&job)) {
-                            if self.edit_tags.is_none() {
-                                self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
-                            }
-                            let editor = self.edit_tags.as_mut().unwrap();
-                            editor.shared = self.backend.clone();
-                            editor.open_search(None);
-                        }
-                        if edit_tags_button(
-                            ui,
-                            self.edit_tags.is_some() && searching.is_none(),
-                            editable(&job) && searching.is_none(),
-                        ) {
-                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
-                        }
-                        if self.edit_tags.is_some() {
-                            // Find album's own buttons stay in sight beside the open editor.
-                            ui.visuals_mut().disabled_alpha = 0.83;
-                            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)]
-                            {
-                                let greyed = ui
-                                    .add_enabled(
-                                        false,
-                                        Button::new(name).min_size(vec2(width, 28.)),
-                                    )
-                                    .on_disabled_hover_text("Apply or cancel the tag edits first");
-                                crate::theme::picture_field(ui, "edit-tags-hints", &greyed);
-                            }
-                        }
-                        Ok(())
-                    },
-                )
-                .inner?;
+                // The buttons fold to a row of their own when they would cover the step labels (compact window).
+                if ui.available_width() >= self.find_album_width() {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        self.find_album_buttons(ui, b, &job)
+                    })
+                    .inner?;
+                } else {
+                    fold = true;
+                }
             } else if *step == Step::Split && !self.detect {
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
@@ -581,6 +604,17 @@ impl JobView {
             Ok(())
         })
         .inner?;
+        self.step = Some(*step);
+        if fold {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.;
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    self.find_album_buttons(ui, b, &job)
+                })
+                .inner
+            })
+            .inner?;
+        }
         ui.separator();
         if action.is_some() {
             return Ok(action);
