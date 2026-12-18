@@ -837,7 +837,7 @@ impl JobView {
         } else {
             "Click a waveform, then choose Edit → Add Split Point at Cursor.".into()
         };
-        // Whole rows only, so no row is cut at the table's edges; the edges fade as the other tables' do.
+        // Whole rows only, so no row is cut at the table's edges.
         // The heading row stays put above the rows that scroll.
         let space = ui.available_height() - 62. - SEGMENT_ROW;
         let rows = (space / SEGMENT_ROW).floor().max(2.);
@@ -847,7 +847,7 @@ impl JobView {
             .auto_shrink([false, false])
             .max_height(rows * SEGMENT_ROW);
         // A newly selected row comes fully into view, with a row's room beyond it when the table has three rows or
-        // more, so it never sits under the faded edge. Whole rows of room keep the rows whole.
+        // more, so the next row shows below it. Whole rows of room keep the rows whole.
         if self.shown_row != Some(active_row) {
             self.shown_row = Some(active_row);
             let room = if rows >= 3. { SEGMENT_ROW } else { 0. };

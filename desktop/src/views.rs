@@ -1292,9 +1292,6 @@ fn licences(ui: &mut Ui) {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
                 ui.spacing_mut().item_spacing.y = 0.;
-                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.35 keeps even the
-                // descenders' tips above 4.5:1.
-                ui.spacing_mut().scroll.fade.strength = 0.35;
                 let lines = licence_rows(
                     ui,
                     ui.available_width() - ui.spacing().scroll.allocated_width(),
