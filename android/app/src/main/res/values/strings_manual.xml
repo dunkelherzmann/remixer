@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit Tags: tagging by hand (spec §7, design/manual-tagging/android.png frames 1-5). -->
+<resources>
+    <string name="manual_title">Edit Tags</string>
+    <string name="manual_cant_read">Can\'t open Edit Tags: %s</string>
+    <string name="manual_cant_save">The change wasn\'t kept: %s</string>
+    <plurals name="manual_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="manual_applies_to">Applies to</string>
+    <plurals name="manual_applies_count">
+        <item quantity="one">%1$d of %2$d song</item>
+        <item quantity="other">%1$d of %2$d songs</item>
+    </plurals>
+    <string name="manual_together">A long file\'s tracks are tagged together</string>
+    <string name="manual_cover">Front cover</string>
+    <string name="manual_cover_of">Front cover of %s</string>
+    <plurals name="manual_cover_keep">
+        <item quantity="one">Keep · on %1$d of %2$d song</item>
+        <item quantity="other">Keep · on %1$d of %2$d songs</item>
+    </plurals>
+    <string name="manual_cover_none">No cover</string>
+    <string name="manual_cover_picked">New picture</string>
+    <string name="manual_cover_facts">%1$d × %2$d · %3$s</string>
+    <string name="manual_choose_picture">Choose Picture</string>
+    <string name="manual_choose_picture_tip">pick a JPEG or PNG; it is kept with the draft until Write Tags</string>
+    <string name="manual_picture_failed">That picture can\'t be used: %s</string>
+    <string name="manual_remove">Remove</string>
+    <string name="manual_album">Album</string>
+    <string name="manual_album_artist">Album artist</string>
+    <string name="manual_track_artist">Track artist</string>
+    <string name="manual_year">Year</string>
+    <string name="manual_genre">Genre</string>
+    <string name="manual_disc_number">Disc number</string>
+    <string name="manual_disc_count">Disc count</string>
+    <string name="manual_tracks_on_disc">Tracks on disc</string>
+    <string name="manual_varies">Varies</string>
+    <string name="manual_keeps_each">Keeps each song\'s value</string>
+    <plurals name="manual_sets">
+        <item quantity="one">Sets %d song</item>
+        <item quantity="other">Sets %d songs</item>
+    </plurals>
+    <string name="manual_removes">Removes from %d</string>
+    <string name="manual_choices">%s choices</string>
+    <string name="manual_keep">Keep</string>
+    <string name="manual_keep_value">Keep · %s</string>
+    <plurals name="manual_remove_from">
+        <item quantity="one">Remove from %d song</item>
+        <item quantity="other">Remove from %d songs</item>
+    </plurals>
+    <plurals name="manual_tracks">
+        <item quantity="one">Tracks · %d</item>
+        <item quantity="other">Tracks · %d</item>
+    </plurals>
+    <string name="manual_number_from">Number from…</string>
+    <string name="manual_number_from_title">Number from</string>
+    <string name="manual_number_from_line">Numbers the tracks in the order shown, starting again on each disc.</string>
+    <string name="manual_first_number">First number</string>
+    <string name="manual_number">Number</string>
+    <string name="manual_cancel">Cancel</string>
+    <string name="manual_warn_twice">No. %s is used twice</string>
+    <string name="manual_warn_untitled">track %s has no title</string>
+    <string name="manual_warn_count">tracks on disc is lower than %d</string>
+    <string name="manual_and">" and "</string>
+    <string name="manual_title_field">Title</string>
+    <string name="manual_no">No.</string>
+    <string name="manual_disc">Disc</string>
+    <string name="manual_artist">Artist</string>
+    <string name="manual_same_as_album">Same as album</string>
+    <string name="manual_title_missing">Title missing · from file name: “%s”</string>
+    <string name="manual_title_missing_plain">Title missing</string>
+    <string name="manual_move_up">Move Up</string>
+    <string name="manual_move_down">Move Down</string>
+    <string name="manual_apply">Apply</string>
+    <string name="manual_apply_tip">keep these changes in the job; nothing is written until Write Tags</string>
+    <string name="manual_cancel_tip">drop the changes made since Edit Tags opened</string>
+    <string name="manual_release_line">Type the album once, then each title</string>
+    <string name="manual_edit_tags_tip">keep the checked songs together as one album and tag them yourself</string>
+    <plurals name="manual_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="manual_selected_of">
+        <item quantity="one">of %1$d added · %2$s</item>
+        <item quantity="other">of %1$d added · %2$s</item>
+    </plurals>
+    <string name="manual_clear_checks">Clear the checks</string>
+    <string name="manual_clear_checks_tip">uncheck them; Start then groups every file automatically</string>
+    <string name="manual_start_failed">Edit Tags didn\'t start: %s</string>
+</resources>

@@ -31,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -128,6 +130,7 @@ fun ReleasePicker(
     compareOpen: Boolean = false,
     searchingNow: Boolean = false,
     useTipOpen: Boolean = false,
+    onEditTags: (() -> Unit)? = null,
 ) {
     var view by remember { mutableStateOf(runCatching { source.candidates() }) }
     val level = remember { runCatching { source.bestMatchLevel() }.getOrDefault(85) }
@@ -278,7 +281,7 @@ fun ReleasePicker(
             else ReleaseList(
                 v, open, version, level, covers, work, artist, album, searching,
                 onArtist = { artist = it }, onAlbum = { album = it }, onSearch = { search() },
-                onOpen = { pick(it) }, onVersion = { version = it },
+                onOpen = { pick(it) }, onVersion = { version = it }, onEditTags = onEditTags,
             )
             SnackbarHost(notes, Modifier.align(Alignment.BottomCenter)) { d ->
                 Snackbar(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), shape = RoundedCornerShape(12.dp)) {
@@ -429,6 +432,24 @@ private fun BigAnswer(v: CandidatesView, level: Int, covers: Covers, work: Corou
     }
 }
 
+@Composable
+private fun EditTagsRow(onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
+            .border(0.8.dp, scheme.outlineVariant, RoundedCornerShape(14.dp)).clickable(onClick = onClick)
+            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Edit, null, tint = scheme.onSurface)
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(stringResource(R.string.manual_title), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+            Text(stringResource(R.string.manual_release_line), fontSize = 14.sp, color = scheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant)
+    }
+}
+
 private fun artistYear(c: Candidate): String =
     listOfNotNull(c.release.artist.ifEmpty { null }, c.release.year?.toString()).joinToString(SEP)
 
@@ -439,7 +460,7 @@ private fun ReleaseList(
     v: CandidatesView, open: Int?, version: String?, level: Int, covers: Covers, work: CoroutineContext,
     artist: String, album: String, searching: Boolean,
     onArtist: (String) -> Unit, onAlbum: (String) -> Unit, onSearch: () -> Unit,
-    onOpen: (Int) -> Unit, onVersion: (String) -> Unit,
+    onOpen: (Int) -> Unit, onVersion: (String) -> Unit, onEditTags: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp)) {
@@ -461,6 +482,11 @@ private fun ReleaseList(
                 Text(line, fontSize = 15.sp, color = scheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(10.dp))
+            // No release found: tag the songs by hand (manual-tagging/android.png frame 2).
+            if (!searching && v.candidates.isEmpty() && onEditTags != null) {
+                EditTagsRow(onEditTags)
+                Spacer(Modifier.height(10.dp))
+            }
         }
         itemsIndexed(v.candidates, key = { _, c -> c.release.id }) { i, c ->
             // While a new search runs the old releases stay, dimmed: Use This Release waits for the new ones.
