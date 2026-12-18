@@ -379,7 +379,8 @@ impl Draft {
             .auto_shrink([false, false])
             .max_height(height);
         if self.at_bottom {
-            scroll = scroll.vertical_scroll_offset(lines.len() as f32 * MANUAL_ROW);
+            scroll =
+                scroll.vertical_scroll_offset((lines.len() as f32 * MANUAL_ROW - height).max(0.));
         }
         scroll.show_rows(ui, MANUAL_ROW, lines.len(), |ui, range| {
             for line in lines[range].iter().copied() {
