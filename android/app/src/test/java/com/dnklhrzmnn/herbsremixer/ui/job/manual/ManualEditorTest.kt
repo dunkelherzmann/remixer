@@ -210,8 +210,8 @@ class ManualEditorTest {
         return source
     }
 
-    private fun covers(dark: Boolean = false, font: Float = 1f): Tidewater.Source {
-        val source = Tidewater.Source().apply { failThumbs = setOf("tw-de-vinyl"); failTake = true }
+    private fun covers(dark: Boolean = false, font: Float = 1f, failing: Set<String> = setOf("tw-de-vinyl")): Tidewater.Source {
+        val source = Tidewater.Source().apply { failThumbs = failing; failTake = true }
         open(source, dark = dark, font = font)
         compose.onNode(hasClickAction() and hasText(text(com.dnklhrzmnn.herbsremixer.R.string.manual_search_cover))).performClick()
         compose.waitForIdle()
@@ -555,10 +555,23 @@ class ManualEditorTest {
     }
 
     @Test fun searchCoverCountsTheEditionsThatHaveAFrontCover() {
-        // Ten editions on the page: tw-xe-dig has none, tw-de-vinyl's download fails (not counted: unknown).
+        // Ten editions on the page: tw-xe-dig has none, tw-de-vinyl's download fails (not a front cover, but named).
         covers()
-        compose.onNodeWithText("10 editions · 8 with a front cover").assertExists()
+        compose.onNodeWithText("10 editions · 8 with a front cover · 1 failed").assertExists()
     }
+
+    @Test fun searchCoverNamesNoFailedCountWhenEveryDownloadAnswered() {
+        covers(failing = emptySet())
+        compose.onNodeWithText("10 editions · 9 with a front cover").assertExists()
+    }
+
+    @Test fun searchCoverCountsEveryFailedDownload() {
+        covers(failing = setOf("tw-de-vinyl", "tw-live"))
+        compose.onNodeWithText("10 editions · 7 with a front cover · 2 failed").assertExists()
+    }
+
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun pictureCoverSpanishLargeText() { covers(font = 1.3f); shot("manual-cover-es-font130") }
 
     @Test fun pictureSearchBusy() { busy(); shot("manual-search-busy") }
     @Test fun pictureSearchBusyDark() { busy(dark = true); shot("manual-search-busy-dark") }
