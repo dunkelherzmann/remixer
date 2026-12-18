@@ -1,0 +1,26 @@
+{
+ "M-B210b": {
+  "entries": [
+   "B210"
+  ],
+  "file": "core/src/jobs/publication.rs",
+  "at_head": {
+   "hrx-core:queued_copy_fallback_is_private": "ok"
+  },
+  "mutated": {
+   "hrx-core:queued_copy_fallback_is_private": "FAILED"
+  }
+ },
+ "M-B57c": {
+  "entries": [
+   "B57"
+  ],
+  "file": "ffi/src/real.rs",
+  "at_head": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "ok"
+  },
+  "mutated": {
+   "hrx-ffi:batch_skips_links_and_rejects_lossy_names": "FAILED"
+  }
+ }
+}

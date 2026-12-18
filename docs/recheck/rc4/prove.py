@@ -83,9 +83,10 @@ def parent(old, out):
         open(log, "w").close()
         subprocess.run(["git", "-C", old, "checkout", "-q", "--detach", "--force", f"{h}^"], check=True)
         subprocess.run(["git", "-C", old, "clean", "-qfd", "--", "core", "desktop", "ffi"], check=True)
-        diff = subprocess.run(["git", "-C", old, "show", h, "--", *TEST_FILES], capture_output=True, text=True).stdout
+        # Bytes, not text: on Windows text mode writes the patch with CRLF and git apply refuses it.
+        diff = subprocess.run(["git", "-C", old, "show", h, "--", *TEST_FILES], capture_output=True).stdout
         if diff.strip():
-            a = subprocess.run(["git", "-C", old, "apply", "-"], input=diff, capture_output=True, text=True)
+            a = subprocess.run(["git", "-C", old, "apply", "-"], input=diff, capture_output=True)
             if a.returncode:
                 for t in tests:
                     res[f"{h} {t}"] = "patch-failed"

@@ -136,6 +136,8 @@ impl Pending {
     }
 
     fn copy_new(&mut self, marker: &Path) -> io::Result<()> {
+        #[cfg(test)]
+        COPIED.with(|c| c.set(c.get() + 1));
         let mut src = crate::audio::open_regular(&self.stage)?;
         let mut out = crate::tags::private_part(&self.dest, false)?;
         self.copy = Some(Key::new(&out)?);
@@ -149,7 +151,15 @@ impl Pending {
         {
             use rustix::fs::{renameat_with, RenameFlags, CWD};
             use rustix::io::Errno;
-            match renameat_with(CWD, &self.stage, CWD, &self.dest, RenameFlags::NOREPLACE) {
+            #[cfg(test)]
+            let renamed = if NO_EXCLUSIVE_RENAME.with(|c| c.get()) {
+                Err(Errno::NOSYS)
+            } else {
+                renameat_with(CWD, &self.stage, CWD, &self.dest, RenameFlags::NOREPLACE)
+            };
+            #[cfg(not(test))]
+            let renamed = renameat_with(CWD, &self.stage, CWD, &self.dest, RenameFlags::NOREPLACE);
+            match renamed {
                 Ok(()) => return Ok(()),
                 Err(Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP) => {}
                 Err(e) => return Err(e.into()),
@@ -297,6 +307,13 @@ pub(super) fn write(
     result
 }
 
+// Tests reach the copy fallback, which otherwise needs a volume without an exclusive rename, on this thread only.
+#[cfg(test)]
+thread_local! {
+    pub(super) static NO_EXCLUSIVE_RENAME: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(super) static COPIED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 #[cfg(test)]
 pub(super) fn stopped_copy(root: &Path, job: Id, dest: &Path) {
     use std::io::Write;
@@ -331,4 +348,26 @@ pub(super) fn stale_copy_marker(root: &Path, job: Id, dest: &Path) -> PathBuf {
     };
     pending.save(&marker(root, job)).unwrap();
     stage
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// B134: NTFS gives a file made under a name that was just moved away the old file's creation time
+    /// ("tunnelling"), so a key of creation time alone takes the replacement for the staged track.
+    #[test]
+    fn a_replacement_under_the_staged_name_is_not_the_staged_file() {
+        let dir = std::env::temp_dir().join(format!("hrx-key-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let stage = dir.join(".hrx-stage-key.wav");
+        let key = Key::new(&File::create_new(&stage).unwrap()).unwrap();
+        assert!(key.matches(&stage));
+        // Moved, not removed: a removed file's number could be given to the replacement.
+        fs::rename(&stage, dir.join("moved.wav")).unwrap();
+        File::create_new(&stage).unwrap();
+        assert!(!key.matches(&stage));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 }
