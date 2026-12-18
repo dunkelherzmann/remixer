@@ -950,7 +950,11 @@ fn inter_licence(ui: &mut Ui) {
         } else {
             "Inter font licence"
         })
-        .on_hover_text("Show the licence of the Inter font this app uses")
+        .on_hover_text(if open {
+            "Hide the licence"
+        } else {
+            "Show the licence of the Inter font this app uses"
+        })
         .clicked()
     {
         open = !open;
