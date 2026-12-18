@@ -1,5 +1,5 @@
 - [ ] 2026-12-18 (Mac, Linux, Windows, Android): **Start times by default, end times optional, in manual timing.** "remixer has 00:00:00:0000 for manual track splitting which I understand as hh:mm:ss:miliseconds but, do songs in real world actually get split at the milisecond? isn't having miliseconds redundant? If we are setting the number of tracks manually we only need each track's start time since the previous track would normally end where the new one starts, right? make defining track start time the norm and track end time as an optional setting that's enabled only when the user wants to use it, could be via a tiny button or check box. Show me some drafts of both options for approval", then "ok, then leave time fractioning as it is but work on the end time settings like you said". I type only each track's start, and the track before it ends there. An end time is an opt-in setting that leaves a gap before the next start. The time field keeps its current format. Drafts of two options wait for my approval: A, an End time check box on each row; B, one Set end times toggle for the whole window. <!-- humanize: ok -->
-  - [ ] Mac
-  - [ ] Linux
-  - [ ] Windows
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
   - [ ] Android
