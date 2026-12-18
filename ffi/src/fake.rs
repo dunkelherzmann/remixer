@@ -2040,6 +2040,8 @@ impl Backend for Fake {
                     gap_from_ms: None,
                 })
                 .collect();
+            // New cuts take the typed last end with them, as in the real backend.
+            fj.job.end_ms = None;
             Ok(())
         })
     }
@@ -2058,6 +2060,7 @@ impl Backend for Fake {
                 }));
             }
             fj.job.split_points.truncate(want);
+            fj.job.end_ms = None;
             Ok(())
         })
     }
@@ -3293,6 +3296,27 @@ mod tests {
         assert_eq!(after.segments.len(), 3);
         assert_eq!(f.undo_split(RUMOURS_JOB).unwrap().points, before.points);
         assert_eq!(f.redo_split(RUMOURS_JOB).unwrap(), after);
+    }
+
+    /// As in the real backend, Detect Silence and Set Track Count drop the last track's typed End.
+    #[test]
+    fn replacing_the_cuts_drops_the_last_end() {
+        let f = Fake::new();
+        for replace in [true, false] {
+            let view = f.split(RUMOURS_JOB).unwrap();
+            let cut = view.length_ms / 2;
+            let end = view.length_ms - 1000;
+            let ended = f
+                .set_manual_cuts(RUMOURS_JOB, view, vec![cut], vec![None, Some(end)])
+                .unwrap();
+            assert_eq!(ended.end_ms, Some(end));
+            let v = if replace {
+                f.detect_silence(RUMOURS_JOB, -50, 1500).unwrap()
+            } else {
+                f.set_track_count(RUMOURS_JOB, 1).unwrap()
+            };
+            assert_eq!(v.end_ms, None);
+        }
     }
 
     #[test]
