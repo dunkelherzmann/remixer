@@ -18,6 +18,11 @@ fn line(ui: &mut Ui, text: &str, size: f32) {
         .on_hover_text(text);
 }
 
+/// The height of as many whole 21-point rows as fit in `space` (at least one).
+fn whole_rows(space: f32) -> f32 {
+    (space / 21.).floor().max(1.) * 21.
+}
+
 fn album_row(
     ui: &mut Ui,
     number: &str,
@@ -324,7 +329,8 @@ impl JobView {
         } else {
             None
         };
-        let height = (ui.available_height() - 77.).max(24.);
+        // Whole rows only: the list never ends on part of a track.
+        let height = whole_rows(ui.available_height() - 77.);
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing.y = 0.;
             ui.spacing_mut().interact_size.y = 21.;
