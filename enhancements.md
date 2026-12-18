@@ -182,3 +182,7 @@ My requests in order. Ticked once shipped.
   - [x] Linux
   - [x] Windows
   Installed 0.1.602 with the key on the Mac and Windows and as the Linux Flatpak; on Linux a test copy identified an untagged, renamed copy of Brad Sucks' "Bad Sign" by fingerprint.
+- [x] 2026-12-17 (Mac, Linux, Windows): **One-line installers.** "Along with providing the installation files themselves as releases, can you add the following approach for all windows apps? irm https://github.com/dunkelherzmann/herbs-download-manager/releases/latest/download/install-windows.ps1 | iex. Also, can you create a macos and linux equivalent single-liner installer that gets the binary from our github repo and installs a local copy just like the irm / iex windows approach does?"
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
