@@ -3669,3 +3669,45 @@ fn a_long_file_tagged_by_hand_writes_after_a_restart_offline() {
         }
     }
 }
+
+#[test]
+fn a_long_file_kept_whole_by_hand_stays_one_track_after_a_restart_offline() {
+    let env = Env::new("manual-long-whole");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    idle(&r);
+    r.set_split_points(id, vec![]).unwrap();
+    idle(&r);
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Whole");
+    r.set_manual(id, d).unwrap();
+    drop(r);
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let r = env.runner();
+    for _ in 0..5 {
+        if !r.run_next() {
+            break;
+        }
+    }
+    assert!(r.job(id).unwrap().split_points.is_empty());
+    assert_eq!(r.tag_preview(id).unwrap().tracks.len(), 1);
+}
+
+#[test]
+fn a_hand_tagged_long_file_retried_live_offline_still_fails_and_waits() {
+    let env = Env::new("manual-long-retry");
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    r.start_manual(id, vec![]).unwrap();
+    assert!(r.run_next());
+    // A live retry (not a reopen) still needs the network.
+    r.retry(id).unwrap();
+    assert!(r.run_next());
+    assert!(
+        matches!(state(&r, id), JobState::Failed { retries: true, .. }),
+        "{:?}",
+        state(&r, id)
+    );
+}

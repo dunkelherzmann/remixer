@@ -51,13 +51,18 @@ pub(crate) struct Input {
     pub settings: Settings,
     /// The job is tagged by hand (a draft is saved).
     pub manual: bool,
+    /// The first stage since the queue was reopened.
+    pub reopened: bool,
 }
 
 impl Input {
     /// A long file tagged by hand, reopened: its parts are found again from the audio alone, with no fingerprint or
-    /// lookup, since the draft supplies the tags.
+    /// lookup, since the draft supplies the tags. A later retry looks up as usual.
     fn analysis_only(&self) -> bool {
-        self.manual && self.kind == JobKind::SplitLongFile && self.need == Need::Lookup
+        self.manual
+            && self.reopened
+            && self.kind == JobKind::SplitLongFile
+            && self.need == Need::Lookup
     }
 }
 
@@ -246,7 +251,8 @@ fn long_file(
         return Ok(out);
     }
     if input.analysis_only() {
-        let points = if points.is_empty() {
+        // Cuts removed by hand leave one track.
+        let points = if points.is_empty() && !input.hand_points {
             let silence = Silence::from(&input.settings);
             split::detect_silence(&analysis, silence.threshold_db, silence.min_ms)
         } else {
