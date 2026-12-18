@@ -1,4 +1,6 @@
 mod album;
+#[path = "manual/mod.rs"]
+pub(super) mod edit_tags;
 mod manual;
 use crate::{Action, Real};
 use egui::{pos2, vec2, Button, Color32, Ui};
@@ -100,6 +102,8 @@ pub struct JobView {
     detect: bool,
     release_id: Option<String>,
     edit_hints: bool,
+    /// Edit Tags…, open in the job's main area.
+    edit_tags: Option<edit_tags::Editor>,
     track: usize,
     moving: std::collections::BTreeSet<u64>,
 }
@@ -208,6 +212,19 @@ impl JobView {
                         ));
                     }
                     ui.menu_button("Job", |ui| -> Result<(), BackendError> {
+                        if job.manual.is_some()
+                            && ui
+                                .button("Find album automatically")
+                                .on_hover_text(
+                                    "Drop the tags entered by hand and look the album up again",
+                                )
+                                .clicked()
+                        {
+                            ui.close();
+                            b.discard_manual(id)?;
+                            self.edit_tags = None;
+                            self.step = Some(Step::Release);
+                        }
                         if long {
                             if ui
                                 .button("Export Cue Sheet…")
@@ -336,8 +353,14 @@ impl JobView {
             .inner
         })
         .inner?;
+        if self.step.is_none() && job.manual.is_some() && editable(&job) {
+            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+        }
+        self.edit_tags = self.edit_tags.take().filter(|e| e.job() == id);
         let step = self.step.get_or_insert(Step::Release);
         let albums = (*step == Step::Release
+            && self.edit_tags.is_none()
+            && job.manual.is_none()
             && !searching(&job)
             && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }))
         .then(|| b.candidates(id))
@@ -394,11 +417,29 @@ impl JobView {
                         *step = Step::Split;
                     }
                 });
+            } else if !long && *step == Step::Release {
+                ui.with_layout(
+                    egui::Layout::right_to_left(egui::Align::Center),
+                    |ui| -> Result<(), BackendError> {
+                        if edit_tags_button(ui, self.edit_tags.is_some(), editable(&job)) {
+                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                        }
+                        Ok(())
+                    },
+                )
+                .inner?;
             } else if *step == Step::Split && !self.detect {
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| -> Result<(), BackendError> {
-                        let editing = self.manual.is_some();
+                        if edit_tags_button(
+                            ui,
+                            self.edit_tags.is_some(),
+                            editable(&job) && self.manual.is_none(),
+                        ) {
+                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                        }
+                        let editing = self.manual.is_some() || self.edit_tags.is_some();
                         ui.visuals_mut().disabled_alpha = 0.83;
                         let why = if editing {
                             "Apply or cancel the timing edits first"
@@ -474,6 +515,17 @@ impl JobView {
             }
             _ => {}
         }
+        if let Some(editor) = self.edit_tags.as_mut() {
+            match editor.show(ui, b)? {
+                edit_tags::Action::Editing => {}
+                edit_tags::Action::Cancel => self.edit_tags = None,
+                edit_tags::Action::Applied => {
+                    self.edit_tags = None;
+                    self.step = Some(Step::Tags);
+                }
+            }
+            return Ok(None);
+        }
         if *step == Step::Split {
             if let Some(draft) = self.manual.as_mut() {
                 match draft.show(ui, b, id)? {
@@ -543,6 +595,21 @@ impl JobView {
             Step::Split => self
                 .split(ui, b, &job)
                 .inspect_err(|_| self.back_button(ui, Step::Release)),
+            Step::Release if job.manual.is_some() => {
+                ui.label("Tagged by hand. Edit Tags… changes the tags; Find album automatically in the Job menu looks the album up again.");
+                ui.separator();
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let next = if long {
+                        "Next: check cuts"
+                    } else {
+                        "Next: review tags"
+                    };
+                    if super::primary(ui, next).clicked() {
+                        self.step = Some(if long { Step::Split } else { Step::Tags });
+                    }
+                });
+                Ok(None)
+            }
             Step::Release => {
                 if let Some(view) = albums {
                     self.release(ui, b, real, &job, view)?;
@@ -1144,7 +1211,7 @@ impl JobView {
                 return Ok(None);
             }
         }
-        if !job.tracklist_only && job.release_id.is_none() {
+        if !job.tracklist_only && job.release_id.is_none() && job.manual.is_none() {
             if ui.button("‹ Back to album").clicked() {
                 self.step = Some(Step::Release);
             }
@@ -1365,6 +1432,25 @@ impl JobView {
             })
             .inner)
     }
+}
+
+/// Edit Tags… works on a job the queue isn't writing and hasn't finished.
+fn editable(job: &Job) -> bool {
+    !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. })
+}
+
+/// Edit Tags… in the steps row: true when clicked to open it.
+fn edit_tags_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
+    ui.add_enabled(
+        allowed,
+        Button::new("Edit Tags…")
+            .selected(open)
+            .min_size(vec2(110., 28.)),
+    )
+    .on_hover_text("Enter the album details and each song’s title and number yourself")
+    .on_disabled_hover_text("Finish the current edit first")
+    .clicked()
+        && !open
 }
 
 fn tag_action(old: Option<&str>, new: Option<&str>) -> &'static str {

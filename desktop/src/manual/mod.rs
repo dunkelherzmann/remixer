@@ -1,0 +1,733 @@
+//! Edit Tags…: a job's tags entered by hand (design/manual-tagging/desktop.png, layout.md rows 1–14). The album
+//! details apply to the ticked songs; each song row has its own title, number, artist and disc. Every change is saved
+//! with the job as it is made, so the draft survives switching jobs and a restart; Cancel puts back the draft as it
+//! was when the editor opened, Apply keeps it. Nothing is written before Write Tags in Review & save.
+pub mod model;
+
+use egui::{vec2, Button, Color32, Key, RichText, TextEdit, Ui};
+use hrx_core::model::{CoverEdit, CoverFacts, FieldEdit, ManualDraft, ManualSong, ManualValues};
+use hrx_ffi::api::{Backend, BackendError};
+use model::{Column, Shared};
+use std::collections::HashMap;
+
+pub enum Action {
+    Editing,
+    Cancel,
+    Applied,
+}
+
+/// The editor of one job, open in its main area.
+pub struct Editor {
+    job: u64,
+    values: ManualValues,
+    /// The draft when the editor opened: Cancel puts it back.
+    opened: ManualDraft,
+    draft: ManualDraft,
+    saved: ManualDraft,
+    /// The rows in the order shown, as places in `values.songs`.
+    order: Vec<usize>,
+    /// The row Move Up and Move Down move, as a place in `order`.
+    selected: Option<usize>,
+    /// What each box holds while it's typed in; dropped when the draft changes under it.
+    shared_text: HashMap<&'static str, String>,
+    row_text: HashMap<(usize, Column), String>,
+    /// The title box to focus next (Enter, Move Up/Down), as a place in `order`.
+    focus: Option<usize>,
+    number_from: Option<String>,
+    message: Option<String>,
+    cover: Option<(Option<u64>, Option<egui::TextureHandle>)>,
+}
+
+fn facts(c: &CoverFacts) -> String {
+    let kb = c.bytes.div_ceil(1024);
+    if c.width > 0 {
+        format!("{} × {} · {} · {kb} KB", c.width, c.height, c.format)
+    } else {
+        format!("{} · {kb} KB", c.format)
+    }
+}
+
+fn blue(ui: &Ui) -> Color32 {
+    ui.visuals().hyperlink_color
+}
+
+fn length(ms: u64) -> String {
+    let s = (ms + 500) / 1000;
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
+impl Editor {
+    /// Opens Edit Tags on a job: starts its draft (keeping one it has) and reads what each row starts from.
+    pub fn open(b: &dyn Backend, job: u64) -> Result<Editor, BackendError> {
+        let draft = b.start_manual(job, vec![])?;
+        let values = b.manual_values(job)?;
+        Ok(Editor {
+            job,
+            order: (0..values.songs.len()).collect(),
+            values,
+            opened: draft.clone(),
+            saved: draft.clone(),
+            draft,
+            selected: None,
+            shared_text: HashMap::new(),
+            row_text: HashMap::new(),
+            focus: None,
+            number_from: None,
+            message: None,
+            cover: None,
+        })
+    }
+
+    pub fn job(&self) -> u64 {
+        self.job
+    }
+
+    fn ticked(&self) -> Vec<&ManualSong> {
+        self.values
+            .songs
+            .iter()
+            .filter(|s| model::ticked(&self.draft, s))
+            .collect()
+    }
+
+    /// A long file's parts are tagged together: no ticks.
+    fn tickable(&self) -> bool {
+        self.values
+            .songs
+            .iter()
+            .all(|s| matches!(s.source, hrx_core::model::RowSource::File(_)))
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<Action, BackendError> {
+        let mut action = Action::Editing;
+        let command = ui.input(|i| i.modifiers.command && i.key_pressed(Key::Enter));
+        let footer = 84.;
+        let height = (ui.available_height() - footer).max(120.);
+        egui::ScrollArea::vertical()
+            .id_salt(("edit-tags", self.job))
+            .auto_shrink([false, false])
+            .max_height(height)
+            .show(ui, |ui| -> Result<(), BackendError> {
+                self.album(ui, b)?;
+                ui.add_space(6.);
+                ui.separator();
+                self.songs(ui);
+                Ok(())
+            })
+            .inner?;
+        if self.draft != self.saved {
+            match b.set_manual(self.job, self.draft.clone()) {
+                Ok(()) => self.saved = self.draft.clone(),
+                Err(e) => self.message = Some(e.to_string()),
+            }
+        }
+        let warnings = model::warnings(&self.draft, &self.values.songs);
+        let invalid = model::invalid(&self.draft, &self.values.songs);
+        let warn = ui.visuals().warn_fg_color;
+        if let Some(text) = self
+            .message
+            .clone()
+            .or(invalid.clone())
+            .or_else(|| (!warnings.is_empty()).then(|| warnings.join("  ")))
+        {
+            ui.add(
+                egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
+                    .truncate(),
+            )
+            .on_hover_text(text);
+        } else {
+            ui.label("");
+        }
+        ui.horizontal(|ui| {
+            ui.label(model::changes(&self.draft, &self.values.songs));
+            ui.with_layout(
+                egui::Layout::right_to_left(egui::Align::Center),
+                |ui| -> Result<(), BackendError> {
+                    let apply = ui
+                        .add_enabled_ui(invalid.is_none(), |ui| crate::primary(ui, "Apply"))
+                        .inner
+                        .on_hover_text(
+                            "Keep these changes in the job; nothing is written until Review & save",
+                        )
+                        .on_disabled_hover_text("Fix the numbers first");
+                    if (apply.clicked() || (command && invalid.is_none())) && self.save(b) {
+                        action = Action::Applied;
+                    }
+                    if ui
+                        .add(Button::new("Cancel").min_size(vec2(92., 28.)))
+                        .on_hover_text("Drop the changes made since Edit Tags… opened")
+                        .clicked()
+                    {
+                        b.set_manual(self.job, self.opened.clone())?;
+                        action = Action::Cancel;
+                    }
+                    Ok(())
+                },
+            )
+            .inner
+        })
+        .inner?;
+        ui.weak("Draft kept with the job · no files written");
+        Ok(action)
+    }
+
+    fn save(&mut self, b: &dyn Backend) -> bool {
+        match b.set_manual(self.job, self.draft.clone()) {
+            Ok(()) => {
+                self.saved = self.draft.clone();
+                true
+            }
+            Err(e) => {
+                self.message = Some(e.to_string());
+                false
+            }
+        }
+    }
+
+    fn album(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
+        let total = self.values.songs.len();
+        let n = self.ticked().len();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Album details").size(15.).strong());
+            let line = if self.tickable() {
+                format!(
+                    "Applies to {n} of {}: untick a song below to leave it out",
+                    model::songs(total)
+                )
+            } else {
+                format!("Applies to all {}", model::songs(total))
+            };
+            ui.weak(line);
+        });
+        ui.add_space(4.);
+        ui.horizontal_top(|ui| -> Result<(), BackendError> {
+            ui.vertical(|ui| {
+                ui.set_width(140.);
+                self.cover(ui, b)
+            })
+            .inner?;
+            ui.add_space(10.);
+            ui.vertical(|ui| {
+                let gap = 12.;
+                let width = ((ui.available_width() - 2. * gap) / 3.).clamp(120., 260.);
+                for row in [
+                    &[Shared::Album, Shared::AlbumArtist, Shared::Artist][..],
+                    &[Shared::Year, Shared::Genre][..],
+                    &[Shared::Disc, Shared::DiscTotal, Shared::TrackTotal][..],
+                ] {
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        for &field in row {
+                            ui.vertical(|ui| {
+                                ui.set_width(width);
+                                self.field(ui, field, width);
+                            });
+                        }
+                    });
+                    ui.add_space(4.);
+                }
+            });
+            Ok(())
+        })
+        .inner
+    }
+
+    fn field(&mut self, ui: &mut Ui, field: Shared, width: f32) {
+        let songs: Vec<&ManualSong> = self.ticked();
+        let values = model::values(field, &songs);
+        let edit = field.edit(&self.draft.shared).clone();
+        let note = model::shared_note(field, &self.draft, &songs);
+        let start = model::shared_text(field, &self.draft, &songs);
+        let n = songs.len();
+        let old = match values.as_slice() {
+            [(Some(v), _)] => v.clone(),
+            _ => "Varies".into(),
+        };
+        drop(songs);
+        ui.label(RichText::new(field.label()).strong());
+        let mut choice = None;
+        let mut typed = None;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.;
+            let text = self.shared_text.entry(field.label()).or_insert(start);
+            let hint = match &edit {
+                FieldEdit::Remove => RichText::new(&old).strikethrough().weak(),
+                FieldEdit::Keep if values.len() > 1 => RichText::new("Varies").italics().weak(),
+                _ => RichText::new(""),
+            };
+            let mut box_ = TextEdit::singleline(text)
+                .desired_width(width - 30.)
+                .hint_text(hint);
+            if matches!(edit, FieldEdit::Set(_)) {
+                box_ = box_.text_color(blue(ui));
+            }
+            let r = ui.add(box_).on_hover_text(match field {
+                Shared::Year => "A year, or a date such as 2019-09-26",
+                Shared::Artist => "The artist of every song that doesn’t name its own",
+                _ => "Type a value for every ticked song; ▾ lists their values and Remove",
+            });
+            if r.changed() {
+                typed = Some(text.clone());
+            }
+            ui.menu_button("▾", |ui| {
+                ui.set_min_width(width);
+                let keep = if values.len() > 1 {
+                    "Keep  (Varies)"
+                } else {
+                    "Keep"
+                };
+                if ui.selectable_label(edit.is_keep(), keep).clicked() {
+                    choice = Some(FieldEdit::Keep);
+                    ui.close();
+                }
+                for (v, count) in &values {
+                    let Some(v) = v else { continue };
+                    let label = format!("{v}    {}", model::songs(*count));
+                    let set = FieldEdit::Set(v.clone());
+                    if ui.selectable_label(edit == set, label).clicked() {
+                        choice = Some(set);
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                let remove = RichText::new(format!("Remove from {}", model::songs(n)))
+                    .color(ui.visuals().warn_fg_color);
+                if ui
+                    .selectable_label(edit == FieldEdit::Remove, remove)
+                    .clicked()
+                {
+                    choice = Some(FieldEdit::Remove);
+                    ui.close();
+                }
+            })
+            .response
+            .on_hover_text("Keep each song’s value, use one of them, or remove the tag");
+        });
+        if let Some(text) = typed {
+            let songs = self.ticked();
+            let edit = model::typed_shared(field, &text, &songs);
+            *field.edit_mut(&mut self.draft.shared) = edit;
+        }
+        if let Some(edit) = choice {
+            *field.edit_mut(&mut self.draft.shared) = edit;
+            self.shared_text.remove(field.label());
+            self.row_text.clear();
+        }
+        let colour = match field.edit(&self.draft.shared) {
+            FieldEdit::Set(_) => blue(ui),
+            FieldEdit::Remove => ui.visuals().warn_fg_color,
+            FieldEdit::Keep => ui.visuals().weak_text_color(),
+        };
+        ui.label(RichText::new(note).small().color(colour));
+    }
+
+    fn cover(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
+        let songs = self.ticked();
+        let n = songs.len();
+        let mut kinds: Vec<(Option<CoverFacts>, usize, u64)> = Vec::new();
+        for s in &songs {
+            match kinds.iter_mut().find(|(c, _, _)| *c == s.cover) {
+                Some((_, k, _)) => *k += 1,
+                None => kinds.push((s.cover.clone(), 1, s.file_id)),
+            }
+        }
+        kinds.sort_by(|a, b| b.1.cmp(&a.1));
+        drop(songs);
+        let (shown, line, detail) = match self.draft.cover {
+            CoverEdit::Picked => (
+                Some(None),
+                format!("Picked · sets {}", model::songs(n)),
+                self.values.picked_cover.as_ref().map(facts),
+            ),
+            CoverEdit::Remove => (
+                None,
+                format!("Removes the cover from {}", model::songs(n)),
+                None,
+            ),
+            CoverEdit::Keep => match kinds.iter().find(|(c, _, _)| c.is_some()) {
+                Some((c, k, file)) => (
+                    Some(Some(*file)),
+                    format!("Keep · on {k} of {n}"),
+                    c.as_ref().map(facts),
+                ),
+                None => (None, "No cover on these songs".into(), None),
+            },
+        };
+        if self.cover.as_ref().map(|c| c.0) != shown {
+            let texture = match shown {
+                Some(file) => b
+                    .manual_cover(self.job, file)?
+                    .and_then(crate::artwork::decode)
+                    .map(|image| {
+                        ui.ctx().load_texture(
+                            format!("edit-tags-cover-{}-{file:?}", self.job),
+                            image,
+                            Default::default(),
+                        )
+                    }),
+                None => None,
+            };
+            self.cover = shown.map(|file| (file, texture));
+        }
+        let (rect, _) = ui.allocate_exact_size(vec2(120., 120.), egui::Sense::hover());
+        match self.cover.as_ref().and_then(|c| c.1.as_ref()) {
+            Some(t) => {
+                egui::Image::new(t)
+                    .fit_to_exact_size(rect.size())
+                    .corner_radius(6.)
+                    .paint_at(ui, rect);
+            }
+            None => {
+                ui.painter()
+                    .rect_filled(rect, 6., ui.visuals().faint_bg_color);
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "No cover",
+                    egui::FontId::proportional(12.),
+                    ui.visuals().weak_text_color(),
+                );
+            }
+        }
+        ui.label(RichText::new("Front cover").strong());
+        let colour = match self.draft.cover {
+            CoverEdit::Keep => ui.visuals().weak_text_color(),
+            CoverEdit::Picked => blue(ui),
+            CoverEdit::Remove => ui.visuals().warn_fg_color,
+        };
+        ui.label(RichText::new(line).small().color(colour));
+        if let Some(d) = detail {
+            ui.label(RichText::new(d).small().weak());
+        }
+        ui.add_space(4.);
+        if ui
+            .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
+            .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
+            .clicked()
+        {
+            if let Some(path) = rfd::FileDialog::new()
+                .set_title("Choose Picture")
+                .add_filter("JPEG or PNG", &["jpg", "jpeg", "png"])
+                .pick_file()
+            {
+                self.pick(b, &path);
+            }
+        }
+        if self.draft.cover == CoverEdit::Keep {
+            if ui
+                .add_enabled(
+                    kinds.iter().any(|(c, _, _)| c.is_some()),
+                    Button::new("Remove").min_size(vec2(140., 26.)),
+                )
+                .on_hover_text("Take the front cover out of every ticked song")
+                .clicked()
+            {
+                self.draft.cover = CoverEdit::Remove;
+            }
+        } else if ui
+            .add(Button::new("Keep Covers").min_size(vec2(140., 26.)))
+            .on_hover_text("Leave each song’s cover as it is")
+            .clicked()
+        {
+            self.draft.cover = CoverEdit::Keep;
+        }
+        Ok(())
+    }
+
+    /// A picture picked as the cover: read, checked by the core and kept with the draft.
+    pub fn pick(&mut self, b: &dyn Backend, path: &std::path::Path) {
+        let picked = std::fs::metadata(path)
+            .map_err(|e| e.to_string())
+            .and_then(|m| {
+                if m.len() > 20 * 1024 * 1024 {
+                    Err("The picture is larger than 20 MB".into())
+                } else {
+                    std::fs::read(path).map_err(|e| e.to_string())
+                }
+            })
+            .and_then(|bytes| {
+                // Save the draft first: the core keeps the picture with the draft it holds.
+                b.set_manual(self.job, self.draft.clone())
+                    .and_then(|()| b.set_manual_cover(self.job, bytes))
+                    .map_err(|e| e.to_string())
+            });
+        match picked {
+            Ok(()) => {
+                self.draft.cover = CoverEdit::Picked;
+                self.saved = self.draft.clone();
+                self.message = None;
+                if let Ok(v) = b.manual_values(self.job) {
+                    self.values.picked_cover = v.picked_cover;
+                }
+                self.cover = None;
+            }
+            Err(e) => {
+                self.message = Some(format!("{e}. The cover is kept as it was."));
+            }
+        }
+    }
+
+    fn songs(&mut self, ui: &mut Ui) {
+        let tickable = self.tickable();
+        let count = self.values.songs.len();
+        let mut moved = None;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Songs").size(15.).strong());
+            ui.weak(count.to_string());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let open = self.number_from.is_some();
+                if ui
+                    .add(Button::new("Number from…").selected(open))
+                    .on_hover_text("Number the ticked songs in the order shown, again from the start on each disc")
+                    .clicked()
+                {
+                    self.number_from = if open { None } else { Some("1".into()) };
+                }
+                let alt = if cfg!(target_os = "macos") { "⌥" } else { "Alt+" };
+                if ui
+                    .add_enabled(
+                        self.selected.is_some_and(|p| p + 1 < count),
+                        Button::new("Move Down"),
+                    )
+                    .on_hover_text(format!("Move the selected song down ({alt}↓); its number stays"))
+                    .clicked()
+                {
+                    moved = Some(1);
+                }
+                if ui
+                    .add_enabled(self.selected.is_some_and(|p| p > 0), Button::new("Move Up"))
+                    .on_hover_text(format!("Move the selected song up ({alt}↑); its number stays"))
+                    .clicked()
+                {
+                    moved = Some(-1);
+                }
+            });
+        });
+        if let Some(text) = self.number_from.as_mut() {
+            let mut go = false;
+            let mut cancel = false;
+            ui.horizontal(|ui| {
+                ui.label("Number the ticked songs from");
+                let r = ui.add(TextEdit::singleline(text).desired_width(48.));
+                go = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                go |= ui.button("Number").clicked();
+                cancel = ui.button("Cancel").clicked();
+            });
+            if go {
+                match text.trim().parse::<u32>().ok().filter(|n| *n > 0) {
+                    Some(start) => {
+                        model::number_from(&mut self.draft, &self.values.songs, &self.order, start);
+                        self.row_text.clear();
+                        self.number_from = None;
+                        self.message = None;
+                    }
+                    None => {
+                        self.message = Some(format!("“{}” isn’t a number above 0.", text.trim()))
+                    }
+                }
+            }
+            if cancel {
+                self.number_from = None;
+            }
+        }
+        if moved.is_none() {
+            moved = ui.input(|i| {
+                if !i.modifiers.alt {
+                    None
+                } else if i.key_pressed(Key::ArrowUp) {
+                    Some(-1)
+                } else if i.key_pressed(Key::ArrowDown) {
+                    Some(1)
+                } else {
+                    None
+                }
+            });
+        }
+        if let (Some(delta), Some(pos)) = (moved, self.selected) {
+            if let Some(to) = model::move_row(&mut self.order, pos, delta) {
+                self.selected = Some(to);
+                self.focus = Some(to);
+            }
+        }
+        let width = ui.available_width();
+        // Handle, tick, No., Title, Artist, Disc, File, Length.
+        let fixed = 16. + 22. + 44. + 46. + 52.;
+        let flex = (width - fixed - 7. * ui.spacing().item_spacing.x).max(300.);
+        let widths = [
+            16.,
+            22.,
+            44.,
+            flex * 0.36,
+            flex * 0.28,
+            46.,
+            flex * 0.36,
+            52.,
+        ];
+        ui.horizontal(|ui| {
+            for (w, label) in widths
+                .iter()
+                .zip(["", "", "No.", "Title", "Artist", "Disc", "File", "Length"])
+            {
+                let layout = if label == "Length" {
+                    egui::Layout::right_to_left(egui::Align::Center)
+                } else {
+                    egui::Layout::left_to_right(egui::Align::Center)
+                };
+                ui.allocate_ui_with_layout(vec2(*w, 20.), layout, |ui| {
+                    ui.set_min_width(*w);
+                    ui.label(RichText::new(label).strong());
+                });
+            }
+        });
+        ui.separator();
+        let mut drop_at = None;
+        for pos in 0..self.order.len() {
+            let i = self.order[pos];
+            let row = ui.horizontal(|ui| {
+                ui.spacing_mut().interact_size.y = 24.;
+                let handle = ui
+                    .dnd_drag_source(
+                        egui::Id::unique(("edit-tags-row", self.job, i)),
+                        pos,
+                        |ui| {
+                            ui.allocate_exact_size(vec2(widths[0], 22.), egui::Sense::hover());
+                        },
+                    )
+                    .response;
+                let c = handle.rect.center();
+                for dx in [-2.5, 2.5] {
+                    for dy in [-5., 0., 5.] {
+                        ui.painter().circle_filled(
+                            c + vec2(dx, dy),
+                            1.4,
+                            ui.visuals().weak_text_color(),
+                        );
+                    }
+                }
+                handle.on_hover_text("Drag to move the song; its number stays");
+                let song = &self.values.songs[i];
+                let mut on = model::ticked(&self.draft, song);
+                let tick = ui
+                    .add_enabled(tickable, egui::Checkbox::without_text(&mut on))
+                    .on_hover_text(
+                        "Ticked songs get the album details; unticked ones aren’t written",
+                    );
+                if tick.changed() {
+                    let file = song.file_id;
+                    model::tick(&mut self.draft, &self.values.songs, file, on);
+                }
+                for (column, w) in [
+                    (Column::Number, widths[2]),
+                    (Column::Title, widths[3]),
+                    (Column::Artist, widths[4]),
+                    (Column::Disc, widths[5]),
+                ] {
+                    self.cell(ui, pos, i, column, w);
+                }
+                let song = &self.values.songs[i];
+                ui.allocate_ui_with_layout(
+                    vec2(widths[6], 22.),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.set_min_width(widths[6]);
+                        ui.add(egui::Label::new(RichText::new(&song.file_name).weak()).truncate())
+                            .on_hover_text(&song.file_name);
+                    },
+                );
+                ui.allocate_ui_with_layout(
+                    vec2(widths[7], 22.),
+                    egui::Layout::right_to_left(egui::Align::Center),
+                    |ui| {
+                        ui.set_min_width(widths[7]);
+                        ui.label(length(song.length_ms));
+                    },
+                );
+            });
+            if self.selected == Some(pos) {
+                ui.painter().rect_stroke(
+                    row.response.rect.expand(1.),
+                    4.,
+                    egui::Stroke::new(1., ui.visuals().selection.stroke.color),
+                    egui::StrokeKind::Outside,
+                );
+            }
+            if let Some(from) = row.response.dnd_release_payload::<usize>() {
+                drop_at = Some((*from, pos));
+            }
+        }
+        if let Some((from, to)) = drop_at {
+            if from != to && from < self.order.len() && to < self.order.len() {
+                let i = self.order.remove(from);
+                self.order.insert(to, i);
+                self.selected = Some(to);
+            }
+        }
+    }
+
+    fn cell(&mut self, ui: &mut Ui, pos: usize, i: usize, column: Column, width: f32) {
+        let song = &self.values.songs[i];
+        let start = model::row_text(&self.draft, song, column);
+        let hint = match column {
+            Column::Artist | Column::Disc => model::inherited(&self.draft, song, column),
+            Column::Title => song.suggested_title.clone().unwrap_or_default(),
+            Column::Number => String::new(),
+        };
+        let own = self
+            .draft
+            .row(song.source)
+            .is_some_and(|r| matches!(column.edit(r), FieldEdit::Set(_)));
+        let key = (i, column);
+        let text = self.row_text.entry(key).or_insert(start);
+        let mut edit = TextEdit::singleline(text)
+            .desired_width(width)
+            .hint_text(RichText::new(hint).weak());
+        if own {
+            edit = edit.text_color(blue(ui));
+        }
+        let id = egui::Id::unique(("edit-tags-cell", self.job, i, column as u8));
+        let edit = edit.id(id);
+        if column == Column::Title && self.focus == Some(pos) {
+            ui.memory_mut(|m| m.request_focus(id));
+            self.focus = None;
+        }
+        // Several lines pasted into a title fill the titles from this row down, after checking the count.
+        let mut pasted = None;
+        if column == Column::Title && ui.memory(|m| m.has_focus(id)) {
+            ui.input_mut(|input| {
+                input.events.retain(|e| match e {
+                    egui::Event::Paste(p) if p.trim_end().contains('\n') => {
+                        pasted = Some(p.clone());
+                        false
+                    }
+                    _ => true,
+                })
+            });
+        }
+        let r = ui.add(edit);
+        if r.gained_focus() || r.clicked() {
+            self.selected = Some(pos);
+        }
+        let changed = r.changed().then(|| text.clone());
+        let enter =
+            column == Column::Title && r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        if let Some(text) = changed {
+            let song = &self.values.songs[i];
+            model::typed_row(&mut self.draft, song, column, &text);
+        }
+        if enter && pos + 1 < self.order.len() {
+            self.focus = Some(pos + 1);
+        }
+        if let Some(p) = pasted {
+            match model::paste_titles(&mut self.draft, &self.values.songs, &self.order, pos, &p) {
+                Ok(_) => {
+                    self.row_text.clear();
+                    self.message = None;
+                }
+                Err(e) => self.message = Some(e),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
