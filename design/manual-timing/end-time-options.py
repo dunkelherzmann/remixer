@@ -163,13 +163,17 @@ def table(p, option, compact):
         p.check(bx, y + 7, option == "b-on")
         p.t(bx + 24, y + 20, "Set end times", 14, c["ink"])
         p.badge(bx + 124, y + 20, 11)
-    p.t(R, y + 21, "Recording length   " + REC, 14, c["ink2"], "end", 500)
+    if compact:  # stacked, so Set end times keeps its room
+        p.t(R, y + 11, "Recording length", 12, c["muted"], "end", 500)
+        p.t(R, y + 29, REC, 14, c["ink2"], "end", 500)
+    else:
+        p.t(R, y + 21, "Recording length   " + REC, 14, c["ink2"], "end", 500)
     # columns
     if compact:
-        xs = {"start": L + 196, "end": L + 366, "len": L + 572 if ends else L + 366}
+        xs = {"start": L + 170, "end": L + 366, "len": L + 572}
         fw = 150
     else:
-        xs = {"start": L + 364, "end": L + 551, "len": L + 774 if ends else L + 551}
+        xs = {"start": L + 364, "end": L + 551, "len": L + 774}
         fw = 155
     hy = py + (72 if compact else 82)
     for key, lab in (("start", "Start"), ("end", "End"), ("len", "Length")):
@@ -211,11 +215,12 @@ def table(p, option, compact):
             if set_end:
                 end, length = SET_END[i]
             if option == "a":
-                p.check(xs["end"], mid - 8, set_end)
+                # the check box sits left of the End column; the field takes the Start field's width
+                p.check(xs["end"] - 24, mid - 8, set_end)
                 if set_end:
-                    p.field(xs["end"] + 26, fy, fw - 26, end)
+                    p.field(xs["end"], fy, fw, end)
                 else:
-                    p.t(xs["end"] + 26, mid + 5, "End time", 13, c["muted"])
+                    p.t(xs["end"] + 14, mid + 5, "End time", 13, c["muted"])
                 if i == 1:
                     p.badge(xs["end"] + fw + 8, mid + 5, 9)
             elif option == "b-on":
@@ -232,16 +237,10 @@ def table(p, option, compact):
         p.r(R + 10, top + 2, 4, visible * RH - 4, c["line"], rx=2)
         p.r(R + 10, top + 2 + 28, 4, (visible * RH - 4) * visible / len(rows), c["scroll"], rx=2)
     # the note and the buttons
-    if compact:
-        note = ["A track ends where the next one starts: typing a start moves the previous track’s end.",
-                {"a": "Tick End time to end a track sooner; the rest until the next start is a gap.",
-                 "b-off": "The last track ends with the recording. Set end times lets a track end sooner.",
-                 "b-on": "Type an end to end a track sooner; the rest until the next start is a gap."}[option]]
-    else:
-        note = ["Each track ends where the next one starts: typing a start also moves the previous track’s end and length.",
-                {"a": "Tick End time to end a track sooner; the time until the next start becomes a gap, left out of every track.",
-                 "b-off": "The last track ends with the recording. Turn on Set end times to end a track sooner and leave a gap.",
-                 "b-on": "Type an end to end a track sooner; the time until the next start becomes a gap, left out of every track."}[option]]
+    note = ["Each track ends where the next one starts, so typing a start moves the previous track’s end.",
+            {"a": "Tick End time to end a track sooner. The time until the next start is left out.",
+             "b-off": "Turn on Set end times to end a track sooner. The time until the next start is left out.",
+             "b-on": "Type an End to end a track sooner. The time until the next start is left out."}[option]]
     lines = [ln for s in note for ln in wrap(s, 120)]
     ny = bottom + (20 if compact else 26)
     for j, ln in enumerate(lines):

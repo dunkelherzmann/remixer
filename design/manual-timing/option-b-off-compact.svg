@@ -44,42 +44,43 @@
 <rect x="366" y="183" width="16" height="16" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1"/>
 <text x="390" y="196" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Set end times</text>
 <text x="490" y="196" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">11</text>
-<text x="724" y="197" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="end">Recording length   00:28:46.500</text>
-<text x="246" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Start</text>
-<text x="402" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Length</text>
+<text x="724" y="187" font-size="12" font-weight="500" fill="#6e6e6e" text-anchor="end">Recording length</text>
+<text x="724" y="205" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="end">00:28:46.500</text>
+<text x="220" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Start</text>
+<text x="608" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Length</text>
 <text x="36" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Track</text>
-<text x="486" y="234" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">5</text>
+<text x="692" y="234" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">5</text>
 <rect x="32" y="245" width="696" height="1" rx="0" fill="#e6e6e6"/>
 <text x="37" y="271.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">2</text>
 <text x="72" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Night Ferry</text>
-<rect x="232" y="251" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
-<text x="246" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:05:24.000</text>
-<text x="402" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">04:22.500</text>
+<rect x="206" y="251" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="220" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:05:24.000</text>
+<text x="608" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">04:22.500</text>
 <rect x="32" y="286" width="696" height="1" rx="0" fill="#e6e6e6"/>
 <text x="37" y="311.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">3</text>
 <text x="72" y="311.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Breakwater</text>
-<rect x="232" y="291" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
-<text x="246" y="311.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:09:46.500</text>
-<text x="402" y="311.0" font-size="14" font-weight="600" fill="#0068da" text-anchor="start">05:23.500</text>
-<text x="486" y="311.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">8</text>
+<rect x="206" y="291" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="220" y="311.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:09:46.500</text>
+<text x="608" y="311.0" font-size="14" font-weight="600" fill="#0068da" text-anchor="start">05:23.500</text>
+<text x="692" y="311.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">8</text>
 <rect x="32" y="326" width="696" height="1" rx="0" fill="#e6e6e6"/>
 <text x="37" y="351.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">4</text>
 <text x="72" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Low Tide</text>
-<rect x="232" y="331" width="150" height="30" rx="5" fill="#ffffff" stroke="#0068da" stroke-width="2"/>
-<text x="246" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:15:10.000</text>
-<line x1="337.2" y1="338" x2="337.2" y2="354" stroke="#0068da" stroke-width="1.5"/>
-<text x="402" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">06:00.000</text>
+<rect x="206" y="331" width="150" height="30" rx="5" fill="#ffffff" stroke="#0068da" stroke-width="2"/>
+<text x="220" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:15:10.000</text>
+<line x1="311.2" y1="338" x2="311.2" y2="354" stroke="#0068da" stroke-width="1.5"/>
+<text x="608" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">06:00.000</text>
 <rect x="32" y="366" width="696" height="1" rx="0" fill="#e6e6e6"/>
 <text x="37" y="391.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">5</text>
 <text x="72" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">First Light</text>
-<rect x="232" y="371" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
-<text x="246" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:21:10.000</text>
-<text x="402" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">07:36.500</text>
-<text x="486" y="391.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">12</text>
+<rect x="206" y="371" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="220" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:21:10.000</text>
+<text x="608" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">07:36.500</text>
+<text x="692" y="391.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">12</text>
 <rect x="734" y="248" width="4" height="156" rx="2" fill="#e6e6e6"/>
 <rect x="734" y="276" width="4" height="124.8" rx="2" fill="#c4c4c4"/>
-<text x="36" y="426" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">A track ends where the next one starts: typing a start moves the previous track’s end.</text>
-<text x="36" y="445" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">The last track ends with the recording. Set end times lets a track end sooner.</text>
+<text x="36" y="426" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">Each track ends where the next one starts, so typing a start moves the previous track’s end.</text>
+<text x="36" y="445" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">Turn on Set end times to end a track sooner. The time until the next start is left out.</text>
 <text x="710" y="426" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">6</text>
 <rect x="530" y="464" width="92" height="30" rx="5" fill="#ececec"/>
 <text x="576.0" y="484.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Cancel</text>

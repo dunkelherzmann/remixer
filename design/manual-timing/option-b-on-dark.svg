@@ -97,8 +97,8 @@
 <text x="609" y="503.0" font-size="14" font-weight="400" fill="#9a9a9a" text-anchor="start">00:28:46.500</text>
 <text x="818" y="503.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">07:36.500</text>
 <text x="902" y="503.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">12</text>
-<text x="44" y="544" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Each track ends where the next one starts: typing a start also moves the previous track’s end and length.</text>
-<text x="44" y="563" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Type an end to end a track sooner; the time until the next start becomes a gap, left out of every track.</text>
+<text x="44" y="544" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Each track ends where the next one starts, so typing a start moves the previous track’s end.</text>
+<text x="44" y="563" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Type an End to end a track sooner. The time until the next start is left out.</text>
 <text x="922" y="544" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">6</text>
 <rect x="742" y="580" width="92" height="30" rx="5" fill="#383838"/>
 <text x="788.0" y="600.0" font-size="13" font-weight="500" fill="#eee" text-anchor="middle">Cancel</text>

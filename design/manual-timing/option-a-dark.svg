@@ -50,18 +50,18 @@
 <text x="45" y="303.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">1</text>
 <text x="80" y="303.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Arrival</text>
 <text x="422" y="303.0" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">00:00:00.000</text>
-<rect x="595" y="290.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
-<text x="621" y="303.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
+<rect x="571" y="290.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
+<text x="609" y="303.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
 <text x="818" y="303.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">05:24.000</text>
 <rect x="40" y="318" width="900" height="1" rx="0" fill="#494949"/>
 <text x="45" y="343.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">2</text>
 <text x="80" y="343.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Night Ferry</text>
 <rect x="408" y="323" width="155" height="30" rx="5" fill="#303030"/>
 <text x="422" y="343.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:05:24.000</text>
-<rect x="595" y="330.0" width="16" height="16" rx="4" fill="#145cae"/>
-<path transform="translate(598 334.0)" d="M0 4l3.5 3.5L10 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<rect x="621" y="323" width="129" height="30" rx="5" fill="#303030"/>
-<text x="635" y="343.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:42.000</text>
+<rect x="571" y="330.0" width="16" height="16" rx="4" fill="#145cae"/>
+<path transform="translate(574 334.0)" d="M0 4l3.5 3.5L10 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="595" y="323" width="155" height="30" rx="5" fill="#303030"/>
+<text x="609" y="343.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:42.000</text>
 <text x="758" y="343.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">9</text>
 <text x="818" y="343.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">04:18.000</text>
 <rect x="40" y="358" width="900" height="1" rx="0" fill="#494949"/>
@@ -74,8 +74,8 @@
 <text x="80" y="423.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Breakwater</text>
 <rect x="408" y="403" width="155" height="30" rx="5" fill="#303030"/>
 <text x="422" y="423.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:46.500</text>
-<rect x="595" y="410.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
-<text x="621" y="423.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
+<rect x="571" y="410.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
+<text x="609" y="423.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
 <text x="818" y="423.0" font-size="14" font-weight="600" fill="#419cff" text-anchor="start">05:23.500</text>
 <text x="902" y="423.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">8</text>
 <rect x="40" y="438" width="900" height="1" rx="0" fill="#494949"/>
@@ -84,20 +84,20 @@
 <rect x="408" y="443" width="155" height="30" rx="5" fill="#303030" stroke="#419cff" stroke-width="2"/>
 <text x="422" y="463.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:15:10.000</text>
 <line x1="513.2" y1="450" x2="513.2" y2="466" stroke="#419cff" stroke-width="1.5"/>
-<rect x="595" y="450.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
-<text x="621" y="463.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
+<rect x="571" y="450.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
+<text x="609" y="463.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
 <text x="818" y="463.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">06:00.000</text>
 <rect x="40" y="478" width="900" height="1" rx="0" fill="#494949"/>
 <text x="45" y="503.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">5</text>
 <text x="80" y="503.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">First Light</text>
 <rect x="408" y="483" width="155" height="30" rx="5" fill="#303030"/>
 <text x="422" y="503.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:21:10.000</text>
-<rect x="595" y="490.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
-<text x="621" y="503.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
+<rect x="571" y="490.0" width="16" height="16" rx="4" fill="#303030" stroke="#8a8a8a" stroke-width="1"/>
+<text x="609" y="503.0" font-size="13" font-weight="400" fill="#9a9a9a" text-anchor="start">End time</text>
 <text x="818" y="503.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">07:36.500</text>
 <text x="902" y="503.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">12</text>
-<text x="44" y="544" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Each track ends where the next one starts: typing a start also moves the previous track’s end and length.</text>
-<text x="44" y="563" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Tick End time to end a track sooner; the time until the next start becomes a gap, left out of every track.</text>
+<text x="44" y="544" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Each track ends where the next one starts, so typing a start moves the previous track’s end.</text>
+<text x="44" y="563" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">Tick End time to end a track sooner. The time until the next start is left out.</text>
 <text x="922" y="544" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">6</text>
 <rect x="742" y="580" width="92" height="30" rx="5" fill="#383838"/>
 <text x="788.0" y="600.0" font-size="13" font-weight="500" fill="#eee" text-anchor="middle">Cancel</text>
