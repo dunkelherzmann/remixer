@@ -1,2 +1,4 @@
 # Preserve the copyright notice supplied with the Inter font.
 desktop/assets/Inter-LICENSE.txt
+# The crates' licences, written word for word by scripts/third-party-notices.sh.
+desktop/assets/THIRD-PARTY-NOTICES.txt
