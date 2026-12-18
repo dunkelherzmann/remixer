@@ -435,6 +435,14 @@ impl JobView {
                         if edit_tags_button(ui, self.edit_tags.is_some(), editable(&job)) {
                             self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
                         }
+                        if self.edit_tags.is_some() {
+                            // Find album's own buttons stay in sight beside the open editor.
+                            ui.visuals_mut().disabled_alpha = 0.83;
+                            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)] {
+                                ui.add_enabled(false, Button::new(name).min_size(vec2(width, 28.)))
+                                    .on_disabled_hover_text("Apply or cancel the tag edits first");
+                            }
+                        }
                         Ok(())
                     },
                 )

@@ -845,6 +845,12 @@ impl App {
                                 let id = b.start_together(files).map_err(err)?;
                                 Ok((Page::Job(id), String::new()))
                             });
+                        } else if ui
+                            .button("Clear Selection")
+                            .on_hover_text("Uncheck them; Start then groups every file automatically")
+                            .clicked()
+                        {
+                            self.excluded.extend(files.iter().copied());
                         }
                     });
                 });
@@ -852,21 +858,29 @@ impl App {
         ui.separator();
         ui.horizontal(|ui| {
             ui.label(format!(
-                "{count} {}   ·   {} total   ·   {} selected",
+                "{count} {}   ·   {} total   ·   {}",
                 if count == 1 { "item" } else { "items" },
                 time(duration),
-                ids.len() - self.excluded.len()
+                match ids.len() - self.excluded.len() {
+                    0 => "none checked, all analyzed".to_owned(),
+                    n => format!("{n} selected"),
+                }
             ));
             right(ui, |ui| {
                 if ui
-                    .add_enabled_ui(ids.len() > self.excluded.len(), |ui| {
-                        primary(ui, "Next: analyze")
-                    })
+                    .add_enabled_ui(!ids.is_empty(), |ui| primary(ui, "Next: analyze"))
                     .inner
-                    .on_hover_text("Analyze selected files before reviewing and writing")
+                    .on_hover_text(if ids.len() > self.excluded.len() {
+                        "Analyze selected files before reviewing and writing"
+                    } else {
+                        "Nothing is checked: analyze every file, grouped automatically"
+                    })
                     .clicked()
                 {
-                    let selected = ids.difference(&self.excluded).copied().collect();
+                    let mut selected: Vec<u64> = ids.difference(&self.excluded).copied().collect();
+                    if selected.is_empty() {
+                        selected = ids.iter().copied().collect();
+                    }
                     self.run("Starting jobs…", move |b| {
                         let jobs = b.start_selected(selected).map_err(err)?;
                         if let [id] = jobs.as_slice() {
@@ -1664,5 +1678,39 @@ mod licence_tests {
                     .collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn clear_selection_unchecks_the_songs_and_start_then_takes_every_file() {
+        use hrx_core::model::AddedWhat;
+        let backend = hrx_ffi::api::fake_backend();
+        let items = backend.added();
+        let mut app = crate::App::new(backend.clone());
+        app.excluded = items
+            .iter()
+            .filter(|i| !matches!(i.what, AddedWhat::Tracks { .. }))
+            .flat_map(|i| i.files.iter().map(|f| f.id))
+            .collect();
+        let ctx = egui::Context::default();
+        assert!(crate::ui_test::click(&ctx, "Clear Selection", |ui| {
+            app.import(ui).unwrap();
+        }));
+        let all: std::collections::BTreeSet<u64> =
+            items.iter().flat_map(|i| i.files.iter().map(|f| f.id)).collect();
+        assert_eq!(app.excluded, all, "every song is unchecked");
+        let output = crate::ui_test::frame(&ctx, vec![], &mut |ui| app.import(ui).unwrap());
+        assert!(crate::ui_test::find(&output, "Clear Selection").is_none(), "the bar goes");
+        assert!(crate::ui_test::click(&ctx, "Next: analyze", |ui| {
+            app.import(ui).unwrap();
+        }));
+        for _ in 0..200 {
+            app.poll();
+            if app.running.is_none() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(app.running.is_none());
+        assert!(backend.added().is_empty(), "Start took every file");
     }
 }
