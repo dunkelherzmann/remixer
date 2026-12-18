@@ -264,8 +264,9 @@ fn apply(style: &mut egui::Style) {
     style.spacing.scroll.floating_width = 4.;
     style.spacing.scroll.floating_allocated_width = 8.;
     style.spacing.scroll.dormant_handle_opacity = 0.35;
-    // No edge fade: egui's 0.5 lightens text touching a table's edge to about 3:1 in light mode, and even 0.3 takes a
-    // grey second line under 4.5:1. The scroll bar already shows that a table scrolls, as native lists do.
+    // No edge fade: egui's 0.5 dims a table's edge row to about 4:1 in light mode, grey text further, and any fade
+    // strong enough to see takes grey text under 4.5:1. The scroll bar already shows that a table scrolls, as native
+    // lists do.
     style.spacing.scroll.fade.strength = 0.;
     let v = &mut style.visuals;
     let p = palette(v.dark_mode);
