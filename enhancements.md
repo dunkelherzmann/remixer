@@ -69,7 +69,7 @@ My requests in order. Ticked once shipped.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-  Not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields had no edge at 6349509; RC8b-desktop-light-fields outlines them since.
+  Not met in RC8f (docs/recheck/RC8-desktop-look.md): Review & save centres its columns and compact Find album ends on half a row (RC8g).
 - [ ] Push Remixer to GitHub and add the desktop packages to Releases with installation instructions and checksums.
   - [ ] Linux
   - [ ] macOS
@@ -118,14 +118,14 @@ My requests in order. Ticked once shipped.
   I verified the Mac and Pixel installs and the NAS copy. Linux and Windows did not answer.
 - [ ] Start the desktop visual redesign with the proposed Import and Split views, navigation and clearer tag comparisons.
   - [ ] Linux
-  - [x] macOS
-  - [x] Windows
-  Linux not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields (RC8b) and compact Split cuts the selected row (RC8c-desktop-split-whole-rows).
-- [ ] Refine the secondary desktop screens and exercise the workflows on macOS and Windows.
-  - [ ] Linux
   - [ ] macOS
   - [ ] Windows
-  Not met in RC8 (docs/recheck/RC8-desktop-look.md): light text fields had no edge at 6349509; RC8b-desktop-light-fields outlines them since.
+  Not met in RC8f (docs/recheck/RC8-desktop-look.md): Import, Split and the navigation are as proposed on all three, but Review & save centres every column of its tables, against the mockups (RC8g).
+- [x] Refine the secondary desktop screens and exercise the workflows on macOS and Windows.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+  Met in RC8f (docs/recheck/RC8-desktop-look.md): Settings, Help, About, Queue and the confirmations pass on all three, and the tour drives every step on each.
 - [ ] Compare track splitting and identification with three lenses. Offer release timings when a long recording matches the album total, alongside Detect Silence.
   - [ ] Linux
   - [x] macOS

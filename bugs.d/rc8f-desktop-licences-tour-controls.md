@@ -1,0 +1,16 @@
+- [x] 2026-12-18 (Linux, macOS, Windows): **The open licence box stops three rows short of its edge, in small text.** *Found in testing* (RC8f's design check): the box counted its rows with spacing it didn't draw, so the text ended mid-sentence above an empty band; it now fills the box with whole body-size lines, each at most 80 characters so none runs past the edge.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **Compact Split scrolls its column heading out of view, and Manual timing ends on a sliver of a row with centred headings.** *Found in testing* (RC8f's design check): Split's heading now stays above the rows, Split's actions sit at the step's foot as Review & save's do, and Manual's table holds whole rows with its headings and first Start lined up with the typed times.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The tour's controls lists name rows scrolled out of view.** *Found in testing* (RC8f's design check): hidden Split rows were listed over the Next button and the footer; each control is now cut to the part that shows.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [ ] 2026-12-18 (Linux, macOS, Windows): **Review & save centres every column of its tables, and compact Find album ends on half a row.** *Found in testing* (RC8f's design check): the mockups left-align the columns, as the other tables do (RC8g).
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows

@@ -62,3 +62,22 @@ originals dialog has tight inner padding (about 7 pt), and an import's "N files 
 separator. Two round-2 findings are not faults. The Inter font licence shows only on Windows and Linux by design,
 since the Mac uses the system font. Windows says "Version 0.1.0" because this test build had no `scripts/version.sh`
 there (`HRX_VERSION` falls back to Cargo's number), so it says nothing about a packaged build.
+
+## RC8f re-check (2026-12-18)
+
+Checked on branch feat/rc8f-desktop-licences-tour-controls; the final pictures are of its landing commit. The tour ran on the Mac, on Linux under
+`xvfb-run` and on Windows through Master Control (`APPDATA` in a scratch folder), full and compact, light and dark,
+and now writes NAME.controls.json beside each picture. Window frames were captured on the Mac and Windows with the
+window in front; Xvfb draws none, so the Linux frame isn't judged, and Windows was in light mode, so its dark frame
+isn't either. The Designer judged three rounds and passed the third. Round 1 found the licence box three rows short in small text, the
+compact Split heading scrolling away, and Manual's last-row sliver and centred headings; round 2 found Split's actions
+higher than the other steps and controls lists naming hidden rows; round 3, notice lines too wide for the box and the box ending on half a line. All are fixed here, each with a test that fails
+without its fix. Round 2 also found two faults that predate this branch, proposed as RC8g: Review & save centres
+every column of its tables (the mockups left-align them), and compact Find album ends on half a row.
+
+| Entry | Verdict | Proof |
+|---|---|---|
+| E62 | not met (Linux, macOS, Windows) | `tags-*` on every system centres its columns, against design/linux/tags.png; `release-*` compact ends on half of row B2 (RC8g). Every other view is finished. |
+| E108 | not met (Linux, macOS, Windows) | Import, Split and the navigation are as proposed (`import-*`, `split-*`); Linux's earlier faults are gone (whole compact Split rows, outlined light fields). The tag comparison in `tags-*` centres its columns (RC8g). macOS and Windows were ticked at RC8; this re-check unticks them. |
+| E112 | met (Linux, macOS, Windows) | `settings-*`, `help-*`, `about-*`, `about-licence-*`, `queue-confirm-*`, `originals-confirm-*` pass on all three; the tour drives every step on each. The licence box's lines now break at 80 characters, so none needs sideways scrolling (`licence_lines_fit_the_box`). |
+| B (compact Split cuts the selected row, Linux) | met | `linux-compact/split-*`: A2 and A3 whole, the selected A3 fully in view. |

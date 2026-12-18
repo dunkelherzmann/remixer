@@ -1003,8 +1003,38 @@ fn licence_lines() -> &'static [&'static str] {
         }
         lines.push("");
         lines.extend(THIRD_PARTY_NOTICES.lines());
-        lines
+        lines.into_iter().flat_map(wrap_line).collect()
     })
+}
+
+/// The longest licence line, in characters: it fits the box at its narrowest (the 760 × 520 window), so no line
+/// needs sideways scrolling.
+const LICENCE_COLUMNS: usize = 80;
+
+/// A line broken at spaces into pieces of at most LICENCE_COLUMNS characters (a longer word stays whole).
+fn wrap_line(line: &'static str) -> Vec<&'static str> {
+    let mut pieces = Vec::new();
+    let mut rest = line;
+    while rest.chars().count() > LICENCE_COLUMNS {
+        let limit = rest
+            .char_indices()
+            .nth(LICENCE_COLUMNS)
+            .map_or(rest.len(), |(i, _)| i);
+        let cut = rest[..=limit]
+            .rfind(' ')
+            .filter(|&i| i > 0)
+            .or_else(|| rest.find(' '))
+            .unwrap_or(rest.len());
+        pieces.push(&rest[..cut]);
+        rest = rest[cut..].trim_start_matches(' ');
+        if rest.is_empty() {
+            break;
+        }
+    }
+    if pieces.is_empty() || !rest.is_empty() {
+        pieces.push(rest);
+    }
+    pieces
 }
 
 const THIRD_PARTY_NOTICES: &str = include_str!("../assets/THIRD-PARTY-NOTICES.txt");
@@ -1030,9 +1060,10 @@ fn licences(ui: &mut Ui) {
     if open {
         let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
-        let height = (ui.available_height() - 72.).clamp(60., 180.);
         let lines = licence_lines();
         let row = ui.text_style_height(&egui::TextStyle::Body);
+        // Whole lines only, so the box never ends on half a line.
+        let height = ((ui.available_height() - 72.).clamp(60., 180.) / row).floor() * row;
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
@@ -1094,6 +1125,26 @@ mod licence_tests {
         );
     }
 
+    /// No licence line is wider than the box at its narrowest; long ones break at spaces and keep every word.
+    #[test]
+    fn licence_lines_fit_the_box() {
+        let lines = licence_lines();
+        let longest = lines.iter().map(|l| l.chars().count()).max().unwrap();
+        assert!(longest <= LICENCE_COLUMNS, "a line of {longest} characters");
+        let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut text = include_str!("../../LICENSE").to_owned();
+        #[cfg(not(target_os = "macos"))]
+        text.push_str(include_str!("../assets/Inter-LICENSE.txt"));
+        text.push_str(THIRD_PARTY_NOTICES);
+        assert_eq!(
+            words(&lines[2..].join(" ")),
+            words(&text),
+            "wrapping keeps every word in order"
+        );
+        assert_eq!(wrap_line("a b"), ["a b"]);
+        assert_eq!(wrap_line(""), [""]);
+    }
+
     /// The open licence box is filled with body-size lines down to its bottom edge (RC8f's Designer found Small text
     /// and three empty rows under the last line, since show_rows counted each row with spacing that wasn't drawn).
     #[test]
@@ -1144,6 +1195,11 @@ mod licence_tests {
                 .map(|(_, text)| text.pos.y + text.galley.rect.height())
                 .fold(f32::MIN, f32::max);
             let row = lines[0].1.galley.rect.height();
+            let whole = clip.height() / row;
+            assert!(
+                (clip.height() - whole.round() * row).abs() < 1.5,
+                "at {height}: the box shows {whole:.2} lines"
+            );
             assert!(
                 last >= clip.bottom() - 0.5,
                 "at {height}: the last line ends at {last:.1}, the box at {:.1} (a row is {row:.1})",
