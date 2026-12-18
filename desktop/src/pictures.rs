@@ -161,6 +161,7 @@ impl eframe::App for Tour {
                 // The dark run starts scrolled as the light run started, not where its last picture left each list.
                 ui.ctx()
                     .data_mut(|d| d.remove_by_type::<egui::scroll_area::State>());
+                self.app.job.forget_scroll();
             }
             self.app.excluded.clear();
             if name == "import-partial" {
