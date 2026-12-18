@@ -143,6 +143,16 @@ impl JobView {
         }
     }
 
+    /// Edit Tags open on a job with the tour's sample draft, or closed.
+    #[cfg(feature = "pictures")]
+    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, bool)>) {
+        self.edit_tags = sample.map(|(id, error)| {
+            let mut editor = edit_tags::Editor::open(b, id).unwrap();
+            editor.picture_sample(b, error);
+            editor
+        });
+    }
+
     /// Detect Silence's question open in Check cuts, its count set as Detect Silence… sets it.
     #[cfg(feature = "pictures")]
     pub(super) fn detect_picture(&mut self, sections: Option<u32>) {

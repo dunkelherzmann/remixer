@@ -78,6 +78,30 @@ impl Editor {
         })
     }
 
+    /// The tour's sample draft: the album set, the genre removed, the first row's own title and two rows sharing a
+    /// number, for its warning; with `error`, a picked picture refused.
+    #[cfg(feature = "pictures")]
+    pub fn picture_sample(&mut self, b: &dyn Backend, error: bool) {
+        use hrx_core::model::ManualRow;
+        self.draft.rows.clear();
+        self.draft.shared.album = FieldEdit::Set("Tidewater Songs".into());
+        self.draft.shared.genre = FieldEdit::Remove;
+        let sources: Vec<_> = self.values.songs.iter().map(|s| s.source.clone()).collect();
+        for (i, source) in sources.into_iter().take(3).enumerate() {
+            let mut row = ManualRow::new(source);
+            match i {
+                0 => row.title = FieldEdit::Set("Harbour Lights (Live)".into()),
+                _ => row.track = FieldEdit::Set("2".into()),
+            }
+            self.draft.rows.push(row);
+        }
+        self.save(b);
+        if error {
+            self.message =
+                Some("The picture is larger than 20 MB. The cover is kept as it was.".into());
+        }
+    }
+
     pub fn job(&self) -> u64 {
         self.job
     }
