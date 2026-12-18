@@ -626,3 +626,7 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Linux
   - [ ] macOS
   - [ ] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The edge fade of scrolling tables dims the edge row's text below 4.5:1 in light mode.** *Found in testing* (RC8f's design check): egui's default fade dimmed a table's edge row to about 4:1, grey text further, and even a lighter fade left a grey second line under 4.5:1. Tables no longer fade their edges, as native lists don't; the scroll bar shows that they scroll, and text in the edge row keeps the same contrast as every other row.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
