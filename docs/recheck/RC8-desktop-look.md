@@ -62,3 +62,22 @@ originals dialog has tight inner padding (about 7 pt), and an import's "N files 
 separator. Two round-2 findings are not faults. The Inter font licence shows only on Windows and Linux by design,
 since the Mac uses the system font. Windows says "Version 0.1.0" because this test build had no `scripts/version.sh`
 there (`HRX_VERSION` falls back to Cargo's number), so it says nothing about a packaged build.
+
+## RC8f re-check (2026-12-18)
+
+Checked on branch feat/rc8f-desktop-licences-tour-controls; the final pictures are of its landing commit. The tour ran on the Mac, on Linux under
+`xvfb-run` and on Windows through Master Control (`APPDATA` in a scratch folder), full and compact, light and dark,
+and now writes NAME.controls.json beside each picture. Window frames were captured on the Mac and Windows with the
+window in front; Xvfb draws none, so the Linux frame isn't judged, and Windows was in light mode, so its dark frame
+isn't either. The Designer judged nine rounds and passed the last (see design/reviews.md). Round 1 found the licence box three rows short in small text, the
+compact Split heading scrolling away, and Manual's last-row sliver and centred headings; round 2 found Split's actions
+higher than the other steps and controls lists naming hidden rows; round 3, notice lines too wide for the box and the box ending on half a line; the Reviewer, that a character count can't keep upper-case lines inside the box, so rows are broken by measured width; round 4, each '=' rule breaking into a row and a stub, the box still ending on part of a line, and the dark top picture keeping the light pass's scroll. The box had used the font's line height, but egui draws a line a whole number of pixels tall and keeps layout to 1/32 of a point, so rows crept off the box's edge (most at Windows' 1.5 with Inter). Rows are a whole number of pixels tall, each placed at its own position, so the box ends on a whole line at any scale (`the_licence_box_fills_with_body_text`, at 1 to 2 times in the system font and in Inter, at the top and scrolled). Round 5 found the licences' 80-column lines breaking into a full row and a one-word stub in a narrower box, so running text is joined into paragraphs and wrapped to the box; titles, rules, list items and the "Used by:" lines keep their own lines (`licence_paragraphs_keep_items_frames_and_titles`). Its last rounds found wrapped rows losing their paragraph's indent, the light edge fade at 4.06:1 and the notices' Cargo.lock stamp showing as a raw hash; wrapped rows keep the indent, the box's fade is 0.35 (4.66:1 or better; app-wide proposed as RC8h) and About leaves the stamp out. All are fixed here, each with a test that fails
+without its fix. Round 2 also found two faults that predate this branch, proposed as RC8g, which moved to MT4 (it shares MT4's files): Review & save centres
+every column of its tables (the mockups left-align them), and compact Find album ends on half a row.
+
+| Entry | Verdict | Proof |
+|---|---|---|
+| E62 | not met (Linux, macOS, Windows) | `tags-*` on every system centres its columns, against design/linux/tags.png; `release-*` compact ends on half of row B2 (RC8g, now MT4). Every other view is finished. |
+| E108 | not met (Linux, macOS, Windows) | Import, Split and the navigation are as proposed (`import-*`, `split-*`); Linux's earlier faults are gone (whole compact Split rows, outlined light fields). The tag comparison in `tags-*` centres its columns (RC8g, now MT4). macOS and Windows were ticked at RC8; this re-check unticks them. |
+| E112 | met (Linux, macOS, Windows) | `settings-*`, `help-*`, `about-*`, `about-licence-*`, `queue-confirm-*`, `originals-confirm-*` pass on all three; the tour drives every step on each. The licence box breaks its lines at spaces to the box's measured width, so none needs sideways scrolling (`licence_rows_fit_the_width_and_keep_every_word`). |
+| B (compact Split cuts the selected row, Linux) | met | `linux-compact/split-*`: A2 and A3 whole, the selected A3 fully in view. |

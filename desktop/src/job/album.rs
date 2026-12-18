@@ -172,27 +172,28 @@ impl JobView {
                     .on_hover_text(format!("{subtitle}  ·  {heading}  ·  {score}"));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.menu_button("Other Releases…", |ui| {
-                    ui.set_max_width(430.);
-                    if ui
-                        .checkbox(&mut self.compare, "Compare Lengths")
-                        .on_hover_text("Show current lengths beside the album tracks")
-                        .changed()
-                    {
-                        ui.close();
-                    }
-                    ui.separator();
-                    egui::ScrollArea::vertical()
-                        .max_height(225.)
-                        .show(ui, |ui| {
-                            for other in &view.candidates {
-                                let release = &other.release;
-                                ui.strong(format!(
-                                    "{} · {} · {}/100",
-                                    release.artist, release.title, other.score
-                                ));
-                                let mut pick = |key: &String, data: String| {
-                                    if ui
+                let menu = ui
+                    .menu_button("Other Releases…", |ui| {
+                        ui.set_max_width(430.);
+                        if ui
+                            .checkbox(&mut self.compare, "Compare Lengths")
+                            .on_hover_text("Show current lengths beside the album tracks")
+                            .changed()
+                        {
+                            ui.close();
+                        }
+                        ui.separator();
+                        egui::ScrollArea::vertical()
+                            .max_height(225.)
+                            .show(ui, |ui| {
+                                for other in &view.candidates {
+                                    let release = &other.release;
+                                    ui.strong(format!(
+                                        "{} · {} · {}/100",
+                                        release.artist, release.title, other.score
+                                    ));
+                                    let mut pick = |key: &String, data: String| {
+                                        if ui
                                         .selectable_label(
                                             key == selected,
                                             if data.is_empty() {
@@ -209,30 +210,33 @@ impl JobView {
                                         choice = Some(key.clone());
                                         ui.close();
                                     }
-                                };
-                                pick(
-                                    &release.id,
-                                    details(
-                                        release.year,
-                                        &release.country,
-                                        &release.media,
-                                        &release.label,
-                                        &release.barcode,
-                                    ),
-                                );
-                                for v in
-                                    other.versions.iter().filter(|v| v.release_id != release.id)
-                                {
+                                    };
                                     pick(
-                                        &v.release_id,
-                                        details(v.year, &v.country, &v.media, &v.label, &v.barcode),
+                                        &release.id,
+                                        details(
+                                            release.year,
+                                            &release.country,
+                                            &release.media,
+                                            &release.label,
+                                            &release.barcode,
+                                        ),
                                     );
+                                    for v in
+                                        other.versions.iter().filter(|v| v.release_id != release.id)
+                                    {
+                                        pick(
+                                            &v.release_id,
+                                            details(
+                                                v.year, &v.country, &v.media, &v.label, &v.barcode,
+                                            ),
+                                        );
+                                    }
                                 }
-                            }
-                        });
-                })
-                .response
-                .on_hover_text("Compare lengths or preview another edition");
+                            });
+                    })
+                    .response
+                    .on_hover_text("Compare lengths or preview another edition");
+                crate::theme::picture_field(ui, "other-releases", &menu);
                 if !self.edit_hints
                     && ui
                         .add(Button::new("Edit Hints…").min_size(vec2(115., 28.)))

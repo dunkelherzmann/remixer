@@ -604,9 +604,29 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [x] Windows
-- [ ] 2026-12-18 (Linux): **Compact Split cuts the selected cut row at the list's bottom edge.** *Found in testing* (RC8 re-check): at 760 by 520 the selected row's descenders fall below the list, and at full size the last row is cut mid-line with no fade, unlike the other tables. Board piece RC8c-desktop-split-whole-rows.
-  - [ ] Linux
+- [x] 2026-12-18 (Linux): **Compact Split cuts the selected cut row at the list's bottom edge.** *Found in testing* (RC8 re-check): at 760 by 520 the selected row's descenders fall below the list, and at full size the last row is cut mid-line with no fade, unlike the other tables. Board piece RC8c-desktop-split-whole-rows.
+  - [x] Linux
 - [x] 2026-12-18 (Linux, macOS, Windows): **Number values look like buttons, dark fields share the buttons' grey, and focus is hard to see.** *Found in testing* (RC8b's design check): the numbers in Settings Audio and Matching and Detect Silence's count were grey capsules beside outlined text fields. They now look like fields. Windows' dark fields now have their own fill instead of the buttons' grey, and a field you're typing in is outlined in the accent colour, as in Herb's DM.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The open licence box stops three rows short of its edge, in small text.** *Found in testing* (RC8f's design check): the box counted its rows with spacing it didn't draw, so the text ended mid-sentence above an empty band; it now fills the box with whole body-size lines, each broken at spaces to the box's width so none runs past the edge.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **Compact Split scrolls its column heading out of view, and Manual timing ends on a sliver of a row with centred headings.** *Found in testing* (RC8f's design check): Split's heading now stays above the rows, Split's actions sit at the step's foot as Review & save's do, and Manual's table holds whole rows with its headings and first Start lined up with the typed times.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The tour's controls lists name rows scrolled out of view.** *Found in testing* (RC8f's design check): hidden Split rows were listed over the Next button and the footer; each control is now cut to the part that shows.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
+- [ ] 2026-12-18 (Linux, macOS, Windows): **Review & save centres every column of its tables, and compact Find album ends on half a row.** *Found in testing* (RC8f's design check): the mockups left-align the columns, as the other tables do (RC8g).
+  - [ ] Linux
+  - [ ] macOS
+  - [ ] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The edge fade of scrolling tables dims the edge row's text below 4.5:1 in light mode.** *Found in testing* (RC8f's design check): egui's default fade dimmed a table's edge row to about 4:1, grey text further, and even a lighter fade left a grey second line under 4.5:1. Tables no longer fade their edges, as native lists don't; the scroll bar shows that they scroll, and text in the edge row keeps the same contrast as every other row.
   - [x] Linux
   - [x] macOS
   - [x] Windows

@@ -457,8 +457,7 @@ impl App {
                         ));
                         ui.add_space(6.);
                         ui.weak("Chromaprint · AcoustID · MusicBrainz · Cover Art Archive");
-                        #[cfg(not(target_os = "macos"))]
-                        inter_licence(ui);
+                        licences(ui);
                         ui.add_space(14.);
                         if ui.button("Close").clicked() {
                             self.page = self.previous
@@ -985,49 +984,585 @@ mod tests {
     }
 }
 
-/// Whether About shows the Inter licence (the font ships only where the system font isn't used).
-#[cfg(not(target_os = "macos"))]
+/// Whether About's licences box is open (the pictures tour opens it).
 pub(crate) fn licence_id() -> egui::Id {
-    egui::Id::unique("about-inter-licence")
+    egui::Id::unique("about-licences")
 }
 
-/// About's licence place: one centred link under the credits that opens the text in a bounded box below it.
-#[cfg(not(target_os = "macos"))]
-fn inter_licence(ui: &mut Ui) {
+/// Every licence that ships inside the app, one line per row: Herb's Remixer's own, the Inter font's where the app
+/// carries it (not on the Mac, which uses its system font), then each Rust crate's (scripts/third-party-notices.sh).
+fn licence_lines() -> &'static [&'static str] {
+    static LINES: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    LINES.get_or_init(|| {
+        let mut lines: Vec<&'static str> = vec!["Herb’s Remixer", ""];
+        lines.extend(include_str!("../../LICENSE").lines());
+        #[cfg(not(target_os = "macos"))]
+        {
+            lines.extend(["", "Inter font", ""]);
+            lines.extend(include_str!("../assets/Inter-LICENSE.txt").lines());
+        }
+        lines.push("");
+        // The Cargo.lock stamp is for third_party_notices_match_the_lockfile, not for people.
+        lines.extend(
+            THIRD_PARTY_NOTICES
+                .lines()
+                .filter(|l| !l.starts_with("Cargo.lock ")),
+        );
+        lines
+    })
+}
+
+/// Whether a licence line is a rule: one mark ('=', '-') repeated, which the box cuts to its width.
+fn is_rule(line: &str) -> bool {
+    let text = line.trim();
+    let mut marks = text.chars();
+    marks
+        .next()
+        .is_some_and(|m| m.is_ascii_punctuation() && text.len() > 2 && marks.all(|c| c == m))
+}
+
+/// The licence text as paragraphs: the source wraps its text at about 80 columns, and a box narrower than that would
+/// break each source line into a full row and a stub, so a line joins the one before it when that one ran long (60
+/// characters or more) at the same indent. Titles, rules, blank lines, list items ("(c) ", "2. ", "- ", and
+/// "* " as in MPL's frame) and the "Used by:" lines stay on their own.
+fn licence_paragraphs() -> Vec<String> {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let item = |text: &str| {
+        let (mark, rest) = text.split_once(' ').unwrap_or((text, ""));
+        let mark = mark.trim_start_matches('(');
+        !rest.is_empty()
+            && (["-", "*", "•", "+"].contains(&mark)
+                || (mark.len() <= 4
+                    && mark.ends_with(['.', ')'])
+                    && mark[..mark.len() - 1]
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric())))
+    };
+    let mut paragraphs: Vec<String> = Vec::new();
+    let mut last = "";
+    for &line in licence_lines() {
+        let text = line.trim_start();
+        let joins = last.len() >= 60
+            && !line.trim().is_empty()
+            && indent(last) == indent(line)
+            && !is_rule(last)
+            && !is_rule(line)
+            && !item(text)
+            && !text.starts_with("Used by:");
+        match paragraphs.last_mut() {
+            Some(paragraph) if joins => {
+                paragraph.push(' ');
+                paragraph.push_str(text.trim_end());
+            }
+            _ => paragraphs.push(line.trim_end().to_owned()),
+        }
+        last = line;
+    }
+    paragraphs
+}
+
+/// The licence paragraphs broken at spaces into rows that each fit `width` points in the body font (a word wider than
+/// that breaks between characters), so the box scrolls only up and down. A paragraph's indent stays on its first row.
+/// The rows for the latest width are kept, since laying out every line takes a moment.
+fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
+    type Kept = (i32, std::sync::Arc<Vec<String>>);
+    let key = licence_id().with("rows");
+    let wanted = width.round() as i32;
+    if let Some((_, rows)) = ui
+        .data(|d| d.get_temp::<Kept>(key))
+        .filter(|(kept, _)| *kept == wanted)
+    {
+        return rows;
+    }
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    // Each distinct word is laid out once; a row's width is its words' plus the spaces between, with a point to spare
+    // for kerning across a space.
+    let mut known = std::collections::HashMap::<&str, f32>::new();
+    let measure = |text: &str| {
+        ui.fonts_mut(|f| {
+            f.layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::BLACK)
+                .size()
+                .x
+        })
+    };
+    let space = measure("a a") - measure("aa");
+    let width = width - 1.;
+    let mut rows = Vec::new();
+    let paragraphs = licence_paragraphs();
+    for line in &paragraphs {
+        let text = line.trim_start_matches(' ');
+        let lead = &line[..line.len() - text.len()];
+        let lead_width = measure(lead);
+        let mut row = lead.to_owned();
+        // A rule (a line of one repeated mark, as '=' or '-') is cut to the box, not broken into a row and a stub.
+        if is_rule(text) {
+            for c in text.chars() {
+                row.push(c);
+                if measure(&row) > width {
+                    row.pop();
+                    break;
+                }
+            }
+            rows.push(row);
+            continue;
+        }
+        let mut used = measure(&row);
+        // No word on the row yet (it may hold the line's indent).
+        let mut fresh = true;
+        for word in text.split(' ') {
+            let w = *known.entry(word).or_insert_with(|| measure(word));
+            let more = if fresh { used + w } else { used + space + w };
+            if more <= width {
+                if !fresh {
+                    row.push(' ');
+                }
+                row.push_str(word);
+                used = more;
+                fresh = false;
+                continue;
+            }
+            // A new row keeps the paragraph's indent where the word fits after it.
+            if !fresh {
+                rows.push(std::mem::take(&mut row));
+                if lead_width + w <= width {
+                    row.push_str(lead);
+                    used = lead_width;
+                } else {
+                    used = 0.;
+                }
+            } else {
+                row.clear();
+                used = 0.;
+            }
+            fresh = false;
+            if used + w <= width {
+                row.push_str(word);
+                used += w;
+                continue;
+            }
+            // A word wider than the box (a checksum, a rule of '=') breaks between characters.
+            row.clear();
+            for c in word.chars() {
+                row.push(c);
+                if measure(&row) > width && row.chars().count() > 1 {
+                    let last = row.pop().unwrap();
+                    rows.push(std::mem::take(&mut row));
+                    row.push(last);
+                }
+            }
+            used = measure(&row);
+        }
+        rows.push(row);
+    }
+    let rows = std::sync::Arc::new(rows);
+    ui.data_mut(|d| d.insert_temp::<Kept>(key, (wanted, rows.clone())));
+    rows
+}
+
+const THIRD_PARTY_NOTICES: &str = include_str!("../assets/THIRD-PARTY-NOTICES.txt");
+
+/// About's licences: one centred link under the credits, the same on every system, that opens the text in a bounded
+/// box below it. The text is long (about 7,700 lines), so the box draws only the rows in view.
+fn licences(ui: &mut Ui) {
     let id = licence_id();
     let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     ui.add_space(4.);
-    if ui
-        .link(if open {
-            "Hide Inter font licence"
-        } else {
-            "Inter font licence"
-        })
+    let link = ui
+        .link(if open { "Hide Licences" } else { "Licences" })
         .on_hover_text(if open {
-            "Hide the licence"
+            "Hide the licences"
         } else {
-            "Show the licence of the Inter font this app uses"
-        })
-        .clicked()
-    {
+            "Show the licences of Herb’s Remixer and the open-source parts it is built with"
+        });
+    crate::theme::picture_field(ui, "about-licences", &link);
+    if link.clicked() {
         open = !open;
         ui.data_mut(|d| d.insert_temp(id, open));
     }
     if open {
-        let width = ui.available_width().min(520.);
+        let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
-        let height = (ui.available_height() - 72.).clamp(60., 180.);
+        // A row is a body line as drawn, rounded up to whole pixels (Inter's line at 1.5 is 24.97 pixels): the box,
+        // its scroll position and every row then sit on whole pixels, so it ends on a whole line at any scale.
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let ppp = ui.pixels_per_point();
+        let line = ui.fonts_mut(|f| {
+            f.layout_no_wrap("Ag".into(), font, egui::Color32::BLACK)
+                .size()
+                .y
+        });
+        let row = (line * ppp - 0.01).ceil() / ppp;
+        // Whole lines only, so the box never ends on half a line.
+        let height = ((ui.available_height() - 72.).clamp(60., 180.) / row).floor() * row;
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
             egui::Frame::group(ui.style()).show(ui, |ui| {
-                egui::ScrollArea::vertical()
+                // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
+                ui.spacing_mut().item_spacing.y = 0.;
+                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.35 keeps even the
+                // descenders' tips above 4.5:1.
+                ui.spacing_mut().scroll.fade.strength = 0.35;
+                let lines = licence_rows(
+                    ui,
+                    ui.available_width() - ui.spacing().scroll.allocated_width(),
+                );
+                let mut area = egui::ScrollArea::vertical()
+                    .id_salt("licences")
                     .max_height(height)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| {
-                        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
-                        });
+                    .auto_shrink([false, true]);
+                // The picture tour shows the box scrolled to the first row that starts with this text.
+                let target = ui.data(|d| d.get_temp::<String>(licence_id().with("scroll-to")));
+                if let Some(at) = target.and_then(|t| lines.iter().position(|l| l.starts_with(&t)))
+                {
+                    area = area.vertical_scroll_offset(at as f32 * row);
+                }
+                // egui draws each line on whole pixels: start the box on one too, or at a display scale such as 1.5 its
+                // edges fall between pixels and a sliver of the next line shows under the last.
+                let top = ui.cursor().top();
+                ui.add_space((top * ppp).ceil() / ppp - top);
+                area.show_rows(ui, row, lines.len(), |ui, range| {
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        // Each row at its own place, not stacked: egui keeps layout to 1/32 of a point, so a row of
+                        // 16.667 points stacks as 16.656 and the rows would creep off the pixels the box ends on.
+                        let start = ui.cursor().min;
+                        let width = ui.available_width();
+                        for (i, line) in lines[range].iter().enumerate() {
+                            let rect = egui::Rect::from_min_size(
+                                start + egui::vec2(0., i as f32 * row),
+                                egui::vec2(width, row),
+                            );
+                            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                                ui.add(
+                                    egui::Label::new(line.as_str())
+                                        .wrap_mode(egui::TextWrapMode::Extend),
+                                );
+                            });
+                        }
                     });
+                });
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod licence_tests {
+    use super::*;
+
+    /// The crates' notices are current: scripts/third-party-notices.sh writes the Cargo.lock they were made from.
+    #[test]
+    fn third_party_notices_match_the_lockfile() {
+        use sha2::Digest;
+        let lock = include_str!("../../Cargo.lock").replace("\r\n", "\n");
+        let hash = format!("Cargo.lock {:x}", sha2::Sha256::digest(lock.as_bytes()));
+        assert!(
+            THIRD_PARTY_NOTICES.lines().any(|l| l == hash),
+            "Cargo.lock changed: run sh scripts/third-party-notices.sh and commit desktop/assets/THIRD-PARTY-NOTICES.txt"
+        );
+    }
+
+    /// About carries every licence that ships, on every system: the app's, each crate's (the fingerprinter, egui and
+    /// its built-in fonts among them), and Inter's wherever the app carries Inter.
+    #[test]
+    fn about_lists_every_licence_that_ships() {
+        let text = licence_lines().join("\n");
+        for part in [
+            "MIT License",
+            "Copyright (c) 2026 dunkelherzmann",
+            "rusty-chromaprint",
+            "egui 0.37",
+            "epaint_default_fonts",
+            "UBUNTU FONT LICENCE",
+            "Apache License",
+        ] {
+            assert!(text.contains(part), "About's licences lack {part}");
+        }
+        assert!(
+            !text.contains("Cargo.lock "),
+            "the Cargo.lock stamp isn't shown (RC8f's Designer)"
+        );
+        assert_eq!(
+            text.contains("The Inter Project Authors"),
+            cfg!(not(target_os = "macos")),
+            "Inter's licence shows exactly where the app carries Inter"
+        );
+    }
+
+    /// Paragraphs join only running text: list items, MPL's '*' frame, titles and the "Used by:" lines stay on their
+    /// own lines.
+    #[test]
+    fn licence_paragraphs_keep_items_frames_and_titles() {
+        let paragraphs = licence_paragraphs();
+        let starts = |p: &str| paragraphs.iter().any(|q| q.trim_start().starts_with(p));
+        for start in [
+            "(c) Modified Versions",
+            "2. Grant of Copyright License.",
+            "*  6. Disclaimer of Warranty",
+            "Used by: moxcms",
+            "Apache License",
+            "THE SOFTWARE IS PROVIDED",
+        ] {
+            assert!(starts(start), "a paragraph starts with {start:?}");
+        }
+        assert!(
+            paragraphs
+                .iter()
+                .all(|p| !p.contains("* *") && !p.contains("*  *")),
+            "MPL's frame lines aren't joined"
+        );
+        assert!(
+            starts("THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,"),
+            "running text joins"
+        );
+    }
+
+    /// Every licence row fits the box's width, and breaking the lines keeps every word in order (RC8f's Reviewer:
+    /// upper-case paragraphs of 80 characters ran past a 560-point box).
+    #[test]
+    fn licence_rows_fit_the_width_and_keep_every_word() {
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        // A word wider than the box breaks between characters, so compare the text without its spaces.
+        let words = |text: &str| {
+            text.chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        };
+        let prose = |lines: &mut dyn Iterator<Item = &str>| {
+            words(&lines.filter(|l| !is_rule(l)).collect::<Vec<_>>().join(" "))
+        };
+        let source = prose(&mut licence_lines().iter().copied());
+        let rules = licence_lines().iter().filter(|l| is_rule(l)).count();
+        assert!(rules > 0, "the notices hold rules of '=' and '-'");
+        for width in [300., 520.] {
+            let mut rows = None;
+            ctx.run_ui(egui::RawInput::default(), |ui| {
+                rows = Some(licence_rows(ui, width));
+            })
+            .textures_delta
+            .clear();
+            let rows = rows.unwrap();
+            let font = egui::TextStyle::Body.resolve(&ctx.global_style());
+            for row in rows.iter() {
+                let drawn = ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(row.clone(), font.clone(), egui::Color32::BLACK)
+                        .size()
+                        .x
+                });
+                assert!(drawn <= width, "at {width}: {row:?} is {drawn:.1} points");
+            }
+            assert_eq!(
+                prose(&mut rows.iter().map(String::as_str)),
+                source,
+                "at {width}: every character in order"
+            );
+            // RC8f's Designer: each '=' rule broke into a full row and a stub.
+            assert_eq!(
+                rows.iter().filter(|r| is_rule(r)).count(),
+                rules,
+                "at {width}: each rule is one row"
+            );
+            assert!(
+                rows.len() > licence_paragraphs().len(),
+                "at {width}: long paragraphs break"
+            );
+            // RC8f's Designer: each 80-column source line broke into a full row and a one-word stub ("THE",
+            // "SOFTWARE."). In a paragraph, the next row's first word never fits on the row before it.
+            let fits = |row: &str| {
+                ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(row.to_owned(), font.clone(), egui::Color32::BLACK)
+                        .size()
+                        .x
+                }) <= width - 1.
+            };
+            for start in [
+                "THE SOFTWARE IS PROVIDED",
+                "   Unless required by applicable law",
+            ] {
+                let at = rows.iter().position(|r| r.starts_with(start)).unwrap();
+                let paragraph: Vec<_> = rows[at..]
+                    .iter()
+                    .take_while(|r| !r.trim().is_empty())
+                    .collect();
+                assert!(paragraph.len() > 1, "at {width}: {start:?} is one row");
+                // RC8f's Designer: wrapped rows started left of their paragraph's first row.
+                let lead = start.len() - start.trim_start().len();
+                for row in &paragraph {
+                    let indent = row.len() - row.trim_start().len();
+                    assert_eq!(
+                        indent, lead,
+                        "at {width}: {row:?} keeps the paragraph's indent"
+                    );
+                }
+                for pair in paragraph.windows(2) {
+                    let word = pair[1].split_whitespace().next().unwrap();
+                    assert!(
+                        !fits(&format!("{} {word}", pair[0])),
+                        "at {width}: {word:?} would fit after {:?}",
+                        pair[0]
+                    );
+                }
+            }
+            let indented = licence_lines()
+                .iter()
+                .find(|l| l.starts_with("   ") && l.trim().len() > 3)
+                .expect("an indented line");
+            let start: String = indented
+                .chars()
+                .take(indented.len() - indented.trim_start().len() + 3)
+                .collect();
+            assert!(
+                rows.iter().any(|r| r.starts_with(&start)),
+                "at {width}: the indent of {indented:?} is kept"
+            );
+        }
+    }
+
+    /// The open licence box is filled with body-size lines down to its bottom edge, whole lines only, at every
+    /// display scale and scrolled too (RC8f's Designer found Small text and empty rows under the last line; its
+    /// Adversary a last line cut through, since egui draws a line a whole number of pixels tall).
+    #[test]
+    fn the_licence_box_fills_with_body_text() {
+        // The Mac's system font, then Inter as Linux and Windows draw it (a line there isn't a whole number of pixels).
+        for inter in [false, true] {
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                // One context per scale, so the rows are laid out once for each.
+                let ctx = egui::Context::default();
+                crate::theme::configure(&ctx);
+                if inter {
+                    let mut fonts = egui::FontDefinitions::default();
+                    fonts.font_data.insert(
+                        "Inter".into(),
+                        egui::FontData::from_static(include_bytes!("../assets/Inter-Variable.ttf"))
+                            .into(),
+                    );
+                    for family in fonts.families.values_mut() {
+                        family.insert(0, "Inter".into());
+                    }
+                    ctx.set_fonts(fonts);
+                }
+                for target in [
+                    None,
+                    Some("Third-party licences"),
+                    Some("                                 Apache License"),
+                    Some("THE SOFTWARE IS PROVIDED"),
+                    Some("Used by: codespan-reporting"),
+                ] {
+                    for height in [300., 420., 600.] {
+                        box_shows_whole_lines(
+                            &ctx,
+                            if inter { "Inter" } else { "the system font" },
+                            scale,
+                            target,
+                            height,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    fn box_shows_whole_lines(
+        ctx: &egui::Context,
+        font: &str,
+        scale: f32,
+        target: Option<&str>,
+        height: f32,
+    ) {
+        let at = format!("at {scale}x in {font}, {height} tall, scrolled to {target:?}");
+        let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
+        let mut output = None;
+        for _ in 0..3 {
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1040., 660.),
+                )),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .native_pixels_per_point = Some(scale);
+            let mut out = ctx.run_ui(input, |ui| {
+                ui.data_mut(|d| {
+                    d.insert_temp(licence_id(), true);
+                    let key = licence_id().with("scroll-to");
+                    if let Some(t) = target {
+                        d.insert_temp(key, t.to_owned());
+                    } else {
+                        d.remove::<String>(key);
+                    }
+                });
+                ui.set_max_size(egui::vec2(700., height));
+                licences(ui);
+            });
+            out.textures_delta.clear();
+            output = Some(out);
+        }
+        assert_eq!(ctx.pixels_per_point(), scale, "{at}: the scale took");
+        let output = output.unwrap();
+        let lines: Vec<_> = output
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(text) if text.galley.job.text != "Hide Licences" => {
+                    Some((s.clip_rect, text))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(!lines.is_empty(), "{at}: no licence lines drawn");
+        let clip = lines[0].0;
+        // Both the box and each line sit on whole pixels, so they meet to within rounding.
+        let px = 0.02;
+        let mut last = f32::MIN;
+        for (_, text) in &lines {
+            let size = text.galley.job.sections[0].format.font_id.size;
+            assert!(
+                (size - body).abs() < 0.01,
+                "{at}: licence text at {size} pt, body is {body}"
+            );
+            let (top, bottom) = (
+                text.pos.y + text.galley.rect.top(),
+                text.pos.y + text.galley.rect.bottom(),
+            );
+            let inside = top >= clip.top() - px && bottom <= clip.bottom() + px;
+            let outside = bottom <= clip.top() + px || top >= clip.bottom() - px;
+            assert!(
+                inside || outside,
+                "{at}: {:?} runs {top:.2}..{bottom:.2} across the box's edge {:.2}..{:.2}",
+                text.galley.job.text,
+                clip.top(),
+                clip.bottom()
+            );
+            if inside {
+                last = last.max(bottom);
+            }
+        }
+        let row = lines[0].1.galley.rect.height();
+        assert!(
+            last >= clip.bottom() - 0.5,
+            "{at}: the last whole line ends at {last:.1}, the box at {:.1} (a row is {row:.1})",
+            clip.bottom()
+        );
+        if let Some(t) = target {
+            let first = lines
+                .iter()
+                .filter(|(_, text)| text.pos.y >= clip.top() - px)
+                .min_by(|a, b| a.1.pos.y.total_cmp(&b.1.pos.y))
+                .unwrap();
+            assert!(
+                first.1.galley.job.text.starts_with(t),
+                "{at}: the box starts at {:?}; clip {:?}; rows {:?}",
+                first.1.galley.job.text,
+                clip,
+                lines
+                    .iter()
+                    .take(4)
+                    .map(|(_, t)| (t.pos.y, t.galley.job.text.clone()))
+                    .collect::<Vec<_>>()
+            );
+        }
     }
 }

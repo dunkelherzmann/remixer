@@ -11,17 +11,20 @@ struct Tour {
     frame: u32,
     /// Where the pointer rests for a hover picture.
     hover: Option<egui::Pos2>,
+    /// Where the next frame clicks, to open a menu for its picture.
+    click: Option<egui::Pos2>,
 }
 pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&dir)?;
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size(
-            if std::env::var_os("HRX_COMPACT_PICTURES").is_some() {
+        // The app's own title, so a captured window frame shows what dunkelherzmann sees; the app id below stays the tour's.
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Herb’s Remixer")
+            .with_inner_size(if std::env::var_os("HRX_COMPACT_PICTURES").is_some() {
                 [760., 520.]
             } else {
                 [1040., 660.]
-            },
-        ),
+            }),
         persist_window: false,
         persistence_path: Some(dir.join("tour.ron")),
         ..Default::default()
@@ -31,6 +34,8 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         options,
         Box::new(move |cc| {
             configure(&cc.egui_ctx);
+            // Each picture's NAME.controls.json comes from the accessibility tree.
+            cc.egui_ctx.enable_accesskit();
             cc.egui_ctx.all_styles_mut(|style| {
                 style.animation_time = 0.;
                 // A hovered field's picture shows its hover text at once; a focused one, its cursor.
@@ -43,6 +48,7 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
                 index: Default::default(),
                 frame: 0,
                 hover: None,
+                click: None,
             }))
         }),
     )?;
@@ -58,6 +64,18 @@ impl eframe::App for Tour {
             Some(at) => egui::Event::PointerMoved(at),
             None => egui::Event::PointerGone,
         });
+        if let Some(at) = self.click.take() {
+            input.events.push(egui::Event::PointerMoved(at));
+            for pressed in [true, false] {
+                input.events.push(egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            input.events.push(egui::Event::PointerGone);
+        }
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let screens = [
@@ -75,6 +93,7 @@ impl eframe::App for Tour {
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("manual-hover", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
+            ("release-menu", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
             ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
@@ -85,8 +104,12 @@ impl eframe::App for Tour {
             ("settings-network", Page::Settings, None),
             ("help", Page::Help, None),
             ("about", Page::About, None),
-            #[cfg(not(target_os = "macos"))]
+            ("about-hover", Page::About, None),
             ("about-licence", Page::About, None),
+            ("about-licence-used", Page::About, None),
+            ("about-licence-apache", Page::About, None),
+            ("about-licence-warranty", Page::About, None),
+            ("about-licence-crates", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
         if i >= screens.len() * 2 {
@@ -130,18 +153,45 @@ impl eframe::App for Tour {
                 _ => 0,
             };
         }
-        #[cfg(not(target_os = "macos"))]
-        ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
+        ui.data_mut(|d| {
+            d.insert_temp(
+                crate::views::licence_id(),
+                name.starts_with("about-licence"),
+            );
+            // The box at its top (the scroll a screen before is remembered), then scrolled to the crates' notices (a
+            // long line, the checksum, a "Used by:" list), Apache's indented title, an upper-case warranty paragraph and
+            // a crate's "Used by:" list.
+            let key = crate::views::licence_id().with("scroll-to");
+            let to = match name {
+                "about-licence" => Some("Herb’s Remixer"),
+                "about-licence-used" => Some("Third-party licences"),
+                "about-licence-apache" => Some("                                 Apache License"),
+                "about-licence-warranty" => Some("THE SOFTWARE IS PROVIDED"),
+                "about-licence-crates" => Some("Used by: codespan-reporting"),
+                _ => None,
+            };
+            if let Some(to) = to {
+                d.insert_temp(key, to.to_owned());
+            } else {
+                d.remove::<String>(key);
+            }
+        });
         // A field the tour hovers or focuses, where the screen drew it in its first frame.
         let field = |key: &str| {
             ui.data(|d| {
                 d.get_temp::<(egui::Id, egui::Rect)>(egui::Id::unique(("picture-field", key)))
             })
         };
-        self.hover = (name == "manual-hover")
-            .then(|| field("manual-end"))
-            .flatten()
-            .map(|(_, rect)| rect.center());
+        self.hover = match name {
+            "manual-hover" => field("manual-end"),
+            "about-hover" => field("about-licences"),
+            _ => None,
+        }
+        .map(|(_, rect)| rect.center());
+        // Other Releases… opens with a click a frame after the screen has drawn its button.
+        if name == "release-menu" && self.frame == i as u32 * 4 + 1 {
+            self.click = field("other-releases").map(|(_, rect)| rect.center());
+        }
         if name == "settings-focus" {
             if let Some((id, _)) = field("output-folder") {
                 ui.memory_mut(|m| m.request_focus(id));
@@ -170,6 +220,12 @@ impl eframe::App for Tour {
         }
         ui.ctx().request_repaint();
         if self.frame == i as u32 * 4 + 3 {
+            let controls = controls(ui.ctx());
+            std::fs::write(
+                self.dir.join(format!("{name}-{mode}.controls.json")),
+                controls,
+            )
+            .unwrap();
             let path = self.dir.join(format!("{name}-{mode}.png"));
             let index = self.index.clone();
             ui.ctx().request_screenshot(move |pixels| {
@@ -186,6 +242,130 @@ impl eframe::App for Tour {
             self.frame += 1
         }
     }
+}
+
+/// The window's controls as JSON, for the Designer to judge spacing: each one with a name, in reading order, with its
+/// role, name, place and size in points, from this pass's accessibility tree (as Android's NAME.controls.json and
+/// Herb's Download Manager's).
+fn controls(ctx: &egui::Context) -> String {
+    // Each control is listed at the part of it that shows: egui's interact rect is the widget cut to its clip (a
+    // scroll area's view among them), so a row scrolled out of view is left out.
+    let nodes = ctx.viewport(|v| {
+        v.this_pass
+            .accesskit_state
+            .as_ref()
+            .map(|state| {
+                state
+                    .nodes
+                    .iter()
+                    .map(|(id, node)| {
+                        let shown = v.this_pass.widgets.get(*id).map(|w| w.interact_rect);
+                        (shown, node.clone())
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    });
+    let mut rows: Vec<(i64, i64, String)> = nodes
+        .iter()
+        .filter_map(|(shown, node)| {
+            let label = node.label().or_else(|| node.value()).unwrap_or_default();
+            let mut r = node.bounds()?;
+            if let Some(shown) = shown {
+                r = r.intersect(egui::accesskit::Rect {
+                    x0: shown.min.x as f64,
+                    y0: shown.min.y as f64,
+                    x1: shown.max.x as f64,
+                    y1: shown.max.y as f64,
+                });
+            }
+            (!label.trim().is_empty() && r.width() > 0. && r.height() > 0.).then(|| {
+                let row = format!(
+                    r#"{{"role": {}, "label": {}, "x": {:.1}, "y": {:.1}, "w": {:.1}, "h": {:.1}}}"#,
+                    json_string(&format!("{:?}", node.role())),
+                    json_string(label),
+                    r.x0,
+                    r.y0,
+                    r.width(),
+                    r.height()
+                );
+                (r.y0.round() as i64, r.x0.round() as i64, row)
+            })
+        })
+        .collect();
+    rows.sort();
+    let rows: Vec<String> = rows.into_iter().map(|r| r.2).collect();
+    format!("[\n{}\n]\n", rows.join(",\n"))
+}
+
+fn json_string(text: &str) -> String {
+    let mut out = String::from('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+#[test]
+fn controls_list_each_named_control_in_reading_order() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut list = String::new();
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        ui.label("Above");
+        let _ = ui.button("Say \"hi\"");
+        list = controls(ui.ctx());
+    })
+    .textures_delta
+    .clear();
+    let above = list.find(r#""Above""#).expect("the label is listed");
+    let button = list
+        .find(r#""Say \"hi\"""#)
+        .expect("the button is listed, its quotes escaped");
+    assert!(above < button, "in reading order: {list}");
+    assert!(list.contains(r#""role": "Button""#), "{list}");
+    assert!(
+        list.starts_with("[\n{") && list.ends_with("}\n]\n"),
+        "{list}"
+    );
+}
+
+/// Rows scrolled out of a scroll area's view are left out (RC8f's Designer found Split's hidden rows listed over
+/// the Next button and the footer).
+#[test]
+fn controls_leave_out_rows_scrolled_out_of_view() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut list = String::new();
+    for _ in 0..2 {
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::ScrollArea::vertical()
+                .max_height(100.)
+                .show(ui, |ui| {
+                    for n in 0..40 {
+                        let _ = ui.button(format!("Row {n}"));
+                    }
+                });
+            ui.label("Below");
+            list = controls(ui.ctx());
+        })
+        .textures_delta
+        .clear();
+    }
+    assert!(
+        list.contains(r#""Row 0""#) && list.contains(r#""Below""#),
+        "{list}"
+    );
+    assert!(
+        !list.contains(r#""Row 39""#),
+        "a row out of view is listed: {list}"
+    );
 }
 
 fn select_queue(app: &mut App) {
