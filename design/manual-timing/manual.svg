@@ -37,7 +37,7 @@
 <text x="650" y="155" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">3</text>
 <rect x="20" y="184" width="939" height="440" rx="5" fill="#262626" stroke="#484848"/>
 <text x="43" y="219" font-size="14" font-weight="550" fill="#eee" text-anchor="start">Number of tracks</text>
-<rect x="181" y="198" width="66" height="30" rx="5" fill="#171717" stroke="#808080"/>
+<rect x="181" y="198" width="66" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="195" y="219" font-size="14" font-weight="400" fill="#eee" text-anchor="start">5</text>
 <rect x="257" y="198" width="82" height="30" rx="5" fill="#404040"/>
 <text x="298" y="218" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Update</text>
@@ -52,37 +52,37 @@
 <text x="45" y="304" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">1</text>
 <text x="80" y="304" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Arrival</text>
 <text x="422" y="304" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">00:00:00.000</text>
-<rect x="591" y="284" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="591" y="284" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="605" y="304" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:05:24.000</text>
 <text x="818" y="304" font-size="14" font-weight="400" fill="#eee" text-anchor="start">05:24.000</text>
 <rect x="40" y="321" width="894" height="1" rx="5" fill="#494949" stroke="none"/>
 <text x="45" y="348" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">2</text>
 <text x="80" y="348" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Night Ferry</text>
-<rect x="408" y="328" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="408" y="328" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="422" y="348" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:05:24.000</text>
-<rect x="591" y="328" width="155" height="30" rx="5" fill="#161616" stroke="#88baff"/>
+<rect x="591" y="328" width="155" height="30" rx="5" fill="#303030" stroke="#88baff"/>
 <text x="605" y="348" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:46.500</text>
 <text x="818" y="348" font-size="14" font-weight="400" fill="#eee" text-anchor="start">04:22.500</text>
 <rect x="40" y="365" width="894" height="1" rx="5" fill="#494949" stroke="none"/>
 <text x="45" y="392" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">3</text>
 <text x="80" y="392" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Breakwater</text>
-<rect x="408" y="372" width="155" height="30" rx="5" fill="#161616" stroke="#88baff"/>
+<rect x="408" y="372" width="155" height="30" rx="5" fill="#303030" stroke="#88baff"/>
 <text x="422" y="392" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:46.500</text>
-<rect x="591" y="372" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="591" y="372" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="605" y="392" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:15:02.500</text>
 <text x="818" y="392" font-size="14" font-weight="400" fill="#eee" text-anchor="start">05:16.000</text>
 <rect x="40" y="409" width="894" height="1" rx="5" fill="#494949" stroke="none"/>
 <text x="45" y="436" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">4</text>
 <text x="80" y="436" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Low Tide</text>
-<rect x="408" y="416" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="408" y="416" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="422" y="436" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:15:02.500</text>
-<rect x="591" y="416" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="591" y="416" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="605" y="436" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:21:10.000</text>
 <text x="818" y="436" font-size="14" font-weight="400" fill="#eee" text-anchor="start">06:07.500</text>
 <rect x="40" y="453" width="894" height="1" rx="5" fill="#494949" stroke="none"/>
 <text x="45" y="480" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">5</text>
 <text x="80" y="480" font-size="14" font-weight="400" fill="#eee" text-anchor="start">First Light</text>
-<rect x="408" y="460" width="155" height="30" rx="5" fill="#161616" stroke="#797979"/>
+<rect x="408" y="460" width="155" height="30" rx="5" fill="#303030" stroke="none"/>
 <text x="422" y="480" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:21:10.000</text>
 <text x="605" y="480" font-size="14" font-weight="400" fill="#ccc" text-anchor="start">00:28:46.500</text>
 <text x="818" y="480" font-size="14" font-weight="400" fill="#eee" text-anchor="start">07:36.500</text>
