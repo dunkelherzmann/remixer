@@ -141,7 +141,7 @@ fn launch() -> Result<(), Box<dyn std::error::Error>> {
     config.music_dir = music_dir();
     let backend = Arc::new(Real::open_config(config, &key, Arc::new(Network))?);
     let viewport = egui::ViewportBuilder::default()
-        .with_app_id("org.herbsremixer.app")
+        .with_app_id("com.dnklhrzmnn.herbsremixer")
         .with_inner_size([1040., 660.])
         .with_min_inner_size([760., 520.])
         .with_icon(eframe::icon_data::from_png_bytes(include_bytes!(

@@ -170,8 +170,8 @@ My requests in order. Ticked once shipped.
   - [ ] Windows
   - [ ] Android
   I could not verify an update flow on any platform. Immich² comes first.
-- [ ] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Flatpak keeps `org.herbsremixer.app` for now; moving it means carrying my queue and settings over from the old `~/.var/app` folder.
-  - [ ] Linux
+- [x] 2026-12-17 **Flatpak ID to `com.dnklhrzmnn.herbsremixer` with a `~/.var/app` data move.** The Mac bundle and the Flatpak now use `com.dnklhrzmnn.herbsremixer`, like Android. The installers close and replace a copy with the old `org.herbsremixer.app` ID; on Linux they first move my queue and settings into the new app's `~/.var/app` folder, and keep them if the new folder already exists.
+  - [x] Linux
 - [ ] 2026-12-17 (Mac, Linux, Windows, Android): **Tag by hand and choose online matches.** Compare taggers and let me search free databases myself when automatic tagging fails. Apply shared album, artist, cover and year once, then type each track name.
   - [ ] Mac
   - [ ] Linux

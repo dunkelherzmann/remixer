@@ -17,7 +17,9 @@ case $# in
 esac
 [ "$(uname -sm)" = "Linux x86_64" ] || fail "Requires x86-64 Linux."
 command -v flatpak >/dev/null || fail "Install Flatpak and Freedesktop Platform 25.08 first."
-id=org.herbsremixer.app
+id=com.dnklhrzmnn.herbsremixer
+# Releases up to v0.2.2 used this ID.
+old=org.herbsremixer.app
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 suffix='Linux-x86_64[.]flatpak'
@@ -38,7 +40,7 @@ actual=$(checksum < "$stage/$name")
 [ "${actual%% *}" = "$expected" ] || fail "Checksum mismatch for $name."
 echo "Verified $name"
 flatpak ps --columns=application,child-pid > "$stage/apps"
-pids=$(awk -v app="$id" '$1 == app && $2 ~ /^[1-9][0-9]*$/ {print $2}' "$stage/apps")
+pids=$(awk -v app="$id" -v old="$old" '($1 == app || $1 == old) && $2 ~ /^[1-9][0-9]*$/ {print $2}' "$stage/apps")
 for pid in $pids; do
     echo "Please close Remixer and confirm quitting. Waiting up to a minute."
     # Wayland may hide the window. Never bypass Remixer's busy check.
@@ -55,6 +57,19 @@ for pid in $pids; do
 done
 flatpak install --user --noninteractive --or-update --bundle "$stage/$name"
 echo "Installed $id for this user."
+if flatpak info --user "$old" >/dev/null 2>&1; then
+    from=$HOME/.var/app/$old/data/herbs-remixer
+    to=$HOME/.var/app/$id/data/herbs-remixer
+    if [ -d "$from" ] && [ ! -e "$to" ]; then
+        mkdir -p "${to%/*}"
+        mv "$from" "$to"
+        echo "Moved your queue and settings to $id."
+    elif [ -d "$from" ]; then
+        echo "Kept $to; the old data stays in $from."
+    fi
+    flatpak uninstall --user --noninteractive "$old"
+    echo "Removed the old $old install."
+fi
 if [ -n "$pids" ]; then
     echo "Reopening Remixer"
     nohup flatpak run --user "$id" </dev/null >/dev/null 2>&1 &

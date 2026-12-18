@@ -43,7 +43,9 @@ carry Remixer's AcoustID application key and identify songs by fingerprint. You 
 See the [desktop guide](desktop/README.md) for automatic identification and file access.
 
 * **Linux x86-64**. Download the Flatpak. In your downloads folder run
-  `flatpak install --user ./Herbs-Remixer-*-Linux-x86_64.flatpak`, then `flatpak run org.herbsremixer.app`.
+  `flatpak install --user ./Herbs-Remixer-*-Linux-x86_64.flatpak`, then `flatpak run com.dnklhrzmnn.herbsremixer`.
+  Use the installer script to update from v0.2.2 or older: it moves your queue and settings from the old
+  `org.herbsremixer.app` install and removes it.
   Install the Freedesktop Platform 25.08 runtime from Flathub first if Flatpak cannot find it.
 * **Mac with Apple silicon**. The app is ad hoc signed and Apple hasn't notarized it.
   Unzip the Mac download and drag Remixer to Applications. If blocked,

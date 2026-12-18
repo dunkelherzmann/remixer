@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 . scripts/acoustid-key.sh
-id=org.herbsremixer.app
+id=com.dnklhrzmnn.herbsremixer
 branch=${HRX_RUNTIME:-25.08}
 target=${CARGO_TARGET_DIR:-target}
 case "$target" in /*) ;; *) target=$PWD/$target ;; esac

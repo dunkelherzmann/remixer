@@ -30,7 +30,7 @@ cat > "$contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>herbs-remixer</string>
 <key>CFBundleIconFile</key><string>Remixer.icns</string>
-<key>CFBundleIdentifier</key><string>org.herbsremixer.app</string>
+<key>CFBundleIdentifier</key><string>com.dnklhrzmnn.herbsremixer</string>
 <key>CFBundleName</key><string>Herb's Remixer</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
