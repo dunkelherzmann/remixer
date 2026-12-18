@@ -97,7 +97,7 @@
  },
  {
   "role": "Clickable",
-  "text": "Export Tracklist…",
+  "text": "Edit Tags",
   "x": 177,
   "y": 66,
   "w": 230,
@@ -105,15 +105,15 @@
  },
  {
   "role": "Clickable",
-  "text": "Export Cue Sheet…",
+  "text": "Export Tracklist…",
   "x": 177,
-  "y": 114,
+  "y": 115,
   "w": 230,
   "h": 48
  },
  {
   "role": "Clickable",
-  "text": "Pause This Job",
+  "text": "Export Cue Sheet…",
   "x": 177,
   "y": 163,
   "w": 230,
@@ -121,9 +121,17 @@
  },
  {
   "role": "Clickable",
+  "text": "Pause This Job",
+  "x": 177,
+  "y": 212,
+  "w": 230,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
   "text": "Cancel Job…",
   "x": 177,
-  "y": 211,
+  "y": 260,
   "w": 230,
   "h": 48
  },
@@ -131,7 +139,7 @@
   "role": "Clickable",
   "text": "Help",
   "x": 177,
-  "y": 260,
+  "y": 309,
   "w": 230,
   "h": 48
  }

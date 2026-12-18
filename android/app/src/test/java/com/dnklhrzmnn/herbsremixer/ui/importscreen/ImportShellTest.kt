@@ -113,6 +113,7 @@ class ImportShellTest {
             onRemoved { log += "undo"; items = items + taken }
         }
         override fun start(selected: List<ULong>) { log += "start $selected" }
+        override fun editTags(selected: List<ULong>) { log += "edit $selected" }
     }
 
     private fun open(items: List<AddedItem>, dark: Boolean = false, sheet: Boolean = false, font: Float = 1f, menuFor: ULong? = null): Calls {
@@ -244,9 +245,9 @@ class ImportShellTest {
         assertEquals(listOf("clear", "undo"), calls.log)
     }
 
-    @Test fun longPressRemovesARowWithUndo() {
+    @Test fun aTapRemovesARowWithUndo() {
         val calls = open(MOCKUP)
-        compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
+        compose.onNodeWithText("track07.mp3").performClick()
         compose.onNodeWithText("Remove").performClick()
         compose.onNodeWithText("track07.mp3 removed").assertExists()
         compose.onNodeWithText("26 added", substring = true).assertExists()
@@ -308,7 +309,7 @@ class ImportShellTest {
         compose.onNodeWithText("Show files · 3 of 3 selected").performClick()
         compose.onNodeWithText("Album/2.mp3").performClick()
         if (clear) compose.onNodeWithText("Clear All").performClick() else {
-            compose.onNodeWithText("1.mp3").performTouchInput { longClick() }
+            compose.onNodeWithText("1.mp3").performClick()
             compose.onNodeWithText("Remove").performClick()
         }
         compose.onNodeWithText("Undo").performClick()
@@ -345,6 +346,28 @@ class ImportShellTest {
         assertEquals(listOf("start ${MOCKUP.flatMap { it.files }.map { it.id }}"), calls.log)
     }
 
+    @Test fun aLongPressChecksSongsForEditTags() {
+        val calls = open(MOCKUP)
+        compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
+        compose.onNodeWithText("1 selected").assertExists()
+        compose.onNodeWithText("Start", substring = true).assertDoesNotExist()
+        // In tagging mode a tap checks more songs, it opens no menu.
+        compose.onNodeWithText("Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3").performClick()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
+        compose.onNodeWithText("2 selected").assertExists()
+        compose.onNodeWithContentDescription("Edit Tags:", substring = true).performClick()
+        assertEquals(listOf("edit [100, 400]"), calls.log)
+    }
+
+    @Test fun clearingTheChecksBringsStartBackAsItWas() {
+        val calls = open(MOCKUP)
+        compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Clear the checks", substring = true).performClick()
+        compose.onNodeWithText("1 selected").assertDoesNotExist()
+        compose.onNodeWithText("Start 27 Files").performClick()
+        assertEquals(listOf("start ${MOCKUP.flatMap { it.files }.map { it.id }}"), calls.log)
+    }
+
     // --- Pictures -----------------------------------------------------------------------------------------------
 
     @Test fun pictureImport() { open(MOCKUP); shot("import") }
@@ -353,6 +376,13 @@ class ImportShellTest {
     @Test fun pictureEmpty() { open(emptyList()); shot("import-empty") }
     @Test fun pictureEmptyDark() { open(emptyList(), dark = true); shot("import-empty-dark") }
     @Test fun pictureEmptyLargeText() { open(emptyList(), font = 1.3f); shot("import-empty-font130") }
+    @Test fun pictureTagging() { open(MOCKUP); tagTwo(); shot("import-tagging") }
+    @Test fun pictureTaggingDark() { open(MOCKUP, dark = true); tagTwo(); shot("import-tagging-dark") }
+    @Test fun pictureTaggingLargeText() { open(MOCKUP, font = 1.3f); tagTwo(); shot("import-tagging-font130") }
+    private fun tagTwo() {
+        compose.onNodeWithText("track07.mp3").performTouchInput { longClick() }
+        compose.onNodeWithText("Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3").performClick()
+    }
     @Test fun pictureSheet() { open(MOCKUP, sheet = true); shot("import-sheet") }
     @Test fun pictureSheetDark() { open(MOCKUP, dark = true, sheet = true); shot("import-sheet-dark") }
 

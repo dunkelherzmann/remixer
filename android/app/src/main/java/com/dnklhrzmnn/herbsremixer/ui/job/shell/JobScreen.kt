@@ -89,6 +89,7 @@ fun JobScreen(jobId: String, nav: Navigator) {
         object : JobActions, ExportActions by export {
             fun again(call: () -> Unit) { runCatching(call); reads++ }
             override fun back() = nav.back()
+            override fun editTags() = nav.open(Dest.EditTags(jobId))
             override fun undo() = again { backend.undoSplit(id) }
             override fun redo() = again { backend.redoSplit(id) }
             override fun pause() = again { backend.pauseJob(id) }

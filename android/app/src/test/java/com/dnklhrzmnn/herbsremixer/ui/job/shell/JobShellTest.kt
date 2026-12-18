@@ -99,6 +99,7 @@ class JobShellTest {
         override fun cue(): String = "PERFORMER \"Fleetwood Mac\"\nTITLE \"Rumours\"\nFILE \"Rumours.mp3\" MP3\n" +
             "  TRACK 01 AUDIO\n    TITLE \"Second Hand News\"\n    INDEX 01 00:04:00\n"
         override fun setTracklistOnly(on: Boolean) { log += "tracklistOnly=$on"; frame = frame.copy(tracklistOnly = on) }
+        override fun editTags() { log += "editTags" }
         override fun saveToFiles(name: String, text: String) { log += "save $name" }
         override fun share(name: String, text: String) { log += "share $name" }
         override fun copy(text: String) { log += "copy ${text.lines().size}" }
@@ -307,6 +308,12 @@ class JobShellTest {
         compose.onNodeWithText("Paused · 3 split points to check").assertExists()
         calls.frame = ABBEY_ROAD.copy(failed = "No network: waits to retry")
         compose.onNodeWithText("No network: waits to retry").assertExists()
+    }
+
+    @Test fun editTagsIsInTheJobsMenu() {
+        val calls = open(ABBEY_ROAD)
+        menu(); compose.onNodeWithText("Edit Tags").performClick()
+        assertEquals(listOf("editTags"), calls.log)
     }
 
     @Test fun pauseAndResume() {

@@ -1,0 +1,164 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 4,
+  "w": 102,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 32,
+  "w": 246,
+  "h": 32
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water 05 low water.flac 4:47",
+  "x": 0,
+  "y": 37,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Paper Boats 06 paper boats.flac 3:56",
+  "x": 0,
+  "y": 115,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
+  "x": 0,
+  "y": 194,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound 08 fogbound.flac 6:02",
+  "x": 0,
+  "y": 272,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Text",
+  "text": "track09.flac · 2:58",
+  "x": 20,
+  "y": 366,
+  "w": 271,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Move Up",
+  "x": 291,
+  "y": 358,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Move Down",
+  "x": 347,
+  "y": 358,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Title",
+  "x": 20,
+  "y": 412,
+  "w": 375,
+  "h": 97
+ },
+ {
+  "role": "Clickable",
+  "text": "Title missing · from file name: “track09”",
+  "x": 36,
+  "y": 489,
+  "w": 287,
+  "h": 21
+ },
+ {
+  "role": "Clickable",
+  "text": "No.",
+  "x": 20,
+  "y": 510,
+  "w": 87,
+  "h": 72
+ },
+ {
+  "role": "Clickable",
+  "text": "Disc",
+  "x": 115,
+  "y": 510,
+  "w": 78,
+  "h": 72
+ },
+ {
+  "role": "Clickable",
+  "text": "Artist",
+  "x": 201,
+  "y": 510,
+  "w": 194,
+  "h": 72
+ },
+ {
+  "role": "Clickable",
+  "text": "10 Weatherglass 10 weatherglass.flac 4:11",
+  "x": 0,
+  "y": 598,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "11 Tern 11 tern.flac 3:19",
+  "x": 0,
+  "y": 676,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "12 Slack Tide 12 slack tide.flac 5:33",
+  "x": 0,
+  "y": 755,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: drop the changes made since Edit Tags opened",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: keep these changes in the job; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]
