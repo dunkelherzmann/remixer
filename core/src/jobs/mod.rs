@@ -222,6 +222,8 @@ struct Work {
     // Older queues did not distinguish automatic cuts from user edits.
     // Preserve restored positions without changing tracklist merge policy.
     restored_points: bool,
+    /// Set by [`Runner::open`] and cleared by the job's next stage, which alone may treat the job as reopened.
+    reopened: bool,
     /// Changes with every edit: a stage's result for an older one is dropped.
     gen: u64,
     need: Option<Need>,
@@ -464,6 +466,8 @@ impl Shared {
                 None
             },
             settings,
+            manual: job.manual.is_some(),
+            reopened: std::mem::take(&mut w.reopened),
         };
         let gen = w.gen;
         if let JobState::Failed { .. } = job.state {
@@ -834,6 +838,7 @@ impl Runner {
             w.need = Some(need);
             // Older queues stored the points but did not record manual edits.
             w.restored_points = !job.split_points.is_empty();
+            w.reopened = true;
         }
         st.save(jobs)?;
         let active = st
