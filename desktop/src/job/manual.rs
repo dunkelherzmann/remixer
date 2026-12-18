@@ -18,6 +18,22 @@ pub(super) struct Draft {
     cuts: Vec<String>,
 }
 
+/// A row of the manual table, in points: the table's height is a whole number of them.
+const MANUAL_ROW: f32 = 32.;
+
+/// A cell of `size` with its contents left-aligned, `inset` points in.
+fn left_cell(ui: &mut egui::Ui, size: egui::Vec2, inset: f32, add: impl FnOnce(&mut egui::Ui)) {
+    ui.allocate_ui_with_layout(
+        size,
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.set_min_size(size);
+            ui.add_space(inset);
+            add(ui);
+        },
+    );
+}
+
 fn stamp(ms: u64) -> String {
     format!(
         "{:02}:{:02}:{:02}.{:03}",
@@ -179,30 +195,37 @@ impl Draft {
         let count = self.cuts.len() + 1;
         let invalid = self.boundaries().err().map(|e| e.0);
         let width = (ui.available_width() - 454.).max(105.);
+        // A text field sets its text in by the button padding (theme.rs); fixed times and headings line up with it.
+        let field = ui.spacing().button_padding.x;
         ui.add_space(6.);
         ui.horizontal(|ui| {
-            for (name, w) in [
-                ("Track", width),
-                ("Start", 143.),
-                ("End", 143.),
-                ("Length", 108.),
+            for (name, w, inset) in [
+                ("Track", width, 0.),
+                ("Start", 143., field),
+                ("End", 143., field),
+                ("Length", 108., 0.),
             ] {
-                ui.add_sized(
-                    [w, 22.],
-                    egui::Label::new(egui::RichText::new(name).strong()).halign(egui::Align::Min),
-                );
+                left_cell(ui, vec2(w, 22.), inset, |ui| {
+                    ui.label(egui::RichText::new(name).strong());
+                });
             }
         });
         ui.separator();
-        let height = (ui.available_height() - 101.).max(70.);
+        // Whole rows only, so no row is cut at the table's edges.
+        let height = ((ui.available_height() - 101.) / MANUAL_ROW)
+            .floor()
+            .max(2.)
+            * MANUAL_ROW;
+        let spacing = ui.spacing().item_spacing.y;
+        ui.spacing_mut().item_spacing.y = 0.;
         egui::ScrollArea::vertical()
             .id_salt(("manual", id))
             .auto_shrink([false, false])
             .max_height(height)
-            .show_rows(ui, 32., count, |ui, range| {
+            .show_rows(ui, MANUAL_ROW, count, |ui, range| {
                 for row in range {
                     ui.horizontal(|ui| {
-                        ui.set_height(32.);
+                        ui.set_height(MANUAL_ROW);
                         let title = self
                             .original
                             .segments
@@ -232,11 +255,9 @@ impl Draft {
                         .on_hover_text(label);
                         for (edge, name) in [(row, "Start"), (row + 1, "End")] {
                             if edge == 0 || edge == count {
-                                ui.add_sized(
-                                    [143., 28.],
-                                    egui::Label::new(stamp(if edge == 0 { 0 } else { duration }))
-                                        .halign(egui::Align::Min),
-                                );
+                                left_cell(ui, vec2(143., 28.), field, |ui| {
+                                    ui.label(stamp(if edge == 0 { 0 } else { duration }));
+                                });
                             } else {
                                 let prompt = format!("Track {} {name}", row + 1);
                                 let mut edit = TextEdit::singleline(&mut self.cuts[edge - 1])
@@ -271,6 +292,7 @@ impl Draft {
                     });
                 }
             });
+        ui.spacing_mut().item_spacing.y = spacing;
         ui.separator();
         let times = self.boundaries();
         let ready = wanted == Some(count) && times.is_ok();
@@ -337,6 +359,74 @@ mod tests {
             can_undo: false,
             can_redo: false,
         })
+    }
+
+    /// The table shows whole rows at every window height, and the headings and the fixed first Start sit where the
+    /// typed times' text starts (RC8f's Designer found a sliver of a fifth row at 760 × 520 and centred headings).
+    #[test]
+    fn whole_rows_and_left_aligned_headings() {
+        let backend = hrx_ffi::api::fake_backend();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for height in (380..=620).step_by(9) {
+            let mut d = Draft::new(backend.split(2).unwrap());
+            d.resize(12, vec![]);
+            let mut output = None;
+            for _ in 0..3 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(1040., 660.),
+                    )),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    ui.set_max_size(vec2(700., height as f32));
+                    d.show(ui, backend.as_ref(), 2).unwrap();
+                });
+                out.textures_delta.clear();
+                output = Some(out);
+            }
+            let output = output.unwrap();
+            let texts: Vec<_> = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) => Some((t.galley.text().to_owned(), t.pos, s.clip_rect)),
+                    _ => None,
+                })
+                .collect();
+            let find = |text: &str| {
+                texts
+                    .iter()
+                    .find(|(t, ..)| t == text)
+                    .unwrap_or_else(|| panic!("at {height}: no {text:?}"))
+            };
+            let table = find("1").2;
+            let rows = table.height() / MANUAL_ROW;
+            assert!(
+                (rows - rows.round()).abs() < 0.02,
+                "at {height}: the table is {:.1} points, {rows:.2} rows",
+                table.height()
+            );
+            let start = find("Start").1.x;
+            let fixed = find("00:00:00.000").1.x;
+            assert!(
+                (start - fixed).abs() < 0.5,
+                "at {height}: Start at {start:.1}, 00:00:00.000 at {fixed:.1}"
+            );
+            let end = find("End").1.x;
+            let typed = find(&d.cuts[0]).1.x;
+            assert!(
+                (end - typed).abs() < 0.5,
+                "at {height}: End at {end:.1}, the typed end at {typed:.1}"
+            );
+            let track = find("Track").1.x;
+            assert!(
+                track < find("1").1.x,
+                "at {height}: Track at {track:.1} sits right of the numbers"
+            );
+        }
     }
 
     /// The Track column's numbers line up at their right edge, as Release's do (RC8 found them centred, zigzagging

@@ -64,3 +64,4 @@ One line per Designer verdict and per approval by dunkelherzmann, newest last, w
 - 2026-12-16 · Manual timing sketch · Overlord PASS · @ b1b8e23+changes · Update and Enter refresh the table. Apply keeps edits separate from writing the recording.
 - 2026-12-16 · Manual timing editor · Designer FAIL, 3 high · @ 4c6b95b+changes · Keep the mode visible. Use the next cut for the error limit and improve disabled Apply contrast.
 - 2026-12-16 · Manual timing editor · Designer PASS, 0 high · @ 4039c60+changes · 38 pictures in both themes on three desktops. Mode, disabled contrast and limits fixed. Accessible names and hover states not judged.
+- 2026-12-18 · About licences on every system (RC8f) · Designer FAIL, 2 high · @ 44f6970 · Licence box drew 3 empty rows and Small text. Manual compact sliver, Split compact heading scrolled away, Manual headings centred.

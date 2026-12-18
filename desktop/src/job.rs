@@ -761,7 +761,8 @@ impl JobView {
             "Click a waveform, then choose Edit → Add Split Point at Cursor.".into()
         };
         // Whole rows only, so no row is cut at the table's edges; the edges fade as the other tables' do.
-        let rows = ((ui.available_height() - 62.) / SEGMENT_ROW)
+        // The heading row stays put above the rows that scroll.
+        let rows = ((ui.available_height() - 62. - SEGMENT_ROW) / SEGMENT_ROW)
             .floor()
             .max(2.);
         let active_row = self.selected_segment(selected, points.len());
@@ -774,8 +775,8 @@ impl JobView {
         if self.shown_row != Some(active_row) {
             self.shown_row = Some(active_row);
             let room = if rows >= 3. { SEGMENT_ROW } else { 0. };
-            let top = (active_row as f32 + 1.) * SEGMENT_ROW;
-            let last = ((view.segments.len() as f32 + 1. - rows) * SEGMENT_ROW).max(0.);
+            let top = active_row as f32 * SEGMENT_ROW;
+            let last = ((view.segments.len() as f32 - rows) * SEGMENT_ROW).max(0.);
             let offset = self
                 .table_offset
                 .min(top - room)
@@ -783,16 +784,21 @@ impl JobView {
                 .clamp(0., last);
             table = table.vertical_scroll_offset(offset);
         }
-        let shown = table.show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 0.;
-            let header = segment_row(ui, None, false).rect.top();
-            for (i, segment) in view.segments.iter().enumerate() {
-                if segment_row(ui, Some(segment), i == active_row).clicked() {
-                    self.select_segment(i, points);
-                }
-            }
-            header
-        });
+        let shown = ui
+            .scope(|ui| {
+                ui.spacing_mut().item_spacing.y = 0.;
+                segment_row(ui, None, false);
+                table.show(ui, |ui| {
+                    let first = ui.cursor().top();
+                    for (i, segment) in view.segments.iter().enumerate() {
+                        if segment_row(ui, Some(segment), i == active_row).clicked() {
+                            self.select_segment(i, points);
+                        }
+                    }
+                    first
+                })
+            })
+            .inner;
         self.table_offset = shown.inner_rect.top() - shown.inner;
         ui.separator();
         ui.horizontal(|ui| {
@@ -1803,6 +1809,24 @@ mod tests {
                                 && (points[1].y - points[0].y - SEGMENT_ROW).abs() < 0.5)
                     })
                     .unwrap_or_else(|| panic!("row {row} at {height}: no selection bar"));
+                // The heading stays in view just above the rows, however far they scroll.
+                let heading = output
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        egui::Shape::Text(text) if text.galley.job.text == "Title" => {
+                            Some((text.pos.y, s.clip_rect))
+                        }
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| panic!("row {row} at {height}: no Title heading"));
+                assert!(
+                    heading.0 >= heading.1.top() && heading.0 < bar.clip_rect.top(),
+                    "row {row} at {height}: the heading at {:.1} (shown from {:.1}), the row at {:.1}",
+                    heading.0,
+                    heading.1.top(),
+                    bar.clip_rect.top()
+                );
                 let shown = bar.clip_rect.height();
                 assert!(
                     (shown - SEGMENT_ROW).abs() < 0.5,

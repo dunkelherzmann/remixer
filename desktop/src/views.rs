@@ -1032,20 +1032,20 @@ fn licences(ui: &mut Ui) {
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
         let height = (ui.available_height() - 72.).clamp(60., 180.);
         let lines = licence_lines();
-        let row = ui.text_style_height(&egui::TextStyle::Small);
+        let row = ui.text_style_height(&egui::TextStyle::Body);
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
             egui::Frame::group(ui.style()).show(ui, |ui| {
+                // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
+                ui.spacing_mut().item_spacing.y = 0.;
                 egui::ScrollArea::both()
                     .id_salt("licences")
                     .max_height(height)
                     .auto_shrink([false, true])
                     .show_rows(ui, row, lines.len(), |ui, range| {
-                        ui.spacing_mut().item_spacing.y = 0.;
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                             for line in &lines[range] {
                                 ui.add(
-                                    egui::Label::new(egui::RichText::new(*line).small())
-                                        .wrap_mode(egui::TextWrapMode::Extend),
+                                    egui::Label::new(*line).wrap_mode(egui::TextWrapMode::Extend),
                                 );
                             }
                         });
@@ -1092,5 +1092,63 @@ mod licence_tests {
             cfg!(not(target_os = "macos")),
             "Inter's licence shows exactly where the app carries Inter"
         );
+    }
+
+    /// The open licence box is filled with body-size lines down to its bottom edge (RC8f's Designer found Small text
+    /// and three empty rows under the last line, since show_rows counted each row with spacing that wasn't drawn).
+    #[test]
+    fn the_licence_box_fills_with_body_text() {
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
+        for height in [300., 420., 600.] {
+            let mut output = None;
+            for _ in 0..3 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1040., 660.),
+                    )),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    ui.data_mut(|d| d.insert_temp(licence_id(), true));
+                    ui.set_max_size(egui::vec2(700., height));
+                    licences(ui);
+                });
+                out.textures_delta.clear();
+                output = Some(out);
+            }
+            let output = output.unwrap();
+            let lines: Vec<_> = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(text) if text.galley.job.text != "Hide Licences" => {
+                        Some((s.clip_rect, text))
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert!(!lines.is_empty(), "at {height}: no licence lines drawn");
+            for (_, text) in &lines {
+                let size = text.galley.job.sections[0].format.font_id.size;
+                assert!(
+                    (size - body).abs() < 0.01,
+                    "at {height}: licence text at {size} pt, body is {body}"
+                );
+            }
+            let clip = lines[0].0;
+            let last = lines
+                .iter()
+                .map(|(_, text)| text.pos.y + text.galley.rect.height())
+                .fold(f32::MIN, f32::max);
+            let row = lines[0].1.galley.rect.height();
+            assert!(
+                last >= clip.bottom() - 0.5,
+                "at {height}: the last line ends at {last:.1}, the box at {:.1} (a row is {row:.1})",
+                clip.bottom()
+            );
+        }
     }
 }

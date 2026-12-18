@@ -17,13 +17,14 @@ struct Tour {
 pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&dir)?;
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size(
-            if std::env::var_os("HRX_COMPACT_PICTURES").is_some() {
+        // The app's own title, so a captured window frame shows what dunkelherzmann sees; the app id below stays the tour's.
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Herb’s Remixer")
+            .with_inner_size(if std::env::var_os("HRX_COMPACT_PICTURES").is_some() {
                 [760., 520.]
             } else {
                 [1040., 660.]
-            },
-        ),
+            }),
         persist_window: false,
         persistence_path: Some(dir.join("tour.ron")),
         ..Default::default()
