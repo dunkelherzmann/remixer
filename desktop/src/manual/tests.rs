@@ -864,6 +864,10 @@ fn none_cut(texts: &[(String, egui::Rect, egui::Rect)], size: egui::Vec2) {
 #[test]
 fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
     let (backend, id, mut view) = searchable();
+    // A typed year the edition replaces, so the Import column shows its Replaces line.
+    let mut draft = backend.job(id).unwrap().manual.unwrap();
+    draft.shared.date = FieldEdit::Set("1975".into());
+    backend.set_manual(id, draft).unwrap();
     let ctx = egui::Context::default();
     crate::theme::configure(&ctx);
     let b = backend.clone();
@@ -920,14 +924,18 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
         ] {
             whole(&texts, label, size);
         }
-        // At least three track rows show above the footer.
+        // At least three track rows show whole above the footer, counted by their numbers (A1, B2…): an unpaired
+        // row has only one length.
         let rows = texts
             .iter()
             .filter(|(t, a, s)| {
-                t.contains(':') && t.len() <= 5 && (a.height() - s.height()).abs() < 0.5
+                t.len() == 2
+                    && t.starts_with(|c: char| c.is_ascii_uppercase())
+                    && t.ends_with(|c: char| c.is_ascii_digit())
+                    && (a.height() - s.height()).abs() < 0.5
             })
             .count();
-        assert!(rows >= 6, "{rows} lengths show at {size:?}");
+        assert!(rows >= 3, "{rows} track rows show at {size:?}");
         no_slivers(&texts, size);
         none_cut(&texts, size);
         assert!(

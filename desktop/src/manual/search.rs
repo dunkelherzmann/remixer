@@ -1168,8 +1168,10 @@ impl Search {
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     let top = ui.min_rect().top();
+                    // No column wider than its text: egui's least column width (40) would push Difference out.
                     egui::Grid::new(("mb-tracks-grid", self.job))
                         .striped(true)
+                        .min_col_width(0.)
                         .spacing(vec2(14., 5.))
                         .show(ui, |ui| {
                             for h in ["No.", "Track", "Length", "My song", "Length", "Difference"] {
@@ -1258,7 +1260,9 @@ impl Search {
                                         RichText::new(g)
                                     });
                                     ui.end_row();
-                                    bottoms.push(ui.min_rect().bottom() - top);
+                                    // Half the gap below the row too: a wrapped title's last line draws a little
+                                    // past the row's edge.
+                                    bottoms.push(ui.min_rect().bottom() - top + 2.5);
                                 }
                             }
                             // Songs with no track, amber, each with ▾ to pick one.
