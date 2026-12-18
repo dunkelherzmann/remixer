@@ -107,6 +107,9 @@ impl eframe::App for Tour {
             ("manual-hover", Page::Job(2), Some(Step::Split)),
             ("manual-ends", Page::Job(2), Some(Step::Split)),
             ("manual-ends-invalid", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-box-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-last", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-menu", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
@@ -236,6 +239,8 @@ impl eframe::App for Tour {
         };
         self.hover = match name {
             "manual-hover" => field("manual-start"),
+            "manual-ends-hover" => field("manual-end"),
+            "manual-box-hover" => field("manual-ends-box"),
             "about-hover" => field("about-licences"),
             "edit-tags-hover" => field("edit-tags-file"),
             "edit-tags-hints-hover" => field("edit-tags-hints"),

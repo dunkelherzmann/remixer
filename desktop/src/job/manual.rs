@@ -19,6 +19,8 @@ pub(super) struct Draft {
     /// Set end times (§4): one typed end per track; a blank one follows the next start.
     ends_on: bool,
     ends: Vec<String>,
+    /// The pictures' tour shows the last rows.
+    at_bottom: bool,
 }
 
 /// The field a correction points at: a cut (Track `n + 2`'s Start) or a track's End.
@@ -103,6 +105,7 @@ impl Draft {
             cuts: view.points.iter().map(|p| stamp(p.at_ms)).collect(),
             ends_on: ends.iter().any(|e| !e.is_empty()),
             ends,
+            at_bottom: false,
             original: view,
         }
     }
@@ -114,8 +117,9 @@ impl Draft {
 
     /// Set end times on, Track 2 ending 4.5 s before Track 3 starts; with `invalid`, Track 2 ending after it.
     #[cfg(feature = "pictures")]
-    pub(super) fn ends_sample(&mut self, invalid: bool) {
+    pub(super) fn ends_sample(&mut self, invalid: bool, at_bottom: bool) {
         self.ends_on = true;
+        self.at_bottom = at_bottom;
         if let Some(next) = self.cuts.get(1).and_then(|c| parse(c)) {
             self.ends[1] = stamp(if invalid { next + 2000 } else { next - 4500 });
         }
@@ -311,13 +315,14 @@ impl Draft {
             let ends = ui
                 .checkbox(&mut self.ends_on, "Set end times")
                 .on_hover_text("Type an end for a track that stops before the next one starts");
+            crate::theme::picture_field(ui, "manual-ends-box", &ends);
             if ends.changed() && !self.ends_on {
                 // Turning it off drops the typed ends.
                 self.ends.iter_mut().for_each(String::clear);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.available_width() < 250. {
-                    // Stacked, so Set end times keeps its room in a narrow window.
+                if ui.ctx().content_rect().width() < 900. {
+                    // Stacked in a compact window, so Set end times keeps its room.
                     ui.vertical(|ui| {
                         ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
                             ui.spacing_mut().item_spacing.y = 0.;
@@ -369,21 +374,24 @@ impl Draft {
             * MANUAL_ROW;
         let spacing = ui.spacing().item_spacing.y;
         ui.spacing_mut().item_spacing.y = 0.;
-        egui::ScrollArea::vertical()
+        let mut scroll = egui::ScrollArea::vertical()
             .id_salt(("manual", id))
             .auto_shrink([false, false])
-            .max_height(height)
-            .show_rows(ui, MANUAL_ROW, lines.len(), |ui, range| {
-                for line in lines[range].iter().copied() {
-                    ui.horizontal(|ui| {
-                        ui.set_height(MANUAL_ROW);
-                        match line {
-                            Line::Gap(row) => self.gap_row(ui, row, width),
-                            Line::Track(row) => self.track_row(ui, id, row, width, field, invalid),
-                        }
-                    });
-                }
-            });
+            .max_height(height);
+        if self.at_bottom {
+            scroll = scroll.vertical_scroll_offset(lines.len() as f32 * MANUAL_ROW);
+        }
+        scroll.show_rows(ui, MANUAL_ROW, lines.len(), |ui, range| {
+            for line in lines[range].iter().copied() {
+                ui.horizontal(|ui| {
+                    ui.set_height(MANUAL_ROW);
+                    match line {
+                        Line::Gap(row) => self.gap_row(ui, row, width),
+                        Line::Track(row) => self.track_row(ui, id, row, width, field, invalid),
+                    }
+                });
+            }
+        });
         ui.spacing_mut().item_spacing.y = spacing;
         ui.separator();
         let times = self.times();
@@ -542,6 +550,9 @@ impl Draft {
                 edit = edit.text_color(error);
             }
             let response = ui.add_sized([143., 28.], edit);
+            if row == 1 {
+                crate::theme::picture_field(ui, "manual-end", &response);
+            }
             ui.ctx()
                 .accesskit_node_builder(response.id, |node| node.set_label(prompt.clone()));
             if response.gained_focus() {

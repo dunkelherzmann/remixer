@@ -141,8 +141,11 @@ impl JobView {
         if let Some(draft) = self.manual.as_mut() {
             match sample {
                 "manual-invalid" => draft.invalid_sample(),
-                "manual-ends" => draft.ends_sample(false),
-                "manual-ends-invalid" => draft.ends_sample(true),
+                "manual-ends" | "manual-ends-hover" | "manual-box-hover" => {
+                    draft.ends_sample(false, false)
+                }
+                "manual-ends-last" => draft.ends_sample(false, true),
+                "manual-ends-invalid" => draft.ends_sample(true, false),
                 _ => {}
             }
         }
