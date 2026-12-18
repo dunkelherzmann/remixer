@@ -44,59 +44,51 @@
   "label": "Current cover",
   "text": "Current cover on 10 of 12 songs 600 × 600 · JPEG",
   "x": 16,
-  "y": 114,
-  "w": 184,
+  "y": 115,
+  "w": 183,
   "h": 208
  },
  {
   "role": "RadioButton",
   "label": "NO 2019 CD",
   "text": "NO 2019 CD Cover Art Archive",
-  "x": 212,
-  "y": 114,
-  "w": 183,
-  "h": 184
+  "x": 211,
+  "y": 115,
+  "w": 184,
+  "h": 208
  },
  {
   "role": "RadioButton",
   "text": "No picture XE 2019 Digital Media Cover Art Archive No front cover",
   "x": 16,
-  "y": 334,
-  "w": 184,
+  "y": 335,
+  "w": 183,
   "h": 232
  },
  {
   "role": "RadioButton",
   "text": "Download failed DE 2020 2×12\" Vinyl Cover Art Archive",
-  "x": 212,
-  "y": 334,
-  "w": 183,
-  "h": 256
- },
- {
-  "role": "Button",
-  "text": "Try Again",
-  "x": 261,
-  "y": 450,
-  "w": 86,
-  "h": 48
+  "x": 211,
+  "y": 335,
+  "w": 184,
+  "h": 232
  },
  {
   "role": "RadioButton",
   "label": "NO 2021 CD",
   "text": "NO 2021 CD Cover Art Archive",
   "x": 16,
-  "y": 602,
-  "w": 184,
+  "y": 579,
+  "w": 183,
   "h": 184
  },
  {
   "role": "RadioButton",
   "label": "SE 2016 CD",
   "text": "SE 2016 CD Cover Art Archive",
-  "x": 212,
-  "y": 602,
-  "w": 183,
+  "x": 211,
+  "y": 579,
+  "w": 184,
   "h": 184
  },
  {
@@ -104,18 +96,22 @@
   "label": "US 2008 CD",
   "text": "US 2008 CD Cover Art Archive",
   "x": 16,
-  "y": 798,
-  "w": 184,
-  "h": 184
+  "y": 775,
+  "w": 183,
+  "h": 208,
+  "touchW": 183,
+  "touchH": 48
  },
  {
   "role": "RadioButton",
   "label": "XW 2020 Digital Media",
   "text": "XW 2020 Digital Media Cover Art Archive",
-  "x": 212,
-  "y": 798,
-  "w": 183,
-  "h": 208
+  "x": 211,
+  "y": 775,
+  "w": 184,
+  "h": 208,
+  "touchW": 184,
+  "touchH": 48
  },
  {
   "role": "Text",
@@ -127,6 +123,7 @@
  },
  {
   "role": "Button",
+  "label": "Try Again: download the picked cover again",
   "text": "Try Again",
   "x": 317,
   "y": 802,

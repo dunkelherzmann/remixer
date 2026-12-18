@@ -137,9 +137,20 @@ object Tidewater {
         var failTake = false
         var size = CoverSize.PX500
         val taken = mutableListOf<String>()
+        /** What the next search throws (offline, MusicBrainz busy), and whether it finds nothing. */
+        var searchError: Throwable? = null
+        var nothing = false
         override fun search(query: Query, offset: UInt): Page {
             queries += query to offset
-            val found = if (query.link.isNotEmpty()) EDITIONS.filter { query.link.contains(it.id) } else EDITIONS
+            searchError?.let { throw it }
+            val found = when {
+                nothing -> emptyList()
+                query.link.isNotEmpty() -> EDITIONS.filter { query.link.contains(it.id) }.ifEmpty {
+                    throw com.dnklhrzmnn.herbsremixer.core.BackendException.Invalid(
+                        com.dnklhrzmnn.herbsremixer.core.InvalidCode.Other, "Not a MusicBrainz release link or ID: ${query.link}")
+                }
+                else -> EDITIONS
+            }
             return Page(found.drop(offset.toInt()).take(25), emptyList(), found.size.toUInt(), offset)
         }
         override fun edition(releaseId: String) =
@@ -189,4 +200,10 @@ object Tidewater {
         override fun coverSize() = size
         override fun setCoverSize(size: CoverSize) { this.size = size }
     }
+}
+
+/** Runs work at once, as the editor's tests need, until [hold]: then it keeps it waiting, for a busy picture. */
+class Gate : kotlinx.coroutines.CoroutineDispatcher() {
+    var hold = false
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { if (!hold) block.run() }
 }

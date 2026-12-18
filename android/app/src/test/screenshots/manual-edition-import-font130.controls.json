@@ -33,33 +33,9 @@
  },
  {
   "role": "Text",
-  "text": "track09.flac · 2:58",
-  "x": 26,
-  "y": 151,
-  "w": 169,
-  "h": 31
- },
- {
-  "role": "Text",
-  "text": "No track for this song",
-  "x": 26,
-  "y": 182,
-  "w": 177,
-  "h": 32
- },
- {
-  "role": "Button",
-  "text": "Pair Track…",
-  "x": 242,
-  "y": 159,
-  "w": 149,
-  "h": 48
- },
- {
-  "role": "Text",
   "text": "9 Driftwood · 3:20",
   "x": 26,
-  "y": 234,
+  "y": 151,
   "w": 166,
   "h": 31
  },
@@ -67,16 +43,42 @@
   "role": "Text",
   "text": "No song paired",
   "x": 26,
-  "y": 266,
+  "y": 182,
   "w": 124,
   "h": 32
  },
  {
   "role": "Button",
+  "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
   "x": 246,
-  "y": 242,
+  "y": 159,
   "w": 145,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "track09.flac · 2:58",
+  "x": 26,
+  "y": 234,
+  "w": 169,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "text": "No track for this song",
+  "x": 26,
+  "y": 266,
+  "w": 177,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
+  "text": "Pair Track…",
+  "x": 242,
+  "y": 242,
+  "w": 149,
   "h": 48
  },
  {
@@ -117,7 +119,9 @@
   "x": 16,
   "y": 597,
   "w": 106,
-  "h": 32
+  "h": 32,
+  "touchW": 106,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -125,7 +129,9 @@
   "x": 130,
   "y": 597,
   "w": 156,
-  "h": 32
+  "h": 32,
+  "touchW": 156,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -133,7 +139,9 @@
   "x": 16,
   "y": 645,
   "w": 148,
-  "h": 32
+  "h": 32,
+  "touchW": 148,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -141,7 +149,9 @@
   "x": 172,
   "y": 645,
   "w": 89,
-  "h": 32
+  "h": 32,
+  "touchW": 89,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -149,7 +159,9 @@
   "x": 269,
   "y": 645,
   "w": 82,
-  "h": 32
+  "h": 32,
+  "touchW": 82,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -157,7 +169,9 @@
   "x": 16,
   "y": 693,
   "w": 99,
-  "h": 32
+  "h": 32,
+  "touchW": 99,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -165,7 +179,9 @@
   "x": 123,
   "y": 693,
   "w": 128,
-  "h": 32
+  "h": 32,
+  "touchW": 128,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -173,7 +189,9 @@
   "x": 259,
   "y": 693,
   "w": 97,
-  "h": 32
+  "h": 32,
+  "touchW": 97,
+  "touchH": 48
  },
  {
   "role": "Checkbox",
@@ -181,11 +199,13 @@
   "x": 16,
   "y": 741,
   "w": 81,
-  "h": 32
+  "h": 32,
+  "touchW": 81,
+  "touchH": 48
  },
  {
   "role": "Text",
-  "text": "Replaces 3 values you typed",
+  "text": "Replaces 3 titles you typed",
   "x": 20,
   "y": 793,
   "w": 304,

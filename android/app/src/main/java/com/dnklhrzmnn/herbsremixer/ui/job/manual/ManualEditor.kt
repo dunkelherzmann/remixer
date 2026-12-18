@@ -171,7 +171,7 @@ fun ManualEditor(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun Editor(
     source: ManualSource, work: CoroutineContext, opened: ManualDraft, first: ManualValues, longFile: Boolean,
@@ -372,7 +372,8 @@ private fun Editor(
                             }
                         }
                     }
-                    item(key = "tracks") { TracksHeader(shown.size) { numbering = true } }
+                    // Sticky, so Number from… is never half under the top bar.
+                    stickyHeader(key = "tracks") { TracksHeader(shown.size) { numbering = true } }
                     val w = warnings(draft, songs)
                     if (w.any) item(key = "warn") { WarningLine(w) }
                     itemsIndexed(shown, key = { _, s -> s.source.toString() }) { i, s ->
@@ -582,23 +583,27 @@ private fun CoverRow(
             }
         }
         Spacer(Modifier.size(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val pad = PaddingValues(horizontal = 14.dp)
             val choose = stringResource(R.string.manual_choose_picture)
             val tip = stringResource(R.string.manual_choose_picture_tip)
-            FilledTonalButton(onClick = onChoose, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$choose: $tip" }) {
+            FilledTonalButton(onClick = onChoose, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$choose: $tip" }) {
                 Text(choose, fontWeight = FontWeight.Bold)
             }
             val find = stringResource(R.string.manual_search_cover)
             val findTip = stringResource(R.string.manual_search_cover_tip)
-            FilledTonalButton(onClick = onSearch, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$find: $findTip" }) {
+            FilledTonalButton(onClick = onSearch, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$find: $findTip" }) {
                 Text(find, fontWeight = FontWeight.Bold)
             }
             if (draft.cover == CoverEdit.KEEP) {
-                if (withCover > 0) FilledTonalButton(onClick = { onCover(CoverEdit.REMOVE) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                val remove = stringResource(R.string.manual_remove)
+                val removeTip = stringResource(R.string.manual_remove_cover_tip)
+                if (withCover > 0) FilledTonalButton(onClick = { onCover(CoverEdit.REMOVE) }, contentPadding = pad,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$remove: $removeTip" }) {
                     Text(stringResource(R.string.manual_remove), fontWeight = FontWeight.Bold)
                 }
             } else {
-                FilledTonalButton(onClick = { onCover(CoverEdit.KEEP) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                FilledTonalButton(onClick = { onCover(CoverEdit.KEEP) }, contentPadding = pad, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.manual_keep), fontWeight = FontWeight.Bold)
                 }
             }
@@ -717,7 +722,7 @@ private fun Choice(text: String, count: String?, on: Boolean, tone: androidx.com
 @Composable
 private fun TracksHeader(count: Int, onNumber: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(pluralStringResource(R.plurals.manual_tracks, count, count), Modifier.weight(1f), fontSize = 16.sp,
@@ -830,18 +835,15 @@ private fun OpenRow(
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }),
-            supportingText = if (missing) {
-                {
-                    val hint = s.suggestedTitle
-                    Text(
-                        if (hint != null) stringResource(R.string.manual_title_missing, hint) else stringResource(R.string.manual_title_missing_plain),
-                        color = c.warn,
-                        modifier = if (hint != null) Modifier.clickable { titleText = hint; onDraft(setTitle(draft, s, hint)) } else Modifier,
-                    )
-                }
-            } else null,
+            supportingText = if (missing) { { Text(stringResource(R.string.manual_title_missing_plain), color = c.warn) } } else null,
             modifier = Modifier.fillMaxWidth().focusRequester(focusTitle),
         )
+        // The file's own title, a target of its own below the field.
+        val hint = s.suggestedTitle
+        if (missing && hint != null) TextButton(
+            onClick = { titleText = hint; onDraft(setTitle(draft, s, hint)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.manual_use_file_title, hint), fontWeight = FontWeight.Bold) }
         Spacer(Modifier.size(8.dp))
         var discFocused by remember { mutableStateOf(false) }
         var artistFocused by remember { mutableStateOf(false) }

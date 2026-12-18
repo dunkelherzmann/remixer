@@ -77,31 +77,32 @@
   "text": "Choose Picture",
   "x": 16,
   "y": 206,
-  "w": 147,
+  "w": 127,
   "h": 48
  },
  {
   "role": "Button",
   "label": "Search Cover: find this album's front cover in the Cover Art Archive",
   "text": "Search Cover",
-  "x": 171,
+  "x": 151,
   "y": 206,
-  "w": 134,
+  "w": 114,
   "h": 48
  },
  {
   "role": "Button",
+  "label": "Remove: remove the front cover from the ticked songs; nothing is written until Write Tags",
   "text": "Remove",
-  "x": 16,
-  "y": 254,
-  "w": 100,
+  "x": 273,
+  "y": 206,
+  "w": 80,
   "h": 48
  },
  {
   "role": "Clickable",
   "text": "Album Sets 12 songs",
   "x": 16,
-  "y": 316,
+  "y": 268,
   "w": 379,
   "h": 84
  },
@@ -109,7 +110,7 @@
   "role": "Button",
   "label": "Album choices",
   "x": 347,
-  "y": 328,
+  "y": 280,
   "w": 48,
   "h": 48
  },
@@ -117,7 +118,7 @@
   "role": "Clickable",
   "text": "Album artist Keeps each song's value",
   "x": 16,
-  "y": 408,
+  "y": 360,
   "w": 379,
   "h": 84
  },
@@ -125,7 +126,7 @@
   "role": "Button",
   "label": "Album artist choices",
   "x": 347,
-  "y": 420,
+  "y": 372,
   "w": 48,
   "h": 48
  },
@@ -133,7 +134,7 @@
   "role": "Clickable",
   "text": "Track artist Keeps each song's value",
   "x": 16,
-  "y": 500,
+  "y": 452,
   "w": 379,
   "h": 84
  },
@@ -141,7 +142,7 @@
   "role": "Button",
   "label": "Track artist choices",
   "x": 347,
-  "y": 512,
+  "y": 464,
   "w": 48,
   "h": 48
  },
@@ -149,7 +150,7 @@
   "role": "Clickable",
   "text": "Year",
   "x": 16,
-  "y": 592,
+  "y": 544,
   "w": 185,
   "h": 64
  },
@@ -157,7 +158,7 @@
   "role": "Button",
   "label": "Year choices",
   "x": 153,
-  "y": 604,
+  "y": 556,
   "w": 48,
   "h": 48
  },
@@ -165,7 +166,7 @@
   "role": "Clickable",
   "text": "Genre Removes from 12",
   "x": 209,
-  "y": 592,
+  "y": 544,
   "w": 186,
   "h": 84
  },
@@ -173,7 +174,7 @@
   "role": "Button",
   "label": "Genre choices",
   "x": 347,
-  "y": 604,
+  "y": 556,
   "w": 48,
   "h": 48
  },
@@ -181,7 +182,7 @@
   "role": "Clickable",
   "text": "Disc number",
   "x": 16,
-  "y": 684,
+  "y": 636,
   "w": 121,
   "h": 64
  },
@@ -189,7 +190,7 @@
   "role": "Button",
   "label": "Disc number choices",
   "x": 89,
-  "y": 696,
+  "y": 648,
   "w": 48,
   "h": 48
  },
@@ -197,7 +198,7 @@
   "role": "Clickable",
   "text": "Disc count",
   "x": 145,
-  "y": 684,
+  "y": 636,
   "w": 121,
   "h": 64
  },
@@ -205,7 +206,7 @@
   "role": "Button",
   "label": "Disc count choices",
   "x": 218,
-  "y": 696,
+  "y": 648,
   "w": 48,
   "h": 48
  },
@@ -213,7 +214,7 @@
   "role": "Clickable",
   "text": "Tracks on disc",
   "x": 274,
-  "y": 684,
+  "y": 636,
   "w": 121,
   "h": 64
  },
@@ -221,7 +222,7 @@
   "role": "Button",
   "label": "Tracks on disc choices",
   "x": 347,
-  "y": 696,
+  "y": 648,
   "w": 48,
   "h": 48
  },
@@ -229,7 +230,7 @@
   "role": "Text",
   "text": "Tracks · 12",
   "x": 20,
-  "y": 778,
+  "y": 730,
   "w": 231,
   "h": 24
  },
@@ -237,7 +238,7 @@
   "role": "Button",
   "text": "Number from…",
   "x": 251,
-  "y": 766,
+  "y": 718,
   "w": 144,
   "h": 48
  },
@@ -245,9 +246,19 @@
   "role": "Text",
   "text": "No. 5 is used twice · track 9 has no title",
   "x": 58,
-  "y": 832,
+  "y": 784,
   "w": 267,
   "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Salt Road 01 salt road.flac 3:42",
+  "x": 0,
+  "y": 820,
+  "w": 411,
+  "h": 64,
+  "touchW": 411,
+  "touchH": 48
  },
  {
   "role": "Button",
@@ -271,7 +282,7 @@
   "role": "Clickable",
   "text": "Keep · Varies",
   "x": 16,
-  "y": 592,
+  "y": 544,
   "w": 379,
   "h": 48
  },
@@ -279,7 +290,7 @@
   "role": "Clickable",
   "text": "Mara Lind 9 songs",
   "x": 16,
-  "y": 640,
+  "y": 592,
   "w": 379,
   "h": 48
  },
@@ -287,7 +298,7 @@
   "role": "Clickable",
   "text": "Mara Lind & Oskar Vey 2 songs",
   "x": 16,
-  "y": 688,
+  "y": 640,
   "w": 379,
   "h": 48
  },
@@ -295,7 +306,7 @@
   "role": "Clickable",
   "text": "Oskar Vey 1 song",
   "x": 16,
-  "y": 736,
+  "y": 688,
   "w": 379,
   "h": 48
  },
@@ -303,7 +314,7 @@
   "role": "Clickable",
   "text": "Remove from 12 songs",
   "x": 16,
-  "y": 785,
+  "y": 737,
   "w": 379,
   "h": 48
  }

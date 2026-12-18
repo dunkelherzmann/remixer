@@ -64,3 +64,4 @@ One line per Designer verdict and per approval by dunkelherzmann, newest last, w
 - 2026-12-16 · Manual timing sketch · Overlord PASS · @ b1b8e23+changes · Update and Enter refresh the table. Apply keeps edits separate from writing the recording.
 - 2026-12-16 · Manual timing editor · Designer FAIL, 3 high · @ 4c6b95b+changes · Keep the mode visible. Use the next cut for the error limit and improve disabled Apply contrast.
 - 2026-12-16 · Manual timing editor · Designer PASS, 0 high · @ 4039c60+changes · 38 pictures in both themes on three desktops. Mode, disabled contrast and limits fixed. Accessible names and hover states not judged.
+- 2026-12-18 · MT8 Android manual search · Designer FAIL, 7 high · @ 1c29a13 · Two Try Again buttons, uneven Search Cover cards, Import bar wraps at 1.3, 16 dp Title-missing target, cover buttons touching, Album clipped at 1.3, no busy or error pictures.

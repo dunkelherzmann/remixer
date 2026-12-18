@@ -68,7 +68,6 @@
     <string name="manual_disc">Disc</string>
     <string name="manual_artist">Artist</string>
     <string name="manual_same_as_album">Same as album</string>
-    <string name="manual_title_missing">Title missing · from file name: “%s”</string>
     <string name="manual_title_missing_plain">Title missing</string>
     <string name="manual_move_up">Move Up</string>
     <string name="manual_move_down">Move Down</string>
@@ -176,4 +175,50 @@
     <string name="manual_embed_at">Embed at</string>
     <string name="manual_scaled">scaled to fit %1$d × %1$d</string>
     <string name="manual_as_is">embedded as it is</string>
+    <string name="manual_use_file_title">Use “%s” from the file name</string>
+    <string name="manual_remove_cover_tip">remove the front cover from the ticked songs; nothing is written until Write Tags</string>
+    <string name="manual_open_edition">Open Edition</string>
+    <string name="manual_pair_song_tip">choose which of your songs this track is</string>
+    <string name="manual_pair_track_tip">choose which of this edition\'s tracks the song is, or none</string>
+    <string name="manual_try_again_tip">download the picked cover again</string>
+    <plurals name="manual_replaces_album">
+        <item quantity="one">Replaces %d album you typed</item>
+        <item quantity="other">Replaces %d albums you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_album_artist">
+        <item quantity="one">Replaces %d album artist you typed</item>
+        <item quantity="other">Replaces %d album artists you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_artist">
+        <item quantity="one">Replaces %d artist you typed</item>
+        <item quantity="other">Replaces %d artists you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_year">
+        <item quantity="one">Replaces %d year you typed</item>
+        <item quantity="other">Replaces %d years you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_genre">
+        <item quantity="one">Replaces %d genre you typed</item>
+        <item quantity="other">Replaces %d genres you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_disc">
+        <item quantity="one">Replaces %d disc number you typed</item>
+        <item quantity="other">Replaces %d disc numbers you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_disc_count">
+        <item quantity="one">Replaces %d disc count you typed</item>
+        <item quantity="other">Replaces %d disc counts you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_track_count">
+        <item quantity="one">Replaces %d track count you typed</item>
+        <item quantity="other">Replaces %d track counts you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_title">
+        <item quantity="one">Replaces %d title you typed</item>
+        <item quantity="other">Replaces %d titles you typed</item>
+    </plurals>
+    <plurals name="manual_replaces_number">
+        <item quantity="one">Replaces %d track number you typed</item>
+        <item quantity="other">Replaces %d track numbers you typed</item>
+    </plurals>
 </resources>

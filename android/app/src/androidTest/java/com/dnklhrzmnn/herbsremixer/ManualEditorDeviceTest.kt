@@ -189,6 +189,16 @@ class ManualEditorDeviceTest {
             }
             device.waitForIdle(); android.os.SystemClock.sleep(1_500)
             compose.onNodeWithText("Title missing", substring = true).assertIsDisplayed()
+            // The whole open row, down to Artist, sits above the keyboard.
+            var keyboardTop = 0f
+            compose.runOnUiThread {
+                val decor = compose.activity.window.decorView
+                val ime = androidx.core.view.ViewCompat.getRootWindowInsets(decor)
+                    ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())?.bottom ?: 0
+                keyboardTop = (decor.height - ime).toFloat()
+            }
+            val artist = compose.onNode(hasSetTextAction() and hasText("Artist")).fetchSemanticsNode().boundsInWindow
+            org.junit.Assert.assertTrue("$name: Artist ends at ${artist.bottom}, the keyboard starts at $keyboardTop", artist.bottom <= keyboardTop + 1)
             val dir = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
                 ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
             device.takeScreenshot(File(dir, "$name.png"))

@@ -138,22 +138,22 @@
  },
  {
   "role": "Button",
-  "label": "Edit Tags: keep the checked songs together as one album and tag them yourself",
-  "text": "Edit Tags",
+  "label": "Search MusicBrainz: keep the checked songs together as one album and search for their album",
+  "text": "Search MusicBrainz",
   "longPress": true,
   "x": 16,
-  "y": 857,
-  "w": 165,
+  "y": 802,
+  "w": 379,
   "h": 48
  },
  {
   "role": "Button",
-  "label": "Search MusicBrainz: keep the checked songs together as one album and search for their album",
-  "text": "Search MusicBrainz",
+  "label": "Edit Tags: keep the checked songs together as one album and tag them yourself",
+  "text": "Edit Tags",
   "longPress": true,
-  "x": 189,
-  "y": 855,
-  "w": 206,
-  "h": 51
+  "x": 16,
+  "y": 858,
+  "w": 379,
+  "h": 48
  }
 ]

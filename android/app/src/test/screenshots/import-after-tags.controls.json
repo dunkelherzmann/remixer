@@ -1,0 +1,160 @@
+[
+ {
+  "role": "Text",
+  "text": "Import",
+  "x": 16,
+  "y": 4,
+  "w": 61,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "27 added · 2 h 5 min in all",
+  "x": 16,
+  "y": 28,
+  "w": 158,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Add: pick a long file, tracks or a folder",
+  "text": "Add",
+  "longPress": true,
+  "x": 318,
+  "y": 4,
+  "w": 85,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Select all",
+  "x": 12,
+  "y": 60,
+  "w": 83,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Deselect all",
+  "x": 103,
+  "y": 60,
+  "w": 99,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "27 \/ 27",
+  "x": 348,
+  "y": 72,
+  "w": 51,
+  "h": 24
+ },
+ {
+  "role": "Checkbox",
+  "label": "Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3",
+  "x": 16,
+  "y": 132,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3, Long file, 39:54, Fleetwood Mac, Rumours, 1977",
+  "text": "Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3 Long file · 39:54 Fleetwood Mac · Rumours · 1977",
+  "longPress": true,
+  "x": 72,
+  "y": 132,
+  "w": 323,
+  "h": 102
+ },
+ {
+  "role": "Checkbox",
+  "label": "Kind of Blue \/ Side A.mp3, Side B.mp3",
+  "x": 16,
+  "y": 247,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Kind of Blue \/ Side A.mp3, Side B.mp3, 2 sides of one album, 45:44, Miles Davis, Kind of Blue",
+  "text": "Kind of Blue \/ Side A.mp3, Side B.mp3 2 sides of one album · 45:44 Miles Davis · Kind of Blue",
+  "longPress": true,
+  "x": 72,
+  "y": 247,
+  "w": 323,
+  "h": 80
+ },
+ {
+  "role": "Button",
+  "text": "Show files · 2 of 2 selected",
+  "x": 72,
+  "y": 335,
+  "w": 195,
+  "h": 48
+ },
+ {
+  "role": "Checkbox",
+  "label": "Music\/To sort",
+  "x": 16,
+  "y": 404,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "Music\/To sort, Batch, 23 tracks in 3 folders, from their tags: The Beatles, Queen, ABBA",
+  "text": "Music\/To sort Batch · 23 tracks in 3 folders from their tags: The Beatles, Queen, ABBA",
+  "longPress": true,
+  "x": 72,
+  "y": 404,
+  "w": 323,
+  "h": 80
+ },
+ {
+  "role": "Button",
+  "text": "Show files · 23 of 23 selected",
+  "x": 72,
+  "y": 492,
+  "w": 211,
+  "h": 48
+ },
+ {
+  "role": "Checkbox",
+  "label": "track07.mp3",
+  "x": 16,
+  "y": 561,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "label": "track07.mp3, Track, 3:58, No tags: identified by fingerprint",
+  "text": "track07.mp3 Track · 3:58 No tags: identified by fingerprint",
+  "longPress": true,
+  "x": 72,
+  "y": 561,
+  "w": 323,
+  "h": 80
+ },
+ {
+  "role": "Button",
+  "label": "Clear All: remove the 27 files from Import; Undo puts them back",
+  "text": "Clear All",
+  "longPress": true,
+  "x": 16,
+  "y": 858,
+  "w": 123,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Start 27 Files: send them to the Queue",
+  "text": "Start 27 Files",
+  "longPress": true,
+  "x": 147,
+  "y": 858,
+  "w": 248,
+  "h": 48
+ }
+]

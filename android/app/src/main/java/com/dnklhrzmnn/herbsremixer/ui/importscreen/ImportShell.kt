@@ -39,6 +39,10 @@ import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import com.dnklhrzmnn.herbsremixer.ui.fitsOneLine
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TriStateCheckbox
@@ -519,43 +523,50 @@ private fun SelectionBar(count: Int, added: Int, length: String, onClose: () -> 
     }
 }
 
-/** The bar at the thumb while songs are checked: Edit Tags or Search MusicBrainz for them as one album (frame 1). */
+/**
+ * The bar at the thumb while songs are checked: Edit Tags or Search MusicBrainz for them as one album (frame 1). Side
+ * by side while both labels fit one line; otherwise stacked full width, Search MusicBrainz on top.
+ */
 @Composable
 private fun TagBar(count: Int, onEdit: () -> Unit, onSearch: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     HorizontalDivider(color = scheme.outlineVariant)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val edit = stringResource(R.string.manual_title)
-        val editTip = stringResource(R.string.manual_edit_tags_tip)
-        Box(Modifier.weight(1f)) {
-            Tip(edit, editTip) {
-                FilledTonalButton(
-                    onClick = onEdit, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$edit: $editTip" },
-                ) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(edit, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                }
-            }
+    val edit = stringResource(R.string.manual_title)
+    val editTip = stringResource(R.string.manual_edit_tags_tip)
+    val search = stringResource(R.string.manual_search)
+    val searchTip = stringResource(R.string.manual_search_tip)
+    val label = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    @Composable
+    fun EditButton(m: Modifier) = Tip(edit, editTip) {
+        FilledTonalButton(
+            onClick = onEdit, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$edit: $editTip" },
+        ) {
+            Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(edit, style = label, textAlign = TextAlign.Center)
         }
-        val search = stringResource(R.string.manual_search)
-        val searchTip = stringResource(R.string.manual_search_tip)
-        Box(Modifier.weight(1.25f)) {
-            Tip(search, searchTip) {
-                Button(
-                    onClick = onSearch, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$search: $searchTip" },
-                ) {
-                    Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(search, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                }
-            }
+    }
+    @Composable
+    fun SearchButton(m: Modifier) = Tip(search, searchTip) {
+        Button(
+            onClick = onSearch, enabled = count > 0, contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = m.heightIn(min = 48.dp).semantics { contentDescription = "$search: $searchTip" },
+        ) {
+            Icon(Icons.Outlined.Search, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(search, style = label, textAlign = TextAlign.Center)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val share = (maxWidth - 8.dp) / 2.25f
+        val inline = fitsOneLine(listOf(edit to share, search to share * 1.25f), label, listOf(52.dp, 52.dp))
+        if (inline) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).fillMaxHeight()) { EditButton(Modifier.fillMaxSize()) }
+            Box(Modifier.weight(1.25f).fillMaxHeight()) { SearchButton(Modifier.fillMaxSize()) }
+        } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SearchButton(Modifier.fillMaxWidth())
+            EditButton(Modifier.fillMaxWidth())
         }
     }
 }

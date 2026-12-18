@@ -69,7 +69,9 @@
   "x": 12,
   "y": 840,
   "w": 387,
-  "h": 148
+  "h": 148,
+  "touchW": 387,
+  "touchH": 48
  },
  {
   "role": "Clickable",
@@ -86,6 +88,14 @@
   "y": 56,
   "w": 48,
   "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "23 releases · page 1 of 3",
+  "x": 20,
+  "y": 115,
+  "w": 371,
+  "h": 24
  },
  {
   "role": "Button",

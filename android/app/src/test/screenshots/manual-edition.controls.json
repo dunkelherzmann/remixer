@@ -27,7 +27,7 @@
   "role": "Image",
   "label": "Front cover",
   "x": 16,
-  "y": 72,
+  "y": 66,
   "w": 60,
   "h": 60
  },
@@ -35,7 +35,7 @@
   "role": "Text",
   "text": "Mara Lind · 1 disc · 12 tracks",
   "x": 90,
-  "y": 66,
+  "y": 72,
   "w": 208,
   "h": 24
  },
@@ -43,23 +43,15 @@
   "role": "Text",
   "text": "Barcode 0701234567891",
   "x": 90,
-  "y": 90,
+  "y": 96,
   "w": 169,
-  "h": 24
- },
- {
-  "role": "Text",
-  "text": "Front cover",
-  "x": 90,
-  "y": 114,
-  "w": 75,
   "h": 24
  },
  {
   "role": "Text",
   "text": "Tracks and your songs · 11 of 12 paired",
   "x": 20,
-  "y": 161,
+  "y": 149,
   "w": 268,
   "h": 24
  },
@@ -67,7 +59,7 @@
   "role": "Clickable",
   "text": "1 Salt Road ↳ 01 salt road.flac 3:42 3:42",
   "x": 0,
-  "y": 189,
+  "y": 177,
   "w": 411,
   "h": 60
  },
@@ -75,7 +67,7 @@
   "role": "Clickable",
   "text": "2 Harbour Lights ↳ 02 harbour lights.flac 4:05 4:05",
   "x": 0,
-  "y": 249,
+  "y": 237,
   "w": 411,
   "h": 60
  },
@@ -83,7 +75,7 @@
   "role": "Clickable",
   "text": "3 The Long Shoal ↳ track03.flac 4:57 5:11 +14 s",
   "x": 0,
-  "y": 309,
+  "y": 297,
   "w": 411,
   "h": 60
  },
@@ -91,7 +83,7 @@
   "role": "Clickable",
   "text": "4 Kestrel ↳ 04 kestrel.flac 3:28 3:28",
   "x": 0,
-  "y": 369,
+  "y": 357,
   "w": 411,
   "h": 60
  },
@@ -99,7 +91,7 @@
   "role": "Clickable",
   "text": "5 Low Water ↳ 05 low water.flac 4:47 4:47",
   "x": 0,
-  "y": 429,
+  "y": 417,
   "w": 411,
   "h": 60
  },
@@ -107,7 +99,7 @@
   "role": "Clickable",
   "text": "6 Paper Boats ↳ 06 paper boats.flac 3:56 3:56",
   "x": 0,
-  "y": 489,
+  "y": 477,
   "w": 411,
   "h": 60
  },
@@ -115,7 +107,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf ↳ 07 northern shelf.flac 4:20 4:20",
   "x": 0,
-  "y": 549,
+  "y": 537,
   "w": 411,
   "h": 60
  },
@@ -123,39 +115,15 @@
   "role": "Clickable",
   "text": "8 Fogbound ↳ 08 fogbound.flac 6:02 6:02",
   "x": 0,
-  "y": 609,
+  "y": 597,
   "w": 411,
   "h": 60
  },
  {
   "role": "Text",
-  "text": "track09.flac · 2:58",
-  "x": 26,
-  "y": 679,
-  "w": 132,
-  "h": 24
- },
- {
-  "role": "Text",
-  "text": "No track for this song",
-  "x": 26,
-  "y": 703,
-  "w": 136,
-  "h": 24
- },
- {
-  "role": "Button",
-  "text": "Pair Track…",
-  "x": 267,
-  "y": 679,
-  "w": 124,
-  "h": 48
- },
- {
-  "role": "Text",
   "text": "9 Driftwood · 3:20",
   "x": 26,
-  "y": 747,
+  "y": 667,
   "w": 129,
   "h": 24
  },
@@ -163,25 +131,53 @@
   "role": "Text",
   "text": "No song paired",
   "x": 26,
-  "y": 771,
+  "y": 691,
   "w": 95,
   "h": 24
  },
  {
   "role": "Button",
+  "label": "Pair Song…: choose which of your songs this track is",
   "text": "Pair Song…",
   "x": 270,
-  "y": 747,
+  "y": 667,
   "w": 121,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "track09.flac · 2:58",
+  "x": 26,
+  "y": 735,
+  "w": 132,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "No track for this song",
+  "x": 26,
+  "y": 759,
+  "w": 136,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Pair Track…: choose which of this edition's tracks the song is, or none",
+  "text": "Pair Track…",
+  "x": 267,
+  "y": 735,
+  "w": 124,
   "h": 48
  },
  {
   "role": "Clickable",
   "text": "10 Ebb ↳ 10 weatherglass.flac 4:11 4:11",
   "x": 0,
-  "y": 805,
+  "y": 793,
   "w": 411,
-  "h": 60
+  "h": 60,
+  "touchW": 411,
+  "touchH": 56
  },
  {
   "role": "Button",

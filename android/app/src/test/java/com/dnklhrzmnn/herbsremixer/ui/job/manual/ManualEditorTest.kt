@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToIndex
@@ -68,11 +69,12 @@ class ManualEditorTest {
     private fun open(
         source: Tidewater.Source = Tidewater.Source(), dark: Boolean = false, font: Float = 1f,
         openRow: Int? = null, menuFor: Shared? = null, startView: ManualView = ManualView.FORM,
+        work: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
     ): Tidewater.Source {
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
-                RemixerTheme(dark = dark) { ManualEditor(source, onDone = { done++ }, openRow = openRow, menuFor = menuFor, startView = startView) }
+                RemixerTheme(dark = dark) { ManualEditor(source, work, onDone = { done++ }, openRow = openRow, menuFor = menuFor, startView = startView) }
             }
         }
         compose.waitForIdle()
@@ -104,6 +106,11 @@ class ManualEditorTest {
                     text?.let { put("text", it) }
                     put("x", Math.round(at.x / density)); put("y", Math.round(at.y / density))
                     put("w", Math.round(n.size.width / density)); put("h", Math.round(n.size.height / density))
+                    // Where a touch counts, when it reaches past the drawn control (minimumInteractiveComponentSize).
+                    val t = n.touchBoundsInRoot
+                    if (Math.round(t.width) != n.size.width || Math.round(t.height) != n.size.height) {
+                        put("touchW", Math.round(t.width / density)); put("touchH", Math.round(t.height / density))
+                    }
                 })
             }
             n.children.forEach { walk(it) }
@@ -298,4 +305,69 @@ class ManualEditorTest {
     @Test fun pictureCover() { covers(); shot("manual-cover") }
     @Test fun pictureCoverDark() { covers(dark = true); shot("manual-cover-dark") }
     @Test fun pictureCoverLargeText() { covers(font = 1.3f); shot("manual-cover-font130") }
+
+    // --- Busy, empty and failed states ---------------------------------------------------------------------------
+
+    private fun searchState(dark: Boolean, font: Float, code: String? = null, setUp: (Tidewater.Source, Gate) -> Unit) {
+        val gate = Gate()
+        val source = Tidewater.Source()
+        open(source, dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
+        code?.let { compose.onNode(hasSetTextAction() and hasText("Barcode or link")).performTextReplacement(it) }
+        setUp(source, gate)
+        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.waitForIdle()
+    }
+    private fun busy(dark: Boolean = false, font: Float = 1f) = searchState(dark, font) { _, g -> g.hold = true }
+    private fun nothing(dark: Boolean = false, font: Float = 1f) = searchState(dark, font) { s, _ -> s.nothing = true }
+    private fun offline(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font) { s, _ -> s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("No network: waiting to retry") }
+    private fun mbBusy(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font) { s, _ -> s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("musicbrainz.org isn't answering: waiting to retry") }
+    private fun badLink(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font, code = "https://musicbrainz.org/release/0f1e2d3c-0000-4000-8000-000000000000") { _, _ -> }
+    private fun loading(dark: Boolean = false, font: Float = 1f) {
+        val gate = Gate()
+        open(Tidewater.Source(), dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
+        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.waitForIdle()
+        gate.hold = true
+        compose.onAllNodesWithText("FJ-112", substring = true).onFirst().performClick()
+        compose.waitForIdle()
+    }
+    private fun coverSize(dark: Boolean = false, font: Float = 1f) {
+        covers(dark, font)
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("size")
+    }
+
+    @Test fun busySearchSaysSoAndHoldsSearch() {
+        busy()
+        compose.onNodeWithText("Searching MusicBrainz…").assertExists()
+        compose.onNode(hasClickAction() and hasText("Search")).assertIsNotEnabled()
+    }
+    @Test fun aLinkThatIsNotAReleaseSaysSo() {
+        badLink()
+        compose.onNodeWithText("Not a MusicBrainz release link or ID", substring = true).assertExists()
+    }
+
+    @Test fun pictureSearchBusy() { busy(); shot("manual-search-busy") }
+    @Test fun pictureSearchBusyDark() { busy(dark = true); shot("manual-search-busy-dark") }
+    @Test fun pictureSearchBusyLargeText() { busy(font = 1.3f); shot("manual-search-busy-font130") }
+    @Test fun pictureSearchNone() { nothing(); shot("manual-search-none") }
+    @Test fun pictureSearchNoneDark() { nothing(dark = true); shot("manual-search-none-dark") }
+    @Test fun pictureSearchNoneLargeText() { nothing(font = 1.3f); shot("manual-search-none-font130") }
+    @Test fun pictureSearchOffline() { offline(); shot("manual-search-offline") }
+    @Test fun pictureSearchOfflineDark() { offline(dark = true); shot("manual-search-offline-dark") }
+    @Test fun pictureSearchOfflineLargeText() { offline(font = 1.3f); shot("manual-search-offline-font130") }
+    @Test fun pictureSearchMusicBrainzBusy() { mbBusy(); shot("manual-search-mb-busy") }
+    @Test fun pictureSearchMusicBrainzBusyDark() { mbBusy(dark = true); shot("manual-search-mb-busy-dark") }
+    @Test fun pictureSearchMusicBrainzBusyLargeText() { mbBusy(font = 1.3f); shot("manual-search-mb-busy-font130") }
+    @Test fun pictureSearchBadLink() { badLink(); shot("manual-search-bad-link") }
+    @Test fun pictureSearchBadLinkDark() { badLink(dark = true); shot("manual-search-bad-link-dark") }
+    @Test fun pictureSearchBadLinkLargeText() { badLink(font = 1.3f); shot("manual-search-bad-link-font130") }
+    @Test fun pictureEditionLoading() { loading(); shot("manual-edition-loading") }
+    @Test fun pictureEditionLoadingDark() { loading(dark = true); shot("manual-edition-loading-dark") }
+    @Test fun pictureEditionLoadingLargeText() { loading(font = 1.3f); shot("manual-edition-loading-font130") }
+    @Test fun pictureCoverSize() { coverSize(); shot("manual-cover-size") }
+    @Test fun pictureCoverSizeDark() { coverSize(dark = true); shot("manual-cover-size-dark") }
+    @Test fun pictureCoverSizeLargeText() { coverSize(font = 1.3f); shot("manual-cover-size-font130") }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -675,31 +676,44 @@ private fun ActionBar(auto: Boolean, can: Boolean, useTipOpen: Boolean, onCompar
     val compareTip = stringResource(R.string.release_compare_tip)
     val use = stringResource(R.string.release_use)
     val useTip = stringResource(R.string.release_use_tip)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The tooltip's box doesn't pass a weight on: each button gets its share from a Box around it.
-        Box(Modifier.weight(1f)) { Tip(compare, compareTip) {
-            Button(
-                onCompare, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { contentDescription = "$compare: $compareTip" },
-                enabled = can,
-                colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            ) { Text(compare, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
-        } }
-        if (!auto) Box(Modifier.weight(1.1f)) { Tip(use, useTip, open = useTipOpen) {
-            Button(
-                onUse, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { contentDescription = "$use: $useTip" },
-                enabled = can,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(use, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            }
-        } }
+    val label = androidx.compose.ui.text.TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    @Composable
+    fun CompareButton(m: Modifier) = Tip(compare, compareTip) {
+        Button(
+            onCompare, m.heightIn(min = 52.dp).semantics { contentDescription = "$compare: $compareTip" },
+            enabled = can,
+            colors = ButtonDefaults.buttonColors(containerColor = scheme.surfaceVariant, contentColor = scheme.onSurface),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        ) { Text(compare, style = label, textAlign = TextAlign.Center) }
+    }
+    @Composable
+    fun UseButton(m: Modifier) = Tip(use, useTip, open = useTipOpen) {
+        Button(
+            onUse, m.heightIn(min = 52.dp).semantics { contentDescription = "$use: $useTip" },
+            enabled = can,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        ) {
+            Icon(Icons.Filled.Check, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(use, style = label, textAlign = TextAlign.Center)
+        }
+    }
+    // Side by side while both labels fit one line; stacked full width otherwise (large text), Use This Release on top.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        val share = (maxWidth - 12.dp) / 2.1f
+        val inline = auto || com.dnklhrzmnn.herbsremixer.ui.fitsOneLine(listOf(compare to share, use to share * 1.1f), label, listOf(24.dp, 52.dp))
+        if (inline) Row(
+            Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The tooltip's box doesn't pass a weight on: each button gets its share from a Box around it.
+            Box(Modifier.weight(1f).fillMaxHeight()) { CompareButton(Modifier.fillMaxSize()) }
+            if (!auto) Box(Modifier.weight(1.1f).fillMaxHeight()) { UseButton(Modifier.fillMaxSize()) }
+        } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            UseButton(Modifier.fillMaxWidth())
+            CompareButton(Modifier.fillMaxWidth())
+        }
     }
 }
 

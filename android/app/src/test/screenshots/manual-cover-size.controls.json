@@ -1,0 +1,151 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search Cover",
+  "x": 56,
+  "y": 4,
+  "w": 126,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "10 editions · 8 with a front cover",
+  "x": 56,
+  "y": 28,
+  "w": 215,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 56,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Edit Terms: change the search; your draft stays as it is",
+  "x": 359,
+  "y": 56,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "US 2008 CD",
+  "text": "US 2008 CD Cover Art Archive",
+  "x": 16,
+  "y": 69,
+  "w": 183,
+  "h": 208,
+  "touchW": 183,
+  "touchH": 196
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2020 Digital Media",
+  "text": "XW 2020 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": 69,
+  "w": 184,
+  "h": 208,
+  "touchW": 184,
+  "touchH": 196
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2021 Digital Media",
+  "text": "XW 2021 Digital Media Cover Art Archive",
+  "x": 16,
+  "y": 289,
+  "w": 183,
+  "h": 208
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2022 Digital Media",
+  "text": "XW 2022 Digital Media Cover Art Archive",
+  "x": 211,
+  "y": 289,
+  "w": 184,
+  "h": 208
+ },
+ {
+  "role": "RadioButton",
+  "label": "XW 2019 Digital Media",
+  "text": "XW 2019 Digital Media Cover Art Archive",
+  "x": 16,
+  "y": 509,
+  "w": 183,
+  "h": 208
+ },
+ {
+  "role": "Text",
+  "text": "Embed at",
+  "x": 16,
+  "y": 745,
+  "w": 67,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "500 px",
+  "x": 93,
+  "y": 733,
+  "w": 93,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "scaled to fit 500 × 500",
+  "x": 196,
+  "y": 745,
+  "w": 199,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Download failed. Cover kept.",
+  "x": 20,
+  "y": 814,
+  "w": 297,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Try Again: download the picked cover again",
+  "text": "Try Again",
+  "x": 317,
+  "y": 802,
+  "w": 86,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: keep the current cover",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Use Cover: download this picture once and use it on the ticked songs; if the download fails, the current cover stays",
+  "text": "Use Cover",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

@@ -74,7 +74,6 @@
     <string name="manual_disc">Disco</string>
     <string name="manual_artist">Artista</string>
     <string name="manual_same_as_album">Igual que el álbum</string>
-    <string name="manual_title_missing">Falta el título · del nombre del archivo: «%s»</string>
     <string name="manual_title_missing_plain">Falta el título</string>
     <string name="manual_move_up">Subir</string>
     <string name="manual_move_down">Bajar</string>
@@ -192,4 +191,60 @@
     <string name="manual_embed_at">Incrustar a</string>
     <string name="manual_scaled">ajustada a %1$d × %1$d</string>
     <string name="manual_as_is">incrustada tal cual</string>
+    <string name="manual_use_file_title">Usar «%s» del nombre del archivo</string>
+    <string name="manual_remove_cover_tip">quita la portada de las canciones marcadas; no se escribe nada hasta Escribir etiquetas</string>
+    <string name="manual_open_edition">Abrir edición</string>
+    <string name="manual_pair_song_tip">elige cuál de tus canciones es esta pista</string>
+    <string name="manual_pair_track_tip">elige cuál de las pistas de esta edición es la canción, o ninguna</string>
+    <string name="manual_try_again_tip">vuelve a descargar la portada elegida</string>
+    <plurals name="manual_replaces_album">
+        <item quantity="one">Sustituye %d álbum que escribiste</item>
+        <item quantity="many">Sustituye %d álbumes que escribiste</item>
+        <item quantity="other">Sustituye %d álbumes que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_album_artist">
+        <item quantity="one">Sustituye %d artista del álbum que escribiste</item>
+        <item quantity="many">Sustituye %d artistas del álbum que escribiste</item>
+        <item quantity="other">Sustituye %d artistas del álbum que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_artist">
+        <item quantity="one">Sustituye %d artista que escribiste</item>
+        <item quantity="many">Sustituye %d artistas que escribiste</item>
+        <item quantity="other">Sustituye %d artistas que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_year">
+        <item quantity="one">Sustituye %d año que escribiste</item>
+        <item quantity="many">Sustituye %d años que escribiste</item>
+        <item quantity="other">Sustituye %d años que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_genre">
+        <item quantity="one">Sustituye %d género que escribiste</item>
+        <item quantity="many">Sustituye %d géneros que escribiste</item>
+        <item quantity="other">Sustituye %d géneros que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_disc">
+        <item quantity="one">Sustituye %d número de disco que escribiste</item>
+        <item quantity="many">Sustituye %d números de disco que escribiste</item>
+        <item quantity="other">Sustituye %d números de disco que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_disc_count">
+        <item quantity="one">Sustituye %d total de discos que escribiste</item>
+        <item quantity="many">Sustituye %d totales de discos que escribiste</item>
+        <item quantity="other">Sustituye %d totales de discos que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_track_count">
+        <item quantity="one">Sustituye %d total de pistas que escribiste</item>
+        <item quantity="many">Sustituye %d totales de pistas que escribiste</item>
+        <item quantity="other">Sustituye %d totales de pistas que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_title">
+        <item quantity="one">Sustituye %d título que escribiste</item>
+        <item quantity="many">Sustituye %d títulos que escribiste</item>
+        <item quantity="other">Sustituye %d títulos que escribiste</item>
+    </plurals>
+    <plurals name="manual_replaces_number">
+        <item quantity="one">Sustituye %d número de pista que escribiste</item>
+        <item quantity="many">Sustituye %d números de pista que escribiste</item>
+        <item quantity="other">Sustituye %d números de pista que escribiste</item>
+    </plurals>
 </resources>

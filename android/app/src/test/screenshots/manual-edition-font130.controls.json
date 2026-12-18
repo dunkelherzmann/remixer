@@ -27,7 +27,7 @@
   "role": "Image",
   "label": "Front cover",
   "x": 16,
-  "y": 97,
+  "y": 81,
   "w": 60,
   "h": 60
  },
@@ -49,17 +49,9 @@
  },
  {
   "role": "Text",
-  "text": "Front cover",
-  "x": 90,
-  "y": 142,
-  "w": 100,
-  "h": 32
- },
- {
-  "role": "Text",
   "text": "Tracks and your songs · 11 of 12 paired",
   "x": 20,
-  "y": 198,
+  "y": 165,
   "w": 357,
   "h": 32
  },
@@ -67,7 +59,7 @@
   "role": "Clickable",
   "text": "1 Salt Road ↳ 01 salt road.flac 3:42 3:42",
   "x": 0,
-  "y": 234,
+  "y": 202,
   "w": 411,
   "h": 76
  },
@@ -75,7 +67,7 @@
   "role": "Clickable",
   "text": "2 Harbour Lights ↳ 02 harbour lights.flac 4:05 4:05",
   "x": 0,
-  "y": 310,
+  "y": 278,
   "w": 411,
   "h": 76
  },
@@ -83,7 +75,7 @@
   "role": "Clickable",
   "text": "3 The Long Shoal ↳ track03.flac 4:57 5:11 +14 s",
   "x": 0,
-  "y": 387,
+  "y": 354,
   "w": 411,
   "h": 76
  },
@@ -91,7 +83,7 @@
   "role": "Clickable",
   "text": "4 Kestrel ↳ 04 kestrel.flac 3:28 3:28",
   "x": 0,
-  "y": 463,
+  "y": 431,
   "w": 411,
   "h": 76
  },
@@ -99,7 +91,7 @@
   "role": "Clickable",
   "text": "5 Low Water ↳ 05 low water.flac 4:47 4:47",
   "x": 0,
-  "y": 539,
+  "y": 507,
   "w": 411,
   "h": 76
  },
@@ -107,7 +99,7 @@
   "role": "Clickable",
   "text": "6 Paper Boats ↳ 06 paper boats.flac 3:56 3:56",
   "x": 0,
-  "y": 616,
+  "y": 583,
   "w": 411,
   "h": 76
  },
@@ -115,7 +107,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf ↳ 07 northern shelf.flac 4:20 4:20",
   "x": 0,
-  "y": 692,
+  "y": 660,
   "w": 411,
   "h": 76
  },
@@ -123,32 +115,37 @@
   "role": "Clickable",
   "text": "8 Fogbound ↳ 08 fogbound.flac 6:02 6:02",
   "x": 0,
-  "y": 768,
+  "y": 736,
   "w": 411,
   "h": 76
  },
  {
   "role": "Text",
-  "text": "track09.flac · 2:58",
+  "text": "9 Driftwood · 3:20",
   "x": 26,
-  "y": 855,
-  "w": 169,
-  "h": 31
+  "y": 822,
+  "w": 166,
+  "h": 31,
+  "touchW": 166,
+  "touchH": 27
  },
  {
   "role": "Text",
-  "text": "No track for this song",
+  "text": "No song paired",
   "x": 26,
-  "y": 886,
-  "w": 177,
-  "h": 32
+  "y": 854,
+  "w": 124,
+  "h": 32,
+  "touchW": 0,
+  "touchH": 0
  },
  {
   "role": "Button",
-  "text": "Pair Track…",
-  "x": 242,
-  "y": 862,
-  "w": 149,
+  "label": "Pair Song…: choose which of your songs this track is",
+  "text": "Pair Song…",
+  "x": 246,
+  "y": 830,
+  "w": 145,
   "h": 48
  },
  {

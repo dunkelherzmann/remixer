@@ -77,31 +77,32 @@
   "text": "Choose Picture",
   "x": 16,
   "y": 242,
-  "w": 178,
+  "w": 158,
   "h": 48
  },
  {
   "role": "Button",
   "label": "Search Cover: find this album's front cover in the Cover Art Archive",
   "text": "Search Cover",
-  "x": 202,
+  "x": 182,
   "y": 242,
-  "w": 161,
+  "w": 141,
   "h": 48
  },
  {
   "role": "Button",
+  "label": "Remove: remove the front cover from the ticked songs; nothing is written until Write Tags",
   "text": "Remove",
   "x": 16,
-  "y": 290,
-  "w": 117,
+  "y": 298,
+  "w": 97,
   "h": 48
  },
  {
   "role": "Clickable",
   "text": "Album Sets 12 songs",
   "x": 16,
-  "y": 352,
+  "y": 360,
   "w": 379,
   "h": 97
  },
@@ -109,7 +110,7 @@
   "role": "Button",
   "label": "Album choices",
   "x": 347,
-  "y": 369,
+  "y": 377,
   "w": 48,
   "h": 48
  },
@@ -117,7 +118,7 @@
   "role": "Clickable",
   "text": "Album artist Keeps each song's value",
   "x": 16,
-  "y": 457,
+  "y": 465,
   "w": 379,
   "h": 97
  },
@@ -125,7 +126,7 @@
   "role": "Button",
   "label": "Album artist choices",
   "x": 347,
-  "y": 475,
+  "y": 483,
   "w": 48,
   "h": 48
  },
@@ -133,7 +134,7 @@
   "role": "Clickable",
   "text": "Track artist Keeps each song's value",
   "x": 16,
-  "y": 563,
+  "y": 571,
   "w": 379,
   "h": 97
  },
@@ -141,7 +142,7 @@
   "role": "Button",
   "label": "Track artist choices",
   "x": 347,
-  "y": 580,
+  "y": 588,
   "w": 48,
   "h": 48
  },
@@ -149,7 +150,7 @@
   "role": "Clickable",
   "text": "Year",
   "x": 16,
-  "y": 668,
+  "y": 676,
   "w": 185,
   "h": 72
  },
@@ -157,7 +158,7 @@
   "role": "Button",
   "label": "Year choices",
   "x": 153,
-  "y": 685,
+  "y": 693,
   "w": 48,
   "h": 48
  },
@@ -165,7 +166,7 @@
   "role": "Clickable",
   "text": "Genre Removes from 12",
   "x": 209,
-  "y": 668,
+  "y": 676,
   "w": 186,
   "h": 97
  },
@@ -173,7 +174,7 @@
   "role": "Button",
   "label": "Genre choices",
   "x": 347,
-  "y": 685,
+  "y": 693,
   "w": 48,
   "h": 48
  },
@@ -181,15 +182,17 @@
   "role": "Clickable",
   "text": "Disc number",
   "x": 16,
-  "y": 773,
+  "y": 781,
   "w": 379,
-  "h": 72
+  "h": 72,
+  "touchW": 379,
+  "touchH": 68
  },
  {
   "role": "Button",
   "label": "Disc number choices",
   "x": 347,
-  "y": 791,
+  "y": 799,
   "w": 48,
   "h": 48
  },
@@ -197,33 +200,41 @@
   "role": "Clickable",
   "text": "Disc count",
   "x": 16,
-  "y": 854,
+  "y": 862,
   "w": 379,
-  "h": 72
+  "h": 72,
+  "touchW": 0,
+  "touchH": 0
  },
  {
   "role": "Button",
   "label": "Disc count choices",
   "x": 347,
-  "y": 871,
+  "y": 879,
   "w": 48,
-  "h": 48
+  "h": 48,
+  "touchW": 0,
+  "touchH": 0
  },
  {
   "role": "Clickable",
   "text": "Tracks on disc",
   "x": 16,
-  "y": 934,
+  "y": 942,
   "w": 379,
-  "h": 72
+  "h": 72,
+  "touchW": 0,
+  "touchH": 0
  },
  {
   "role": "Button",
   "label": "Tracks on disc choices",
   "x": 347,
-  "y": 951,
+  "y": 959,
   "w": 48,
-  "h": 48
+  "h": 48,
+  "touchW": 0,
+  "touchH": 0
  },
  {
   "role": "Button",

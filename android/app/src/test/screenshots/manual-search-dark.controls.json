@@ -75,15 +75,15 @@
   "role": "Text",
   "text": "23 releases · page 1 of 3",
   "x": 20,
-  "y": 306,
-  "w": 164,
+  "y": 304,
+  "w": 371,
   "h": 24
  },
  {
   "role": "Clickable",
   "text": "Tidewater Songs Mara Lind · 2019 · NO CD · Fjordlyd · FJ-112 Barcode 0701234567891 1 disc · 12 tracks",
   "x": 12,
-  "y": 340,
+  "y": 338,
   "w": 387,
   "h": 148
  },
@@ -91,7 +91,7 @@
   "role": "Clickable",
   "text": "Tidewater Songs Mara Lind · 2019 · XE Digital Media · Fjordlyd · No number No barcode 1 disc · 12 tracks",
   "x": 12,
-  "y": 496,
+  "y": 494,
   "w": 387,
   "h": 148
  },
@@ -99,7 +99,7 @@
   "role": "Clickable",
   "text": "Tidewater Songs Mara Lind · 2020 · DE 2×12\" Vinyl · Kaimauer · KM-07 Barcode 4012345678906 2 discs · 13 tracks",
   "x": 12,
-  "y": 652,
+  "y": 650,
   "w": 387,
   "h": 148
  },
@@ -107,9 +107,11 @@
   "role": "Clickable",
   "text": "Tidewater (Live) Mara Lind · 2021 · NO CD · Fjordlyd · FJ-131 Barcode 0701234567990 1 disc · 9 tracks",
   "x": 12,
-  "y": 808,
+  "y": 806,
   "w": 387,
-  "h": 148
+  "h": 148,
+  "touchW": 387,
+  "touchH": 48
  },
  {
   "role": "Button",
