@@ -73,7 +73,24 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ManualEditorDeviceTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    /**
+     * The keyboard follows the system's night mode, not the app's theme: a test named …Dark runs with it on. Set
+     * before the activity starts, since changing it later recreates the activity and its content.
+     */
+    private class Night : org.junit.rules.TestRule {
+        override fun apply(base: org.junit.runners.model.Statement, d: org.junit.runner.Description) =
+            object : org.junit.runners.model.Statement() {
+                override fun evaluate() {
+                    if (!d.methodName.endsWith("Dark")) return base.evaluate()
+                    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                    val was = device.executeShellCommand("cmd uimode night").trim().substringAfterLast(' ').ifEmpty { "no" }
+                    device.executeShellCommand("cmd uimode night yes")
+                    try { base.evaluate() } finally { device.executeShellCommand("cmd uimode night $was") }
+                }
+            }
+    }
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rules: org.junit.rules.RuleChain = org.junit.rules.RuleChain.outerRule(Night()).around(compose)
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
     private val context = instrumentation.targetContext
@@ -148,9 +165,8 @@ class ManualEditorDeviceTest {
         compose.onNodeWithText("Apply").assertIsDisplayed()
     }
 
-    /** Frame 5 as the phone draws it: track 3's Title focused, the row above the keyboard (light, dark, 1.3). */
-    @Test fun theOpenRowSitsAboveTheKeyboard() {
-        var dark by androidx.compose.runtime.mutableStateOf(false)
+    /** Frame 5 as the phone draws it: track 3's Title focused, the row above the keyboard, at font 1 then 1.3. */
+    private fun keyboard(dark: Boolean) {
         var font by androidx.compose.runtime.mutableFloatStateOf(1f)
         // The window as MainActivity sets it up: edge to edge, resized by the keyboard.
         compose.runOnUiThread {
@@ -163,13 +179,11 @@ class ManualEditorDeviceTest {
                 RemixerTheme(dark = dark) { ManualEditor(Songs(), openRow = 2) }
             }
         }
-        // The keyboard follows the system's night mode, not the app's theme: set it for the dark pictures.
-        val night = device.executeShellCommand("cmd uimode night").trim().substringAfterLast(' ')
-        try { for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f), "manual-keyboard-font130-dark" to (true to 1.3f))) {
-            dark = look.first; font = look.second
-            device.executeShellCommand("cmd uimode night " + if (dark) "yes" else "no")
-            // Tapped once, as a person would; each later look keeps the keyboard up and the row must follow.
-            if (name == "manual-keyboard") {
+        val suffix = if (dark) "-dark" else ""
+        for ((name, size) in listOf("manual-keyboard$suffix" to 1f, "manual-keyboard-font130$suffix" to 1.3f)) {
+            font = size
+            // Tapped once, as a person would; the larger text keeps the keyboard up and the row must follow.
+            if (size == 1f) {
                 compose.onNode(hasScrollToIndexAction()).performScrollToKey("warn")
                 compose.onNode(hasSetTextAction() and hasText("Title", substring = true)).performClick()
             }
@@ -179,8 +193,11 @@ class ManualEditorDeviceTest {
                 ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
             device.takeScreenshot(File(dir, "$name.png"))
             File(dir, "$name.controls.json").writeText(controls())
-        } } finally { device.executeShellCommand("cmd uimode night " + night.ifEmpty { "no" }) }
+        }
     }
+
+    @Test fun theOpenRowSitsAboveTheKeyboard() = keyboard(dark = false)
+    @Test fun theOpenRowSitsAboveTheKeyboardDark() = keyboard(dark = true)
 
     /** As the unit tests' pictures: every control and text on screen with its place and size in dp. */
     private fun controls(): String {
@@ -215,7 +232,7 @@ class ManualEditorDeviceTest {
     @Test fun searchOpenPairImportAndTakeTheCover() {
         val backend = fakeBackend()
         val job = 2uL
-        compose.setContent { RemixerTheme { ManualEditor(BackendManual(backend, job), kotlinx.coroutines.Dispatchers.IO, startView = ManualView.SEARCH) } }
+        compose.setContent { RemixerTheme { ManualEditor(BackendManual(backend, job), startView = ManualView.SEARCH) } }
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction() and hasText("Album")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasSetTextAction() and hasText("Artist")).performTextReplacement("")
         compose.onNode(hasSetTextAction() and hasText("Album")).performTextReplacement("Rumours")
