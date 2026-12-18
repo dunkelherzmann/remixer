@@ -94,6 +94,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -261,9 +268,9 @@ private fun Editor(
                         }
                     }
                     item(key = "year") {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (f in listOf(Shared.DATE, Shared.GENRE)) SharedField(f, draft, songs, resets[f] ?: 0,
-                                Modifier.weight(1f), menuFor == f) { e, reset ->
+                                Modifier.weight(1f), menuFor == f, side = 0.dp) { e, reset ->
                                 draft = draft.copy(shared = draft.shared.with(f, e))
                                 if (reset) resets = resets + (f to (resets[f] ?: 0) + 1)
                             }
@@ -271,9 +278,9 @@ private fun Editor(
                     }
                     item(key = "discs") {
                         // Three across, or under one another when large text leaves no room.
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 3) {
+                        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
                             for (f in listOf(Shared.DISC, Shared.DISC_TOTAL, Shared.TRACK_TOTAL)) SharedField(f, draft, songs,
-                                resets[f] ?: 0, Modifier.weight(1f).widthIn(min = 108.dp), menuFor == f) { e, reset ->
+                                resets[f] ?: 0, Modifier.weight(1f).widthIn(min = 108.dp), menuFor == f, side = 0.dp) { e, reset ->
                                 draft = draft.copy(shared = draft.shared.with(f, e))
                                 if (reset) resets = resets + (f to (resets[f] ?: 0) + 1)
                             }
@@ -505,8 +512,10 @@ private fun label(f: Shared): String = stringResource(when (f) {
 @Composable
 private fun SharedField(
     f: Shared, draft: ManualDraft, songs: List<ManualSong>, reset: Int, modifier: Modifier, menuOpen: Boolean,
-    onEdit: (FieldEdit, Boolean) -> Unit,
+    side: androidx.compose.ui.unit.Dp = 16.dp, onEdit: (FieldEdit, Boolean) -> Unit,
 ) {
+    var fieldWidth by remember { mutableIntStateOf(0) }
+    var focused by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val warn = Remixer.colors.warn
     val view = fieldView(draft, songs, f)
@@ -527,7 +536,7 @@ private fun SharedField(
         view.varies -> stringResource(R.string.manual_keeps_each)
         else -> null
     }
-    Box(modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 2.dp)) {
+    Box(modifier.padding(start = side, end = side, top = 6.dp, bottom = 2.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = { t -> text = t; onEdit(typedShared(view, t), false) },
@@ -535,6 +544,8 @@ private fun SharedField(
             placeholder = if (view.varies && edit is FieldEdit.Keep) {
                 { Text(stringResource(R.string.manual_varies), fontStyle = FontStyle.Italic, color = scheme.onSurfaceVariant) }
             } else null,
+            visualTransformation = if (!focused && view.varies && edit is FieldEdit.Keep)
+                Hint(stringResource(R.string.manual_varies), scheme.onSurfaceVariant) else VisualTransformation.None,
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = if (edit is FieldEdit.Set) FontWeight.Bold else FontWeight.Normal,
                 textDecoration = if (edit is FieldEdit.Remove) TextDecoration.LineThrough else null,
@@ -549,11 +560,13 @@ private fun SharedField(
             },
             supportingText = helper?.let { h -> { Text(h, color = accent ?: scheme.onSurfaceVariant, maxLines = 2) } },
             colors = colors,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onSizeChanged { fieldWidth = it.width }.onFocusChanged { focused = it.isFocused },
         )
+        val density = androidx.compose.ui.platform.LocalDensity.current
         DropdownMenu(
             expanded = menu, onDismissRequest = { menu = false },
-            modifier = Modifier.widthIn(min = 240.dp),
+            // As wide as its field, so names stay on one line and the counts form one column.
+            modifier = with(density) { Modifier.width(fieldWidth.toDp().coerceAtLeast(240.dp)) },
             containerColor = scheme.surfaceContainerLow,
             border = BorderStroke(1.dp, scheme.outlineVariant),
             shadowElevation = 6.dp,
@@ -579,7 +592,7 @@ private fun Choice(text: String, count: String?, on: Boolean, tone: androidx.com
     DropdownMenuItem(
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, Modifier.weight(1f, fill = false), fontSize = 16.sp, color = tone ?: scheme.onSurface)
+                Text(text, Modifier.weight(1f), fontSize = 16.sp, color = tone ?: scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 count?.let { Spacer(Modifier.width(16.dp)); Text(it, fontSize = 14.sp, color = scheme.onSurfaceVariant) }
             }
         },
@@ -713,6 +726,9 @@ private fun OpenRow(
             } else null,
             modifier = Modifier.fillMaxWidth().focusRequester(focusTitle),
         )
+        Spacer(Modifier.size(8.dp))
+        var discFocused by remember { mutableStateOf(false) }
+        var artistFocused by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = numberText, onValueChange = { t -> numberText = t.filter(Char::isDigit); onDraft(setNumber(draft, s, numberText)) },
@@ -723,9 +739,10 @@ private fun OpenRow(
             OutlinedTextField(
                 value = discText, onValueChange = { t -> discText = t.filter(Char::isDigit); onDraft(setDisc(draft, s, discText)) },
                 label = { Text(stringResource(R.string.manual_disc), maxLines = 1) }, singleLine = true,
-                placeholder = { Text(disc(draft.copy(rows = emptyList()), s), color = scheme.onSurfaceVariant) },
+                placeholder = { Text(disc(draft.copy(rows = emptyList()), s), color = scheme.onSurfaceVariant, fontStyle = FontStyle.Italic) },
+                visualTransformation = if (discFocused) VisualTransformation.None else Hint(disc(draft.copy(rows = emptyList()), s), scheme.onSurfaceVariant),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(0.8f),
+                modifier = Modifier.weight(0.8f).onFocusChanged { discFocused = it.isFocused },
             )
             val (own, grey) = artist(draft.copy(rows = draft.rows.map { if (it.source == s.source) it.copy(artist = keep()) else it }), s)
             OutlinedTextField(
@@ -735,9 +752,11 @@ private fun OpenRow(
                     Text(own.ifEmpty { stringResource(R.string.manual_same_as_album) }, color = scheme.onSurfaceVariant,
                         fontStyle = if (grey || own.isEmpty()) FontStyle.Italic else FontStyle.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
+                visualTransformation = if (artistFocused) VisualTransformation.None
+                    else Hint(own.ifEmpty { stringResource(R.string.manual_same_as_album) }, scheme.onSurfaceVariant, grey || own.isEmpty()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { onNext() }),
-                modifier = Modifier.weight(2f),
+                modifier = Modifier.weight(2f).onFocusChanged { artistFocused = it.isFocused },
             )
         }
     }
@@ -770,4 +789,20 @@ private fun NumberFrom(onDismiss: () -> Unit, onNumber: (Int) -> Unit) {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_cancel)) }
         },
     )
+}
+
+/**
+ * What an empty field starts from (Varies, the album's disc, Same as album), drawn in grey while it isn't focused.
+ * As the field's own text, it floats the label as the mockup's frames 3 and 5 draw it; typing replaces it.
+ */
+private data class Hint(val text: String, val color: androidx.compose.ui.graphics.Color, val italic: Boolean = true) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText =
+        if (text.isNotEmpty() || this.text.isEmpty()) TransformedText(text, OffsetMapping.Identity)
+        else TransformedText(
+            AnnotatedString(this.text, SpanStyle(color = color, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal)),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = 0
+                override fun transformedToOriginal(offset: Int) = 0
+            },
+        )
 }

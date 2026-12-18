@@ -160,6 +160,15 @@ class ManualEditorTest {
     @Test fun pictureFormDark() { open(dark = true); shot("manual-form-dark") }
     @Test fun pictureFormLargeText() { open(font = 1.3f); shot("manual-form-font130") }
     @Test fun pictureArtistMenu() { open(menuFor = Shared.ARTIST); shot("manual-artist-menu") }
+    @Test fun pictureArtistMenuLargeText() { open(font = 1.3f, menuFor = Shared.ARTIST); shot("manual-artist-menu-font130") }
+    /** The top of the track list: its header, the warning line and the first rows. */
+    private fun tracksTop(dark: Boolean = false, font: Float = 1f) {
+        open(dark = dark, font = font)
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("tracks")
+    }
+    @Test fun pictureTracksTop() { tracksTop(); shot("manual-tracks-top") }
+    @Test fun pictureTracksTopDark() { tracksTop(dark = true); shot("manual-tracks-top-dark") }
+    @Test fun pictureTracksTopLargeText() { tracksTop(font = 1.3f); shot("manual-tracks-top-font130") }
     @Test fun pictureArtistMenuDark() { open(dark = true, menuFor = Shared.ARTIST); shot("manual-artist-menu-dark") }
     /** Track 9 open, scrolled to: the form's 8 items, the warning line, then rows 0-7. */
     private fun openRowNine(dark: Boolean = false, font: Float = 1f) {

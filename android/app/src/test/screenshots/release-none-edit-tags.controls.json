@@ -140,10 +140,10 @@
  },
  {
   "role": "Text",
-  "text": "No release found: correct the artist or album above",
-  "x": 24,
+  "text": "No release found: correct the artist or album above, or tag the songs yourself.",
+  "x": 58,
   "y": 286,
-  "w": 363,
+  "w": 329,
   "h": 48
  },
  {

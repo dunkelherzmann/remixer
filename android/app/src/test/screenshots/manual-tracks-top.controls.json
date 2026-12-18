@@ -1,0 +1,156 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 4,
+  "w": 87,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 28,
+  "w": 186,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 12",
+  "x": 20,
+  "y": 84,
+  "w": 231,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 251,
+  "y": 72,
+  "w": 144,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "No. 5 is used twice · track 9 has no title",
+  "x": 54,
+  "y": 138,
+  "w": 267,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Salt Road 01 salt road.flac 3:42",
+  "x": 0,
+  "y": 174,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Harbour Lights 02 harbour lights.flac 4:05",
+  "x": 0,
+  "y": 238,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "3 The Long Shoal track03.flac 5:11",
+  "x": 0,
+  "y": 302,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "4 Kestrel 04 kestrel.flac 3:28",
+  "x": 0,
+  "y": 366,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water 05 low water.flac 4:47",
+  "x": 0,
+  "y": 430,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Paper Boats 06 paper boats.flac 3:56",
+  "x": 0,
+  "y": 494,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
+  "x": 0,
+  "y": 558,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound 08 fogbound.flac 6:02",
+  "x": 0,
+  "y": 622,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "9 Title missing track09.flac 2:58",
+  "x": 0,
+  "y": 686,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "10 Weatherglass 10 weatherglass.flac 4:11",
+  "x": 0,
+  "y": 750,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "11 Tern 11 tern.flac 3:19",
+  "x": 0,
+  "y": 814,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: drop the changes made since Edit Tags opened",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: keep these changes in the job; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

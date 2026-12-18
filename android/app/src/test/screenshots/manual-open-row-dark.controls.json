@@ -27,7 +27,7 @@
   "role": "Clickable",
   "text": "3 The Long Shoal track03.flac 5:11",
   "x": 0,
-  "y": 31,
+  "y": 23,
   "w": 411,
   "h": 64
  },
@@ -35,7 +35,7 @@
   "role": "Clickable",
   "text": "4 Kestrel 04 kestrel.flac 3:28",
   "x": 0,
-  "y": 95,
+  "y": 87,
   "w": 411,
   "h": 64
  },
@@ -43,7 +43,7 @@
   "role": "Clickable",
   "text": "5 Low Water 05 low water.flac 4:47",
   "x": 0,
-  "y": 159,
+  "y": 151,
   "w": 411,
   "h": 64
  },
@@ -51,7 +51,7 @@
   "role": "Clickable",
   "text": "5 Paper Boats 06 paper boats.flac 3:56",
   "x": 0,
-  "y": 223,
+  "y": 215,
   "w": 411,
   "h": 64
  },
@@ -59,7 +59,7 @@
   "role": "Clickable",
   "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
   "x": 0,
-  "y": 287,
+  "y": 279,
   "w": 411,
   "h": 64
  },
@@ -67,7 +67,7 @@
   "role": "Clickable",
   "text": "8 Fogbound 08 fogbound.flac 6:02",
   "x": 0,
-  "y": 351,
+  "y": 343,
   "w": 411,
   "h": 64
  },
@@ -75,7 +75,7 @@
   "role": "Text",
   "text": "track09.flac · 2:58",
   "x": 20,
-  "y": 435,
+  "y": 427,
   "w": 271,
   "h": 24
  },
@@ -83,7 +83,7 @@
   "role": "Button",
   "label": "Move Up",
   "x": 291,
-  "y": 423,
+  "y": 415,
   "w": 48,
   "h": 48
  },
@@ -91,7 +91,7 @@
   "role": "Button",
   "label": "Move Down",
   "x": 347,
-  "y": 423,
+  "y": 415,
   "w": 48,
   "h": 48
  },
@@ -99,7 +99,7 @@
   "role": "Clickable",
   "text": "Title",
   "x": 20,
-  "y": 477,
+  "y": 469,
   "w": 375,
   "h": 84
  },
@@ -107,7 +107,7 @@
   "role": "Clickable",
   "text": "Title missing · from file name: “track09”",
   "x": 36,
-  "y": 545,
+  "y": 537,
   "w": 228,
   "h": 16
  },

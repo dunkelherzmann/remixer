@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -469,6 +470,7 @@ private fun ReleaseList(
             Spacer(Modifier.height(18.dp))
             val line = when {
                 searching -> stringResource(R.string.release_searching)
+                v.candidates.isEmpty() && onEditTags != null -> stringResource(R.string.release_none_or_tag)
                 v.candidates.isEmpty() -> stringResource(R.string.release_none)
                 v.pickedReleaseId == null && v.candidates.size > 1 -> stringResource(R.string.release_pick_one)
                 else -> pluralStringResource(R.plurals.release_count, v.candidates.size, v.candidates.size)
@@ -477,6 +479,9 @@ private fun ReleaseList(
                 if (searching) {
                     // A still icon, not a spinner: the pictures must draw the same on every machine.
                     Icon(Icons.Filled.Sync, null, Modifier.size(18.dp), tint = scheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                } else if (v.candidates.isEmpty() && onEditTags != null) {
+                    Icon(Icons.Outlined.WarningAmber, null, Modifier.size(24.dp), tint = Remixer.colors.warn)
                     Spacer(Modifier.width(10.dp))
                 }
                 Text(line, fontSize = 15.sp, color = scheme.onSurfaceVariant)

@@ -556,6 +556,7 @@ class ReleasePickerTest {
     @Test fun pictureNone() { none(); open(); shot("release-none") }
     @Test fun pictureNoneDark() { none(); open(dark = true); shot("release-none-dark") }
     @Test fun pictureNoneEditTags() { none(); open(onEditTags = {}); shot("release-none-edit-tags") }
+    @Test fun pictureNoneEditTagsLargeText() { none(); open(font = 1.3f, onEditTags = {}); shot("release-none-edit-tags-font130") }
     @Test fun pictureNoneEditTagsDark() { none(); open(dark = true, onEditTags = {}); shot("release-none-edit-tags-dark") }
     @Test fun pictureSearching() { list(); open(browseFor = 0, searching = true); shot("release-searching") }
     @Test fun pictureSearchingDark() { list(); open(dark = true, browseFor = 0, searching = true); shot("release-searching-dark") }

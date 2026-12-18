@@ -141,13 +141,13 @@
   "text": "Year",
   "x": 16,
   "y": 620,
-  "w": 167,
+  "w": 185,
   "h": 72
  },
  {
   "role": "Button",
   "label": "Year choices",
-  "x": 135,
+  "x": 153,
   "y": 637,
   "w": 48,
   "h": 48
@@ -155,9 +155,9 @@
  {
   "role": "Clickable",
   "text": "Genre Removes from 12",
-  "x": 227,
+  "x": 209,
   "y": 620,
-  "w": 168,
+  "w": 186,
   "h": 97
  },
  {

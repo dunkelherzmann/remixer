@@ -39,7 +39,7 @@ data class RemixerColors(
 )
 
 val LightRemixer = RemixerColors(
-    link = Color(0xFF1E88E5), warn = Color(0xFFB06400), warnBackground = Color(0xFFFCEFDC), ok = Color(0xFF34A853),
+    link = Color(0xFF1E88E5), warn = Color(0xFFA05A00), warnBackground = Color(0xFFFCEFDC), ok = Color(0xFF34A853),
     faint = Color(0xFF9AA0A6), off = Color(0xFFBDC1C6), wave = Color(0xFFA9B0B8), waveSelected = Color(0xFF5A9FE8),
     band = Color(0xFFE3F2FD), snackbarAction = Color(0xFF8AB4F8),
 )

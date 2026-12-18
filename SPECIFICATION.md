@@ -305,6 +305,11 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    written; **Split and Write Tags** for a long file (nothing is written before it), **Write Tags** for tracks. While a
    split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
    first, Check Split Point beside it).
+   **Edit Tags** (§7, tags entered by hand) is a full screen with ←. It opens from Import (a long press checks a song,
+   taps check more, and the bar offers Edit Tags; ✕ brings Start back), from the Release step when no release is
+   found, and from the job's ⋮. The album fields come first, each at Keep, typed or Removed, with ▾ listing the songs'
+   values. Then the tracks, one row open at a time; the keyboard's Next goes to the next title. Every change is kept
+   as it is made. Apply and ← keep it; Cancel puts back the draft as it was when the screen opened.
 5. **Queue** (named so it isn't confused with Batch, the third way to add): groups (§6) as cards with their state (§8), what
    waits for the user first; a tap opens the job; Pause All and Resume All in its top bar.
    On desktop, select individual rows or use **Select all** and **Deselect all** across the whole queue.

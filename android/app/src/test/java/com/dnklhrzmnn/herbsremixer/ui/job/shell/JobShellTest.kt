@@ -387,6 +387,11 @@ class JobShellTest {
         compose.onNodeWithText("Resume This Job").assertExists()
         shot("job-menu-paused")
     }
+
+    @Test fun pausedMenuDark() {
+        open(RUMOURS.copy(paused = true), true); menu()
+        shot("job-menu-paused-dark")
+    }
     @Test fun cancelQuestionPictureDark() = cancelPicture(true, "job-cancel-dark")
 
     @Test fun tracklistSheetActions() {
