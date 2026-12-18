@@ -1,0 +1,4 @@
+- [x] 2026-12-18 (Linux, macOS, Windows): **While a task starts, the window goes blank apart from a spinner.** *Found in testing* (MT4's design check): starting Edit Tags… from Import's bar ("Starting Edit Tags…") or starting jobs ("Starting jobs…") replaces the whole window with a spinner and its label at the top left, and the toolbar, ☰, 📌, sidebar and status bar disappear until the task returns. The window should keep its frame and show the spinner in the main area, or on the button that started the task.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows

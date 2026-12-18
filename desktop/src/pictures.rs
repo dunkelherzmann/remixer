@@ -13,6 +13,8 @@ struct Tour {
     hover: Option<egui::Pos2>,
     /// Where the next frame clicks, to open a menu for its picture.
     click: Option<egui::Pos2>,
+    /// Keeps a busy picture's operation running.
+    busy: Option<std::sync::mpsc::Sender<ResultPage>>,
 }
 pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&dir)?;
@@ -49,6 +51,7 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
                 frame: 0,
                 hover: None,
                 click: None,
+                busy: None,
             }))
         }),
     )?;
@@ -78,8 +81,18 @@ impl eframe::App for Tour {
         }
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        let songs = (1..=9)
+            .find(|id| {
+                self.app
+                    .backend
+                    .job(*id)
+                    .is_ok_and(|j| j.kind == hrx_core::model::JobKind::TagTracks)
+            })
+            .expect("a job of songs");
         let screens = [
             ("import", Page::Import, None),
+            ("import-together", Page::Import, None),
+            ("import-together-busy", Page::Import, None),
             ("import-partial", Page::Import, None),
             ("import-empty", Page::Import, None),
             ("queue", Page::Queue, None),
@@ -97,6 +110,19 @@ impl eframe::App for Tour {
             ("release-album", Page::Job(2), Some(Step::Release)),
             ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
+            ("edit-tags", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-open", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-menu", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-hover", Page::Job(songs), Some(Step::Release)),
+            (
+                "edit-tags-hints-hover",
+                Page::Job(songs),
+                Some(Step::Release),
+            ),
+            ("edit-tags-number", Page::Job(songs), Some(Step::Release)),
+            ("edit-tags-job", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -135,7 +161,31 @@ impl eframe::App for Tour {
                 self.app.backend = hrx_ffi::api::fake_backend();
             } else if name == "import-empty" {
                 self.app.backend.clear_added();
+            } else if name.starts_with("import-together") {
+                // Only the songs stay checked, so the bar offers to keep them together.
+                use hrx_core::model::AddedWhat;
+                for item in self.app.backend.added() {
+                    if !matches!(
+                        item.what,
+                        AddedWhat::Tracks { .. } | AddedWhat::Batch { long_files: 0, .. }
+                    ) {
+                        self.app.excluded.extend(item.files.iter().map(|f| f.id));
+                    }
+                }
             }
+            if name == "import-together-busy" {
+                let (tx, rx) = std::sync::mpsc::channel();
+                self.busy = Some(tx);
+                self.app.running = Some(rx);
+                self.app.message = "Starting Edit Tags…".into();
+            } else if self.busy.take().is_some() {
+                self.app.running = None;
+                self.app.message.clear();
+            }
+            self.app.job.edit_tags_picture(
+                self.app.backend.as_ref(),
+                name.starts_with("edit-tags").then_some((songs, name)),
+            );
             self.app.pending = None;
             self.app.selection = Default::default();
             if matches!(name, "queue-selected" | "queue-confirm") {
@@ -185,12 +235,23 @@ impl eframe::App for Tour {
         self.hover = match name {
             "manual-hover" => field("manual-end"),
             "about-hover" => field("about-licences"),
+            "edit-tags-hover" => field("edit-tags-file"),
+            "edit-tags-hints-hover" => field("edit-tags-hints"),
             _ => None,
         }
         .map(|(_, rect)| rect.center());
         // Other Releases… opens with a click a frame after the screen has drawn its button.
-        if name == "release-menu" && self.frame == i as u32 * 4 + 1 {
-            self.click = field("other-releases").map(|(_, rect)| rect.center());
+        // So do a field's ▾ list in Edit Tags… and the Job menu.
+        if self.frame == i as u32 * 4 + 1 {
+            let menu = match name {
+                "release-menu" => field("other-releases"),
+                "edit-tags-menu" => field("edit-tags-artist-menu"),
+                "edit-tags-job" => field("job-menu"),
+                _ => None,
+            };
+            if let Some((_, rect)) = menu {
+                self.click = Some(rect.center());
+            }
         }
         if name == "settings-focus" {
             if let Some((id, _)) = field("output-folder") {

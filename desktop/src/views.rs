@@ -159,22 +159,35 @@ impl eframe::App for App {
                 self.pending = Some(Action::Quit)
             }
         }
+        let main_frame =
+            egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(16, 10));
         if self.running.is_some() {
-            egui::CentralPanel::default().show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.label(&self.message);
-                });
-                original::show(ui);
+            // The window keeps its toolbar, sidebar and status bar, which take no clicks, and the
+            // task's spinner takes the main area.
+            let mut main = ui.max_rect();
+            ui.scope(|ui| {
+                // Kept opaque and at full contrast: only the spinner says the window is busy.
+                ui.visuals_mut().disabled_alpha = 1.;
+                ui.disable();
+                self.navigation(ui);
+                main = ui.available_rect_before_wrap();
+            });
+            ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
+                egui::CentralPanel::default()
+                    .frame(main_frame)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(&self.message);
+                        });
+                        original::show(ui);
+                    });
             });
             return;
         }
         self.navigation(ui);
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::central_panel(ui.style())
-                    .inner_margin(egui::Margin::symmetric(16, 10)),
-            )
+            .frame(main_frame)
             .show(ui, |ui| {
                 if self.running.is_some() {
                     return;
@@ -698,6 +711,8 @@ impl App {
         self.search_option(ui);
         let count = items.len();
         let duration: u64 = items.iter().map(|i| i.length_ms).sum();
+        // Checked songs can be kept together as one album and tagged by hand; a long file is started on its own.
+        let together = together(&items, &self.excluded);
         headings(
             ui,
             &[
@@ -711,7 +726,9 @@ impl App {
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt("recordings")
-            .max_height((ui.available_height() - 64.).max(128.))
+            .max_height(
+                (ui.available_height() - 64. - if together.is_some() { 52. } else { 0. }).max(128.),
+            )
             .show(ui, |ui| -> Result<(), BackendError> {
                 for item in items {
                     use hrx_core::model::AddedWhat;
@@ -808,24 +825,66 @@ impl App {
                 Ok(())
             })
             .inner?;
+        if let Some(files) = together {
+            egui::Frame::new()
+                .fill(ui.visuals().extreme_bg_color)
+                .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+                .corner_radius(8.)
+                .inner_margin(egui::Margin::symmetric(14, 8))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "{}, kept together as one album:",
+                                together_label(files.len())
+                            ))
+                            .strong(),
+                        );
+                        if ui
+                            .add(egui::Button::new("Edit Tags…").min_size(egui::vec2(104., 28.)))
+                            .on_hover_text("Keep the checked songs together as one album and tag them yourself")
+                            .clicked()
+                        {
+                            self.run("Starting Edit Tags…", move |b| {
+                                let id = b.start_together(files).map_err(err)?;
+                                Ok((Page::Job(id), String::new()))
+                            });
+                        } else if ui
+                            .button("Clear Selection")
+                            .on_hover_text("Uncheck them; Start then groups every file automatically")
+                            .clicked()
+                        {
+                            self.excluded.extend(files.iter().copied());
+                        }
+                    });
+                });
+        }
         ui.separator();
         ui.horizontal(|ui| {
             ui.label(format!(
-                "{count} {}   ·   {} total   ·   {} selected",
+                "{count} {}   ·   {} total   ·   {}",
                 if count == 1 { "item" } else { "items" },
                 time(duration),
-                ids.len() - self.excluded.len()
+                match ids.len() - self.excluded.len() {
+                    0 => "none checked, all analyzed".to_owned(),
+                    n => format!("{n} selected"),
+                }
             ));
             right(ui, |ui| {
                 if ui
-                    .add_enabled_ui(ids.len() > self.excluded.len(), |ui| {
-                        primary(ui, "Next: analyze")
-                    })
+                    .add_enabled_ui(!ids.is_empty(), |ui| primary(ui, "Next: analyze"))
                     .inner
-                    .on_hover_text("Analyze selected files before reviewing and writing")
+                    .on_hover_text(if ids.len() > self.excluded.len() {
+                        "Analyze selected files before reviewing and writing"
+                    } else {
+                        "Nothing is checked: analyze every file, grouped automatically"
+                    })
                     .clicked()
                 {
-                    let selected = ids.difference(&self.excluded).copied().collect();
+                    let mut selected: Vec<u64> = ids.difference(&self.excluded).copied().collect();
+                    if selected.is_empty() {
+                        selected = ids.iter().copied().collect();
+                    }
                     self.run("Starting jobs…", move |b| {
                         let jobs = b.start_selected(selected).map_err(err)?;
                         if let [id] = jobs.as_slice() {
@@ -872,6 +931,41 @@ impl App {
         });
     }
 }
+/// The checked files Edit Tags… keeps together as one album, when every checked item holds songs.
+fn together(
+    items: &[hrx_core::model::AddedItem],
+    excluded: &std::collections::BTreeSet<u64>,
+) -> Option<Vec<u64>> {
+    use hrx_core::model::AddedWhat;
+    let mut files = Vec::new();
+    for item in items {
+        let checked: Vec<u64> = item
+            .files
+            .iter()
+            .map(|f| f.id)
+            .filter(|id| !excluded.contains(id))
+            .collect();
+        if checked.is_empty() {
+            continue;
+        }
+        match item.what {
+            AddedWhat::Tracks { .. } | AddedWhat::Batch { long_files: 0, .. } => {
+                files.extend(checked)
+            }
+            _ => return None,
+        }
+    }
+    (!files.is_empty()).then_some(files)
+}
+
+fn together_label(n: usize) -> String {
+    if n == 1 {
+        "1 checked song".into()
+    } else {
+        format!("{n} checked songs")
+    }
+}
+
 /// What a batch import holds, in the Import table.
 pub(super) fn batch_label(tracks: u32, long_files: u32) -> String {
     format!("{}, {long_files} long", quantity(tracks, "song", "songs"))
@@ -918,6 +1012,33 @@ pub(super) fn state(s: &JobState) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_songs_are_kept_together_but_never_a_long_file() {
+        use hrx_core::model::AddedWhat;
+        let items = hrx_ffi::api::fake_backend().added();
+        let ids = |keep: &dyn Fn(&AddedWhat) -> bool| -> std::collections::BTreeSet<u64> {
+            items
+                .iter()
+                .filter(|i| !keep(&i.what))
+                .flat_map(|i| i.files.iter().map(|f| f.id))
+                .collect()
+        };
+        let songs = |w: &AddedWhat| matches!(w, AddedWhat::Tracks { .. });
+        let excluded = ids(&songs);
+        let kept = together(&items, &excluded).expect("the sample has songs");
+        assert!(!kept.is_empty() && kept.iter().all(|id| !excluded.contains(id)));
+        assert_eq!(together_label(1), "1 checked song");
+        assert_eq!(together_label(12), "12 checked songs");
+        // A checked long file means no bar: it is started on its own.
+        assert_eq!(together(&items, &ids(&|_| true)), None, "nothing checked");
+        if items
+            .iter()
+            .any(|i| matches!(i.what, AddedWhat::LongFile | AddedWhat::Sides { .. }))
+        {
+            assert_eq!(together(&items, &Default::default()), None);
+        }
+    }
 
     #[test]
     fn the_first_row_starts_below_the_heading_band() {
@@ -1198,9 +1319,6 @@ fn licences(ui: &mut Ui) {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
                 ui.spacing_mut().item_spacing.y = 0.;
-                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.35 keeps even the
-                // descenders' tips above 4.5:1.
-                ui.spacing_mut().scroll.fade.strength = 0.35;
                 let lines = licence_rows(
                     ui,
                     ui.available_width() - ui.spacing().scroll.allocated_width(),
@@ -1564,5 +1682,44 @@ mod licence_tests {
                     .collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn clear_selection_unchecks_the_songs_and_start_then_takes_every_file() {
+        use hrx_core::model::AddedWhat;
+        let backend = hrx_ffi::api::fake_backend();
+        let items = backend.added();
+        let mut app = crate::App::new(backend.clone());
+        app.excluded = items
+            .iter()
+            .filter(|i| !matches!(i.what, AddedWhat::Tracks { .. }))
+            .flat_map(|i| i.files.iter().map(|f| f.id))
+            .collect();
+        let ctx = egui::Context::default();
+        assert!(crate::ui_test::click(&ctx, "Clear Selection", |ui| {
+            app.import(ui).unwrap();
+        }));
+        let all: std::collections::BTreeSet<u64> = items
+            .iter()
+            .flat_map(|i| i.files.iter().map(|f| f.id))
+            .collect();
+        assert_eq!(app.excluded, all, "every song is unchecked");
+        let output = crate::ui_test::frame(&ctx, vec![], &mut |ui| app.import(ui).unwrap());
+        assert!(
+            crate::ui_test::find(&output, "Clear Selection").is_none(),
+            "the bar goes"
+        );
+        assert!(crate::ui_test::click(&ctx, "Next: analyze", |ui| {
+            app.import(ui).unwrap();
+        }));
+        for _ in 0..200 {
+            app.poll();
+            if app.running.is_none() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(app.running.is_none());
+        assert!(backend.added().is_empty(), "Start took every file");
     }
 }

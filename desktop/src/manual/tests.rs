@@ -1,0 +1,472 @@
+use super::*;
+use crate::job::JobView;
+use crate::ui_test::{click, find, frame};
+use hrx_core::model::Step;
+
+/// The fake backend's first job of songs (not a recording).
+fn songs_job(b: &dyn Backend) -> u64 {
+    (1..=9)
+        .find(|id| {
+            b.job(*id)
+                .is_ok_and(|j| j.kind == hrx_core::model::JobKind::TagTracks)
+        })
+        .expect("a job of songs")
+}
+
+fn job_view(step: Step) -> JobView {
+    JobView {
+        step: Some(step),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn edit_tags_opens_from_find_album_and_apply_keeps_the_draft_for_review() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut view = job_view(Step::Release);
+    let ctx = egui::Context::default();
+    assert!(click(&ctx, "Edit Tags…", |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    }));
+    let editor = view.edit_tags.as_mut().expect("Edit Tags… opens");
+    assert!(!editor.values.songs.is_empty());
+    editor.draft.shared.album = FieldEdit::Set("Tidewater Songs".into());
+    let output = frame(&ctx, vec![], &mut |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    });
+    assert!(find(&output, "▾  Album details").is_some());
+    let n = backend.manual_values(id).unwrap().songs.len();
+    assert!(find(&output, &format!("Sets {}", model::songs(n))).is_some());
+    // Each change is kept with the job as it is made.
+    assert_eq!(
+        backend.job(id).unwrap().manual.unwrap().shared.album,
+        FieldEdit::Set("Tidewater Songs".into())
+    );
+    assert!(click(&ctx, "Apply", |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    }));
+    assert!(view.edit_tags.is_none());
+    assert_eq!(view.step, Some(Step::Tags));
+    let output = frame(&ctx, vec![], &mut |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    });
+    assert!(
+        find(&output, "Choose an album before writing tags.").is_none(),
+        "a job tagged by hand needs no album"
+    );
+    assert!(find(&output, "Write Tags").is_some());
+}
+
+#[test]
+fn cancel_puts_back_the_draft_as_it_was_when_edit_tags_opened() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut first = ManualDraft::default();
+    first.shared.genre = FieldEdit::Remove;
+    backend.start_manual(id, vec![]).unwrap();
+    backend.set_manual(id, first.clone()).unwrap();
+    let mut view = job_view(Step::Release);
+    view.edit_tags = Some(Editor::open(backend.as_ref(), id).unwrap());
+    let ctx = egui::Context::default();
+    view.edit_tags.as_mut().unwrap().draft.shared.album = FieldEdit::Set("Typo".into());
+    frame(&ctx, vec![], &mut |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    });
+    assert_eq!(
+        backend.job(id).unwrap().manual.unwrap().shared.album,
+        FieldEdit::Set("Typo".into())
+    );
+    assert!(click(&ctx, "Cancel", |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    }));
+    assert!(view.edit_tags.is_none());
+    assert_eq!(backend.job(id).unwrap().manual.unwrap(), first);
+}
+
+#[test]
+fn a_job_tagged_by_hand_opens_in_edit_tags_and_can_go_back_to_finding_its_album() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    backend.start_manual(id, vec![]).unwrap();
+    let mut view = JobView::default();
+    let ctx = egui::Context::default();
+    frame(&ctx, vec![], &mut |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    });
+    assert!(
+        view.edit_tags.is_some(),
+        "the draft opens where it was left"
+    );
+    assert!(click(&ctx, "Job", |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    }));
+    assert!(click(&ctx, "Find album automatically", |ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    }));
+    assert!(backend.job(id).unwrap().manual.is_none());
+    assert!(view.edit_tags.is_none());
+    assert_eq!(view.step, Some(Step::Release));
+}
+
+#[test]
+fn a_picked_picture_becomes_the_cover_and_a_bad_one_leaves_it() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    let dir = std::env::temp_dir().join(format!("hrx-edit-tags-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let missing = dir.join("missing.png");
+    editor.pick(backend.as_ref(), &missing);
+    assert_eq!(editor.draft.cover, CoverEdit::Keep);
+    assert!(editor
+        .message
+        .as_deref()
+        .unwrap()
+        .ends_with("The cover is kept as it was."));
+    let png = dir.join("cover.png");
+    image::RgbaImage::new(4, 4).save(&png).unwrap();
+    editor.pick(backend.as_ref(), &png);
+    assert_eq!(editor.draft.cover, CoverEdit::Picked);
+    assert_eq!(
+        backend.job(id).unwrap().manual.unwrap().cover,
+        CoverEdit::Picked
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn album_details_fold_to_their_heading_and_unfold_again() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut view = job_view(Step::Release);
+    view.edit_tags = Some(Editor::open(backend.as_ref(), id).unwrap());
+    let ctx = egui::Context::default();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, backend.as_ref(), None, id).unwrap();
+    };
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(
+        find(&output, "Album artist").is_some(),
+        "unfolded where there is room"
+    );
+    assert!(click(&ctx, "▾  Album details", &mut draw));
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(find(&output, "Album artist").is_none());
+    assert!(find(&output, "Title").is_some(), "the songs stay");
+    assert!(click(&ctx, "▸  Album details", &mut draw));
+    let output = frame(&ctx, vec![], &mut draw);
+    assert!(find(&output, "Album artist").is_some());
+}
+
+#[test]
+fn the_open_form_and_the_footer_stay_inside_a_narrow_window() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for width in [1000., 760., 560.] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let output = frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(width, 640.), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        });
+        let mut names: Vec<&str> = model::Shared::ALL.iter().map(|f| f.label()).collect();
+        names.extend(["Apply", "Cancel", "Length", "Choose Picture…"]);
+        for name in names {
+            let right = output
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text() == name => {
+                        Some(t.visual_bounding_rect().max.x)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{name} is drawn at {width}"));
+            assert!(right <= width + 0.5, "{name} ends at {right}, past {width}");
+        }
+    }
+}
+
+#[test]
+fn rows_lengths_and_apply_end_at_the_headers_right_edge() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    // At 400 points high the rows scroll, so the scroll bar takes its width.
+    for (width, height, open) in [
+        (1000., 640., true),
+        (1000., 400., true),
+        (1000., 640., false),
+        (720., 400., false),
+    ] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(open);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            ui.allocate_ui(egui::vec2(width, height), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        };
+        frame(&ctx, vec![], &mut draw);
+        let output = frame(&ctx, vec![], &mut draw);
+        let right = |pred: &dyn Fn(&str) -> bool| {
+            output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if pred(t.galley.text()) => {
+                        Some(t.visual_bounding_rect().max.x)
+                    }
+                    _ => None,
+                })
+                .fold(f32::MIN, f32::max)
+        };
+        // Number from…'s text ends 8 points inside its button; a digit's glyph may overhang its cell by a point.
+        let edge = right(&|t| t == "Number from…") + 8.;
+        let length = right(&|t| t == "Length");
+        let values = right(&|t| t.len() <= 5 && t.contains(':'));
+        // Apply's text is centred in a button 125 points wide.
+        let apply = find(&output, "Apply").map_or(0., |c| c.x + 62.5);
+        assert!(values > 0. && apply > 0., "drawn at {width}");
+        for (name, x) in [("Length", length), ("lengths", values), ("Apply", apply)] {
+            assert!(
+                x <= width + 1.5 && (x - edge).abs() <= 9.,
+                "{name} ends at {x}, Number from… at {edge} ({width}, open {open})"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let rows_under = |height: f32, opened: Option<bool>| {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = opened;
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for _ in 0..4 {
+            frame(&ctx, vec![], &mut |ui| {
+                ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                    editor.show(ui, backend.as_ref()).unwrap();
+                });
+            });
+        }
+        let output = frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        });
+        let apply = find(&output, "Apply").expect("Apply is drawn");
+        assert!(
+            apply.y + 14. <= height + 0.5,
+            "Apply at {} in {height}",
+            apply.y
+        );
+        let open = editor.album_open.unwrap_or(!editor.fit.too_short);
+        let row = editor.fit.row;
+        (open, editor.fit.cap, row)
+    };
+    let (open, cap, row) = rows_under(640., None);
+    assert!(
+        open && cap.is_none() && row > 20.,
+        "room for the form and three rows"
+    );
+    // The first view and opening by hand take the same test: whole rows of fields above three song rows.
+    for opened in [None, Some(true)] {
+        let (open, cap, _) = rows_under(400., opened);
+        assert!(
+            open && cap.is_some(),
+            "{opened:?}: they scroll in less height"
+        );
+    }
+    let (open, _, _) = rows_under(300., None);
+    assert!(
+        !open,
+        "too short for one row of fields: the details open folded"
+    );
+}
+
+#[test]
+fn the_heading_keeps_queue_title_and_job_on_one_row_with_edit_tags_open() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for open in [false, true] {
+        let mut view = job_view(Step::Release);
+        if open {
+            view.edit_tags = Some(Editor::open(backend.as_ref(), id).unwrap());
+        }
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            ui.allocate_ui(egui::vec2(800., 600.), |ui| {
+                view.show(ui, backend.as_ref(), None, id).unwrap();
+            });
+        };
+        frame(&ctx, vec![], &mut draw);
+        let output = frame(&ctx, vec![], &mut draw);
+        let queue = find(&output, "‹  Queue").expect("Queue is drawn");
+        let job = find(&output, "Job").expect("Job is drawn");
+        assert!(
+            (queue.y - job.y).abs() < 4.,
+            "Edit Tags open {open}: Queue at {queue:?}, Job at {job:?}"
+        );
+    }
+}
+
+#[test]
+fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut capped = 0;
+    for (width, height) in [
+        (1000., 560.),
+        (1000., 470.),
+        (1000., 430.),
+        (1000., 400.),
+        (720., 470.),
+        (560., 300.),
+    ] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for _ in 0..6 {
+            frame(&ctx, vec![], &mut |ui| {
+                ui.allocate_ui(egui::vec2(width, height), |ui| {
+                    editor.show(ui, backend.as_ref()).unwrap();
+                });
+            });
+        }
+        let fit = &editor.fit;
+        match (editor.album_open, fit.cap) {
+            (Some(true), Some(cap)) => {
+                capped += 1;
+                assert!(
+                    fit.stops.iter().any(|s| (s - cap).abs() < 0.5),
+                    "{width}x{height}: cap {cap} not at a row's end {:?}",
+                    fit.stops
+                );
+            }
+            (Some(true), None) => {}
+            (Some(false), _) => assert!(fit.no_room, "{width}x{height}: folded without saying why"),
+            other => panic!("{width}x{height}: {other:?}"),
+        }
+    }
+    assert!(capped > 0, "some size caps the details");
+}
+
+#[test]
+fn file_names_show_whole_in_a_full_or_compact_window() {
+    // 728 is the editor's width in the compact window (760 wide, no sidebar).
+    for width in [820., 728.] {
+        file_names_show_whole_at(width);
+    }
+}
+
+#[test]
+fn a_shortfall_is_taken_from_artist_first_then_title_and_file_alike() {
+    let (t, a, f) = share(500., 200., 100., 150.);
+    assert!((t + a + f - 500.).abs() < 0.01 && t >= 200. && a >= 100. && f >= 150.);
+    let (t, a, f) = share(480., 202., 120., 200.);
+    assert_eq!((t, f), (202., 200.));
+    assert!((a - 78.).abs() < 0.01);
+    let (t, a, f) = share(400., 202., 120., 200.);
+    assert!((a - 56.).abs() < 0.01 && (t / f - 202. / 200.).abs() < 0.001);
+}
+
+fn file_names_show_whole_at(width: f32) {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    editor.album_open = Some(false);
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    let mut output = None;
+    for _ in 0..3 {
+        output = Some(frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(width, 640.), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        }));
+    }
+    let output = output.unwrap();
+    let mut seen = 0;
+    for song in &editor.values.songs {
+        let Some(galley) = output.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text() == song.file_name => Some(t.galley.clone()),
+            _ => None,
+        }) else {
+            continue;
+        };
+        seen += 1;
+        assert!(!galley.elided, "{} is cut short at {width}", song.file_name);
+    }
+    assert!(seen >= 3, "file names drawn");
+}
+
+#[test]
+fn a_file_name_shows_its_hover_text() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    editor.album_open = Some(false);
+    let name = editor.values.songs[editor.order[2]].file_name.clone();
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.);
+    let mut draw = |ui: &mut Ui| {
+        ui.allocate_ui(egui::vec2(820., 640.), |ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        });
+    };
+    let at = find(&frame(&ctx, vec![], &mut draw), &name).expect("the file name is drawn");
+    let mut drawn = 0;
+    for _ in 0..4 {
+        let output = frame(&ctx, vec![egui::Event::PointerMoved(at)], &mut draw);
+        drawn = output
+            .shapes
+            .iter()
+            .filter(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == name))
+            .count();
+    }
+    assert_eq!(drawn, 2, "{name} and its hover text");
+}
+
+#[test]
+fn the_details_measure_again_when_a_message_line_goes() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut changed = 0;
+    for height in [380., 400., 420., 440., 460.] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let settle = |editor: &mut Editor| {
+            for _ in 0..6 {
+                frame(&ctx, vec![], &mut |ui| {
+                    ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                        editor.show(ui, backend.as_ref()).unwrap();
+                    });
+                });
+            }
+            (editor.fit.cap, editor.fit.too_short)
+        };
+        let before = settle(&mut editor);
+        editor.message = Some("The picture is over 20 MB.".into());
+        let with_message = settle(&mut editor);
+        editor.message = None;
+        assert_eq!(
+            settle(&mut editor),
+            before,
+            "{height}: with a message {with_message:?}"
+        );
+        changed += usize::from(with_message != before);
+    }
+    assert!(changed > 0, "a message line takes room at some height");
+}

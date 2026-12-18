@@ -1,4 +1,6 @@
 mod album;
+#[path = "manual/mod.rs"]
+pub(super) mod edit_tags;
 mod manual;
 use crate::{Action, Real};
 use egui::{pos2, vec2, Button, Color32, Ui};
@@ -100,6 +102,8 @@ pub struct JobView {
     detect: bool,
     release_id: Option<String>,
     edit_hints: bool,
+    /// Edit Tags…, open in the job's main area.
+    edit_tags: Option<edit_tags::Editor>,
     track: usize,
     moving: std::collections::BTreeSet<u64>,
 }
@@ -139,6 +143,16 @@ impl JobView {
         }
     }
 
+    /// Edit Tags open on a job with the tour's sample draft, or closed.
+    #[cfg(feature = "pictures")]
+    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, &str)>) {
+        self.edit_tags = sample.map(|(id, screen)| {
+            let mut editor = edit_tags::Editor::open(b, id).unwrap();
+            editor.picture_sample(b, screen);
+            editor
+        });
+    }
+
     /// Detect Silence's question open in Check cuts, its count set as Detect Silence… sets it.
     #[cfg(feature = "pictures")]
     pub(super) fn detect_picture(&mut self, sections: Option<u32>) {
@@ -175,7 +189,8 @@ impl JobView {
             {
                 action = Some(Action::Queue);
             }
-            let width = ui.available_width() - if long { 245. } else { 80. };
+            // What is left of the row after Queue: a wrapping row's available_width is the whole row.
+            let width = ui.available_size_before_wrap().x - if long { 245. } else { 80. };
             ui.allocate_ui_with_layout(
                 vec2(width.max(80.), 28.),
                 egui::Layout::left_to_right(egui::Align::Center),
@@ -187,7 +202,8 @@ impl JobView {
                                 .size(18.)
                                 .variation("wght", 680.),
                         )
-                        .truncate(),
+                        .truncate()
+                        .show_tooltip_when_elided(false),
                     )
                 },
             )
@@ -207,7 +223,20 @@ impl JobView {
                             b.export_tracklist(id)?,
                         ));
                     }
-                    ui.menu_button("Job", |ui| -> Result<(), BackendError> {
+                    let menu = ui.menu_button("Job", |ui| -> Result<(), BackendError> {
+                        if job.manual.is_some()
+                            && ui
+                                .button("Find album automatically")
+                                .on_hover_text(
+                                    "Drop the tags entered by hand and look the album up again",
+                                )
+                                .clicked()
+                        {
+                            ui.close();
+                            b.discard_manual(id)?;
+                            self.edit_tags = None;
+                            self.step = Some(Step::Release);
+                        }
                         if long {
                             if ui
                                 .button("Export Cue Sheet…")
@@ -327,17 +356,23 @@ impl JobView {
                             action = Some(Action::Help)
                         }
                         Ok(())
-                    })
-                    .inner
-                    .transpose()?;
+                    });
+                    crate::theme::picture_field(ui, "job-menu", &menu.response);
+                    menu.inner.transpose()?;
                     Ok(())
                 },
             )
             .inner
         })
         .inner?;
+        if self.step.is_none() && job.manual.is_some() && editable(&job) {
+            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+        }
+        self.edit_tags = self.edit_tags.take().filter(|e| e.job() == id);
         let step = self.step.get_or_insert(Step::Release);
         let albums = (*step == Step::Release
+            && self.edit_tags.is_none()
+            && job.manual.is_none()
             && !searching(&job)
             && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }))
         .then(|| b.candidates(id))
@@ -394,11 +429,43 @@ impl JobView {
                         *step = Step::Split;
                     }
                 });
+            } else if !long && *step == Step::Release {
+                ui.with_layout(
+                    egui::Layout::right_to_left(egui::Align::Center),
+                    |ui| -> Result<(), BackendError> {
+                        if edit_tags_button(ui, self.edit_tags.is_some(), editable(&job)) {
+                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                        }
+                        if self.edit_tags.is_some() {
+                            // Find album's own buttons stay in sight beside the open editor.
+                            ui.visuals_mut().disabled_alpha = 0.83;
+                            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)]
+                            {
+                                let greyed = ui
+                                    .add_enabled(
+                                        false,
+                                        Button::new(name).min_size(vec2(width, 28.)),
+                                    )
+                                    .on_disabled_hover_text("Apply or cancel the tag edits first");
+                                crate::theme::picture_field(ui, "edit-tags-hints", &greyed);
+                            }
+                        }
+                        Ok(())
+                    },
+                )
+                .inner?;
             } else if *step == Step::Split && !self.detect {
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| -> Result<(), BackendError> {
-                        let editing = self.manual.is_some();
+                        if edit_tags_button(
+                            ui,
+                            self.edit_tags.is_some(),
+                            editable(&job) && self.manual.is_none(),
+                        ) {
+                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                        }
+                        let editing = self.manual.is_some() || self.edit_tags.is_some();
                         ui.visuals_mut().disabled_alpha = 0.83;
                         let why = if editing {
                             "Apply or cancel the timing edits first"
@@ -474,6 +541,17 @@ impl JobView {
             }
             _ => {}
         }
+        if let Some(editor) = self.edit_tags.as_mut() {
+            match editor.show(ui, b)? {
+                edit_tags::Action::Editing => {}
+                edit_tags::Action::Cancel => self.edit_tags = None,
+                edit_tags::Action::Applied => {
+                    self.edit_tags = None;
+                    self.step = Some(Step::Tags);
+                }
+            }
+            return Ok(None);
+        }
         if *step == Step::Split {
             if let Some(draft) = self.manual.as_mut() {
                 match draft.show(ui, b, id)? {
@@ -543,6 +621,21 @@ impl JobView {
             Step::Split => self
                 .split(ui, b, &job)
                 .inspect_err(|_| self.back_button(ui, Step::Release)),
+            Step::Release if job.manual.is_some() => {
+                ui.label("Tagged by hand. Edit Tags… changes the tags; Find album automatically in the Job menu looks the album up again.");
+                ui.separator();
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let next = if long {
+                        "Next: check cuts"
+                    } else {
+                        "Next: review tags"
+                    };
+                    if super::primary(ui, next).clicked() {
+                        self.step = Some(if long { Step::Split } else { Step::Tags });
+                    }
+                });
+                Ok(None)
+            }
             Step::Release => {
                 if let Some(view) = albums {
                     self.release(ui, b, real, &job, view)?;
@@ -760,7 +853,7 @@ impl JobView {
         } else {
             "Click a waveform, then choose Edit → Add Split Point at Cursor.".into()
         };
-        // Whole rows only, so no row is cut at the table's edges; the edges fade as the other tables' do.
+        // Whole rows only, so no row is cut at the table's edges.
         // The heading row stays put above the rows that scroll.
         let space = ui.available_height() - 62. - SEGMENT_ROW;
         let rows = (space / SEGMENT_ROW).floor().max(2.);
@@ -770,7 +863,7 @@ impl JobView {
             .auto_shrink([false, false])
             .max_height(rows * SEGMENT_ROW);
         // A newly selected row comes fully into view, with a row's room beyond it when the table has three rows or
-        // more, so it never sits under the faded edge. Whole rows of room keep the rows whole.
+        // more, so the next row shows below it. Whole rows of room keep the rows whole.
         if self.shown_row != Some(active_row) {
             self.shown_row = Some(active_row);
             let room = if rows >= 3. { SEGMENT_ROW } else { 0. };
@@ -834,8 +927,12 @@ impl JobView {
                     } else {
                         text
                     };
-                    ui.add(egui::Label::new(text).truncate())
-                        .on_hover_text(status);
+                    ui.add(
+                        egui::Label::new(text)
+                            .truncate()
+                            .show_tooltip_when_elided(false),
+                    )
+                    .on_hover_text(status);
                     Ok(())
                 },
             )
@@ -1144,7 +1241,7 @@ impl JobView {
                 return Ok(None);
             }
         }
-        if !job.tracklist_only && job.release_id.is_none() {
+        if !job.tracklist_only && job.release_id.is_none() && job.manual.is_none() {
             if ui.button("‹ Back to album").clicked() {
                 self.step = Some(Step::Release);
             }
@@ -1341,7 +1438,9 @@ impl JobView {
                         .clicked();
                     self.back_button(ui, previous);
                     ui.add(
-                        egui::Label::new(format!("Output folder   {}", preview.folder)).truncate(),
+                        egui::Label::new(format!("Output folder   {}", preview.folder))
+                            .truncate()
+                            .show_tooltip_when_elided(false),
                     )
                     .on_hover_text(&preview.folder);
                     write.then(|| {
@@ -1361,6 +1460,25 @@ impl JobView {
             })
             .inner)
     }
+}
+
+/// Edit Tags… works on a job the queue isn't writing and hasn't finished.
+fn editable(job: &Job) -> bool {
+    !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. })
+}
+
+/// Edit Tags… in the steps row: true when clicked to open it.
+fn edit_tags_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
+    ui.add_enabled(
+        allowed,
+        Button::new("Edit Tags…")
+            .selected(open)
+            .min_size(vec2(110., 28.)),
+    )
+    .on_hover_text("Enter the album details and each song’s title and number yourself")
+    .on_disabled_hover_text("Finish the current edit first")
+    .clicked()
+        && !open
 }
 
 fn tag_action(old: Option<&str>, new: Option<&str>) -> &'static str {
@@ -1524,8 +1642,15 @@ fn row<const N: usize>(
                     egui::Sense::hover()
                 };
                 let label = egui::Label::new(value).truncate().sense(sense);
+                // Every column's text starts at its left edge, as in every other table.
+                let layout = egui::Layout::left_to_right(egui::Align::Center);
+                let size = vec2(width * ratio, ui.spacing().interact_size.y);
                 let response = ui
-                    .add_sized([width * ratio, ui.spacing().interact_size.y], label)
+                    .allocate_ui_with_layout(size, layout, |ui| {
+                        ui.set_min_size(size);
+                        ui.add(label)
+                    })
+                    .inner
                     .on_hover_text(text);
                 clicked |= response.clicked();
             }

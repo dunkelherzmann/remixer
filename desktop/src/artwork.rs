@@ -18,7 +18,7 @@ struct Covers {
     tiles: Arc<Mutex<Tiles>>,
 }
 
-fn decode(bytes: Vec<u8>) -> Option<ColorImage> {
+pub(crate) fn decode(bytes: Vec<u8>) -> Option<ColorImage> {
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
