@@ -1,0 +1,180 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 4,
+  "w": 87,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 28,
+  "w": 186,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "3 The Long Shoal track03.flac 5:11",
+  "x": 0,
+  "y": 23,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "4 Kestrel 04 kestrel.flac 3:28",
+  "x": 0,
+  "y": 87,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water 05 low water.flac 4:47",
+  "x": 0,
+  "y": 151,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Paper Boats 06 paper boats.flac 3:56",
+  "x": 0,
+  "y": 215,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
+  "x": 0,
+  "y": 279,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound 08 fogbound.flac 6:02",
+  "x": 0,
+  "y": 343,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "track09.flac · 2:58",
+  "x": 28,
+  "y": 427,
+  "w": 255,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "Move Up",
+  "x": 283,
+  "y": 415,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Move Down",
+  "x": 339,
+  "y": 415,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Title",
+  "x": 28,
+  "y": 469,
+  "w": 359,
+  "h": 84
+ },
+ {
+  "role": "Clickable",
+  "text": "Title missing · from file name: “track09”",
+  "x": 44,
+  "y": 537,
+  "w": 228,
+  "h": 16
+ },
+ {
+  "role": "Clickable",
+  "text": "No.",
+  "x": 28,
+  "y": 561,
+  "w": 84,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Disc",
+  "x": 120,
+  "y": 561,
+  "w": 74,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Artist",
+  "x": 202,
+  "y": 561,
+  "w": 185,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "10 Weatherglass 10 weatherglass.flac 4:11",
+  "x": 0,
+  "y": 641,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "11 Tern 11 tern.flac 3:19",
+  "x": 0,
+  "y": 705,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "12 Slack Tide 12 slack tide.flac 5:33",
+  "x": 0,
+  "y": 769,
+  "w": 411,
+  "h": 64
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: drop the changes made since Edit Tags opened",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: keep these changes in the job; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

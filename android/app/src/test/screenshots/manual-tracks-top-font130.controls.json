@@ -1,0 +1,132 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 4,
+  "w": 102,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 32,
+  "w": 246,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Tracks · 12",
+  "x": 20,
+  "y": 94,
+  "w": 200,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Number from…",
+  "x": 220,
+  "y": 85,
+  "w": 175,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "No. 5 is used twice · track 9 has no title",
+  "x": 58,
+  "y": 151,
+  "w": 325,
+  "h": 65
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Salt Road 01 salt road.flac 3:42",
+  "x": 0,
+  "y": 227,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Harbour Lights 02 harbour lights.flac 4:05",
+  "x": 0,
+  "y": 306,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "3 The Long Shoal track03.flac 5:11",
+  "x": 0,
+  "y": 384,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "4 Kestrel 04 kestrel.flac 3:28",
+  "x": 0,
+  "y": 462,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Low Water 05 low water.flac 4:47",
+  "x": 0,
+  "y": 541,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "5 Paper Boats 06 paper boats.flac 3:56",
+  "x": 0,
+  "y": 619,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Northern Shelf 07 northern shelf.flac 4:20",
+  "x": 0,
+  "y": 697,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Fogbound 08 fogbound.flac 6:02",
+  "x": 0,
+  "y": 776,
+  "w": 411,
+  "h": 78
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: drop the changes made since Edit Tags opened",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: keep these changes in the job; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

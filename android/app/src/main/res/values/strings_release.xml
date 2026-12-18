@@ -21,6 +21,7 @@
     </plurals>
     <string name="release_pick_one">Pick one: no release is far enough ahead</string>
     <string name="release_none">No release found: correct the artist or album above</string>
+    <string name="release_none_or_tag">No release found: correct the artist or album above, or tag the songs yourself.</string>
     <string name="release_score_of">of 100</string>
     <string name="release_open">open</string>
     <string name="release_in_use">in use</string>

@@ -39,7 +39,7 @@ or in your own Applications folder. Linux installs the Flatpak for your account.
 ### Manual downloads
 
 Start with copies. Remixer has no Trash. Completed jobs leave the queue. You cannot undo a finished write. The desktop builds
-ship without an AcoustID application key. You can use CUE sheets and edit cuts offline.
+carry Remixer's AcoustID application key and identify songs by fingerprint. You can use CUE sheets and edit cuts offline.
 See the [desktop guide](desktop/README.md) for automatic identification and file access.
 
 * **Linux x86-64**. Download the Flatpak. In your downloads folder run

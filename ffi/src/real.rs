@@ -22,7 +22,7 @@ use hrx_core::identify::{IdentifyError, Lookups, Services};
 use hrx_core::jobs::{Config, Event, JobError, Outside, Runner};
 use hrx_core::model::{
     AddWay, AddedItem, AddedWhat, AudioFile, CoverSize, Done, FileKind, Guess, HistoryEntry, Job,
-    JobKind, ManualDraft, Settings, SplitPoint, TagPreview,
+    JobKind, ManualDraft, ManualValues, Settings, SplitPoint, TagPreview,
 };
 use hrx_core::musicbrainz::{self, MusicBrainz};
 use hrx_core::net::{Connectivity, Net, NetConfig, Network};
@@ -31,9 +31,14 @@ use hrx_core::store::StoreError;
 use hrx_core::tags;
 
 use crate::api::{
-    Backend, BackendError, CandidatesView, Change, InvalidCode, JobCard, LengthPair, Listener,
-    QueueGroup, QueueView, SplitView, Waveform, WriteOutcome,
+    late, local_tracks, Backend, BackendError, CandidatesView, Change, EditionView, InvalidCode,
+    JobCard, LengthPair, Listener, ManualSearch, Picked, QueueGroup, QueueView, SplitView,
+    TrackPairing, Waveform, WriteOutcome,
 };
+use hrx_core::model::{ManualSong, RowSource};
+use hrx_core::musicbrainz::cover::CoverImage;
+use hrx_core::musicbrainz::pairing::{self, ImportFields, Imported, TrackRef};
+use hrx_core::musicbrainz::search::{Appearance, Page, Query, Searches, Ticket};
 
 /// A file in a batch this long or longer is a long file to split; shorter ones are tracks. An LP side runs 15–25
 /// minutes; a single track rarely passes 15.
@@ -128,12 +133,19 @@ trait Keyed: Outside {
     #[cfg(not(target_os = "android"))]
     fn musicbrainz(&self) -> &AtomicBool;
     fn apply(&self, settings: &Settings);
+    /// The clients Edit Tags' own searches use (the same queue, cache and network settings); None: no searching.
+    fn services(&self) -> Option<Arc<Services>> {
+        None
+    }
 }
 
 impl Keyed for Live {
     #[cfg(not(target_os = "android"))]
     fn musicbrainz(&self) -> &AtomicBool {
         &self.musicbrainz
+    }
+    fn services(&self) -> Option<Arc<Services>> {
+        Some(self.current())
     }
     fn apply(&self, settings: &Settings) {
         self.net.set_wifi_only(settings.wifi_only);
@@ -233,6 +245,8 @@ struct Side {
     cues: HashMap<u64, hrx_core::cue::CueImport>,
     last_id: u64,
     edits: HashMap<u64, Edits>,
+    /// Edit Tags' searches, by job.
+    searches: HashMap<u64, ManualSearch>,
 }
 
 pub struct Real {
@@ -449,13 +463,64 @@ pub(crate) fn subset(
     Some(row)
 }
 
+/// The checked songs of several Import rows as one row of tracks, in Import's order, keeping the hints they share.
+pub(crate) fn together_item(items: Vec<AddedItem>) -> Vec<AddedItem> {
+    let Some(mut row) = items.first().cloned() else {
+        return items;
+    };
+    row.way = AddWay::TagTracks;
+    row.files = items.into_iter().flat_map(|i| i.files).collect();
+    let first = row.files[0].clone();
+    let count = row.files.len() as u32;
+    row.length_ms = row.files.iter().map(|f| f.length_ms).sum();
+    let shared = row
+        .files
+        .iter()
+        .all(|f| f.hints.album == first.hints.album && f.hints.artist == first.hints.artist);
+    row.hints = if shared {
+        first.hints.clone()
+    } else {
+        Default::default()
+    };
+    row.label = if count == 1 {
+        first.name.clone()
+    } else {
+        row.hints
+            .album
+            .as_ref()
+            .map_or_else(|| format!("{count} files"), |a| a.text.clone())
+    };
+    row.what = AddedWhat::Tracks { count };
+    vec![row]
+}
+
+/// A picture's format, size and length (Edit Tags' cover facts).
+pub(crate) fn cover_facts(picture: &[u8]) -> Option<hrx_core::model::CoverFacts> {
+    hrx_core::model::CoverFacts::of(picture)
+}
+
 impl Real {
     /// Start exactly the checked audio file IDs. Leave other files staged for later.
     pub fn start_selected(&self, selected: &BTreeSet<u64>) -> Result<Vec<u64>, BackendError> {
-        self.start_import(Some(selected))
+        self.start_import(Some(selected), false)
     }
 
-    fn start_import(&self, selected: Option<&BTreeSet<u64>>) -> Result<Vec<u64>, BackendError> {
+    /// Edit Tags on Import: the checked songs as one job tagged by hand, whatever items they were added in.
+    pub fn start_together(&self, selected: &BTreeSet<u64>) -> Result<u64, BackendError> {
+        let ids = self.start_import(Some(selected), true)?;
+        let id = *ids
+            .first()
+            .ok_or_else(|| invalid(InvalidCode::NotInImportList))?;
+        self.runner.start_manual(id, Vec::new())?;
+        Ok(id)
+    }
+
+    /// `together`: the selection becomes one item of tracks, so one job.
+    fn start_import(
+        &self,
+        selected: Option<&BTreeSet<u64>>,
+        together: bool,
+    ) -> Result<Vec<u64>, BackendError> {
         let (original, mut cues, mut proofs, mut roots) = {
             let mut side = self.side();
             if side.added.is_empty() {
@@ -471,6 +536,16 @@ impl Real {
                 if ids.is_empty() || found != ids.len() {
                     return Err(invalid(InvalidCode::NotInImportList));
                 }
+                let long = side
+                    .added
+                    .iter()
+                    .flat_map(|i| &i.files)
+                    .any(|f| ids.contains(&f.id) && f.kind != FileKind::Track);
+                if together && long {
+                    return Err(BackendError::other(
+                        "Edit Tags keeps songs together: start a long file on its own",
+                    ));
+                }
             }
             (
                 std::mem::take(&mut side.added),
@@ -484,6 +559,13 @@ impl Real {
                 .iter()
                 .filter_map(|item| subset(item, ids, true, &roots))
                 .collect::<Vec<_>>()
+        });
+        let chosen = chosen.map(|items| {
+            if together {
+                together_item(items)
+            } else {
+                items
+            }
         });
         let starting = chosen.as_deref().unwrap_or(&original);
         let include = |id: &u64| selected.is_none_or(|ids| ids.contains(id));
@@ -647,6 +729,97 @@ impl Real {
         let mut side = self.side();
         side.last_id = (side.last_id + 1).max(now_ms() * 1000);
         side.last_id
+    }
+
+    /// The MusicBrainz client for a search the user submitted: refused on desktop while the session's switch is off.
+    fn search_client(&self) -> Result<Arc<Services>, BackendError> {
+        #[cfg(not(target_os = "android"))]
+        if !self.live.musicbrainz().load(Ordering::Relaxed) {
+            return Err(BackendError::other(
+                "MusicBrainz lookups are off: turn them on to search",
+            ));
+        }
+        self.live
+            .services()
+            .ok_or_else(|| BackendError::other("MusicBrainz can't be searched here"))
+    }
+
+    /// The job's search tickets (made on first use); the job must exist.
+    fn searches(&self, job_id: u64) -> Result<Arc<Searches>, BackendError> {
+        self.runner.job(job_id)?;
+        Ok(self
+            .side()
+            .searches
+            .entry(job_id)
+            .or_default()
+            .searches
+            .clone())
+    }
+
+    /// A ticket for a new search, listing or selection; every earlier one goes stale.
+    fn begin(&self, job_id: u64, searches: &Searches) -> Ticket {
+        let ticket = searches.begin();
+        self.side().searches.entry(job_id).or_default().last = Some(ticket);
+        ticket
+    }
+
+    /// The ticket of the last search, listing or selection, which thumbnails and taking a picture from it go under: a
+    /// newer search or a hand edit drops them.
+    fn last(&self, job_id: u64, searches: &Searches) -> Ticket {
+        let last = self.side().searches.get(&job_id).and_then(|s| s.last);
+        last.unwrap_or_else(|| self.begin(job_id, searches))
+    }
+
+    /// The user changed the draft by hand: Edit Tags' answers still on their way are dropped.
+    fn hand_edit(&self, job_id: u64) {
+        if let Some(s) = self.side().searches.get(&job_id) {
+            s.searches.hand_edit();
+        }
+    }
+
+    /// The job's files as the pairing knows them, with the MusicBrainz track and recording each is already matched to:
+    /// a file's own IDs, or the job's release's track where the job has one.
+    fn local_tracks(&self, job_id: u64) -> Result<Vec<pairing::LocalTrack>, BackendError> {
+        let job = self.runner.job(job_id)?;
+        let values = self.runner.manual_values(job_id)?;
+        let release = job
+            .release_id
+            .as_deref()
+            .and_then(|id| self.runner.release_details(job_id, id).ok());
+        let from_release = |s: &ManualSong| -> Option<(Option<String>, Option<String>)> {
+            let r = release.as_ref()?;
+            let n = s.tags.track? as usize;
+            let t = r
+                .tracks
+                .iter()
+                .filter(|t| t.disc == s.tags.disc.unwrap_or(1))
+                .nth(n.checked_sub(1)?)?;
+            (s.tags.title.as_deref() == Some(t.title.as_str()))
+                .then(|| (Some(t.id.clone()), Some(t.recording_id.clone())))
+        };
+        let from_file = |s: &ManualSong| -> (Option<String>, Option<String>) {
+            match s.source {
+                RowSource::File(id) => job
+                    .files
+                    .iter()
+                    .find(|f| f.id == id)
+                    .and_then(|f| path_of(&f.uri).ok())
+                    .and_then(|p| tags::read(&p).ok())
+                    .map_or((None, None), |v| (v.mb_track_id, v.mb_recording_id)),
+                RowSource::Segment(_) => (None, None),
+            }
+        };
+        Ok(local_tracks(&values, |s| {
+            from_release(s).unwrap_or_else(|| from_file(s))
+        }))
+    }
+
+    /// The job's Edit Tags draft; refused before Edit Tags starts.
+    fn draft(&self, job_id: u64) -> Result<ManualDraft, BackendError> {
+        self.runner
+            .job(job_id)?
+            .manual
+            .ok_or_else(|| BackendError::other("Start Edit Tags first"))
     }
 
     fn long_job(&self, job_id: u64) -> Result<Job, BackendError> {
@@ -1083,7 +1256,11 @@ impl Backend for Real {
     }
 
     fn start(&self) -> Result<Vec<u64>, BackendError> {
-        self.start_import(None)
+        self.start_import(None, false)
+    }
+
+    fn start_together(&self, selected: Vec<u64>) -> Result<u64, BackendError> {
+        self.start_together(&selected.into_iter().collect())
     }
 
     // ---------- Queue ----------
@@ -1468,15 +1645,173 @@ impl Backend for Real {
     }
 
     fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError> {
+        self.hand_edit(job_id);
         Ok(self.runner.set_manual(job_id, draft)?)
     }
 
     fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
+        self.hand_edit(job_id);
         Ok(self.runner.set_manual_cover(job_id, &picture)?)
     }
 
+    fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
+        Ok(self.runner.manual_values(job_id)?)
+    }
+
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        Ok(self.runner.manual_cover(job_id, file_id)?)
+    }
+
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
+        if let Some(s) = self.side().searches.remove(&job_id) {
+            s.searches.hand_edit();
+        }
         Ok(self.runner.discard_manual(job_id)?)
+    }
+
+    fn manual_search(
+        &self,
+        job_id: u64,
+        query: Query,
+        offset: u32,
+    ) -> Result<Option<Page>, BackendError> {
+        let searches = self.searches(job_id)?;
+        let mb = self.search_client()?;
+        let ticket = self.begin(job_id, &searches);
+        late(
+            mb.musicbrainz
+                .search_page(&query, offset, &searches, ticket),
+        )
+    }
+
+    fn manual_edition(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<EditionView>, BackendError> {
+        let searches = self.searches(job_id)?;
+        let mb = self.search_client()?;
+        let ticket = self.begin(job_id, &searches);
+        let Some(release) = late(mb.musicbrainz.edition(&release_id, &searches, ticket))? else {
+            return Ok(None);
+        };
+        let picked = Picked::new(release, self.local_tracks(job_id)?);
+        let view = picked.view();
+        let mut side = self.side();
+        if !searches.is_current(ticket) {
+            return Ok(None);
+        }
+        side.searches.entry(job_id).or_default().picked = Some(picked);
+        Ok(Some(view))
+    }
+
+    fn manual_pair(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        track: Option<TrackRef>,
+    ) -> Result<TrackPairing, BackendError> {
+        self.side()
+            .searches
+            .get_mut(&job_id)
+            .and_then(|s| s.picked.as_mut())
+            .ok_or_else(|| not_found("Edition"))?
+            .assign(source, track)
+    }
+
+    fn manual_import(&self, job_id: u64, fields: ImportFields) -> Result<Imported, BackendError> {
+        let draft = self.draft(job_id)?;
+        let side = self.side();
+        let picked = side
+            .searches
+            .get(&job_id)
+            .and_then(|s| s.picked.as_ref())
+            .ok_or_else(|| not_found("Edition"))?;
+        Ok(picked.import(&draft, fields))
+    }
+
+    fn manual_import_song(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        artist: String,
+        appearance: Appearance,
+        fields: ImportFields,
+    ) -> Result<Imported, BackendError> {
+        let draft = self.draft(job_id)?;
+        if !self
+            .runner
+            .manual_values(job_id)?
+            .songs
+            .iter()
+            .any(|s| s.source == source)
+        {
+            return Err(not_found("Row"));
+        }
+        Ok(pairing::import_song(
+            &draft,
+            source,
+            &artist,
+            &appearance,
+            fields,
+        ))
+    }
+
+    fn manual_cover_images(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<Vec<CoverImage>>, BackendError> {
+        let searches = self.searches(job_id)?;
+        let mb = self.search_client()?;
+        let ticket = self.begin(job_id, &searches);
+        late(mb.musicbrainz.cover_images(&release_id, &searches, ticket))
+    }
+
+    fn manual_cover_thumbnail(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        let searches = self.searches(job_id)?;
+        let mb = self.search_client()?;
+        let ticket = self.last(job_id, &searches);
+        Ok(late(
+            mb.musicbrainz
+                .cover_thumbnail(&release_id, image.as_ref(), &searches, ticket),
+        )?
+        .flatten())
+    }
+
+    fn take_manual_cover(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<bool, BackendError> {
+        self.draft(job_id)?;
+        let searches = self.searches(job_id)?;
+        let mb = self.search_client()?;
+        let ticket = self.last(job_id, &searches);
+        let size = self.runner.settings().cover_size;
+        let fetched =
+            late(
+                mb.musicbrainz
+                    .fetch_cover(&release_id, image.as_ref(), size, &searches, ticket),
+            )?;
+        let Some(cover) = fetched.flatten() else {
+            return Ok(false);
+        };
+        if !searches.is_current(ticket) {
+            return Ok(false);
+        }
+        self.runner.set_manual_cover(job_id, &cover.bytes)?;
+        Ok(true)
     }
 
     fn match_to_track(

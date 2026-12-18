@@ -7,16 +7,21 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use hrx_core::model::{
-    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit, Done,
-    FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, ManualDraft,
-    MediaHint, PickReason, Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview,
-    TagSet, Track, Version, SNAP_WINDOW_MS,
+    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit,
+    CoverFacts, CurrentTags, Done, FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind,
+    JobState, ManualDraft, ManualSong, ManualValues, MediaHint, PickReason, Progress, Release,
+    RowSource, Segment, Settings, SplitPoint, TagChange, TagPreview, TagSet, Track, Version,
+    SNAP_WINDOW_MS,
 };
 
 use crate::api::{
-    Backend, BackendError, CandidatesView, Change, InvalidCode, JobCard, LengthPair, Listener,
-    QueueGroup, QueueView, SplitView, Waveform, WriteOutcome,
+    Backend, BackendError, CandidatesView, Change, EditionView, InvalidCode, JobCard, LengthPair,
+    Listener, Picked, QueueGroup, QueueView, SplitView, TrackPairing, Waveform, WriteOutcome,
 };
+use hrx_core::musicbrainz::cover::CoverImage;
+use hrx_core::musicbrainz::pairing::{self, ImportFields, Imported, TrackRef};
+use hrx_core::musicbrainz::search::{self, Appearance, Page, Query, Song, PAGE_SIZE};
+use hrx_core::musicbrainz::{self as mb};
 
 /// The fake's "now": 2026-12-06 09:30 UTC.
 pub const NOW_MS: u64 = 1_796_549_400_000;
@@ -55,6 +60,10 @@ struct FakeJob {
     unmatched: Vec<u32>,
     /// The gaps long enough to be a side break (the vinyl flip).
     side_gaps: Vec<u64>,
+    /// The picture Edit Tags picked as the cover.
+    picked: Option<Vec<u8>>,
+    /// The edition Search MusicBrainz selected, with its pairing.
+    edition: Option<Picked>,
 }
 
 impl Default for Fake {
@@ -64,7 +73,11 @@ impl Default for Fake {
 }
 
 impl Fake {
-    fn start_import(&self, selected: Option<BTreeSet<u64>>) -> Result<Vec<u64>, BackendError> {
+    fn start_import(
+        &self,
+        selected: Option<BTreeSet<u64>>,
+        together: bool,
+    ) -> Result<Vec<u64>, BackendError> {
         let ids = {
             let mut st = self.lock();
             if st.added.is_empty() {
@@ -80,6 +93,16 @@ impl Fake {
                 if ids.is_empty() || found != ids.len() {
                     return Err(coded(InvalidCode::NotInImportList));
                 }
+                let long = st
+                    .added
+                    .iter()
+                    .flat_map(|i| &i.files)
+                    .any(|f| ids.contains(&f.id) && f.kind != FileKind::Track);
+                if together && long {
+                    return Err(invalid(
+                        "Edit Tags keeps songs together: start a long file on its own",
+                    ));
+                }
                 let roots = st
                     .added
                     .iter()
@@ -91,9 +114,15 @@ impl Fake {
                     .iter()
                     .filter_map(|row| crate::real::subset(row, &ids, false, &roots))
                     .collect();
-                rows.iter()
+                let chosen: Vec<_> = rows
+                    .iter()
                     .filter_map(|row| crate::real::subset(row, &ids, true, &roots))
-                    .collect()
+                    .collect();
+                if together {
+                    crate::real::together_item(chosen)
+                } else {
+                    chosen
+                }
             } else {
                 std::mem::take(&mut st.added)
             };
@@ -272,6 +301,8 @@ impl FakeJob {
             matches: HashMap::new(),
             unmatched: vec![],
             side_gaps: vec![],
+            picked: None,
+            edition: None,
         }
     }
 
@@ -613,6 +644,151 @@ fn job(
         tracklist_only: false,
         added_ms: NOW_MS - 30 * MIN + id * SEC,
     }
+}
+
+/// Search MusicBrainz's sample editions of Rumours: the GB and US vinyl (sides A and B) and a CD remaster.
+fn sample_editions() -> Vec<mb::Release> {
+    let edition = |id: &str,
+                   date: &str,
+                   country: &str,
+                   format: &str,
+                   catalog: &str,
+                   barcode: Option<&str>| {
+        let vinyl = format.contains("Vinyl");
+        let tracks: Vec<mb::Track> = RUMOURS
+            .iter()
+            .enumerate()
+            .map(|(i, (side, title, rel, _))| mb::Track {
+                id: format!("{id}-track-{}", i + 1),
+                recording_id: format!("rumours-recording-{}", i + 1),
+                position: i as u32 + 1,
+                number: if vinyl {
+                    side.to_string()
+                } else {
+                    (i + 1).to_string()
+                },
+                title: title.to_string(),
+                artist: "Fleetwood Mac".into(),
+                artists: vec![],
+                length_ms: Some(rel * SEC),
+                isrcs: vec![],
+            })
+            .collect();
+        mb::Release {
+            id: id.into(),
+            title: "Rumours".into(),
+            artist: "Fleetwood Mac".into(),
+            artists: vec![],
+            release_group: mb::ReleaseGroup {
+                id: "rumours-group".into(),
+                title: Some("Rumours".into()),
+                kind: Some("Album".into()),
+                secondary_kinds: vec![],
+                first_release_date: Some("1977-02-04".into()),
+            },
+            date: Some(date.into()),
+            year: date.get(..4).and_then(|y| y.parse().ok()),
+            country: Some(country.into()),
+            status: Some("Official".into()),
+            barcode: barcode.map(String::from),
+            labels: vec![mb::Label {
+                id: None,
+                name: Some("Warner Bros. Records".into()),
+                catalog_number: Some(catalog.into()),
+            }],
+            media: vec![mb::Medium {
+                position: 1,
+                format: Some(format.into()),
+                title: None,
+                track_count: tracks.len() as u32,
+                tracks,
+            }],
+            genres: vec!["Rock".into(), "Pop".into()],
+            tags: vec![],
+            has_front_cover: Some(id != "rumours-us-1977"),
+            score: Some(100),
+        }
+    };
+    vec![
+        edition(
+            "rumours-gb-1977",
+            "1977-02-04",
+            "GB",
+            "12\" Vinyl",
+            "K 56344",
+            None,
+        ),
+        edition(
+            "rumours-us-1977",
+            "1977-02-04",
+            "US",
+            "12\" Vinyl",
+            "BSK 3010",
+            None,
+        ),
+        edition(
+            "rumours-cd-2004",
+            "2004-03-22",
+            "XE",
+            "CD",
+            "8122-73734-2",
+            Some("081227373421"),
+        ),
+    ]
+}
+
+/// A 16 × 16 PNG in one colour: the edition's own, darker for a picture that isn't the front.
+pub(crate) fn sample_picture(release_id: &str, back: bool) -> Vec<u8> {
+    let rgb: [u8; 3] = match release_id {
+        "rumours-gb-1977" => [0x8a, 0x5a, 0x3c],
+        "rumours-cd-2004" => [0xc9, 0xa2, 0x4d],
+        _ => [0x2f, 0x4f, 0x6f],
+    };
+    let rgb = rgb.map(|c| if back { c / 2 } else { c });
+    let side = 16u32;
+    // Each row: filter byte 0 (none), then its pixels.
+    let row: Vec<u8> = std::iter::once(0)
+        .chain(std::iter::repeat_n(rgb, side as usize).flatten())
+        .collect();
+    let raw = row.repeat(side as usize);
+    // zlib with one stored (uncompressed) block.
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in &raw {
+        a = (a + x as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    let mut zlib = vec![0x78, 0x01, 0x01];
+    zlib.extend((raw.len() as u16).to_le_bytes());
+    zlib.extend((!(raw.len() as u16)).to_le_bytes());
+    zlib.extend(&raw);
+    zlib.extend(((b << 16) | a).to_be_bytes());
+    let chunk = |out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]| {
+        out.extend((data.len() as u32).to_be_bytes());
+        let start = out.len();
+        out.extend(kind);
+        out.extend(data);
+        let mut crc = !0u32;
+        for &x in &out[start..] {
+            crc ^= x as u32;
+            for _ in 0..8 {
+                crc = if crc & 1 == 1 {
+                    (crc >> 1) ^ 0xEDB8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        out.extend((!crc).to_be_bytes());
+    };
+    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+    let mut ihdr = Vec::new();
+    ihdr.extend(side.to_be_bytes());
+    ihdr.extend(side.to_be_bytes());
+    ihdr.extend([8, 2, 0, 0, 0]); // 8-bit RGB
+    chunk(&mut png, b"IHDR", &ihdr);
+    chunk(&mut png, b"IDAT", &zlib);
+    chunk(&mut png, b"IEND", &[]);
+    png
 }
 
 /// Rumours as one vinyl rip (the mockups' sample): 11 tracks, Side B after A6, a 12 s flip, and split point 3 with no
@@ -1408,11 +1584,18 @@ impl Backend for Fake {
     }
 
     fn start(&self) -> Result<Vec<u64>, BackendError> {
-        self.start_import(None)
+        self.start_import(None, false)
     }
 
     fn start_selected(&self, selected: Vec<u64>) -> Result<Vec<u64>, BackendError> {
-        self.start_import(Some(selected.into_iter().collect()))
+        self.start_import(Some(selected.into_iter().collect()), false)
+    }
+
+    fn start_together(&self, selected: Vec<u64>) -> Result<u64, BackendError> {
+        let ids = self.start_import(Some(selected.into_iter().collect()), true)?;
+        let id = ids[0];
+        self.start_manual(id, vec![])?;
+        Ok(id)
     }
 
     fn take_import_warnings(&self) -> Vec<String> {
@@ -1951,19 +2134,364 @@ impl Backend for Fake {
         })
     }
 
-    fn set_manual_cover(&self, job_id: u64, _picture: Vec<u8>) -> Result<(), BackendError> {
+    fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
         self.with_job(job_id, |fj, _| {
             if let Some(draft) = fj.job.manual.as_mut() {
                 draft.cover = CoverEdit::Picked;
+                fj.picked = Some(picture);
             }
             Ok(())
+        })
+    }
+
+    /// Sample values that vary: the album and artist from the hints, Jazz on the second song (Folk on the others),
+    /// no title on the last (its file name is offered), a 500 px JPEG on the first file only.
+    fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            let job = &fj.job;
+            let sources: Vec<(RowSource, usize)> = if job.kind == JobKind::SplitLongFile {
+                std::iter::once(0)
+                    .chain(job.split_points.iter().map(|p| p.id))
+                    .map(|k| (RowSource::Segment(k), 0))
+                    .collect()
+            } else {
+                job.files
+                    .iter()
+                    .enumerate()
+                    .map(|(n, f)| (RowSource::File(f.id), n))
+                    .collect()
+            };
+            let rows = sources.len();
+            let picked_cover = job
+                .manual
+                .as_ref()
+                .filter(|d| d.cover == CoverEdit::Picked)
+                .and(fj.picked.as_deref())
+                .and_then(crate::real::cover_facts);
+            let songs = sources
+                .into_iter()
+                .enumerate()
+                .map(|(n, (source, file))| {
+                    let audio = &job.files[file];
+                    let stem = audio
+                        .name
+                        .rsplit_once('.')
+                        .map_or(audio.name.clone(), |(s, _)| s.to_owned());
+                    let last = n + 1 == rows && rows > 1;
+                    let title = match source {
+                        RowSource::Segment(k) => job
+                            .cue_titles
+                            .as_ref()
+                            .and_then(|t| t.get(&k).cloned())
+                            .or_else(|| Some(format!("Track {}", n + 1))),
+                        RowSource::File(_) => Some(stem.clone()),
+                    }
+                    .filter(|_| !last);
+                    ManualSong {
+                        source,
+                        file_id: audio.id,
+                        file_name: audio.name.clone(),
+                        length_ms: if job.kind == JobKind::SplitLongFile {
+                            fj.length_ms / rows as u64
+                        } else {
+                            audio.length_ms
+                        },
+                        tags: CurrentTags {
+                            title,
+                            artist: job.hints.artist.as_ref().map(|g| g.text.clone()),
+                            album: job.hints.album.as_ref().map(|g| g.text.clone()),
+                            album_artist: None,
+                            date: job.hints.year.map(|y| y.to_string()),
+                            genre: Some(if n == 1 { "Jazz" } else { "Folk" }.into()),
+                            track: Some(n as u32 + 1),
+                            track_total: None,
+                            disc: Some(1),
+                            disc_total: None,
+                        },
+                        suggested_title: last.then_some(stem),
+                        cover: (file == 0).then(|| CoverFacts {
+                            format: "JPEG".into(),
+                            width: 500,
+                            height: 500,
+                            bytes: 48_213,
+                        }),
+                    }
+                })
+                .collect();
+            Ok(ManualValues {
+                songs,
+                picked_cover,
+            })
+        })
+    }
+
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            Ok(match file_id {
+                None => fj.picked.clone().filter(|_| {
+                    fj.job
+                        .manual
+                        .as_ref()
+                        .is_some_and(|d| d.cover == CoverEdit::Picked)
+                }),
+                Some(_) => None,
+            })
         })
     }
 
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
         self.with_job(job_id, |fj, _| {
             fj.job.manual = None;
+            fj.picked = None;
+            fj.edition = None;
             Ok(())
+        })
+    }
+
+    /// Rumours' three sample editions: any filled field must appear in an edition's title, artist or barcode; a song
+    /// finds the Rumours tracks whose title holds it, each on all three editions.
+    fn manual_search(
+        &self,
+        job_id: u64,
+        query: Query,
+        offset: u32,
+    ) -> Result<Option<Page>, BackendError> {
+        self.job(job_id)?;
+        let editions = sample_editions();
+        let has =
+            |text: &str, part: &str| text.to_lowercase().contains(&part.trim().to_lowercase());
+        let page = |found: usize| Page {
+            editions: Vec::new(),
+            songs: Vec::new(),
+            total: found as u32,
+            offset,
+        };
+        let window =
+            |n: usize| (offset as usize).min(n)..(offset as usize + PAGE_SIZE as usize).min(n);
+        if !query.link.trim().is_empty() {
+            let e = editions
+                .iter()
+                .find(|r| query.link.contains(&r.id))
+                .ok_or_else(|| {
+                    BackendError::other(format!(
+                        "Not a MusicBrainz release link or ID: {}",
+                        query.link.trim()
+                    ))
+                })?;
+            return Ok(Some(Page {
+                editions: vec![search::edition(e)],
+                offset: 0,
+                ..page(1)
+            }));
+        }
+        if !query.song.trim().is_empty() {
+            let songs: Vec<Song> = RUMOURS
+                .iter()
+                .enumerate()
+                .filter(|(_, (_, title, _, _))| has(title, &query.song))
+                .map(|(i, (_, title, rel, _))| Song {
+                    recording_id: format!("rumours-recording-{}", i + 1),
+                    title: title.to_string(),
+                    artist: "Fleetwood Mac".into(),
+                    length_ms: Some(rel * SEC),
+                    score: Some(100),
+                    appearances: editions
+                        .iter()
+                        .map(|r| {
+                            let m = &r.media[0];
+                            let t = &m.tracks[i];
+                            Appearance {
+                                release_id: r.id.clone(),
+                                release_title: r.title.clone(),
+                                year: r.year,
+                                country: r.country.clone(),
+                                format: m.format.clone(),
+                                disc: 1,
+                                discs: 1,
+                                track: t.position,
+                                number: t.number.clone(),
+                                tracks_on_disc: m.track_count,
+                                track_id: t.id.clone(),
+                                title: t.title.clone(),
+                                length_ms: t.length_ms,
+                                kind: Some("Album".into()),
+                            }
+                        })
+                        .collect(),
+                })
+                .collect();
+            let n = songs.len();
+            return Ok(Some(Page {
+                songs: songs[window(n)].to_vec(),
+                ..page(n)
+            }));
+        }
+        let terms = [&query.artist, &query.album, &query.barcode];
+        if terms.iter().all(|t| t.trim().is_empty()) {
+            return Ok(Some(Page::default()));
+        }
+        let found: Vec<_> = editions
+            .iter()
+            .filter(|r| {
+                terms.iter().all(|t| {
+                    t.trim().is_empty()
+                        || has(&r.title, t)
+                        || has(&r.artist, t)
+                        || r.barcode.as_deref().is_some_and(|b| b == t.trim())
+                })
+            })
+            .map(search::edition)
+            .collect();
+        let n = found.len();
+        Ok(Some(Page {
+            editions: found[window(n)].to_vec(),
+            ..page(n)
+        }))
+    }
+
+    fn manual_edition(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<EditionView>, BackendError> {
+        let release = sample_editions()
+            .into_iter()
+            .find(|r| r.id == release_id)
+            .ok_or_else(|| not_found(&format!("Release {release_id}")))?;
+        let mut local = crate::api::local_tracks(&self.manual_values(job_id)?, |_| (None, None));
+        // A long file's parts as long as its cuts make them (manual_values' sample shares the length out evenly).
+        if self.job(job_id)?.kind == JobKind::SplitLongFile {
+            let parts = self.split(job_id)?.segments;
+            for (l, part) in local.iter_mut().zip(&parts) {
+                l.length_ms = Some(part.length_ms);
+            }
+        }
+        self.with_job(job_id, |fj, _| {
+            let picked = Picked::new(release, local);
+            let view = picked.view();
+            fj.edition = Some(picked);
+            Ok(Some(view))
+        })
+    }
+
+    fn manual_pair(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        track: Option<TrackRef>,
+    ) -> Result<TrackPairing, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            fj.edition
+                .as_mut()
+                .ok_or_else(|| not_found("Edition"))?
+                .assign(source, track)
+        })
+    }
+
+    fn manual_import(&self, job_id: u64, fields: ImportFields) -> Result<Imported, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            let draft = fj
+                .job
+                .manual
+                .as_ref()
+                .ok_or_else(|| BackendError::other("Start Edit Tags first"))?;
+            let picked = fj.edition.as_ref().ok_or_else(|| not_found("Edition"))?;
+            Ok(picked.import(draft, fields))
+        })
+    }
+
+    fn manual_import_song(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        artist: String,
+        appearance: Appearance,
+        fields: ImportFields,
+    ) -> Result<Imported, BackendError> {
+        if !self
+            .manual_values(job_id)?
+            .songs
+            .iter()
+            .any(|s| s.source == source)
+        {
+            return Err(not_found("Row"));
+        }
+        self.with_job(job_id, |fj, _| {
+            let draft = fj
+                .job
+                .manual
+                .as_ref()
+                .ok_or_else(|| BackendError::other("Start Edit Tags first"))?;
+            Ok(pairing::import_song(
+                draft,
+                source,
+                &artist,
+                &appearance,
+                fields,
+            ))
+        })
+    }
+
+    /// The GB vinyl has a front and a back, the CD a front, the US vinyl none.
+    fn manual_cover_images(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<Vec<CoverImage>>, BackendError> {
+        self.job(job_id)?;
+        let image = |id: &str, kind: &str| CoverImage {
+            id: id.into(),
+            front: kind == "Front",
+            types: vec![kind.into()],
+            comment: None,
+            extension: Some("jpg".into()),
+        };
+        Ok(Some(match release_id.as_str() {
+            "rumours-gb-1977" => vec![image("1001", "Front"), image("1002", "Back")],
+            "rumours-cd-2004" => vec![image("2001", "Front")],
+            _ => vec![],
+        }))
+    }
+
+    /// A small square in the edition's own colour.
+    fn manual_cover_thumbnail(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        let images = self
+            .manual_cover_images(job_id, release_id.clone())?
+            .unwrap_or_default();
+        let shown = match &image {
+            None => images.iter().find(|i| i.front),
+            Some(i) => images.iter().find(|k| k.id == i.id),
+        };
+        Ok(shown.map(|i| sample_picture(&release_id, !i.front)))
+    }
+
+    fn take_manual_cover(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<bool, BackendError> {
+        let Some(picture) = self.manual_cover_thumbnail(job_id, release_id, image)? else {
+            return Ok(false);
+        };
+        self.with_job(job_id, |fj, _| {
+            let draft = fj
+                .job
+                .manual
+                .as_mut()
+                .ok_or_else(|| BackendError::other("Start Edit Tags first"))?;
+            draft.cover = CoverEdit::Picked;
+            fj.picked = Some(picture);
+            Ok(true)
         })
     }
 
@@ -2427,6 +2955,141 @@ mod tests {
             self.0.fetch_add(1, Ordering::SeqCst);
             self.1.lock().unwrap().push(change);
         }
+    }
+
+    #[test]
+    fn search_musicbrainz_has_sample_editions_songs_pairing_and_covers() {
+        let f = Fake::new();
+        let id = RUMOURS_JOB;
+        f.start_manual(id, vec![]).unwrap();
+        let q = |f: fn(&mut Query)| {
+            let mut q = Query::default();
+            f(&mut q);
+            q
+        };
+        let page = f
+            .manual_search(id, q(|q| q.album = "rumours".into()), 0)
+            .unwrap()
+            .unwrap();
+        assert_eq!((page.total, page.editions.len()), (3, 3));
+        assert_eq!(page.editions[2].barcode.as_deref(), Some("081227373421"));
+        let by_barcode = f
+            .manual_search(id, q(|q| q.barcode = "081227373421".into()), 0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(by_barcode.editions.len(), 1);
+        let songs = f
+            .manual_search(id, q(|q| q.song = "dreams".into()), 0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(songs.songs.len(), 1);
+        assert_eq!(songs.songs[0].appearances.len(), 3);
+        assert!(f
+            .manual_search(id, Query::default(), 0)
+            .unwrap()
+            .unwrap()
+            .editions
+            .is_empty());
+
+        let view = f
+            .manual_edition(id, "rumours-gb-1977".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(view.discs[0].tracks.len(), 11);
+        assert_eq!(view.discs[0].tracks[6].number, "B1");
+        assert_eq!(view.pairing.pairs.len(), 11, "one pair per part");
+        // A6 runs 24 s longer than the edition says: it stays unmatched and its track is left over.
+        let matched: Vec<bool> = view
+            .pairing
+            .pairs
+            .iter()
+            .map(|p| p.track.is_some())
+            .collect();
+        assert_eq!(matched.iter().filter(|m| **m).count(), 10);
+        assert!(!matched[5]);
+        assert_eq!(view.pairing.unused.len(), 1);
+        assert_eq!(view.pairing.unused[0].position, 6);
+        let imported = f.manual_import(id, ImportFields::all()).unwrap();
+        assert_eq!(
+            imported.draft.shared.album,
+            hrx_core::model::FieldEdit::Set("Rumours".into())
+        );
+        assert_eq!(
+            f.job(id).unwrap().manual.unwrap().shared.album,
+            hrx_core::model::FieldEdit::Keep
+        );
+
+        let images = f
+            .manual_cover_images(id, "rumours-gb-1977".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(images.len(), 2);
+        let thumb = f
+            .manual_cover_thumbnail(id, "rumours-gb-1977".into(), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            hrx_core::musicbrainz::cover::check_cover(thumb).map(|c| (c.kind, c.width)),
+            Ok(("png", 16))
+        );
+        assert_eq!(
+            f.take_manual_cover(id, "rumours-us-1977".into(), None),
+            Ok(false)
+        );
+        assert_eq!(
+            f.take_manual_cover(id, "rumours-gb-1977".into(), None),
+            Ok(true)
+        );
+        assert_eq!(f.job(id).unwrap().manual.unwrap().cover, CoverEdit::Picked);
+    }
+
+    #[test]
+    fn edit_tags_on_import_makes_one_job_with_values_that_vary() {
+        let f = Fake::new();
+        let a = f
+            .add(vec!["content://x/A.flac".into()], AddWay::TagTracks)
+            .unwrap();
+        let b = f
+            .add(
+                vec!["content://x/B.flac".into(), "content://x/C.flac".into()],
+                AddWay::TagTracks,
+            )
+            .unwrap();
+        let long = f
+            .add(vec!["content://x/Mix.flac".into()], AddWay::SplitLongFile)
+            .unwrap();
+        assert!(f.start_together(vec![long[0].files[0].id]).is_err());
+        let ids = vec![a[0].files[0].id, b[0].files[0].id, b[0].files[1].id];
+        let id = f.start_together(ids.clone()).unwrap();
+        let job = f.job(id).unwrap();
+        assert_eq!(job.files.iter().map(|x| x.id).collect::<Vec<_>>(), ids);
+        assert!(job.manual.is_some());
+        assert_eq!(
+            f.added().last(),
+            long.last(),
+            "the long file stays in Import"
+        );
+        assert!(f
+            .added()
+            .iter()
+            .all(|i| i.files.iter().all(|x| !ids.contains(&x.id))));
+        let v = f.manual_values(id).unwrap();
+        assert_eq!(v.songs.len(), 3);
+        assert_ne!(
+            v.songs[0].tags.genre, v.songs[1].tags.genre,
+            "a field that varies"
+        );
+        assert_eq!(v.songs[2].tags.title, None);
+        assert_eq!(v.songs[2].suggested_title.as_deref(), Some("C"));
+        assert!(v.songs[0].cover.is_some() && v.songs[1].cover.is_none());
+        assert_eq!(f.manual_cover(id, None).unwrap(), None);
+        let jpg = vec![0xFF, 0xD8, 0xFF, 0xD9];
+        f.set_manual_cover(id, jpg.clone()).unwrap();
+        assert_eq!(f.manual_cover(id, None).unwrap(), Some(jpg));
+        assert_eq!(
+            f.manual_values(id).unwrap().picked_cover.unwrap().format,
+            "JPEG"
+        );
     }
 
     #[test]

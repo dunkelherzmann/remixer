@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Editar etiquetas: etiquetar a mano. -->
+<resources>
+    <string name="manual_title">Editar etiquetas</string>
+    <string name="manual_cant_read">No se puede abrir Editar etiquetas: %s</string>
+    <string name="manual_cant_save">El cambio no se guardó: %s</string>
+    <plurals name="manual_songs">
+        <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <string name="manual_applies_to">Se aplica a</string>
+    <plurals name="manual_applies_count">
+        <item quantity="one">%1$d de %2$d canción</item>
+        <item quantity="many">%1$d de %2$d canciones</item>
+        <item quantity="other">%1$d de %2$d canciones</item>
+    </plurals>
+    <string name="manual_together">Las pistas de un archivo largo se etiquetan juntas</string>
+    <string name="manual_cover">Portada</string>
+    <string name="manual_cover_of">Portada de %s</string>
+    <plurals name="manual_cover_keep">
+        <item quantity="one">Conservar · en %1$d de %2$d canción</item>
+        <item quantity="many">Conservar · en %1$d de %2$d canciones</item>
+        <item quantity="other">Conservar · en %1$d de %2$d canciones</item>
+    </plurals>
+    <string name="manual_cover_none">Sin portada</string>
+    <string name="manual_cover_picked">Imagen nueva</string>
+    <string name="manual_cover_facts">%1$d × %2$d · %3$s</string>
+    <string name="manual_choose_picture">Elegir imagen</string>
+    <string name="manual_choose_picture_tip">elige un JPEG o PNG; se guarda con el borrador hasta Escribir etiquetas</string>
+    <string name="manual_picture_failed">Esa imagen no se puede usar: %s</string>
+    <string name="manual_remove">Quitar</string>
+    <string name="manual_album">Álbum</string>
+    <string name="manual_album_artist">Artista del álbum</string>
+    <string name="manual_track_artist">Artista de la pista</string>
+    <string name="manual_year">Año</string>
+    <string name="manual_genre">Género</string>
+    <string name="manual_disc_number">Número de disco</string>
+    <string name="manual_disc_count">Total de discos</string>
+    <string name="manual_tracks_on_disc">Pistas del disco</string>
+    <string name="manual_varies">Varía</string>
+    <string name="manual_keeps_each">Conserva el valor de cada canción</string>
+    <plurals name="manual_sets">
+        <item quantity="one">Cambia %d canción</item>
+        <item quantity="many">Cambia %d canciones</item>
+        <item quantity="other">Cambia %d canciones</item>
+    </plurals>
+    <string name="manual_removes">Se quita de %d</string>
+    <string name="manual_choices">Opciones de %s</string>
+    <string name="manual_keep">Conservar</string>
+    <string name="manual_keep_value">Conservar · %s</string>
+    <plurals name="manual_remove_from">
+        <item quantity="one">Quitar de %d canción</item>
+        <item quantity="many">Quitar de %d canciones</item>
+        <item quantity="other">Quitar de %d canciones</item>
+    </plurals>
+    <plurals name="manual_tracks">
+        <item quantity="one">Pistas · %d</item>
+        <item quantity="many">Pistas · %d</item>
+        <item quantity="other">Pistas · %d</item>
+    </plurals>
+    <string name="manual_number_from">Numerar desde…</string>
+    <string name="manual_number_from_title">Numerar desde</string>
+    <string name="manual_number_from_line">Numera las pistas en el orden mostrado y vuelve a empezar en cada disco.</string>
+    <string name="manual_first_number">Primer número</string>
+    <string name="manual_number">Numerar</string>
+    <string name="manual_cancel">Cancelar</string>
+    <string name="manual_warn_twice">El n.º %s se usa dos veces</string>
+    <string name="manual_warn_untitled">la pista %s no tiene título</string>
+    <string name="manual_warn_count">las pistas del disco son menos de %d</string>
+    <string name="manual_and">" y "</string>
+    <string name="manual_title_field">Título</string>
+    <string name="manual_no">N.º</string>
+    <string name="manual_disc">Disco</string>
+    <string name="manual_artist">Artista</string>
+    <string name="manual_same_as_album">Igual que el álbum</string>
+    <string name="manual_title_missing">Falta el título · del nombre del archivo: «%s»</string>
+    <string name="manual_title_missing_plain">Falta el título</string>
+    <string name="manual_move_up">Subir</string>
+    <string name="manual_move_down">Bajar</string>
+    <string name="manual_apply">Aplicar</string>
+    <string name="manual_apply_tip">guarda estos cambios en el trabajo; no se escribe nada hasta Escribir etiquetas</string>
+    <string name="manual_cancel_tip">descarta los cambios hechos desde que se abrió Editar etiquetas</string>
+    <string name="manual_release_line">Escribe el álbum una vez y luego cada título</string>
+    <string name="manual_edit_tags_tip">mantén juntas las canciones marcadas como un álbum y etiquétalas tú</string>
+    <plurals name="manual_selected">
+        <item quantity="one">%d seleccionada</item>
+        <item quantity="many">%d seleccionadas</item>
+        <item quantity="other">%d seleccionadas</item>
+    </plurals>
+    <plurals name="manual_selected_of">
+        <item quantity="one">de %1$d añadida · %2$s</item>
+        <item quantity="many">de %1$d añadidas · %2$s</item>
+        <item quantity="other">de %1$d añadidas · %2$s</item>
+    </plurals>
+    <string name="manual_clear_checks">Quitar las marcas</string>
+    <string name="manual_clear_checks_tip">desmárcalas; Iniciar vuelve a agrupar todos los archivos automáticamente</string>
+    <string name="manual_start_failed">Editar etiquetas no se inició: %s</string>
+</resources>

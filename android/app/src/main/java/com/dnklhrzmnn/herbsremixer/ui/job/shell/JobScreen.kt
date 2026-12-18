@@ -18,6 +18,7 @@ import com.dnklhrzmnn.herbsremixer.core.BackendInterface
 import com.dnklhrzmnn.herbsremixer.core.Change
 import com.dnklhrzmnn.herbsremixer.core.JobKind
 import com.dnklhrzmnn.herbsremixer.core.JobState
+import com.dnklhrzmnn.herbsremixer.nav.Dest
 import com.dnklhrzmnn.herbsremixer.nav.Navigator
 import com.dnklhrzmnn.herbsremixer.ui.job.release.ReleaseStep
 import com.dnklhrzmnn.herbsremixer.ui.job.split.SplitStep
@@ -88,6 +89,7 @@ fun JobScreen(jobId: String, nav: Navigator) {
         object : JobActions, ExportActions by export {
             fun again(call: () -> Unit) { runCatching(call); reads++ }
             override fun back() = nav.back()
+            override fun editTags() = nav.open(Dest.EditTags(jobId))
             override fun undo() = again { backend.undoSplit(id) }
             override fun redo() = again { backend.redoSplit(id) }
             override fun pause() = again { backend.pauseJob(id) }
@@ -115,7 +117,7 @@ fun JobScreen(jobId: String, nav: Navigator) {
     JobShell(frame, step, ::navigate, actions) { s ->
         when (s) {
             JobStep.Split -> SplitStep(jobId)
-            JobStep.Release -> ReleaseStep(jobId, onUsed = { reads++ })
+            JobStep.Release -> ReleaseStep(jobId, onUsed = { reads++ }, onEditTags = { nav.open(Dest.EditTags(jobId)) })
             JobStep.Tags -> TagsStep(jobId, onCheckSplitPoint = { if (frame.longFile) step = JobStep.Split })
         }
     }

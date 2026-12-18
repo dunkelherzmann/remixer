@@ -1,0 +1,237 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Edit Tags",
+  "x": 56,
+  "y": 4,
+  "w": 102,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 32,
+  "w": 246,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "Applies to",
+  "x": 20,
+  "y": 85,
+  "w": 89,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "text": "12 of 12 songs",
+  "x": 121,
+  "y": 77,
+  "w": 173,
+  "h": 48
+ },
+ {
+  "role": "Image",
+  "label": "Front cover",
+  "x": 16,
+  "y": 148,
+  "w": 72,
+  "h": 72
+ },
+ {
+  "role": "Text",
+  "text": "Front cover",
+  "x": 102,
+  "y": 137,
+  "w": 105,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "text": "Keep · on 10 of 12 songs",
+  "x": 102,
+  "y": 168,
+  "w": 203,
+  "h": 32
+ },
+ {
+  "role": "Text",
+  "text": "600 × 600 · JPEG",
+  "x": 102,
+  "y": 200,
+  "w": 140,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "Choose Picture: pick a JPEG or PNG; it is kept with the draft until Write Tags",
+  "text": "Choose Picture",
+  "x": 16,
+  "y": 242,
+  "w": 178,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Remove",
+  "x": 202,
+  "y": 242,
+  "w": 117,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Album Sets 12 songs",
+  "x": 16,
+  "y": 304,
+  "w": 379,
+  "h": 97
+ },
+ {
+  "role": "Button",
+  "label": "Album choices",
+  "x": 347,
+  "y": 321,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Album artist Keeps each song's value",
+  "x": 16,
+  "y": 409,
+  "w": 379,
+  "h": 97
+ },
+ {
+  "role": "Button",
+  "label": "Album artist choices",
+  "x": 347,
+  "y": 427,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Track artist Keeps each song's value",
+  "x": 16,
+  "y": 515,
+  "w": 379,
+  "h": 97
+ },
+ {
+  "role": "Button",
+  "label": "Track artist choices",
+  "x": 347,
+  "y": 532,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Year",
+  "x": 16,
+  "y": 620,
+  "w": 185,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Year choices",
+  "x": 153,
+  "y": 637,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Genre Removes from 12",
+  "x": 209,
+  "y": 620,
+  "w": 186,
+  "h": 97
+ },
+ {
+  "role": "Button",
+  "label": "Genre choices",
+  "x": 347,
+  "y": 637,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Disc number",
+  "x": 16,
+  "y": 725,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Disc number choices",
+  "x": 347,
+  "y": 743,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Disc count",
+  "x": 16,
+  "y": 806,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Disc count choices",
+  "x": 347,
+  "y": 823,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Tracks on disc",
+  "x": 16,
+  "y": 886,
+  "w": 379,
+  "h": 72
+ },
+ {
+  "role": "Button",
+  "label": "Tracks on disc choices",
+  "x": 347,
+  "y": 903,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: drop the changes made since Edit Tags opened",
+  "text": "Cancel",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Apply: keep these changes in the job; nothing is written until Write Tags",
+  "text": "Apply",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

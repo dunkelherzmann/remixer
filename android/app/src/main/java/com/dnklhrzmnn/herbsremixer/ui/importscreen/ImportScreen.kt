@@ -191,6 +191,10 @@ class ImportWork(private val backend: BackendInterface) {
         ids
     }
 
+    /** Edit Tags on Import: the checked songs become one job with its draft started; nothing is looked up. */
+    @Synchronized
+    fun startTogether(selected: List<ULong>): Result<ULong> = runCatching { backend.startTogether(selected) }
+
     /** How many jobs Start just made, while its note may still offer Undo; null when there is no note to show. */
     val startedCount: Int? get() = started.get()?.first?.size
 
@@ -348,6 +352,15 @@ fun ImportScreen(nav: Navigator, work: ImportWork? = ImportWork.app) {
             if (work == null) return
             // After any Add still copying: the single worker keeps the order.
             OffMain.run({ work.start(selected) }) { if (said(it, R.string.import_start_failed).isSuccess) nav.open(Dest.Queue) }
+        }
+        override fun editTags(selected: List<ULong>) {
+            if (work == null) return
+            OffMain.run({ work.startTogether(selected) }) { r ->
+                said(r, R.string.manual_start_failed).onSuccess { id ->
+                    // The job under the editor, so Apply and Cancel land on it.
+                    nav.open(Dest.Queue); nav.open(Dest.Job(id.toString())); nav.open(Dest.EditTags(id.toString()))
+                }
+            }
         }
     }
     ImportShell(items, actions, exclusions = work?.exclusions)

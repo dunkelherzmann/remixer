@@ -33,8 +33,11 @@ them over the local network. The GitHub repo (remote `github`, dunkelherzmann/re
 ## Secrets
 
 The AcoustID application key lives in `~/Library/Application Support/herbs-remixer/acoustid.env`
-(`ACOUSTID_CLIENT_KEY=...`) and reaches the app through `BuildConfig.ACOUSTID_CLIENT_KEY` at build time. Never copy
-it into the repo, a log or a test; without the file the app still builds, with lookups off.
+(`ACOUSTID_CLIENT_KEY=...`) and reaches the Android app through `BuildConfig.ACOUSTID_CLIENT_KEY` at build time;
+without the file Android still builds, with lookups off. The desktop builds (`scripts/acoustid-key.sh`,
+`windows/build.ps1`) read the same file, `~/.config/herbs-remixer/acoustid.env` on Linux and
+`%APPDATA%\herbs-remixer\acoustid.env` on Windows, and stop without it unless `HRX_KEYLESS=1`. Never copy it into
+the repo, a log or a test.
 
 ## Build and test
 

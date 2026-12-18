@@ -3605,3 +3605,143 @@ fn a_hand_tagged_job_stopped_while_writing_reopens_ready_without_a_lookup() {
     assert!(!r.run_next());
     assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
 }
+
+#[test]
+fn a_long_file_tagged_by_hand_writes_after_a_restart_offline() {
+    // Analysed online before the app closed, or never analysed at all.
+    for analysed_first in [true, false] {
+        let env = Env::new(if analysed_first {
+            "manual-long-off-a"
+        } else {
+            "manual-long-off-b"
+        });
+        if !analysed_first {
+            env.fake.offline.store(1_000, Ordering::SeqCst);
+        }
+        let r = env.runner();
+        let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+        if analysed_first {
+            idle(&r);
+        }
+        r.start_manual(id, vec![]).unwrap();
+        let mut d = r.job(id).unwrap().manual.unwrap();
+        d.shared.album = set("Hand Long");
+        r.set_manual(id, d).unwrap();
+        if !analysed_first {
+            assert!(r.run_next());
+        }
+        drop(r);
+        env.fake.offline.store(1_000, Ordering::SeqCst);
+        let asked = env.fake.lookups.load(Ordering::SeqCst);
+        let r = env.runner();
+        for _ in 0..5 {
+            if !r.run_next() {
+                break;
+            }
+        }
+        assert_eq!(
+            env.fake.lookups.load(Ordering::SeqCst),
+            asked,
+            "{analysed_first}"
+        );
+        assert!(
+            matches!(
+                state(&r, id),
+                JobState::ReadyToWrite | JobState::NeedsYourPick { .. }
+            ),
+            "{analysed_first}: {:?}",
+            state(&r, id)
+        );
+        let preview = r.tag_preview(id).unwrap();
+        assert!(
+            preview.splits && preview.tracks.len() > 1,
+            "{analysed_first}"
+        );
+        assert_eq!(
+            r.write(id, true).unwrap().files as usize,
+            preview.tracks.len()
+        );
+        for out in wavs_in(&env.out()) {
+            assert_eq!(
+                tags::read(&out).unwrap().album.as_deref(),
+                Some("Hand Long")
+            );
+        }
+    }
+}
+
+#[test]
+fn a_long_file_kept_whole_by_hand_stays_one_track_after_a_restart_offline() {
+    let env = Env::new("manual-long-whole");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    idle(&r);
+    r.set_split_points(id, vec![]).unwrap();
+    idle(&r);
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Whole");
+    r.set_manual(id, d).unwrap();
+    drop(r);
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let r = env.runner();
+    for _ in 0..5 {
+        if !r.run_next() {
+            break;
+        }
+    }
+    assert!(r.job(id).unwrap().split_points.is_empty());
+    assert_eq!(r.tag_preview(id).unwrap().tracks.len(), 1);
+}
+
+#[test]
+fn a_hand_tagged_long_file_retried_live_offline_still_fails_and_waits() {
+    let env = Env::new("manual-long-retry");
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    r.start_manual(id, vec![]).unwrap();
+    assert!(r.run_next());
+    // A live retry (not a reopen) still needs the network.
+    r.retry(id).unwrap();
+    assert!(r.run_next());
+    assert!(
+        matches!(state(&r, id), JobState::Failed { retries: true, .. }),
+        "{:?}",
+        state(&r, id)
+    );
+}
+
+#[test]
+fn a_long_file_tagged_by_hand_before_its_first_stage_writes_after_a_restart_offline() {
+    let env = Env::new("manual-long-waiting");
+    let r = env.runner();
+    let id = r.add(&[long_item(&env.long_file())]).unwrap()[0];
+    r.start_manual(id, vec![]).unwrap();
+    let mut d = r.job(id).unwrap().manual.unwrap();
+    d.shared.album = set("Early");
+    r.set_manual(id, d).unwrap();
+    drop(r);
+    // Saved before its first stage ran: Waiting, with no cuts yet.
+    let mut store = crate::store::Store::open(&env.config().root).unwrap();
+    let mut jobs = store.queue().to_vec();
+    jobs[0].state = JobState::Waiting;
+    jobs[0].split_points.clear();
+    jobs[0].hand_points = false;
+    store.save_queue(jobs).unwrap();
+    drop(store);
+    env.fake.offline.store(1_000, Ordering::SeqCst);
+    let asked = env.fake.lookups.load(Ordering::SeqCst);
+    let r = env.runner();
+    assert!(r.run_next());
+    assert_eq!(env.fake.lookups.load(Ordering::SeqCst), asked);
+    assert!(
+        matches!(
+            state(&r, id),
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. }
+        ),
+        "{:?}",
+        state(&r, id)
+    );
+    assert!(r.tag_preview(id).unwrap().tracks.len() > 1);
+}

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
@@ -130,6 +131,8 @@ interface JobActions : ExportActions {
     fun tracklist(): String
     fun cue(): String
     fun setTracklistOnly(on: Boolean)
+    /** Edit Tags for this job's songs (design/manual-tagging/layout.md, Android 1). */
+    fun editTags() {}
 }
 
 /** The mounted release picker may need a decision before leaving via Next or a step label. */
@@ -143,7 +146,7 @@ private enum class Open { None, CancelQuestion, Help, Tracklist, Cue }
 
 /**
  * A job's full screen (§10, design/layout.md): the top bar (←, title and state line, Undo and Redo on the Split
- * step, ⋮), the step switch, and the step's own screen from [content]. ⋮ holds Export Tracklist… and Export Cue
+ * step, ⋮), the step switch, and the step's own screen from [content]. ⋮ holds Edit Tags, Export Tracklist… and Export Cue
  * Sheet… (long files), Pause or Resume This Job, Cancel Job… (asks first) and Help.
  */
 @Composable
@@ -322,6 +325,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
             JobMenu(menu, frame, onDismiss = { menu = false }) { what ->
                 menu = false
                 when (what) {
+                    Item.EditTags -> actions.editTags()
                     Item.Tracklist -> show(Open.Tracklist)
                     Item.Cue -> show(Open.Cue)
                     Item.Pause -> if (frame.paused) actions.resume() else actions.pause()
@@ -333,7 +337,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
     }
 }
 
-private enum class Item { Tracklist, Cue, Pause, Cancel, Help }
+private enum class Item { EditTags, Tracklist, Cue, Pause, Cancel, Help }
 
 /** ⋮ on a job's screen [18]: what acts on this job only. */
 @Composable
@@ -350,6 +354,8 @@ private fun JobMenu(expanded: Boolean, frame: JobFrame, onDismiss: () -> Unit, p
             leadingIcon = { Icon(icon, contentDescription = null) },
             onClick = { pick(item) },
         )
+        row(Item.EditTags, Icons.Outlined.Edit, R.string.manual_title)
+        HorizontalDivider()
         if (frame.longFile) {
             row(Item.Tracklist, Icons.AutoMirrored.Outlined.FormatListBulleted, R.string.job_export_tracklist)
             row(Item.Cue, Icons.Outlined.Description, R.string.job_export_cue)

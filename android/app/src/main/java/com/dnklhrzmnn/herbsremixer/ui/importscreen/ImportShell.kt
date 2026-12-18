@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalOffer
@@ -65,6 +66,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +111,8 @@ interface ImportActions {
     fun clearAll(onRemoved: (() -> Unit) -> Unit)
     /** Start: the added items become jobs and the Queue shows. */
     fun start(selected: List<ULong>)
+    /** Edit Tags: the checked songs become one job, tagged by hand. */
+    fun editTags(selected: List<ULong>) {}
 }
 
 /** A length as the mockups write it: 3:58, 39:54, 1:02:03. */
@@ -163,6 +167,7 @@ private fun AddedItem.tagLine(): String? {
 @Composable
 fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boolean = false, menuOpenFor: ULong? = null,
     exclusions: androidx.compose.runtime.MutableState<LongArray>? = null,
+    taggingFrom: LongArray? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(sheetOpen) }
     val notes = remember { SnackbarHostState() }
@@ -177,20 +182,29 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
     }
     val state: androidx.compose.runtime.MutableState<LongArray> = exclusions ?: rememberSaveable { mutableStateOf(longArrayOf()) }
     var excluded by state
-    val omitted = remember(excluded) { excluded.toSet() }
+    // Songs checked for Edit Tags (a long press, then taps), apart from what Start starts: ✕ brings Start's back.
+    var tagging by rememberSaveable { mutableStateOf(taggingFrom) }
     val all = remember(items) { items.flatMap { it.files }.map { it.id.toLong() } }
+    val omitted = remember(excluded, tagging, all) {
+        tagging?.toSet()?.let { on -> all.filterNot { it in on }.toSet() } ?: excluded.toSet()
+    }
     val selected = remember(all, omitted) { all.filterNot { it in omitted }.map { it.toULong() } }
     var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
     fun choose(ids: Set<Long>, include: Boolean) {
-        excluded = (if (include) omitted - ids else omitted + ids).toLongArray()
+        val now = (if (include) omitted - ids else omitted + ids)
+        if (tagging != null) tagging = all.filterNot { it in now }.toLongArray() else excluded = now.toLongArray()
     }
+    androidx.activity.compose.BackHandler(tagging != null) { tagging = null }
+    // Songs that left Import (started, removed) leave the selection; with none left, Start comes back.
+    LaunchedEffect(all) { if (tagging?.none { it in all } == true) tagging = null }
     val cleared = pluralStringResource(R.plurals.import_cleared, all.size, all.size)
     val removedFmt = stringResource(R.string.import_removed, "%s")
     // The Files app's text has no extra letter spacing (Material's body style adds 0.5 sp): the ways' lines fit on one line.
     ProvideTextStyle(Plain) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(items, all.size) { sheet = true }
+            if (tagging != null) SelectionBar(selected.size, all.size, total(items.sumOf { it.lengthMs })) { tagging = null }
+            else TopBar(items, all.size) { sheet = true }
             if (all.size > 1) {
                 val selectionColors = ButtonDefaults.textButtonColors(
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -201,11 +215,11 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(modifier = Modifier.heightIn(min = 48.dp), colors = selectionColors,
-                        onClick = { excluded = longArrayOf() }, enabled = selected.size < all.size) {
+                        onClick = { choose(all.toSet(), true) }, enabled = selected.size < all.size) {
                         Text(stringResource(R.string.bulk_select_all))
                     }
                     TextButton(modifier = Modifier.heightIn(min = 48.dp), colors = selectionColors,
-                        onClick = { excluded = all.toLongArray() }, enabled = selected.isNotEmpty()) {
+                        onClick = { choose(all.toSet(), false) }, enabled = selected.isNotEmpty()) {
                         Text(stringResource(R.string.bulk_deselect_all))
                     }
                     Spacer(Modifier.weight(1f))
@@ -229,9 +243,10 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                             item(key = row.id.toLong()) {
                                 val ids = row.files.map { it.id.toLong() }.toSet()
                                 val count = ids.count { it !in omitted }
-                                ItemRow(row, row.id == menuOpenFor, count, open,
+                                ItemRow(row, row.id == menuOpenFor, count, open, tagging != null,
                                     onCheck = { choose(ids, count != ids.size) },
                                     onExpand = { expanded = if (open) null else row.id.toLong() },
+                                    onTag = { tagging = ids.toLongArray() },
                                 ) {
                                     actions.remove(row) { say(removedFmt.replace("%s", row.label), it) }
                                 }
@@ -264,7 +279,8 @@ fun ImportShell(items: List<AddedItem>, actions: ImportActions, sheetOpen: Boole
                     ) { Text(data.visuals.message) }
                 }
             }
-            if (items.isNotEmpty()) ActionBar(all.size, selected.size,
+            if (items.isNotEmpty() && tagging != null) TagBar(selected.size) { actions.editTags(selected); tagging = null }
+            else if (items.isNotEmpty()) ActionBar(all.size, selected.size,
                 onClear = { actions.clearAll { say(cleared, it) } }, onStart = { actions.start(selected) })
         }
     }
@@ -399,8 +415,8 @@ private fun Glyph(icon: ImageVector) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemRow(
-    item: AddedItem, menuOpen: Boolean, selected: Int, expanded: Boolean,
-    onCheck: () -> Unit, onExpand: () -> Unit, onRemove: () -> Unit,
+    item: AddedItem, menuOpen: Boolean, selected: Int, expanded: Boolean, tagging: Boolean,
+    onCheck: () -> Unit, onExpand: () -> Unit, onTag: () -> Unit, onRemove: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(menuOpen) }
@@ -425,7 +441,11 @@ private fun ItemRow(
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true })
+                        // A long press checks the song for Edit Tags; then taps check more.
+                        .combinedClickable(
+                            onClick = { if (tagging) onCheck() else menu = true },
+                            onLongClick = { if (tagging) onCheck() else onTag() },
+                        )
                         .semantics(mergeDescendants = true) { contentDescription = said },
                 ) {
                     Text(item.label, fontSize = 16.sp, lineHeight = 22.sp, color = scheme.onSurface)
@@ -465,6 +485,57 @@ private fun ItemRow(
                 leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
                 onClick = { menu = false; onRemove() },
             )
+        }
+    }
+}
+
+/** The top bar while songs are checked for Edit Tags (manual-tagging/android.png frame 1): ✕, the count, the total. */
+@Composable
+private fun SelectionBar(count: Int, added: Int, length: String, onClose: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(scheme.secondaryContainer).statusBarsPadding().heightIn(min = 56.dp)
+            .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val close = stringResource(R.string.manual_clear_checks)
+        val tip = stringResource(R.string.manual_clear_checks_tip)
+        Tip(close, tip) {
+            androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.size(48.dp).semantics { contentDescription = "$close: $tip" }) {
+                Icon(Icons.Outlined.Close, null)
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(pluralStringResource(R.plurals.manual_selected, count, count), fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                color = scheme.onSecondaryContainer)
+            Text(pluralStringResource(R.plurals.manual_selected_of, added, added, length), fontSize = 14.sp,
+                color = scheme.onSecondaryContainer)
+        }
+    }
+}
+
+/** The bar at the thumb while songs are checked: Edit Tags for them as one album. */
+@Composable
+private fun TagBar(count: Int, onEdit: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    HorizontalDivider(color = scheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val edit = stringResource(R.string.manual_title)
+        val tip = stringResource(R.string.manual_edit_tags_tip)
+        Box(Modifier.weight(1f)) {
+            Tip(edit, tip) {
+                Button(
+                    onClick = onEdit, enabled = count > 0,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "$edit: $tip" },
+                ) {
+                    Icon(Icons.Outlined.Edit, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(edit, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

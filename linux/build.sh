@@ -1,8 +1,8 @@
 #!/bin/sh
 # Local bundle. Requires matching org.freedesktop.Sdk and Platform branches.
 set -eu
-unset ACOUSTID_CLIENT_KEY
 cd "$(dirname "$0")/.."
+. scripts/acoustid-key.sh
 id=org.herbsremixer.app
 branch=${HRX_RUNTIME:-25.08}
 target=${CARGO_TARGET_DIR:-target}
@@ -15,7 +15,6 @@ mkdir -p "$target/sdk-cargo"
 cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
 flatpak run --command=sh --filesystem="$PWD" --filesystem="$target" \
     --filesystem="$toolchain:ro" --filesystem="$registry:ro" \
-    --unset-env=ACOUSTID_CLIENT_KEY \
     --env="CARGO_ENCODED_RUSTFLAGS=--remap-path-prefix=$HOME=/builder$(printf '\037')--remap-path-prefix=$PWD=/source" \
     --env=CARGO_HOME="$target/sdk-cargo" --env=CARGO_TARGET_DIR="$target/sdk" \
     --env=HRX_TOOLCHAIN="$toolchain" --env=HRX_REGISTRY="$registry" \

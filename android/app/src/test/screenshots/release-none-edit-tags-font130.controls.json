@@ -1,0 +1,183 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 100,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 split point to check",
+  "x": 56,
+  "y": 32,
+  "w": 186,
+  "h": 32
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 10,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "x": 142,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 269,
+  "y": 69,
+  "w": 126,
+  "h": 48,
+  "touchW": 126,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 125,
+  "w": 79,
+  "h": 48,
+  "touchW": 79,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 148,
+  "y": 134,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 259,
+  "y": 125,
+  "w": 136,
+  "h": 48,
+  "touchW": 136,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Tags from the file name",
+  "x": 24,
+  "y": 187,
+  "w": 259,
+  "h": 31
+ },
+ {
+  "role": "Text",
+  "text": "1977 · vinyl",
+  "x": 283,
+  "y": 187,
+  "w": 104,
+  "h": 31
+ },
+ {
+  "role": "Clickable",
+  "label": "Artist, from the file name: Fleetwood Mac; a change searches again",
+  "text": "Artist",
+  "longPress": true,
+  "x": 16,
+  "y": 224,
+  "w": 183,
+  "h": 72,
+  "touchW": 183,
+  "touchH": 72
+ },
+ {
+  "role": "Clickable",
+  "label": "Album, from the file name: Rumours; a change searches again",
+  "text": "Album",
+  "longPress": true,
+  "x": 211,
+  "y": 224,
+  "w": 184,
+  "h": 72,
+  "touchW": 184,
+  "touchH": 72
+ },
+ {
+  "role": "Text",
+  "text": "No release found: correct the artist or album above, or tag the songs yourself.",
+  "x": 58,
+  "y": 314,
+  "w": 329,
+  "h": 94
+ },
+ {
+  "role": "Clickable",
+  "text": "Edit Tags Type the album once, then each title",
+  "x": 16,
+  "y": 418,
+  "w": 379,
+  "h": 115,
+  "touchW": 379,
+  "touchH": 115
+ },
+ {
+  "role": "Button",
+  "label": "Compare Lengths: the release's tracks beside the file's pieces, with the lengths compared",
+  "text": "Compare Lengths",
+  "longPress": true,
+  "x": 16,
+  "y": 841,
+  "w": 175,
+  "h": 61,
+  "touchW": 175,
+  "touchH": 61
+ },
+ {
+  "role": "Button",
+  "label": "Use This Release: tag the tracks from this release and version; the split points move to its track lengths",
+  "text": "Use This Release",
+  "longPress": true,
+  "x": 203,
+  "y": 841,
+  "w": 192,
+  "h": 61,
+  "touchW": 192,
+  "touchH": 61
+ }
+]

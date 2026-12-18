@@ -1,0 +1,146 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Rumours",
+  "x": 56,
+  "y": 4,
+  "w": 85,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Paused · 1 split point to check",
+  "x": 56,
+  "y": 28,
+  "w": 202,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "selected": true,
+  "x": 16,
+  "y": 56,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Split step, a split point to check",
+  "text": "Split",
+  "selected": false,
+  "x": 142,
+  "y": 56,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "selected": false,
+  "x": 269,
+  "y": 56,
+  "w": 126,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "text": "Queue",
+  "x": 12,
+  "y": 112,
+  "w": 65,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "1 of 3",
+  "x": 157,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Next: Split",
+  "x": 281,
+  "y": 112,
+  "w": 114,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Release step stand-in",
+  "x": 124,
+  "y": 525,
+  "w": 163,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Edit Tags",
+  "x": 187,
+  "y": 60,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Export Tracklist…",
+  "x": 187,
+  "y": 109,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Export Cue Sheet…",
+  "x": 187,
+  "y": 157,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Resume This Job",
+  "x": 187,
+  "y": 206,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Cancel Job…",
+  "x": 187,
+  "y": 254,
+  "w": 220,
+  "h": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "Help",
+  "x": 187,
+  "y": 303,
+  "w": 220,
+  "h": 48
+ }
+]

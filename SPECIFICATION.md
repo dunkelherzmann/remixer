@@ -186,6 +186,10 @@ any segment's recordings appear on, from:
 - AcoustID: at most 3 requests a second, with the app's key [R]. From 2027-01-01 AcoustID asks for a user key for
   lookups [R]; what that means for an app is **unproved** (§13). Settings has a field for the user's own AcoustID
   API key (AcoustID Settings ▸ API key, Picard's wording).
+- Every build carries the app's AcoustID application key, on the phone and on the desktop, my own installs and public
+  releases alike: AcoustID app keys are meant to ship inside apps, as Picard's does (my decision of 2026-12-18). It comes
+  from a key file outside the repo at build time (a repository secret on GitHub) and never enters the repo, a log or
+  a test. No other private key goes into a build.
 - MusicBrainz: at most 1 request a second, with a proper User-Agent naming the app and its version [R].
 - Cover Art Archive: no rate limit [R]; images at 250, 500 or 1200 px, or the original.
 - All requests go through one queue that keeps these limits (§8), retries on a timeout, a dropped connection or a busy server (503, 502, 504, 429) with growing waits,
@@ -248,7 +252,10 @@ If Windows cannot preserve them on the temporary file, stop before writing audio
   release's when the job has one. A field left at Keep stays as it is and Remove takes it out. Files left out of the
   selection aren't touched. IDs are never made up. When a file keeps its MusicBrainz IDs but gets a new title, artist
   or album, the preview flags it, and the draft can remove them. The cover stays, is replaced by a picked JPEG or PNG
-  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values.
+  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values. The editor
+  shows what each row starts from (its values, the file's cover with its format and size, and for an empty title the
+  CUE title or the file's name). Songs checked on Import can be kept together as one album and tagged by hand at
+  once; a long file is started on its own.
 
 ## 8. The queue
 
@@ -302,6 +309,11 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    written; **Split and Write Tags** for a long file (nothing is written before it), **Write Tags** for tracks. While a
    split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
    first, Check Split Point beside it).
+   **Edit Tags** (§7, tags entered by hand) is a full screen with ←. It opens from Import (a long press checks a song,
+   taps check more, and the bar offers Edit Tags; ✕ brings Start back), from the Release step when no release is
+   found, and from the job's ⋮. The album fields come first, each at Keep, typed or Removed, with ▾ listing the songs'
+   values. Then the tracks, one row open at a time; the keyboard's Next goes to the next title. Every change is kept
+   as it is made. Apply and ← keep it; Cancel puts back the draft as it was when the screen opened.
 5. **Queue** (named so it isn't confused with Batch, the third way to add): groups (§6) as cards with their state (§8), what
    waits for the user first; a tap opens the job; Pause All and Resume All in its top bar.
    On desktop, select individual rows or use **Select all** and **Deselect all** across the whole queue.

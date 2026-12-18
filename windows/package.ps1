@@ -3,10 +3,8 @@
 param()
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
-$oldKey = $env:ACOUSTID_CLIENT_KEY
 $oldFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
-    $env:ACOUSTID_CLIENT_KEY = $null
     $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=C:\builder"
     $inno = @("$env:LOCALAPPDATA\Programs", "${env:ProgramFiles(x86)}") |
         ForEach-Object { Join-Path $_ 'Inno Setup 6\ISCC.exe' } |
@@ -31,7 +29,6 @@ try {
     Compress-Archive -LiteralPath "$stem.exe", "$PSScriptRoot\install-windows.ps1" -DestinationPath "$stem.zip" -Force
     Get-FileHash -LiteralPath "$stem.exe", "$stem.zip", "$PSScriptRoot\install-windows.ps1" | Format-List
 } finally {
-    $env:ACOUSTID_CLIENT_KEY = $oldKey
     $env:CARGO_ENCODED_RUSTFLAGS = $oldFlags
     Pop-Location
 }
