@@ -935,7 +935,7 @@ mod tests {
 /// Whether About shows the Inter licence (the font ships only where the system font isn't used).
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn licence_id() -> egui::Id {
-    egui::Id::new("about-inter-licence")
+    egui::Id::unique("about-inter-licence")
 }
 
 /// About's licence place: one centred link under the credits that opens the text in a bounded box below it.
