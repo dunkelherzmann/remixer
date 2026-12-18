@@ -700,9 +700,12 @@ internal fun CoverScreen(
     LaunchedEffect(editions.map { it.id }) { editions.forEach { model.thumb(it.id) } }
     val answered = editions.count { model.thumbs[it.id].let { t -> t != null && t != Thumb.Loading } }
     val fronts = editions.count { model.thumbs[it.id] is Thumb.Got }
+    // A failed download isn't a front cover, but it isn't "none" either: name it, so the count isn't read as the rest having none.
+    val failed = editions.count { model.thumbs[it.id] == Thumb.Failed }
     val subtitle = pluralStringResource(R.plurals.manual_editions, editions.size, editions.size) + SEP +
         if (answered < editions.size) stringResource(R.string.manual_checking_covers, answered, editions.size)
-        else pluralStringResource(R.plurals.manual_with_front, fronts, fronts)
+        else pluralStringResource(R.plurals.manual_with_front, fronts, fronts) +
+            (if (failed > 0) SEP + pluralStringResource(R.plurals.manual_covers_failed, failed, failed) else "")
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
         Column(Modifier.fillMaxSize()) {
             ScreenTop(stringResource(R.string.manual_search_cover), subtitle, onBack)
