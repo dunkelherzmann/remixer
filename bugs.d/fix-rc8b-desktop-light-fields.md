@@ -1,4 +1,0 @@
-- [x] 2026-12-17 (Linux, macOS, Windows): **Text fields have no visible boundary in light mode.** *Found in testing* (RC8 re-check): in the light theme the desktop app's editable fields were white on white. They now have a 1 pt outline in the separator colour, as Herb's DM draws its fields, and their text sits level with the labels beside them.
-  - [x] Linux
-  - [x] macOS
-  - [x] Windows
