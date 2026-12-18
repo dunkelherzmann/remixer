@@ -107,6 +107,9 @@ impl eframe::App for Tour {
             ("about-hover", Page::About, None),
             ("about-licence", Page::About, None),
             ("about-licence-used", Page::About, None),
+            ("about-licence-apache", Page::About, None),
+            ("about-licence-warranty", Page::About, None),
+            ("about-licence-crates", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
         if i >= screens.len() * 2 {
@@ -155,10 +158,20 @@ impl eframe::App for Tour {
                 crate::views::licence_id(),
                 name.starts_with("about-licence"),
             );
-            // Scrolled to the crates' notices: a long line, the checksum, a "Used by:" list and an indented title.
+            // The box at its top (the scroll a screen before is remembered), then scrolled to the crates' notices (a
+            // long line, the checksum, a "Used by:" list), Apache's indented title, an upper-case warranty paragraph and
+            // a crate's "Used by:" list.
             let key = crate::views::licence_id().with("scroll-to");
-            if name == "about-licence-used" {
-                d.insert_temp(key, String::from("Third-party licences"));
+            let to = match name {
+                "about-licence" => Some("Herb’s Remixer"),
+                "about-licence-used" => Some("Third-party licences"),
+                "about-licence-apache" => Some("                                 Apache License"),
+                "about-licence-warranty" => Some("THE SOFTWARE IS PROVIDED"),
+                "about-licence-crates" => Some("Used by: codespan-reporting"),
+                _ => None,
+            };
+            if let Some(to) = to {
+                d.insert_temp(key, to.to_owned());
             } else {
                 d.remove::<String>(key);
             }

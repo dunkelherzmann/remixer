@@ -1007,6 +1007,16 @@ fn licence_lines() -> &'static [&'static str] {
     })
 }
 
+/// Whether a licence line is a rule: one mark ('=', '-') repeated, which the box cuts to its width.
+#[cfg(test)]
+fn is_rule(line: &str) -> bool {
+    let text = line.trim();
+    let mut marks = text.chars();
+    marks
+        .next()
+        .is_some_and(|m| m.is_ascii_punctuation() && text.len() > 2 && marks.all(|c| c == m))
+}
+
 /// The licence lines broken at spaces into rows that each fit `width` points in the body font (a word wider than
 /// that breaks between characters), so the box scrolls only up and down. A line's indent stays on its first row.
 /// The rows for the latest width are kept, since laying out every line takes a moment.
@@ -1037,6 +1047,21 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
     for line in licence_lines() {
         let text = line.trim_start_matches(' ');
         let mut row = line[..line.len() - text.len()].to_owned();
+        // A rule (a line of one repeated mark, as '=' or '-') is cut to the box, not broken into a row and a stub.
+        let mut marks = text.chars();
+        if let Some(mark) = marks.next().filter(|c| c.is_ascii_punctuation()) {
+            if text.len() > 2 && marks.all(|c| c == mark) {
+                for c in text.chars() {
+                    row.push(c);
+                    if measure(&row) > width {
+                        row.pop();
+                        break;
+                    }
+                }
+                rows.push(row);
+                continue;
+            }
+        }
         let mut used = measure(&row);
         // No word on the row yet (it may hold the line's indent).
         let mut fresh = true;
@@ -1103,7 +1128,14 @@ fn licences(ui: &mut Ui) {
     if open {
         let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
-        let row = ui.text_style_height(&egui::TextStyle::Body);
+        // A row's pitch is a body line as drawn, which egui rounds to whole pixels (the font's line height may not be
+        // whole), so the box and the scroll position step in whole drawn rows.
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let row = ui.fonts_mut(|f| {
+            f.layout_no_wrap("Ag".into(), font, egui::Color32::BLACK)
+                .size()
+                .y
+        });
         // Whole lines only, so the box never ends on half a line.
         let height = ((ui.available_height() - 72.).clamp(60., 180.) / row).floor() * row;
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
@@ -1190,7 +1222,12 @@ mod licence_tests {
                 .filter(|c| !c.is_whitespace())
                 .collect::<String>()
         };
-        let source = words(&licence_lines().join(" "));
+        let prose = |lines: &mut dyn Iterator<Item = &str>| {
+            words(&lines.filter(|l| !is_rule(l)).collect::<Vec<_>>().join(" "))
+        };
+        let source = prose(&mut licence_lines().iter().copied());
+        let rules = licence_lines().iter().filter(|l| is_rule(l)).count();
+        assert!(rules > 0, "the notices hold rules of '=' and '-'");
         for width in [300., 520.] {
             let mut rows = None;
             ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -1209,9 +1246,15 @@ mod licence_tests {
                 assert!(drawn <= width, "at {width}: {row:?} is {drawn:.1} points");
             }
             assert_eq!(
-                words(&rows.join(" ")),
+                prose(&mut rows.iter().map(String::as_str)),
                 source,
                 "at {width}: every character in order"
+            );
+            // RC8f's Designer: each '=' rule broke into a full row and a stub.
+            assert_eq!(
+                rows.iter().filter(|r| is_rule(r)).count(),
+                rules,
+                "at {width}: each rule is one row"
             );
             assert!(
                 rows.len() > licence_lines().len(),
@@ -1232,65 +1275,115 @@ mod licence_tests {
         }
     }
 
-    /// The open licence box is filled with body-size lines down to its bottom edge (RC8f's Designer found Small text
-    /// and three empty rows under the last line, since show_rows counted each row with spacing that wasn't drawn).
+    /// The open licence box is filled with body-size lines down to its bottom edge, whole lines only, at every
+    /// display scale and scrolled too (RC8f's Designer found Small text and empty rows under the last line; its
+    /// Adversary a last line cut through, since egui draws a line a whole number of pixels tall).
     #[test]
     fn the_licence_box_fills_with_body_text() {
-        let ctx = egui::Context::default();
-        crate::theme::configure(&ctx);
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            // One context per scale, so the rows are laid out once for each.
+            let ctx = egui::Context::default();
+            crate::theme::configure(&ctx);
+            for target in [None, Some("Third-party licences"), Some("Used by:")] {
+                for height in [300., 420., 600.] {
+                    box_shows_whole_lines(&ctx, scale, target, height);
+                }
+            }
+        }
+    }
+
+    fn box_shows_whole_lines(ctx: &egui::Context, scale: f32, target: Option<&str>, height: f32) {
+        let at = format!("at {scale}x, {height} tall, scrolled to {target:?}");
         let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
-        for height in [300., 420., 600.] {
-            let mut output = None;
-            for _ in 0..3 {
-                let input = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(1040., 660.),
-                    )),
-                    ..Default::default()
-                };
-                let mut out = ctx.run_ui(input, |ui| {
-                    ui.data_mut(|d| d.insert_temp(licence_id(), true));
-                    ui.set_max_size(egui::vec2(700., height));
-                    licences(ui);
-                });
-                out.textures_delta.clear();
-                output = Some(out);
-            }
-            let output = output.unwrap();
-            let lines: Vec<_> = output
-                .shapes
-                .iter()
-                .filter_map(|s| match &s.shape {
-                    egui::Shape::Text(text) if text.galley.job.text != "Hide Licences" => {
-                        Some((s.clip_rect, text))
+        let mut output = None;
+        for _ in 0..3 {
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1040., 660.),
+                )),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .native_pixels_per_point = Some(scale);
+            let mut out = ctx.run_ui(input, |ui| {
+                ui.data_mut(|d| {
+                    d.insert_temp(licence_id(), true);
+                    let key = licence_id().with("scroll-to");
+                    if let Some(t) = target {
+                        d.insert_temp(key, t.to_owned());
+                    } else {
+                        d.remove::<String>(key);
                     }
-                    _ => None,
-                })
-                .collect();
-            assert!(!lines.is_empty(), "at {height}: no licence lines drawn");
-            for (_, text) in &lines {
-                let size = text.galley.job.sections[0].format.font_id.size;
-                assert!(
-                    (size - body).abs() < 0.01,
-                    "at {height}: licence text at {size} pt, body is {body}"
-                );
-            }
-            let clip = lines[0].0;
-            let last = lines
-                .iter()
-                .map(|(_, text)| text.pos.y + text.galley.rect.height())
-                .fold(f32::MIN, f32::max);
-            let row = lines[0].1.galley.rect.height();
-            let whole = clip.height() / row;
+                });
+                ui.set_max_size(egui::vec2(700., height));
+                licences(ui);
+            });
+            out.textures_delta.clear();
+            output = Some(out);
+        }
+        assert_eq!(ctx.pixels_per_point(), scale, "{at}: the scale took");
+        let output = output.unwrap();
+        let lines: Vec<_> = output
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(text) if text.galley.job.text != "Hide Licences" => {
+                    Some((s.clip_rect, text))
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(!lines.is_empty(), "{at}: no licence lines drawn");
+        let clip = lines[0].0;
+        // egui rounds the box's clip and each line to whole pixels apart: allow a pixel, not a cut line.
+        let px = 1. / scale;
+        let mut last = f32::MIN;
+        for (_, text) in &lines {
+            let size = text.galley.job.sections[0].format.font_id.size;
             assert!(
-                (clip.height() - whole.round() * row).abs() < 1.5,
-                "at {height}: the box shows {whole:.2} lines"
+                (size - body).abs() < 0.01,
+                "{at}: licence text at {size} pt, body is {body}"
             );
+            let (top, bottom) = (text.pos.y, text.pos.y + text.galley.rect.height());
+            let inside = top >= clip.top() - px && bottom <= clip.bottom() + px;
+            let outside = bottom <= clip.top() + px || top >= clip.bottom() - px;
             assert!(
-                last >= clip.bottom() - 0.5,
-                "at {height}: the last line ends at {last:.1}, the box at {:.1} (a row is {row:.1})",
+                inside || outside,
+                "{at}: {:?} runs {top:.2}..{bottom:.2} across the box's edge {:.2}..{:.2}",
+                text.galley.job.text,
+                clip.top(),
                 clip.bottom()
+            );
+            if inside {
+                last = last.max(bottom);
+            }
+        }
+        let row = lines[0].1.galley.rect.height();
+        assert!(
+            last >= clip.bottom() - 0.5,
+            "{at}: the last whole line ends at {last:.1}, the box at {:.1} (a row is {row:.1})",
+            clip.bottom()
+        );
+        if let Some(t) = target {
+            let first = lines
+                .iter()
+                .filter(|(_, text)| text.pos.y >= clip.top() - px)
+                .min_by(|a, b| a.1.pos.y.total_cmp(&b.1.pos.y))
+                .unwrap();
+            assert!(
+                first.1.galley.job.text.starts_with(t),
+                "{at}: the box starts at {:?}; clip {:?}; rows {:?}",
+                first.1.galley.job.text,
+                clip,
+                lines
+                    .iter()
+                    .take(4)
+                    .map(|(_, t)| (t.pos.y, t.galley.job.text.clone()))
+                    .collect::<Vec<_>>()
             );
         }
     }
