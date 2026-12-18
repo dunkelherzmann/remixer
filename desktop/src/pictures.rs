@@ -106,6 +106,7 @@ impl eframe::App for Tour {
             ("about", Page::About, None),
             ("about-hover", Page::About, None),
             ("about-licence", Page::About, None),
+            ("about-licence-used", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
         if i >= screens.len() * 2 {
@@ -149,7 +150,19 @@ impl eframe::App for Tour {
                 _ => 0,
             };
         }
-        ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
+        ui.data_mut(|d| {
+            d.insert_temp(
+                crate::views::licence_id(),
+                name.starts_with("about-licence"),
+            );
+            // Scrolled to the crates' notices: a long line, the checksum, a "Used by:" list and an indented title.
+            let key = crate::views::licence_id().with("scroll-to");
+            if name == "about-licence-used" {
+                d.insert_temp(key, String::from("Third-party licences"));
+            } else {
+                d.remove::<String>(key);
+            }
+        });
         // A field the tour hovers or focuses, where the screen drew it in its first frame.
         let field = |key: &str| {
             ui.data(|d| {

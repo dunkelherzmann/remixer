@@ -1114,20 +1114,26 @@ fn licences(ui: &mut Ui) {
                     ui,
                     ui.available_width() - ui.spacing().scroll.allocated_width(),
                 );
-                egui::ScrollArea::vertical()
+                let mut area = egui::ScrollArea::vertical()
                     .id_salt("licences")
                     .max_height(height)
-                    .auto_shrink([false, true])
-                    .show_rows(ui, row, lines.len(), |ui, range| {
-                        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                            for line in &lines[range] {
-                                ui.add(
-                                    egui::Label::new(line.as_str())
-                                        .wrap_mode(egui::TextWrapMode::Extend),
-                                );
-                            }
-                        });
+                    .auto_shrink([false, true]);
+                // The picture tour shows the box scrolled to the first row that starts with this text.
+                let target = ui.data(|d| d.get_temp::<String>(licence_id().with("scroll-to")));
+                if let Some(at) = target.and_then(|t| lines.iter().position(|l| l.starts_with(&t)))
+                {
+                    area = area.vertical_scroll_offset(at as f32 * row);
+                }
+                area.show_rows(ui, row, lines.len(), |ui, range| {
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        for line in &lines[range] {
+                            ui.add(
+                                egui::Label::new(line.as_str())
+                                    .wrap_mode(egui::TextWrapMode::Extend),
+                            );
+                        }
                     });
+                });
             });
         });
     }
