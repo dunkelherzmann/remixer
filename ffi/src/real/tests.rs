@@ -4,8 +4,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use hrx_core::acoustid::{self, Recording};
-use hrx_core::model::{FieldEdit, Id3Version, JobState, PickReason, QueueSection, RowSource};
+use hrx_core::model::{
+    CoverEdit, FieldEdit, Id3Version, JobState, PickReason, QueueSection, RowSource,
+};
 use hrx_core::musicbrainz as mb;
+use hrx_core::musicbrainz::pairing::PairReason;
 
 use super::*;
 
@@ -117,6 +120,8 @@ struct Fake {
     #[cfg(not(target_os = "android"))]
     musicbrainz: AtomicBool,
     applied: Mutex<Vec<(Option<String>, bool)>>,
+    /// Edit Tags' searches go to a local test server (`mb_server`).
+    services: Mutex<Option<Arc<Services>>>,
 }
 
 impl Lookups for Fake {
@@ -186,6 +191,9 @@ impl Keyed for Fake {
     #[cfg(not(target_os = "android"))]
     fn musicbrainz(&self) -> &AtomicBool {
         &self.musicbrainz
+    }
+    fn services(&self) -> Option<Arc<Services>> {
+        self.services.lock().unwrap().clone()
     }
     fn apply(&self, s: &Settings) {
         self.applied
@@ -1555,4 +1563,270 @@ fn edit_tags_on_a_long_file_has_a_row_per_part_with_its_cue_title() {
         .all(|s| s.file_name == "Mix.wav" && s.file_id == job.files[0].id));
     let total: u64 = values.songs.iter().map(|s| s.length_ms).sum();
     assert!(total.abs_diff(42_000) < 1_000, "{total}");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Edit Tags ▸ Search MusicBrainz and cover search, against a local test server
+
+const MB_SEARCH: &str = include_str!("../../../core/src/musicbrainz/fixtures/search-outofit.json");
+const MB_OUT_OF_IT: &str = include_str!("../../../core/src/musicbrainz/fixtures/rel-outofit.json");
+const OUT_OF_IT_ID: &str = "49f17519-45ae-4ad9-bc7a-28afd7e97141";
+
+/// A local server answering every GET with `answer(path and query)`, as core's MusicBrainz tests do. It records each
+/// request's target before answering.
+struct MbServer {
+    url: String,
+    targets: Arc<Mutex<Vec<String>>>,
+}
+
+impl MbServer {
+    fn start(answer: impl Fn(&str) -> (u16, Vec<u8>) + Send + Sync + 'static) -> MbServer {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        let targets = Arc::new(Mutex::new(Vec::new()));
+        let seen = targets.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut first = String::new();
+                reader.read_line(&mut first).unwrap();
+                loop {
+                    let mut h = String::new();
+                    if reader.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" {
+                        break;
+                    }
+                }
+                let target = first.split(' ').nth(1).unwrap_or("").to_string();
+                seen.lock().unwrap().push(target.clone());
+                let (status, body) = answer(&target);
+                let mut out = stream;
+                let _ = write!(
+                    out,
+                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = out.write_all(&body);
+            }
+        });
+        MbServer { url, targets }
+    }
+
+    fn targets(&self) -> Vec<String> {
+        self.targets.lock().unwrap().clone()
+    }
+}
+
+struct Online;
+
+impl Connectivity for Online {
+    fn network(&self) -> Network {
+        Network::Wifi
+    }
+}
+
+impl Env {
+    /// Edit Tags' searches go to `server` (no rate limit), with the session's MusicBrainz switch `on`.
+    fn search_at(&self, server: &MbServer, on: bool) {
+        let mut c = NetConfig::new("0.0.0", self.dir.join("mb-cache"));
+        c.limits.clear();
+        c.max_retries = 0;
+        c.timeout = Duration::from_secs(5);
+        let net = Arc::new(Net::new(c, Arc::new(Online)));
+        *self.fake.services.lock().unwrap() = Some(Arc::new(Services {
+            acoustid: AcoustId::new(net.clone(), Keys::new("", None)),
+            musicbrainz: MusicBrainz::new(net)
+                .with_urls(&format!("{}/ws/2", server.url), &server.url),
+        }));
+        self.fake.musicbrainz.store(on, Ordering::SeqCst);
+    }
+
+    /// A job of one song tagged by hand (Edit Tags on Import).
+    fn manual_job(&self) -> u64 {
+        let f = self.file("Some Song.wav", &[(440.0, 3.0)]);
+        let items = self.real.add(vec![f], AddWay::TagTracks).unwrap();
+        let ids: BTreeSet<u64> = items[0].files.iter().map(|f| f.id).collect();
+        self.real.start_together(&ids).unwrap()
+    }
+}
+
+fn barcode(code: &str) -> Query {
+    Query {
+        barcode: code.into(),
+        ..Query::default()
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn a_search_answer_arriving_after_set_manual_is_dropped_and_the_typed_draft_stays() {
+    use std::sync::mpsc;
+    let env = Env::new("mt6b_late");
+    let (arrived, wait_arrived) = mpsc::channel::<()>();
+    let (release, wait_release) = mpsc::channel::<()>();
+    let (arrived, wait_release) = (Mutex::new(arrived), Mutex::new(wait_release));
+    let first = AtomicBool::new(true);
+    let server = MbServer::start(move |_| {
+        // The first answer waits until the test has edited the draft.
+        if first.swap(false, Ordering::SeqCst) {
+            arrived.lock().unwrap().send(()).unwrap();
+            wait_release.lock().unwrap().recv().unwrap();
+        }
+        (200, MB_SEARCH.as_bytes().to_vec())
+    });
+    env.search_at(&server, true);
+    let id = env.manual_job();
+    let real = &env.real;
+    let searching = std::thread::scope(|scope| {
+        let search = scope.spawn(|| real.manual_search(id, barcode("093624969556"), 0));
+        wait_arrived.recv().unwrap();
+        let mut typed = real.job(id).unwrap().manual.unwrap();
+        typed.shared.album = FieldEdit::Set("Typed by hand".into());
+        real.set_manual(id, typed).unwrap();
+        release.send(()).unwrap();
+        search.join().unwrap()
+    });
+    assert_eq!(searching, Ok(None), "the late answer is dropped");
+    assert_eq!(
+        real.job(id).unwrap().manual.unwrap().shared.album,
+        FieldEdit::Set("Typed by hand".into())
+    );
+    // A search made after the edit is answered.
+    let page = real
+        .manual_search(id, barcode("093624969556"), 0)
+        .unwrap()
+        .unwrap();
+    assert!(!page.editions.is_empty());
+    assert_eq!(server.targets().len(), 2);
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn desktop_with_lookups_off_sends_no_search_and_takes_no_cover() {
+    let env = Env::new("mt6b_off");
+    let server = MbServer::start(|_| (200, MB_SEARCH.as_bytes().to_vec()));
+    env.search_at(&server, false);
+    let id = env.manual_job();
+    let r = &env.real;
+    assert!(r.manual_search(id, barcode("093624969556"), 0).is_err());
+    assert!(r.manual_edition(id, OUT_OF_IT_ID.into()).is_err());
+    assert!(r.manual_cover_images(id, OUT_OF_IT_ID.into()).is_err());
+    assert!(r
+        .manual_cover_thumbnail(id, OUT_OF_IT_ID.into(), None)
+        .is_err());
+    assert!(r.take_manual_cover(id, OUT_OF_IT_ID.into(), None).is_err());
+    assert_eq!(server.targets(), Vec::<String>::new(), "nothing was sent");
+    assert_eq!(r.job(id).unwrap().manual.unwrap().cover, CoverEdit::Keep);
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn a_cover_from_the_archive_is_taken_into_the_draft_and_missing_art_leaves_it_alone() {
+    let env = Env::new("mt6b_cover");
+    let picture = crate::fake::sample_picture("rumours-gb-1977", false);
+    let shown = picture.clone();
+    let server = MbServer::start(move |target| {
+        let listing = format!("/release/{OUT_OF_IT_ID}");
+        if target == listing {
+            let body = r#"{"images":[{"id":1001,"front":true,"types":["Front"],"image":"http://x/1001.jpg"},{"id":1002,"front":false,"types":["Back"],"comment":" ","image":"http://x/1002.gif"}]}"#;
+            (200, body.as_bytes().to_vec())
+        } else if target.starts_with(&listing) {
+            (200, shown.clone())
+        } else {
+            (404, Vec::new())
+        }
+    });
+    env.search_at(&server, true);
+    let id = env.manual_job();
+    let r = &env.real;
+    let images = r
+        .manual_cover_images(id, OUT_OF_IT_ID.into())
+        .unwrap()
+        .unwrap();
+    assert_eq!(images.len(), 2);
+    assert!(images[0].front);
+    assert_eq!(images[1].extension, None);
+    assert_eq!(
+        r.manual_cover_thumbnail(id, OUT_OF_IT_ID.into(), Some(images[0].clone()))
+            .unwrap()
+            .as_deref(),
+        Some(&picture[..])
+    );
+    // A release the archive has no art for: nothing taken, the cover kept.
+    let other = "22222222-2222-2222-2222-222222222222";
+    assert_eq!(r.take_manual_cover(id, other.into(), None), Ok(false));
+    assert_eq!(r.job(id).unwrap().manual.unwrap().cover, CoverEdit::Keep);
+    // The front at Settings' cover size (500 px) becomes the draft's cover.
+    assert_eq!(
+        r.take_manual_cover(id, OUT_OF_IT_ID.into(), Some(images[0].clone())),
+        Ok(true)
+    );
+    assert_eq!(r.job(id).unwrap().manual.unwrap().cover, CoverEdit::Picked);
+    assert_eq!(r.manual_cover(id, None).unwrap(), Some(picture));
+    assert!(server
+        .targets()
+        .contains(&format!("/release/{OUT_OF_IT_ID}/1001-500.jpg")));
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn a_selected_edition_pairs_the_song_and_its_import_is_only_a_preview() {
+    let env = Env::new("mt6b_edition");
+    let server = MbServer::start(|target| {
+        if target.starts_with(&format!("/ws/2/release/{OUT_OF_IT_ID}")) {
+            (200, MB_OUT_OF_IT.as_bytes().to_vec())
+        } else {
+            (404, Vec::new())
+        }
+    });
+    env.search_at(&server, true);
+    let id = env.manual_job();
+    let r = &env.real;
+    assert!(
+        r.manual_pair(id, RowSource::File(0), None).is_err(),
+        "no edition yet"
+    );
+    let view = r.manual_edition(id, OUT_OF_IT_ID.into()).unwrap().unwrap();
+    assert_eq!(view.edition.id, OUT_OF_IT_ID);
+    let song = r.manual_values(id).unwrap().songs[0].source;
+    assert_eq!(view.pairing.pairs.len(), 1);
+    assert_eq!(view.pairing.pairs[0].source, song);
+    // The user pairs the song with the second track, then imports its title.
+    let second = view.discs[0].tracks[1].clone();
+    let pairing = r
+        .manual_pair(
+            id,
+            song,
+            Some(TrackRef {
+                disc: view.discs[0].position,
+                position: second.position,
+                id: second.id.clone(),
+            }),
+        )
+        .unwrap();
+    assert_eq!(pairing.pairs[0].reason, PairReason::Chosen);
+    let before = r.job(id).unwrap().manual.unwrap();
+    let imported = r
+        .manual_import(
+            id,
+            ImportFields {
+                titles: true,
+                album: true,
+                ..ImportFields::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        imported.draft.row(song).unwrap().title,
+        FieldEdit::Set(second.title)
+    );
+    assert_eq!(
+        imported.draft.shared.album,
+        FieldEdit::Set(view.edition.title)
+    );
+    assert_eq!(
+        r.job(id).unwrap().manual.unwrap(),
+        before,
+        "nothing saved yet"
+    );
 }

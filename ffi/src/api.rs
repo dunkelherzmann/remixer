@@ -20,6 +20,12 @@ use hrx_core::model::{
     CoverEdit, CoverFacts, CurrentTags, FieldEdit, IdsEdit, ManualDraft, ManualRow, ManualSong,
     ManualValues, RowSource, SharedFields,
 };
+use hrx_core::musicbrainz::cover::CoverImage;
+use hrx_core::musicbrainz::pairing::{
+    self, DraftField, ImportFields, Imported, LocalTrack, PairReason, Pairing, Replaced, TrackRef,
+};
+use hrx_core::musicbrainz::search::{Appearance, Edition, Page, Query, Searches, Song, Ticket};
+use hrx_core::musicbrainz::{self as mb, MusicBrainzError};
 
 // ---------------------------------------------------------------------------------------------------------------
 // The model, as hrx-core declares it (core/src/model)
@@ -223,6 +229,138 @@ pub struct ManualSong {
 pub struct ManualValues {
     pub songs: Vec<ManualSong>,
     pub picked_cover: Option<CoverFacts>,
+}
+
+#[uniffi::remote(Record)]
+pub struct Query {
+    pub artist: String,
+    pub album: String,
+    pub song: String,
+    pub barcode: String,
+    pub link: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct Page {
+    pub editions: Vec<Edition>,
+    pub songs: Vec<Song>,
+    pub total: u32,
+    pub offset: u32,
+}
+
+#[uniffi::remote(Record)]
+pub struct Edition {
+    pub id: String,
+    pub title: String,
+    pub artist: String,
+    pub year: Option<u16>,
+    pub date: Option<String>,
+    pub country: Option<String>,
+    pub format: Option<String>,
+    pub label: Option<String>,
+    pub catalog_number: Option<String>,
+    pub barcode: Option<String>,
+    pub discs: u32,
+    pub tracks: u32,
+    pub status: Option<String>,
+    pub kind: Option<String>,
+    pub release_group_id: String,
+    pub score: Option<u8>,
+}
+
+#[uniffi::remote(Record)]
+pub struct Song {
+    pub recording_id: String,
+    pub title: String,
+    pub artist: String,
+    pub length_ms: Option<u64>,
+    pub score: Option<u8>,
+    pub appearances: Vec<Appearance>,
+}
+
+#[uniffi::remote(Record)]
+pub struct Appearance {
+    pub release_id: String,
+    pub release_title: String,
+    pub year: Option<u16>,
+    pub country: Option<String>,
+    pub format: Option<String>,
+    pub disc: u32,
+    pub discs: u32,
+    pub track: u32,
+    pub number: String,
+    pub tracks_on_disc: u32,
+    pub track_id: String,
+    pub title: String,
+    pub length_ms: Option<u64>,
+    pub kind: Option<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct TrackRef {
+    pub disc: u32,
+    pub position: u32,
+    pub id: String,
+}
+
+#[uniffi::remote(Enum)]
+pub enum PairReason {
+    Existing,
+    Number,
+    Length,
+    Title,
+    Chosen,
+    Unmatched,
+}
+
+#[uniffi::remote(Record)]
+pub struct ImportFields {
+    pub album: bool,
+    pub album_artist: bool,
+    pub date: bool,
+    pub genre: bool,
+    pub discs: bool,
+    pub track_total: bool,
+    pub titles: bool,
+    pub numbers: bool,
+    pub artists: bool,
+}
+
+#[uniffi::remote(Enum)]
+pub enum DraftField {
+    Album,
+    AlbumArtist,
+    Artist,
+    Date,
+    Genre,
+    Disc,
+    DiscTotal,
+    TrackTotal,
+    Title,
+    Track,
+}
+
+#[uniffi::remote(Record)]
+pub struct Replaced {
+    pub row: Option<RowSource>,
+    pub field: DraftField,
+    pub typed: Option<String>,
+    pub imported: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct Imported {
+    pub draft: ManualDraft,
+    pub replaced: Vec<Replaced>,
+}
+
+#[uniffi::remote(Record)]
+pub struct CoverImage {
+    pub id: String,
+    pub front: bool,
+    pub types: Vec<String>,
+    pub comment: Option<String>,
+    pub extension: Option<String>,
 }
 
 #[uniffi::remote(Enum)]
@@ -542,6 +680,58 @@ pub struct WriteOutcome {
     pub files: u32,
     /// "Music/Fleetwood Mac/Rumours (1977)".
     pub folder: String,
+}
+
+/// Search MusicBrainz in Edit Tags: the edition the user selected, its discs and tracks, and the suggested pairing of
+/// the job's files with its tracks.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct EditionView {
+    pub edition: Edition,
+    pub discs: Vec<EditionDisc>,
+    /// Most voted first; an import takes the first.
+    pub genres: Vec<String>,
+    pub pairing: TrackPairing,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct EditionDisc {
+    /// 1 for the first.
+    pub position: u32,
+    pub format: Option<String>,
+    pub title: Option<String>,
+    pub tracks: Vec<EditionTrack>,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct EditionTrack {
+    pub id: String,
+    pub recording_id: String,
+    /// Its place on the disc, 1 for the first.
+    pub position: u32,
+    /// As the edition prints it: "A1", "7".
+    pub number: String,
+    pub title: String,
+    pub artist: String,
+    pub length_ms: Option<u64>,
+}
+
+/// One pair per file or part, in the job's order, and the edition's tracks no file took.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct TrackPairing {
+    pub pairs: Vec<TrackPair>,
+    pub unused: Vec<TrackRef>,
+}
+
+/// A file or part and the edition's track it is paired with (`track` None: left unmatched).
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct TrackPair {
+    pub source: RowSource,
+    pub track: Option<TrackRef>,
+    pub reason: PairReason,
+    /// The track's length minus the file's, when both are known.
+    pub length_gap_ms: Option<i64>,
+    /// The lengths differ by more than 3 s: worth a look before importing.
+    pub questionable: bool,
 }
 
 /// What changed, so a screen reads its view again.
@@ -876,6 +1066,66 @@ pub trait Backend: Send + Sync {
     fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError>;
     /// Back to automatic tagging; the draft is dropped.
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError>;
+
+    // Edit Tags ▸ Search MusicBrainz and cover search. Only what the user submits is sent, through the shared queue
+    // and its network settings (desktop: only while the session's MusicBrainz switch is on). A newer search, or
+    // set_manual / set_manual_cover / discard_manual, makes answers still on their way late: a late answer is None
+    // (or false) and changes nothing. Nothing here saves the draft: an import comes back to be saved with set_manual.
+    /// A page of matches for `query` from `offset` (the next page: offset + 25).
+    fn manual_search(
+        &self,
+        job_id: u64,
+        query: Query,
+        offset: u32,
+    ) -> Result<Option<Page>, BackendError>;
+    /// Selects an edition: its tracks and the suggested pairing of the job's files with them.
+    fn manual_edition(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<EditionView>, BackendError>;
+    /// Pairs a file or part with a track of the selected edition, or clears it (`track` None); the file that had the
+    /// track becomes unmatched.
+    fn manual_pair(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        track: Option<TrackRef>,
+    ) -> Result<TrackPairing, BackendError>;
+    /// The draft with the selected edition's ticked fields put in, and the typed values they replace.
+    fn manual_import(&self, job_id: u64, fields: ImportFields) -> Result<Imported, BackendError>;
+    /// The draft with one appearance of a song search's recording put into one row.
+    fn manual_import_song(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        artist: String,
+        appearance: Appearance,
+        fields: ImportFields,
+    ) -> Result<Imported, BackendError>;
+    /// An edition's pictures in the Cover Art Archive, front ones first; empty when it has none.
+    fn manual_cover_images(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<Vec<CoverImage>>, BackendError>;
+    /// A 250 px thumbnail of one picture (`image` None: the edition's front), loaded when it comes into view; None when
+    /// there is none.
+    fn manual_cover_thumbnail(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<Option<Vec<u8>>, BackendError>;
+    /// Takes one picture (`image` None: the edition's front) at Settings' cover size as the draft's cover, checked as
+    /// set_manual_cover checks a picked file. False when nothing was taken (the archive has none, or the draft changed
+    /// since the pictures were listed): the cover stays as it was.
+    fn take_manual_cover(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<bool, BackendError>;
     /// Match to Track…: the release's track (its number) for the file at `index` in the preview, or None for Leave
     /// Unmatched.
     fn match_to_track(
@@ -969,4 +1219,165 @@ pub(crate) fn manual_points(
             }
         })
         .collect())
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Edit Tags ▸ Search MusicBrainz, the part both backends share
+
+/// One job's manual search: the tickets that make late answers stale, and the edition selected with the pairing the
+/// user is adjusting.
+#[derive(Default)]
+pub(crate) struct ManualSearch {
+    pub searches: Arc<Searches>,
+    pub picked: Option<Picked>,
+    /// The last search, listing or selection's ticket: what its thumbnails and a picture taken from it go under.
+    pub last: Option<Ticket>,
+}
+
+/// The selected edition (with its tracks), the job's files as the pairing knows them, and their pairing.
+pub(crate) struct Picked {
+    pub release: mb::Release,
+    pub local: Vec<LocalTrack>,
+    pub pairing: Pairing,
+}
+
+impl Picked {
+    /// The edition with its suggested pairing.
+    pub fn new(release: mb::Release, local: Vec<LocalTrack>) -> Picked {
+        let pairing = pairing::suggest(&local, &release);
+        Picked {
+            release,
+            local,
+            pairing,
+        }
+    }
+
+    pub fn view(&self) -> EditionView {
+        let r = &self.release;
+        EditionView {
+            edition: mb::search::edition(r),
+            discs: r
+                .media
+                .iter()
+                .map(|m| EditionDisc {
+                    position: m.position,
+                    format: m.format.clone(),
+                    title: m.title.clone(),
+                    tracks: m
+                        .tracks
+                        .iter()
+                        .map(|t| EditionTrack {
+                            id: t.id.clone(),
+                            recording_id: t.recording_id.clone(),
+                            position: t.position,
+                            number: t.number.clone(),
+                            title: t.title.clone(),
+                            artist: t.artist.clone(),
+                            length_ms: t.length_ms,
+                        })
+                        .collect(),
+                })
+                .collect(),
+            genres: r.genres.clone(),
+            pairing: (&self.pairing).into(),
+        }
+    }
+
+    /// Pairs `source` with `track` (None clears it). Both must belong to the job and the edition.
+    pub fn assign(
+        &mut self,
+        source: RowSource,
+        track: Option<TrackRef>,
+    ) -> Result<TrackPairing, BackendError> {
+        if !self.local.iter().any(|l| l.source == source) {
+            return Err(BackendError::NotFound { what: "Row".into() });
+        }
+        if let Some(t) = &track {
+            let known = self
+                .release
+                .media
+                .iter()
+                .filter(|m| m.position == t.disc)
+                .flat_map(|m| &m.tracks)
+                .any(|k| k.id == t.id && k.position == t.position);
+            if !known {
+                return Err(BackendError::NotFound {
+                    what: format!("Track {}", t.position),
+                });
+            }
+        }
+        self.pairing
+            .assign(source, track, &self.local, &self.release);
+        Ok((&self.pairing).into())
+    }
+
+    pub fn import(&self, draft: &ManualDraft, fields: ImportFields) -> Imported {
+        pairing::import_release(draft, &self.release, &self.pairing, fields)
+    }
+}
+
+impl From<&Pairing> for TrackPairing {
+    fn from(p: &Pairing) -> TrackPairing {
+        TrackPairing {
+            pairs: p
+                .pairs
+                .iter()
+                .map(|p| TrackPair {
+                    source: p.source,
+                    track: p.track.clone(),
+                    reason: p.reason,
+                    length_gap_ms: p.length_gap_ms,
+                    questionable: p.questionable,
+                })
+                .collect(),
+            unused: p.unused.clone(),
+        }
+    }
+}
+
+/// The job's files or parts as the pairing knows them: each row's values before the draft (`manual_values`), with the
+/// MusicBrainz track and recording `existing` says it is already matched to.
+pub(crate) fn local_tracks(
+    values: &ManualValues,
+    mut existing: impl FnMut(&ManualSong) -> (Option<String>, Option<String>),
+) -> Vec<LocalTrack> {
+    values
+        .songs
+        .iter()
+        .map(|s| {
+            let (track_id, recording_id) = existing(s);
+            LocalTrack {
+                source: s.source,
+                disc: s.tags.disc,
+                number: s.tags.track,
+                title: s.tags.title.clone(),
+                length_ms: Some(s.length_ms).filter(|&ms| ms > 0),
+                track_id,
+                recording_id,
+            }
+        })
+        .collect()
+}
+
+/// A late answer (a newer search or a hand edit came first) is None; any other refusal says its cause.
+pub(crate) fn late<T>(r: Result<T, MusicBrainzError>) -> Result<Option<T>, BackendError> {
+    match r {
+        Ok(v) => Ok(Some(v)),
+        Err(MusicBrainzError::Superseded) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+impl From<MusicBrainzError> for BackendError {
+    fn from(e: MusicBrainzError) -> BackendError {
+        match e {
+            MusicBrainzError::NotFound { id } => BackendError::NotFound {
+                what: format!("Release {id}"),
+            },
+            MusicBrainzError::Net(_) | MusicBrainzError::BadAnswer { .. } => BackendError::Io {
+                reason: e.to_string(),
+            },
+            _ => BackendError::other(e.to_string()),
+        }
+    }
 }
