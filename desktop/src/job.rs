@@ -189,7 +189,8 @@ impl JobView {
             {
                 action = Some(Action::Queue);
             }
-            let width = ui.available_width() - if long { 245. } else { 80. };
+            // What is left of the row after Queue: a wrapping row's available_width is the whole row.
+            let width = ui.available_size_before_wrap().x - if long { 245. } else { 80. };
             ui.allocate_ui_with_layout(
                 vec2(width.max(80.), 28.),
                 egui::Layout::left_to_right(egui::Align::Center),

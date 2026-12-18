@@ -159,22 +159,31 @@ impl eframe::App for App {
                 self.pending = Some(Action::Quit)
             }
         }
+        let main_frame =
+            egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(16, 10));
         if self.running.is_some() {
-            egui::CentralPanel::default().show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.label(&self.message);
+            // The window keeps its toolbar, sidebar and status bar, greyed out, and the task's
+            // spinner takes the main area.
+            let mut main = ui.max_rect();
+            ui.scope(|ui| {
+                ui.disable();
+                self.navigation(ui);
+                main = ui.available_rect_before_wrap();
+            });
+            ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
+                egui::CentralPanel::default().frame(main_frame).show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(&self.message);
+                    });
+                    original::show(ui);
                 });
-                original::show(ui);
             });
             return;
         }
         self.navigation(ui);
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::central_panel(ui.style())
-                    .inner_margin(egui::Margin::symmetric(16, 10)),
-            )
+            .frame(main_frame)
             .show(ui, |ui| {
                 if self.running.is_some() {
                     return;

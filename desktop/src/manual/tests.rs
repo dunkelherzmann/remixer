@@ -285,3 +285,30 @@ fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
         "opened by hand, they scroll in less height"
     );
 }
+
+#[test]
+fn the_heading_keeps_queue_title_and_job_on_one_row_with_edit_tags_open() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for open in [false, true] {
+        let mut view = job_view(Step::Release);
+        if open {
+            view.edit_tags = Some(Editor::open(backend.as_ref(), id).unwrap());
+        }
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            ui.allocate_ui(egui::vec2(800., 600.), |ui| {
+                view.show(ui, backend.as_ref(), None, id).unwrap();
+            });
+        };
+        frame(&ctx, vec![], &mut draw);
+        let output = frame(&ctx, vec![], &mut draw);
+        let queue = find(&output, "‹  Queue").expect("Queue is drawn");
+        let job = find(&output, "Job").expect("Job is drawn");
+        assert!(
+            (queue.y - job.y).abs() < 4.,
+            "Edit Tags open {open}: Queue at {queue:?}, Job at {job:?}"
+        );
+    }
+}
