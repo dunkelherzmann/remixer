@@ -2438,6 +2438,90 @@ fn interrupted_identical_edit(disconnect: bool) {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn tagged_copy_preserves_private_permissions() {
+    check_copy_acl(true);
+}
+
+#[cfg(windows)]
+#[test]
+fn tagged_copy_preserves_normal_permissions() {
+    check_copy_acl(false);
+}
+
+#[cfg(windows)]
+fn check_copy_acl(private: bool) {
+    let env = Env::new(if private {
+        "copy-private"
+    } else {
+        "copy-normal"
+    });
+    let path = env.track("a", 300.0, 1.0);
+
+    let shared = env.dir.join("shared");
+    std::fs::create_dir(&shared).unwrap();
+    let dest = shared.join("copy.wav");
+    let ps = |script: &str| {
+        let result = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", script])
+            .env("PRIVATE", if private { "yes" } else { "no" })
+            .env("SRC", &path)
+            .env("DST", &dest)
+            .env("DIR", &shared)
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    };
+    ps(r#"
+        $ErrorActionPreference = 'Stop'
+        if ($env:PRIVATE -eq "yes") {
+            $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+            $acl = Get-Acl $env:SRC
+            $acl.SetAccessRuleProtection($true, $false)
+            $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','Allow'))
+            Set-Acl $env:SRC $acl
+            $rules = (Get-Acl $env:SRC).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+            if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $me) { exit 1 }
+        }
+        icacls $env:DIR /grant '*S-1-1-0:(OI)(CI)R' | Out-Null
+        exit $LASTEXITCODE
+    "#);
+    tags::tag_copy(
+        &path,
+        &dest,
+        &tags::TagValues {
+            title: Some("Copy".into()),
+            ..Default::default()
+        },
+        None,
+        Settings::default().id3_version,
+    )
+    .unwrap();
+
+    ps(r#"
+        $ErrorActionPreference = 'Stop'
+        $rules = (Get-Acl $env:DST).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+        if ($env:PRIVATE -eq "yes") {
+            foreach ($rule in $rules) {
+                if ($rule.IdentityReference.Value -eq 'S-1-1-0' -and
+                    $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band 1)) {
+                    throw 'Everyone can read the tagged copy'
+                }
+            }
+        }
+        function Rules($file) {
+            (Get-Acl $file).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) |
+                ForEach-Object { "$($_.IdentityReference) $($_.AccessControlType) $($_.FileSystemRights)" }
+        }
+        if ((Rules $env:SRC) -join ',' -ne ((Rules $env:DST) -join ',')) { throw 'Copy ACL differs' }
+    "#);
+}
+
 #[test]
 #[cfg(unix)]
 fn tagged_copy_preserves_private_permissions() {
