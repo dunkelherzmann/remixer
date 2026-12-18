@@ -34,13 +34,24 @@ fn main() {
         .chars()
         .filter(|c| !c.is_whitespace())
         .collect();
-    let patch = match git(&["log", "-1", "--format=%H", "--", "VERSION"]) {
-        Some(since) => git(&["rev-list", "--count", &format!("{since}..HEAD")]),
-        None => std::fs::read_to_string("../VERSION.patch")
-            .ok()
-            .map(|p| p.trim().to_string())
-            .filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())),
-    }
-    .unwrap_or_else(|| "0".into());
+    // linux/build.sh counts on the host and passes the count in: its Flatpak SDK sandbox sees only the source folder,
+    // and in a git worktree .git points outside it, so git can't run there.
+    println!("cargo:rerun-if-env-changed=HRX_VERSION_PATCH");
+    let digits = |p: String| {
+        let p = p.trim().to_string();
+        (!p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())).then_some(p)
+    };
+    let patch = std::env::var("HRX_VERSION_PATCH")
+        .ok()
+        .and_then(digits)
+        .or_else(
+            || match git(&["log", "-1", "--format=%H", "--", "VERSION"]) {
+                Some(since) => git(&["rev-list", "--count", &format!("{since}..HEAD")]),
+                None => std::fs::read_to_string("../VERSION.patch")
+                    .ok()
+                    .and_then(digits),
+            },
+        )
+        .unwrap_or_else(|| "0".into());
     println!("cargo:rustc-env=HRX_VERSION={base}.{patch}");
 }
