@@ -315,7 +315,9 @@ class ManualEditorTest {
         open(source, dark = dark, font = font, startView = ManualView.SEARCH, work = gate)
         code?.let { compose.onNode(hasSetTextAction() and hasText("Barcode or link")).performTextReplacement(it) }
         setUp(source, gate)
-        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        val search = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(com.dnklhrzmnn.herbsremixer.R.string.manual_search_button)
+        compose.onNode(hasClickAction() and hasText(search)).performClick()
         compose.waitForIdle()
     }
     private fun busy(dark: Boolean = false, font: Float = 1f) = searchState(dark, font) { _, g -> g.hold = true }
@@ -370,6 +372,34 @@ class ManualEditorTest {
         org.junit.Assert.assertEquals(before + 1, source!!.queries.size)
         compose.onNodeWithText("23 releases", substring = true).assertExists()
     }
+
+    private fun wifiOnly(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font) { s, _ -> s.searchError = com.dnklhrzmnn.herbsremixer.core.BackendException.Io("No Wi-Fi: lookups are set to Wi-Fi only, waiting to retry") }
+    private fun noRelease(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font, code = "https://musicbrainz.org/release/0f1e2d3c-0000-4000-8000-000000000000") { _, _ -> }
+    /** The digital edition, which the Cover Art Archive has no front cover for, opened by its link. */
+    private fun noCover(dark: Boolean = false, font: Float = 1f) =
+        searchState(dark, font, code = "https://musicbrainz.org/release/tw-xe-dig") { _, _ -> }
+
+    @Test fun wifiOnlySaysSo() {
+        wifiOnly()
+        compose.onNodeWithText("Lookups are set to Wi-Fi only. Your draft is kept; search again on Wi-Fi.").assertExists()
+    }
+    @Test fun anEditionWithoutAFrontCoverSaysSo() {
+        noCover()
+        compose.onNodeWithText("Cover Art Archive has no front cover for this edition.").assertExists()
+    }
+    @Test fun pictureSearchWifiOnly() { wifiOnly(); shot("manual-search-wifi-only") }
+    @Test fun pictureSearchWifiOnlyDark() { wifiOnly(dark = true); shot("manual-search-wifi-only-dark") }
+    @Test fun pictureSearchWifiOnlyLargeText() { wifiOnly(font = 1.3f); shot("manual-search-wifi-only-font130") }
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun pictureSearchWifiOnlySpanishLargeText() { wifiOnly(font = 1.3f); shot("manual-search-wifi-only-es-font130") }
+    @Test fun pictureSearchNoRelease() { noRelease(); shot("manual-search-no-release") }
+    @Test fun pictureSearchNoReleaseDark() { noRelease(dark = true); shot("manual-search-no-release-dark") }
+    @Test fun pictureSearchNoReleaseLargeText() { noRelease(font = 1.3f); shot("manual-search-no-release-font130") }
+    @Test fun pictureEditionNoCover() { noCover(); shot("manual-edition-no-cover") }
+    @Test fun pictureEditionNoCoverDark() { noCover(dark = true); shot("manual-edition-no-cover-dark") }
+    @Test fun pictureEditionNoCoverLargeText() { noCover(font = 1.3f); shot("manual-edition-no-cover-font130") }
 
     @Test fun pictureSearchBusy() { busy(); shot("manual-search-busy") }
     @Test fun pictureSearchBusyDark() { busy(dark = true); shot("manual-search-busy-dark") }

@@ -122,6 +122,7 @@ import com.dnklhrzmnn.herbsremixer.ui.failureText
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.dnklhrzmnn.herbsremixer.ui.wholeDpHeight
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -843,7 +844,7 @@ private fun OpenRow(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { onNext() }),
             supportingText = if (missing) { { Text(stringResource(R.string.manual_title_missing_plain), color = c.warn) } } else null,
-            modifier = Modifier.fillMaxWidth().focusRequester(focusTitle),
+            modifier = Modifier.fillMaxWidth().wholeDpHeight().focusRequester(focusTitle),
         )
         // The file's own title, a target of its own below the field.
         val hint = s.suggestedTitle
@@ -855,12 +856,17 @@ private fun OpenRow(
         Spacer(Modifier.size(8.dp))
         var discFocused by remember { mutableStateOf(false) }
         var artistFocused by remember { mutableStateOf(false) }
+        // No., Disc and Artist share the row 0.9 : 0.8 : 2, the first two in whole dp so the 8 dp gaps stay exact.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val unit = (maxWidth - 16.dp) / 3.7f
+        val noW = kotlin.math.floor((unit * 0.9f).value).dp
+        val discW = kotlin.math.floor((unit * 0.8f).value).dp
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = numberText, onValueChange = { t -> numberText = t.filter { it in '0'..'9' }; onDraft(setNumber(draft, s, numberText)) },
                 label = { Text(stringResource(R.string.manual_no), maxLines = 1) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(0.9f),
+                modifier = Modifier.width(noW),
             )
             OutlinedTextField(
                 value = discText, onValueChange = { t -> discText = t.filter { it in '0'..'9' }; onDraft(setDisc(draft, s, discText)) },
@@ -868,7 +874,7 @@ private fun OpenRow(
                 placeholder = { Text(disc(draft.copy(rows = emptyList()), s), color = scheme.onSurfaceVariant, fontStyle = FontStyle.Italic) },
                 visualTransformation = if (discFocused) VisualTransformation.None else Hint(disc(draft.copy(rows = emptyList()), s), scheme.onSurfaceVariant),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(0.8f).onFocusChanged { discFocused = it.isFocused },
+                modifier = Modifier.width(discW).onFocusChanged { discFocused = it.isFocused },
             )
             val (own, grey) = artist(draft.copy(rows = draft.rows.map { if (it.source == s.source) it.copy(artist = keep()) else it }), s)
             OutlinedTextField(
@@ -882,8 +888,9 @@ private fun OpenRow(
                     else Hint(own.ifEmpty { stringResource(R.string.manual_same_as_album) }, scheme.onSurfaceVariant, grey || own.isEmpty()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { onNext() }),
-                modifier = Modifier.weight(2f).onFocusChanged { artistFocused = it.isFocused },
+                modifier = Modifier.weight(1f).onFocusChanged { artistFocused = it.isFocused },
             )
+        }
         }
     }
     LaunchedEffect(focus) { if (focus) into.bringIntoView() }

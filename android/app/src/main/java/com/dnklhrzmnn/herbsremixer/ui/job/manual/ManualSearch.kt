@@ -72,7 +72,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +97,8 @@ import com.dnklhrzmnn.herbsremixer.core.TrackPair
 import com.dnklhrzmnn.herbsremixer.core.TrackRef
 import com.dnklhrzmnn.herbsremixer.theme.Remixer
 import com.dnklhrzmnn.herbsremixer.ui.failureText
+import com.dnklhrzmnn.herbsremixer.ui.wholeDpHeight
+import com.dnklhrzmnn.herbsremixer.ui.wholeDpChip
 import com.dnklhrzmnn.herbsremixer.ui.importscreen.clock
 import kotlinx.coroutines.launch
 
@@ -301,8 +302,12 @@ private fun Terms(model: SearchModel, onSearch: () -> Unit) {
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     @Composable
     fun Pair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) =
-        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth()) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.weight(1f)); second(Modifier.weight(1f)) }
+        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.fillMaxWidth().wholeDpHeight()); second(Modifier.fillMaxWidth().wholeDpHeight()) }
+        else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // The first field in whole dp, so the 8 dp gap stays exact; the second takes the rest.
+            val half = kotlin.math.floor(((maxWidth - 8.dp) / 2).value).dp
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.width(half)); second(Modifier.weight(1f)) }
+        }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Pair({ m ->
             OutlinedTextField(model.artist, { model.artist = it }, m, label = { Text(stringResource(R.string.manual_artist), maxLines = 1) },
@@ -312,15 +317,14 @@ private fun Terms(model: SearchModel, onSearch: () -> Unit) {
                 singleLine = true, keyboardOptions = keys, keyboardActions = go)
         })
         Spacer(Modifier.size(8.dp))
-        Pair({ m ->
-            OutlinedTextField(model.song, { model.song = it }, m, label = { Text(stringResource(R.string.manual_song_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
-        }, { m ->
-            // A pasted link is long: it wraps to three lines rather than hide its end (Enter still searches).
-            OutlinedTextField(model.code, { model.code = it.replace("\n", "") }, m,
-                label = { Text(stringResource(R.string.manual_code), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                placeholder = optional, singleLine = false, maxLines = 3, keyboardOptions = keys, keyboardActions = go)
-        })
+        OutlinedTextField(model.song, { model.song = it }, Modifier.fillMaxWidth().wholeDpHeight(),
+            label = { Text(stringResource(R.string.manual_song_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = optional, singleLine = true, keyboardOptions = keys, keyboardActions = go)
+        Spacer(Modifier.size(8.dp))
+        // A pasted link is long: a row of its own, wrapping to three lines rather than hide either end (Enter still searches).
+        OutlinedTextField(model.code, { model.code = it.replace("\n", "") }, Modifier.fillMaxWidth().wholeDpHeight(),
+            label = { Text(stringResource(R.string.manual_code), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = optional, singleLine = false, maxLines = 3, keyboardOptions = keys, keyboardActions = go)
         Text(stringResource(R.string.manual_link_line), Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), fontSize = 13.sp, color = scheme.onSurfaceVariant)
         Button(onClick = onSearch, enabled = model.canSearch(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.buttonColors(disabledContentColor = scheme.onSurfaceVariant)) {
@@ -600,14 +604,15 @@ private fun ImportChips(model: SearchModel, onShow: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
         Text(stringResource(R.string.manual_import), Modifier.padding(start = 4.dp, bottom = 4.dp), fontSize = 14.sp,
             fontWeight = FontWeight.Bold, color = scheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Each chip's layout is its 48 dp touch area: 8 dp between rows keeps the touch areas apart.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (chip in Chip.entries) {
                 val on = chip in model.chips
                 FilterChip(
                     selected = on, onClick = { model.toggle(chip) },
                     label = { Text(stringResource(chipName(chip)), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal) },
                     leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null,
-                    modifier = Modifier.wholeDp(),
+                    modifier = Modifier.wholeDpChip(),
                 )
             }
         }
@@ -669,9 +674,13 @@ internal fun CoverScreen(
     BackHandler { onBack() }
     LaunchedEffect(Unit) { model.readCoverSize() }
     val editions = model.coverEditions()
+    // Every edition on the page is asked at once, so the count doesn't depend on which cards are drawn yet.
+    LaunchedEffect(editions.map { it.id }) { editions.forEach { model.thumb(it.id) } }
+    val answered = editions.count { model.thumbs[it.id].let { t -> t != null && t != Thumb.Loading } }
     val fronts = editions.count { model.thumbs[it.id] is Thumb.Got }
     val subtitle = pluralStringResource(R.plurals.manual_editions, editions.size, editions.size) + SEP +
-        pluralStringResource(R.plurals.manual_with_front, fronts, fronts)
+        if (answered < editions.size) stringResource(R.string.manual_checking_covers, answered, editions.size)
+        else pluralStringResource(R.plurals.manual_with_front, fronts, fronts)
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
         Column(Modifier.fillMaxSize()) {
             ScreenTop(stringResource(R.string.manual_search_cover), subtitle, onBack)
@@ -790,10 +799,3 @@ private fun EmbedAt(model: SearchModel) {
     }
 }
 
-/** Rounds a part's width up to whole dp, so a row of them keeps its spacing exact (a chip's text width is fractional). */
-private fun Modifier.wholeDp(): Modifier = layout { m, c ->
-    val natural = m.maxIntrinsicWidth(if (c.hasBoundedHeight) c.maxHeight else Int.MAX_VALUE)
-    val w = kotlin.math.ceil(kotlin.math.ceil(natural / density) * density).toInt().coerceIn(c.minWidth, c.maxWidth)
-    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
-    layout(w, p.height) { p.place(0, 0) }
-}

@@ -27,7 +27,7 @@
   "role": "Clickable",
   "text": "2 Salt Road 01 song.flac 3:20",
   "x": 0,
-  "y": 94,
+  "y": 93,
   "w": 411,
   "h": 78
  },
@@ -90,7 +90,7 @@
  {
   "role": "Clickable",
   "text": "Disc",
-  "x": 120,
+  "x": 119,
   "y": 477,
   "w": 74,
   "h": 73
@@ -98,7 +98,7 @@
  {
   "role": "Clickable",
   "text": "Artist",
-  "x": 202,
+  "x": 201,
   "y": 477,
   "w": 186,
   "h": 73
@@ -123,7 +123,7 @@
   "role": "Text",
   "text": "No. 2 is used twice · track 3 has no title",
   "x": 58,
-  "y": 122,
+  "y": 121,
   "w": 325,
   "h": 65
  }

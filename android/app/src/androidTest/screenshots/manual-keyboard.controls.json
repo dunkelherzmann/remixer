@@ -27,7 +27,7 @@
   "role": "Text",
   "text": "No. 2 is used twice · track 3 has no title",
   "x": 58,
-  "y": 109,
+  "y": 108,
   "w": 262,
   "h": 24
  },
@@ -35,7 +35,7 @@
   "role": "Clickable",
   "text": "2 Salt Road 01 song.flac 3:20",
   "x": 0,
-  "y": 145,
+  "y": 144,
   "w": 411,
   "h": 64
  },
@@ -43,7 +43,7 @@
   "role": "Clickable",
   "text": "2 Kestrel 02 song.flac 3:20",
   "x": 0,
-  "y": 209,
+  "y": 208,
   "w": 411,
   "h": 64
  },
@@ -51,7 +51,7 @@
   "role": "Text",
   "text": "03 song.flac · 3:20",
   "x": 28,
-  "y": 294,
+  "y": 293,
   "w": 255,
   "h": 24
  },
@@ -59,7 +59,7 @@
   "role": "Button",
   "label": "Move Up",
   "x": 283,
-  "y": 282,
+  "y": 280,
   "w": 48,
   "h": 48
  },
@@ -67,7 +67,7 @@
   "role": "Button",
   "label": "Move Down",
   "x": 339,
-  "y": 282,
+  "y": 280,
   "w": 48,
   "h": 48
  },
@@ -75,9 +75,9 @@
   "role": "Clickable",
   "text": "Title Title missing",
   "x": 28,
-  "y": 338,
+  "y": 336,
   "w": 359,
-  "h": 84
+  "h": 85
  },
  {
   "role": "Button",
@@ -98,7 +98,7 @@
  {
   "role": "Clickable",
   "text": "Disc",
-  "x": 120,
+  "x": 119,
   "y": 486,
   "w": 74,
   "h": 64
@@ -106,7 +106,7 @@
  {
   "role": "Clickable",
   "text": "Artist",
-  "x": 202,
+  "x": 201,
   "y": 486,
   "w": 186,
   "h": 64

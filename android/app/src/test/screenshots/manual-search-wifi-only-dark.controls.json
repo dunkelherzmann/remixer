@@ -1,0 +1,82 @@
+[
+ {
+  "role": "Button",
+  "label": "Back",
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Search MusicBrainz",
+  "x": 56,
+  "y": 4,
+  "w": 189,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "Tidewater Songs · 12 songs",
+  "x": 56,
+  "y": 28,
+  "w": 186,
+  "h": 24
+ },
+ {
+  "role": "Clickable",
+  "text": "Artist",
+  "x": 16,
+  "y": 64,
+  "w": 185,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Album",
+  "x": 209,
+  "y": 64,
+  "w": 186,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Song title",
+  "x": 16,
+  "y": 136,
+  "w": 379,
+  "h": 64
+ },
+ {
+  "role": "Clickable",
+  "text": "Barcode or link",
+  "x": 16,
+  "y": 208,
+  "w": 379,
+  "h": 64
+ },
+ {
+  "role": "Text",
+  "text": "A MusicBrainz release link opens that edition.",
+  "x": 20,
+  "y": 280,
+  "w": 285,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "text": "Search",
+  "x": 16,
+  "y": 312,
+  "w": 379,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Lookups are set to Wi-Fi only. Your draft is kept; search again on Wi-Fi.",
+  "x": 20,
+  "y": 378,
+  "w": 371,
+  "h": 48
+ }
+]
