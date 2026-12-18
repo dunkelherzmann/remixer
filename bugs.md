@@ -634,3 +634,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] macOS
   - [x] Windows
+- [x] 2026-12-18 (Linux, macOS, Windows): **The core's give-up network test fails on a busy machine.** *Found in testing* (MT8b's check on the Linux worker): `it_gives_up_after_the_last_retry` wanted the four tries done within 560 ms, and under load they took about 670 ms (80 of 80 runs failed on the Mac beside CPU burners). The test now gives the last 503 a 30-second Retry-After, so a wait after the last try would take 30 seconds, and checks the error comes back sooner than that; the timeout test holds its slow answer 30 seconds the same way. Both pass 80 of 80 runs under the same load and still fail when the queue waits after its last try or has no timeout.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
