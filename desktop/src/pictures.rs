@@ -271,11 +271,13 @@ fn controls_list_each_named_control_in_reading_order() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut list = String::new();
-    let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+    ctx.run_ui(egui::RawInput::default(), |ui| {
         ui.label("Above");
         let _ = ui.button("Say \"hi\"");
         list = controls(ui.ctx());
-    });
+    })
+    .textures_delta
+    .clear();
     let above = list.find(r#""Above""#).expect("the label is listed");
     let button = list
         .find(r#""Say \"hi\"""#)
