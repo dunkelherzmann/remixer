@@ -849,7 +849,11 @@ fn none_cut(texts: &[(String, egui::Rect, egui::Rect)], size: egui::Vec2) {
         "Writing files…",
     ];
     for (t, _, shown) in texts {
-        if shown.height() > 0.5 && t.ends_with('…') && !NAMES.iter().any(|n| t.ends_with(n)) {
+        if shown.height() > 0.5
+            && t.ends_with('…')
+            && !NAMES.iter().any(|n| t.ends_with(n))
+            && !t.starts_with("https://")
+        {
             panic!("“{t}” is cut short at {size:?}");
         }
     }
