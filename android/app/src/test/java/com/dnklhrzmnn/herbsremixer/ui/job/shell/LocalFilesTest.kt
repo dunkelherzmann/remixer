@@ -84,4 +84,11 @@ class LocalFilesTest {
         val path = pick("Music/covered", listed = listOf("a.mp3", "cover.jpg", "notes.txt"), onDisk = listOf("a.mp3"))
         assertEquals(File(Environment.getExternalStorageDirectory(), "Music/covered").path, path)
     }
+
+    // A crafted document ID such as "..:data/data/<app>" would read the app's own files by path through /storage/..;
+    // only a real volume name is read by path.
+    @Test fun onlyAPlainVolumeNameIsReadByPath() {
+        listOf("primary", "1A2B-3C4D").forEach { assertTrue(it, LocalFiles.isVolume(it)) }
+        listOf("..", "", "a/b", "../data", "emulated/0").forEach { assertFalse(it, LocalFiles.isVolume(it)) }
+    }
 }
