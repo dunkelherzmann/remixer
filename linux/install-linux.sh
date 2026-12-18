@@ -57,18 +57,21 @@ for pid in $pids; do
 done
 flatpak install --user --noninteractive --or-update --bundle "$stage/$name"
 echo "Installed $id for this user."
+from=$HOME/.var/app/$old/data/herbs-remixer
+to=$HOME/.var/app/$id/data/herbs-remixer
+if [ -d "$from" ] && [ ! -e "$to" ]; then
+    mkdir -p "${to%/*}"
+    mv "$from" "$to"
+    echo "Moved your queue and settings to $id."
+elif [ -d "$from" ]; then
+    echo "Kept $to; the old data stays in $from."
+fi
 if flatpak info --user "$old" >/dev/null 2>&1; then
-    from=$HOME/.var/app/$old/data/herbs-remixer
-    to=$HOME/.var/app/$id/data/herbs-remixer
-    if [ -d "$from" ] && [ ! -e "$to" ]; then
-        mkdir -p "${to%/*}"
-        mv "$from" "$to"
-        echo "Moved your queue and settings to $id."
-    elif [ -d "$from" ]; then
-        echo "Kept $to; the old data stays in $from."
+    if flatpak uninstall --user --noninteractive "$old"; then
+        echo "Removed the old $old install."
+    else
+        echo "Could not remove the old $old install; remove it with: flatpak uninstall --user $old" >&2
     fi
-    flatpak uninstall --user --noninteractive "$old"
-    echo "Removed the old $old install."
 fi
 if [ -n "$pids" ]; then
     echo "Reopening Remixer"
