@@ -1008,11 +1008,16 @@ fn licence_lines() -> &'static [&'static str] {
 }
 
 /// The licence lines broken at spaces into rows that each fit `width` points in the body font (a word wider than
-/// that breaks between characters), so the box scrolls only up and down. Kept per width, since laying out
-/// every line takes a moment.
+/// that breaks between characters), so the box scrolls only up and down. A line's indent stays on its first row.
+/// The rows for the latest width are kept, since laying out every line takes a moment.
 fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
-    let key = licence_id().with(width.round() as i32);
-    if let Some(rows) = ui.data(|d| d.get_temp::<std::sync::Arc<Vec<String>>>(key)) {
+    type Kept = (i32, std::sync::Arc<Vec<String>>);
+    let key = licence_id().with("rows");
+    let wanted = width.round() as i32;
+    if let Some((_, rows)) = ui
+        .data(|d| d.get_temp::<Kept>(key))
+        .filter(|(kept, _)| *kept == wanted)
+    {
         return rows;
     }
     let font = egui::TextStyle::Body.resolve(ui.style());
@@ -1030,22 +1035,28 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
     let width = width - 1.;
     let mut rows = Vec::new();
     for line in licence_lines() {
-        let mut row = String::new();
-        let mut used = 0.;
-        for word in line.split(' ') {
+        let text = line.trim_start_matches(' ');
+        let mut row = line[..line.len() - text.len()].to_owned();
+        let mut used = measure(&row);
+        // No word on the row yet (it may hold the line's indent).
+        let mut fresh = true;
+        for word in text.split(' ') {
             let w = *known.entry(word).or_insert_with(|| measure(word));
-            let more = if row.is_empty() { w } else { used + space + w };
+            let more = if fresh { used + w } else { used + space + w };
             if more <= width {
-                if !row.is_empty() {
+                if !fresh {
                     row.push(' ');
                 }
                 row.push_str(word);
                 used = more;
+                fresh = false;
                 continue;
             }
-            if !row.is_empty() {
+            if !fresh {
                 rows.push(std::mem::take(&mut row));
             }
+            row.clear();
+            fresh = false;
             if w <= width {
                 row.push_str(word);
                 used = w;
@@ -1065,7 +1076,7 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
         rows.push(row);
     }
     let rows = std::sync::Arc::new(rows);
-    ui.data_mut(|d| d.insert_temp(key, rows.clone()));
+    ui.data_mut(|d| d.insert_temp::<Kept>(key, (wanted, rows.clone())));
     rows
 }
 
@@ -1199,6 +1210,18 @@ mod licence_tests {
             assert!(
                 rows.len() > licence_lines().len(),
                 "at {width}: long lines break"
+            );
+            let indented = licence_lines()
+                .iter()
+                .find(|l| l.starts_with("   ") && l.trim().len() > 3)
+                .expect("an indented line");
+            let start: String = indented
+                .chars()
+                .take(indented.len() - indented.trim_start().len() + 3)
+                .collect();
+            assert!(
+                rows.iter().any(|r| r.starts_with(&start)),
+                "at {width}: the indent of {indented:?} is kept"
             );
         }
     }
