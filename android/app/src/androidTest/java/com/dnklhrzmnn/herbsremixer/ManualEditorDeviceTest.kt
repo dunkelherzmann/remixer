@@ -135,8 +135,11 @@ class ManualEditorDeviceTest {
         }
         for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f), "manual-keyboard-font130-dark" to (true to 1.3f))) {
             dark = look.first; font = look.second
-            compose.onNode(hasScrollToIndexAction()).performScrollToKey("warn")
-            compose.onNode(hasSetTextAction() and hasText("Title", substring = true)).performClick()
+            // Tapped once, as a person would; each later look keeps the keyboard up and the row must follow.
+            if (name == "manual-keyboard") {
+                compose.onNode(hasScrollToIndexAction()).performScrollToKey("warn")
+                compose.onNode(hasSetTextAction() and hasText("Title", substring = true)).performClick()
+            }
             device.waitForIdle(); android.os.SystemClock.sleep(1_500)
             compose.onNodeWithText("Title missing", substring = true).assertIsDisplayed()
             val dir = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)

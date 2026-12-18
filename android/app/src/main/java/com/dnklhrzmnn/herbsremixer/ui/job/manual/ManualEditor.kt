@@ -693,6 +693,8 @@ private fun OpenRow(
     val focusTitle = remember { FocusRequester() }
     val into = remember { BringIntoViewRequester() }
     var cardHeight by remember { mutableIntStateOf(0) }
+    var cardWidth by remember { mutableIntStateOf(0) }
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
     LaunchedEffect(s.source, focus) { if (focus) runCatching { focusTitle.requestFocus() } }
     var titleText by remember(s.source) { mutableStateOf(title(draft, s)) }
     var numberText by remember(s.source, rowOf(draft, s.source).track) { mutableStateOf(number(draft, s)) }
@@ -700,7 +702,7 @@ private fun OpenRow(
     var artistText by remember(s.source) { mutableStateOf(rowOf(draft, s.source).artist.text().orEmpty()) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).bringIntoViewRequester(into)
-            .onSizeChanged { cardHeight = it.height }
+            .onSizeChanged { cardHeight = it.height; cardWidth = it.width }
             .clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
             .border(1.5.dp, scheme.primary, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
     ) {
@@ -776,7 +778,9 @@ private fun OpenRow(
     // While the keyboard is up, the whole open row sits above it, not only the focused field: again each time the
     // keyboard's height or the row's own height changes (larger text).
     val imeBottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
-    LaunchedEffect(imeBottom, cardHeight) { if (imeBottom > 0) { delay(50); into.bringIntoView() } }
+    LaunchedEffect(imeBottom, cardHeight) {
+        if (imeBottom > 0) { delay(50); into.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, cardWidth.toFloat(), cardHeight + gap)) }
+    }
 }
 
 @Composable
