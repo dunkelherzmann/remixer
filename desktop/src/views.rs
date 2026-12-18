@@ -1087,7 +1087,9 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
     let paragraphs = licence_paragraphs();
     for line in &paragraphs {
         let text = line.trim_start_matches(' ');
-        let mut row = line[..line.len() - text.len()].to_owned();
+        let lead = &line[..line.len() - text.len()];
+        let lead_width = measure(lead);
+        let mut row = lead.to_owned();
         // A rule (a line of one repeated mark, as '=' or '-') is cut to the box, not broken into a row and a stub.
         if is_rule(text) {
             for c in text.chars() {
@@ -1115,17 +1117,27 @@ fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
                 fresh = false;
                 continue;
             }
+            // A new row keeps the paragraph's indent where the word fits after it.
             if !fresh {
                 rows.push(std::mem::take(&mut row));
+                if lead_width + w <= width {
+                    row.push_str(lead);
+                    used = lead_width;
+                } else {
+                    used = 0.;
+                }
+            } else {
+                row.clear();
+                used = 0.;
             }
-            row.clear();
             fresh = false;
-            if w <= width {
+            if used + w <= width {
                 row.push_str(word);
-                used = w;
+                used += w;
                 continue;
             }
             // A word wider than the box (a checksum, a rule of '=') breaks between characters.
+            row.clear();
             for c in word.chars() {
                 row.push(c);
                 if measure(&row) > width && row.chars().count() > 1 {
@@ -1182,6 +1194,8 @@ fn licences(ui: &mut Ui) {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
                 ui.spacing_mut().item_spacing.y = 0.;
+                // egui's edge fade at 0.5 lightens the edge row's text to 4.06:1 on white; 0.4 keeps it above 4.5:1.
+                ui.spacing_mut().scroll.fade.strength = 0.4;
                 let lines = licence_rows(
                     ui,
                     ui.available_width() - ui.spacing().scroll.allocated_width(),
@@ -1361,6 +1375,15 @@ mod licence_tests {
                     .take_while(|r| !r.trim().is_empty())
                     .collect();
                 assert!(paragraph.len() > 1, "at {width}: {start:?} is one row");
+                // RC8f's Designer: wrapped rows started left of their paragraph's first row.
+                let lead = start.len() - start.trim_start().len();
+                for row in &paragraph {
+                    let indent = row.len() - row.trim_start().len();
+                    assert_eq!(
+                        indent, lead,
+                        "at {width}: {row:?} keeps the paragraph's indent"
+                    );
+                }
                 for pair in paragraph.windows(2) {
                     let word = pair[1].split_whitespace().next().unwrap();
                     assert!(

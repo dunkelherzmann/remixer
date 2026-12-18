@@ -35,7 +35,7 @@ lock = open("Cargo.lock", "rb").read().replace(b"\r\n", b"\n")
 lines = [
     "Third-party licences",
     "",
-    "Herb's Remixer is built with these open-source parts. Each group lists the parts under one licence, then its text.",
+    "Herb’s Remixer is built with these open-source parts. Each group lists the parts under one licence, then its text.",
     f"Cargo.lock {hashlib.sha256(lock).hexdigest()}",
     "",
 ]

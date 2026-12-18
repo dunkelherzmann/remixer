@@ -69,3 +69,4 @@ One line per Designer verdict and per approval by dunkelherzmann, newest last, w
 - 2026-12-18 · About licences on every system (RC8f) · Designer PASS, 0 high · @ 816e9e0 · Licence lines too wide for the box and the box ending on half a line, both low.
 - 2026-12-18 · About licences on every system (RC8f) · Designer FAIL, 1 high · @ 7fff930 · Each '=' rule broke into a row and a stub. The box still ended on part of a line; the dark top picture kept the light pass's scroll.
 - 2026-12-18 · About licences on every system (RC8f) · Designer FAIL, 1 high · @ b7c2afa · Rules, whole last line and dark top fixed. 80-column source lines broke into a row and a one-word stub; re-flow paragraphs.
+- 2026-12-18 · About licences on every system (RC8f) · Designer PASS, 0 high · @ c1ef7b0 · Paragraphs reflow with no stubs. Lows: wrapped rows lost their indent, light edge fade at 4.06:1, straight apostrophe in the notices.
