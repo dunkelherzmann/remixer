@@ -264,6 +264,10 @@ fn apply(style: &mut egui::Style) {
     style.spacing.scroll.floating_width = 4.;
     style.spacing.scroll.floating_allocated_width = 8.;
     style.spacing.scroll.dormant_handle_opacity = 0.35;
+    // No edge fade: egui's 0.5 dims a table's edge row to about 4:1 in light mode, grey text further, and any fade
+    // strong enough to see takes grey text under 4.5:1. The scroll bar already shows that a table scrolls, as native
+    // lists do.
+    style.spacing.scroll.fade.strength = 0.;
     let v = &mut style.visuals;
     let p = palette(v.dark_mode);
     v.disabled_alpha = if v.dark_mode { 0.55 } else { 0.70 };
@@ -581,6 +585,40 @@ mod tests {
             let v = &style.visuals;
             let ratio = contrast(selected_section(v), v.selection.bg_fill);
             assert!(ratio >= 4.5, "dark {dark}: {ratio:.2}:1");
+        }
+    }
+
+    #[test]
+    fn text_under_a_tables_edge_fade_keeps_4_5_to_1() {
+        for dark in [false, true] {
+            let mut style = egui::Style::default();
+            style.visuals = if dark {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            apply(&mut style);
+            let v = &style.visuals;
+            // egui lays the background colour over the edge at this opacity, blended in gamma space; text that
+            // touches the edge gets all of it.
+            let strength = style.spacing.scroll.fade.strength;
+            let rows = [("content", v.panel_fill), ("stripe", v.faint_bg_color)];
+            let texts = [
+                ("body", v.widgets.noninteractive.fg_stroke.color),
+                ("muted", v.weak_text_color()),
+            ];
+            for ((name, bg), (text, ink)) in rows.into_iter().flat_map(|r| texts.map(|t| (r, t))) {
+                let faded = Color32::from_rgb(
+                    (f32::from(ink.r()) + (f32::from(bg.r()) - f32::from(ink.r())) * strength)
+                        .round() as u8,
+                    (f32::from(ink.g()) + (f32::from(bg.g()) - f32::from(ink.g())) * strength)
+                        .round() as u8,
+                    (f32::from(ink.b()) + (f32::from(bg.b()) - f32::from(ink.b())) * strength)
+                        .round() as u8,
+                );
+                let ratio = contrast(faded, bg);
+                assert!(ratio >= 4.5, "dark {dark}, {text} on {name}: {ratio:.2}:1");
+            }
         }
     }
 }
