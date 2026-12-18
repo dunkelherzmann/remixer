@@ -49,7 +49,9 @@ extern "system" {
 }
 
 const DACL_SECURITY_INFORMATION: u32 = 4;
-const SE_DACL_PROTECTED: u16 = 0x1000;
+// Control flags occupy the high half of the first word on Windows.
+const PROTECTED: u32 = 0x1000 << 16;
+const PRESENT: u32 = 0x0004 << 16;
 
 // SECURITY_DESCRIPTOR_RELATIVE starts with revision, reserved, and
 // two control bytes. Only the DACL is requested, so the remaining words
@@ -82,8 +84,7 @@ pub(super) fn create(source: &File, part: &Path) -> io::Result<File> {
     }
     name.push(0);
     let mut sd = descriptor(source)?;
-    let protected = u32::from(SE_DACL_PROTECTED) << 16;
-    sd[0] |= protected;
+    sd[0] |= PROTECTED;
     let attributes = SecurityAttributes {
         size: std::mem::size_of::<SecurityAttributes>() as u32,
         descriptor: sd.as_mut_ptr(),
@@ -109,14 +110,7 @@ pub(super) fn create(source: &File, part: &Path) -> io::Result<File> {
     let file = unsafe { File::from_raw_handle(handle) };
     // Filesystems can ignore the supplied descriptor. Check before writing
     // any bytes, allowing Windows to change inheritance bookkeeping only.
-    let result = descriptor(&file).and_then(|actual| {
-        if actual[0] & protected == 0 || actual[1..] != sd[1..] {
-            return Err(io::Error::other(
-                "Cannot preserve the recording's access rules.",
-            ));
-        }
-        Ok(())
-    });
+    let result = descriptor(&file).and_then(|actual| verify(&sd, &actual));
     if let Err(error) = result {
         if super::owns_part(part, &file) {
             let _ = std::fs::remove_file(part);
@@ -124,4 +118,28 @@ pub(super) fn create(source: &File, part: &Path) -> io::Result<File> {
         return Err(error);
     }
     Ok(file)
+}
+
+fn verify(expected: &[u32], actual: &[u32]) -> io::Result<()> {
+    let mask = PROTECTED | PRESENT;
+    if actual[0] & mask != mask || actual[1..] != expected[1..] {
+        return Err(io::Error::other(
+            "Cannot preserve the recording's access rules.",
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn tagged_copy_preserves_only_verified_access() {
+    let expected = [PROTECTED | PRESENT, 0, 0, 0, 20, 8, 0];
+    assert!(verify(&expected, &expected).is_ok());
+    for flag in [PROTECTED, PRESENT] {
+        let mut ignored = expected;
+        ignored[0] &= !flag;
+        assert!(verify(&expected, &ignored).is_err());
+    }
+    let mut different = expected;
+    different[4] = 0;
+    assert!(verify(&expected, &different).is_err());
 }

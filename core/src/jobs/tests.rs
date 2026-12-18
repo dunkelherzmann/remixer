@@ -2477,13 +2477,13 @@ fn check_copy_acl(private: bool) {
     ps(r#"
         $ErrorActionPreference = 'Stop'
         if ($env:PRIVATE -eq "yes") {
-        $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
-        $acl = Get-Acl $env:SRC
-        $acl.SetAccessRuleProtection($true, $false)
-        $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','Allow'))
-        Set-Acl $env:SRC $acl
-        $rules = (Get-Acl $env:SRC).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
-        if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $me) { exit 1 }
+            $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+            $acl = Get-Acl $env:SRC
+            $acl.SetAccessRuleProtection($true, $false)
+            $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($me,'FullControl','Allow'))
+            Set-Acl $env:SRC $acl
+            $rules = (Get-Acl $env:SRC).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
+            if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $me) { exit 1 }
         }
         icacls $env:DIR /grant '*S-1-1-0:(OI)(CI)R' | Out-Null
         exit $LASTEXITCODE
@@ -2504,12 +2504,12 @@ fn check_copy_acl(private: bool) {
         $ErrorActionPreference = 'Stop'
         $rules = (Get-Acl $env:DST).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])
         if ($env:PRIVATE -eq "yes") {
-        foreach ($rule in $rules) {
-            if ($rule.IdentityReference.Value -eq 'S-1-1-0' -and
-                $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band 1)) {
-                throw 'Everyone can read the tagged copy'
+            foreach ($rule in $rules) {
+                if ($rule.IdentityReference.Value -eq 'S-1-1-0' -and
+                    $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band 1)) {
+                    throw 'Everyone can read the tagged copy'
+                }
             }
-        }
         }
         function Rules($file) {
             (Get-Acl $file).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) |
