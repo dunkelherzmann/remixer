@@ -22,6 +22,28 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.dnklhrzmnn.herbsremixer.core.AddWay
+import com.dnklhrzmnn.herbsremixer.core.CoverEdit
+import com.dnklhrzmnn.herbsremixer.core.CoverSize
+import com.dnklhrzmnn.herbsremixer.core.EditionView
+import com.dnklhrzmnn.herbsremixer.core.ImportFields
+import com.dnklhrzmnn.herbsremixer.core.Imported
+import com.dnklhrzmnn.herbsremixer.core.Page
+import com.dnklhrzmnn.herbsremixer.core.Query
+import com.dnklhrzmnn.herbsremixer.core.TrackPairing
+import com.dnklhrzmnn.herbsremixer.core.TrackRef
+import com.dnklhrzmnn.herbsremixer.core.fakeBackend
+import com.dnklhrzmnn.herbsremixer.ui.job.manual.BackendManual
+import com.dnklhrzmnn.herbsremixer.ui.job.manual.ManualView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import org.json.JSONArray
+import org.json.JSONObject
 import com.dnklhrzmnn.herbsremixer.core.CoverFacts
 import com.dnklhrzmnn.herbsremixer.core.CurrentTags
 import com.dnklhrzmnn.herbsremixer.core.FieldEdit
@@ -82,6 +104,14 @@ class ManualEditorDeviceTest {
         override fun cover(file: ULong?): ByteArray? = null
         override fun pick(picture: ByteArray) = Unit
         override fun longFile() = false
+        override fun search(query: Query, offset: UInt): Page? = null
+        override fun edition(releaseId: String): EditionView? = null
+        override fun pair(row: RowSource, track: TrackRef?): TrackPairing = error("no edition")
+        override fun import(fields: ImportFields): Imported = error("no edition")
+        override fun coverThumbnail(releaseId: String): ByteArray? = null
+        override fun takeCover(releaseId: String) = false
+        override fun coverSize() = CoverSize.PX500
+        override fun setCoverSize(size: CoverSize) = Unit
     }
 
     @Test fun aRestartKeepsTheChangesAndCancelsStartingPoint() {
@@ -133,8 +163,11 @@ class ManualEditorDeviceTest {
                 RemixerTheme(dark = dark) { ManualEditor(Songs(), openRow = 2) }
             }
         }
-        for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f), "manual-keyboard-font130-dark" to (true to 1.3f))) {
+        // The keyboard follows the system's night mode, not the app's theme: set it for the dark pictures.
+        val night = device.executeShellCommand("cmd uimode night").trim().substringAfterLast(' ')
+        try { for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f), "manual-keyboard-font130-dark" to (true to 1.3f))) {
             dark = look.first; font = look.second
+            device.executeShellCommand("cmd uimode night " + if (dark) "yes" else "no")
             // Tapped once, as a person would; each later look keeps the keyboard up and the row must follow.
             if (name == "manual-keyboard") {
                 compose.onNode(hasScrollToIndexAction()).performScrollToKey("warn")
@@ -145,7 +178,67 @@ class ManualEditorDeviceTest {
             val dir = (InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
                 ?: context.getExternalFilesDir(null))!!.also { it.mkdirs() }
             device.takeScreenshot(File(dir, "$name.png"))
+            File(dir, "$name.controls.json").writeText(controls())
+        } } finally { device.executeShellCommand("cmd uimode night " + night.ifEmpty { "no" }) }
+    }
+
+    /** As the unit tests' pictures: every control and text on screen with its place and size in dp. */
+    private fun controls(): String {
+        val density = context.resources.displayMetrics.density
+        val out = JSONArray()
+        fun walk(n: SemanticsNode) {
+            val c = n.config
+            val label = c.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+            val text = c.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }?.ifEmpty { null }
+            val role = c.getOrNull(SemanticsProperties.Role)?.toString()
+            val acts = c.contains(SemanticsActions.OnClick)
+            if (label != null || text != null || role != null || acts) {
+                val at = n.positionOnScreen
+                out.put(JSONObject().apply {
+                    put("role", role ?: if (acts) "Clickable" else "Text")
+                    label?.let { put("label", it) }
+                    text?.let { put("text", it) }
+                    put("x", Math.round(at.x / density)); put("y", Math.round(at.y / density))
+                    put("w", Math.round(n.size.width / density)); put("h", Math.round(n.size.height / density))
+                })
+            }
+            n.children.forEach { walk(it) }
         }
+        compose.onAllNodes(isRoot()).fetchSemanticsNodes().forEach { walk(it) }
+        return out.toString(1) + "\n"
+    }
+
+    /**
+     * Search MusicBrainz on the fake backend (MT8): search, open an edition, unpair a song, Import with the cover,
+     * and the job's draft holds the album and the picked cover.
+     */
+    @Test fun searchOpenPairImportAndTakeTheCover() {
+        val backend = fakeBackend()
+        val job = 2uL
+        compose.setContent { RemixerTheme { ManualEditor(BackendManual(backend, job), kotlinx.coroutines.Dispatchers.IO, startView = ManualView.SEARCH) } }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction() and hasText("Album")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction() and hasText("Artist")).performTextReplacement("")
+        compose.onNode(hasSetTextAction() and hasText("Album")).performTextReplacement("Rumours")
+        compose.onNode(hasClickAction() and hasText("Search")).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Fleetwood Mac · 1977 · GB", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Fleetwood Mac · 1977 · GB", substring = true).onFirst().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Tracks and your songs", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        val before = compose.onAllNodesWithText("Tracks and your songs", substring = true).fetchSemanticsNodes().single()
+            .config[SemanticsProperties.Text].joinToString { it.text }
+        compose.onAllNodes(hasClickAction() and hasText("↳", substring = true)).onFirst().performClick()
+        compose.onNodeWithText("No track").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Tracks and your songs", substring = true).fetchSemanticsNodes().singleOrNull()
+                ?.config?.get(SemanticsProperties.Text)?.joinToString { it.text } != before
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("import")
+        compose.onNodeWithText("Cover").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Apply").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("New picture").fetchSemanticsNodes().isNotEmpty() }
+        val kept = backend.startManual(job, emptyList())
+        assertEquals(FieldEdit.Set("Rumours"), kept.shared.of(Shared.ALBUM))
+        assertEquals(CoverEdit.PICKED, kept.cover)
     }
 
     /** With a row open, a field above it keeps the keyboard's attention: the list doesn't jump back to the row. */
