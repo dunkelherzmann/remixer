@@ -49,6 +49,16 @@ pub(crate) struct Input {
     pub album_timings: bool,
     pub known: Option<Identified>,
     pub settings: Settings,
+    /// The job is tagged by hand (a draft is saved).
+    pub manual: bool,
+}
+
+impl Input {
+    /// A long file tagged by hand, reopened: its parts are found again from the audio alone, with no fingerprint or
+    /// lookup, since the draft supplies the tags.
+    fn analysis_only(&self) -> bool {
+        self.manual && self.kind == JobKind::SplitLongFile && self.need == Need::Lookup
+    }
 }
 
 /// What a stage found.
@@ -105,7 +115,11 @@ pub(crate) fn run(
         JobKind::SplitLongFile => long_file(outside, &mut input, levels, progress)?,
         JobKind::TagTracks => tracks(outside, &input, levels, progress)?,
     };
-    choose(outside, &input, levels, &mut out)?;
+    match choose(outside, &input, levels, &mut out) {
+        // Offline, a saved release can't be fetched again; the draft's values stand without it.
+        Err(e) if e.retries() && input.analysis_only() => {}
+        r => r?,
+    }
     // On reopening, an explicit choice may come only from the release
     // cache, absent from both search results and their grouped versions.
     if let Some(id) = input.release_id.as_deref() {
@@ -228,6 +242,27 @@ fn long_file(
             })
             .collect();
         let mut out = found(points, segments, identified);
+        out.auto_picked = false;
+        return Ok(out);
+    }
+    if input.analysis_only() {
+        let points = if points.is_empty() {
+            let silence = Silence::from(&input.settings);
+            split::detect_silence(&analysis, silence.threshold_db, silence.min_ms)
+        } else {
+            points
+        };
+        let segments = segments_between(&points, analysis.length_ms());
+        let mut out = found(
+            points,
+            segments,
+            Identified {
+                candidates: vec![],
+                picked: None,
+                tracks: vec![],
+                releases: vec![],
+            },
+        );
         out.auto_picked = false;
         return Ok(out);
     }

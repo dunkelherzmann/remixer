@@ -464,6 +464,7 @@ impl Shared {
                 None
             },
             settings,
+            manual: job.manual.is_some(),
         };
         let gen = w.gen;
         if let JobState::Failed { .. } = job.state {
