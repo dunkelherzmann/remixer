@@ -158,3 +158,34 @@ fn album_details_fold_to_their_heading_and_unfold_again() {
     let output = frame(&ctx, vec![], &mut draw);
     assert!(find(&output, "Album artist").is_some());
 }
+
+#[test]
+fn the_open_form_and_the_footer_stay_inside_a_narrow_window() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for width in [1000., 760., 560.] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let ctx = egui::Context::default();
+        let output = frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(width, 640.), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        });
+        let mut names: Vec<&str> = model::Shared::ALL.iter().map(|f| f.label()).collect();
+        names.extend(["Apply", "Cancel", "Length", "Choose Picture…"]);
+        for name in names {
+            let right = output
+                .shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text() == name => {
+                        Some(t.visual_bounding_rect().max.x)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{name} is drawn at {width}"));
+            assert!(right <= width + 0.5, "{name} ends at {right}, past {width}");
+        }
+    }
+}

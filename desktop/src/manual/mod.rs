@@ -172,9 +172,8 @@ impl Editor {
         } else {
             ui.label("");
         }
+        let changes = model::changes(&self.draft, &self.values.songs);
         ui.horizontal(|ui| {
-            ui.label(model::changes(&self.draft, &self.values.songs));
-            ui.weak("· Draft kept with the job, no files written");
             ui.with_layout(
                 egui::Layout::right_to_left(egui::Align::Center),
                 |ui| -> Result<(), BackendError> {
@@ -196,6 +195,28 @@ impl Editor {
                         b.set_manual(self.job, self.opened.clone())?;
                         action = Action::Cancel;
                     }
+                    // What Apply changes, then where the draft lives; cut short before it reaches Cancel.
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        let note = "Draft kept with the job; no files written.";
+                        let style = ui.style().clone();
+                        let mut line = egui::text::LayoutJob::default();
+                        RichText::new(format!("{changes}  ")).append_to(
+                            &mut line,
+                            &style,
+                            egui::FontSelection::Default,
+                            egui::Align::Center,
+                        );
+                        RichText::new(note)
+                            .color(ui.visuals().weak_text_color())
+                            .append_to(
+                                &mut line,
+                                &style,
+                                egui::FontSelection::Default,
+                                egui::Align::Center,
+                            );
+                        ui.add(egui::Label::new(line).truncate())
+                            .on_hover_text(format!("{changes} {note}"));
+                    });
                     Ok(())
                 },
             )
@@ -249,64 +270,79 @@ impl Editor {
             } else {
                 format!("Applies to all {}", model::songs(total))
             };
-            ui.weak(line);
+            ui.add(egui::Label::new(RichText::new(&line).weak()).truncate())
+                .on_hover_text(line);
         });
         if !open {
             return Ok(());
         }
         ui.add_space(4.);
-        ui.horizontal_top(|ui| -> Result<(), BackendError> {
-            ui.vertical(|ui| {
-                ui.set_width(96. + 8. + 140.);
-                self.cover(ui, b)
+        // The cover sits beside the fields while three of them still fit at 150 points, else above them; the fields
+        // share the width left, so the form never grows wider than the window.
+        let gap = 12.;
+        let cover = 96. + 8. + 140.;
+        let beside = ui.available_width() - cover - 10. >= 3. * 150. + 2. * gap;
+        if beside {
+            ui.horizontal_top(|ui| -> Result<(), BackendError> {
+                ui.vertical(|ui| {
+                    ui.set_width(cover);
+                    self.cover(ui, b)
+                })
+                .inner?;
+                ui.add_space(10.);
+                ui.vertical(|ui| self.fields(ui, gap));
+                Ok(())
             })
-            .inner?;
-            ui.add_space(10.);
-            ui.vertical(|ui| {
-                let gap = 12.;
-                // Four to a row where they fit at 120 points each, else three.
-                let wide = ui.available_width() >= 4. * 120. + 3. * gap;
-                let columns = if wide { 4. } else { 3. };
-                let width =
-                    ((ui.available_width() - (columns - 1.) * gap) / columns).clamp(110., 260.);
-                let rows: &[&[Shared]] = if wide {
-                    &[
-                        &[
-                            Shared::Album,
-                            Shared::AlbumArtist,
-                            Shared::Artist,
-                            Shared::Year,
-                        ],
-                        &[
-                            Shared::Genre,
-                            Shared::Disc,
-                            Shared::DiscTotal,
-                            Shared::TrackTotal,
-                        ],
-                    ]
-                } else {
-                    &[
-                        &[Shared::Album, Shared::AlbumArtist, Shared::Artist],
-                        &[Shared::Year, Shared::Genre],
-                        &[Shared::Disc, Shared::DiscTotal, Shared::TrackTotal],
-                    ]
-                };
-                for row in rows {
-                    ui.horizontal_top(|ui| {
-                        ui.spacing_mut().item_spacing.x = gap;
-                        for &field in *row {
-                            ui.vertical(|ui| {
-                                ui.set_width(width);
-                                self.field(ui, field, width);
-                            });
-                        }
+            .inner
+        } else {
+            self.cover(ui, b)?;
+            ui.add_space(6.);
+            self.fields(ui, gap);
+            Ok(())
+        }
+    }
+
+    /// The album fields in rows: four to a row where they fit at 170 points each, three at 150, else two.
+    fn fields(&mut self, ui: &mut Ui, gap: f32) {
+        let room = ui.available_width();
+        let columns: usize = if room >= 4. * 170. + 3. * gap {
+            4
+        } else if room >= 3. * 150. + 2. * gap {
+            3
+        } else {
+            2
+        };
+        let width = ((room - (columns as f32 - 1.) * gap) / columns as f32).min(260.);
+        use Shared::*;
+        let rows: &[&[Shared]] = match columns {
+            4 => &[
+                &[Album, AlbumArtist, Artist, Year],
+                &[Genre, Disc, DiscTotal, TrackTotal],
+            ],
+            3 => &[
+                &[Album, AlbumArtist, Artist],
+                &[Year, Genre],
+                &[Disc, DiscTotal, TrackTotal],
+            ],
+            _ => &[
+                &[Album, AlbumArtist],
+                &[Artist, Year],
+                &[Genre, Disc],
+                &[DiscTotal, TrackTotal],
+            ],
+        };
+        for row in rows {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                for &field in *row {
+                    ui.vertical(|ui| {
+                        ui.set_width(width);
+                        self.field(ui, field, width);
                     });
-                    ui.add_space(4.);
                 }
             });
-            Ok(())
-        })
-        .inner
+            ui.add_space(4.);
+        }
     }
 
     fn field(&mut self, ui: &mut Ui, field: Shared, width: f32) {
@@ -324,16 +360,54 @@ impl Editor {
         ui.label(RichText::new(field.label()).strong());
         let mut choice = None;
         let mut typed = None;
-        ui.horizontal(|ui| {
+        let height = ui.spacing().interact_size.y;
+        let layout = egui::Layout::right_to_left(egui::Align::Center);
+        ui.allocate_ui_with_layout(vec2(width, height), layout, |ui| {
             ui.spacing_mut().item_spacing.x = 2.;
-            let text = self.shared_text.entry(field.label()).or_insert(start);
             let hint = match &edit {
                 FieldEdit::Remove => RichText::new(&old).strikethrough().weak(),
                 FieldEdit::Keep if values.len() > 1 => RichText::new("Varies").italics().weak(),
                 _ => RichText::new(""),
             };
+            let menu = ui
+                .menu_button("▾", |ui| {
+                    ui.set_min_width(width);
+                    let keep = if values.len() > 1 {
+                        "Keep  (Varies)"
+                    } else {
+                        "Keep"
+                    };
+                    if ui.selectable_label(edit.is_keep(), keep).clicked() {
+                        choice = Some(FieldEdit::Keep);
+                        ui.close();
+                    }
+                    for (v, count) in &values {
+                        let Some(v) = v else { continue };
+                        let label = format!("{v}    {}", model::songs(*count));
+                        let set = FieldEdit::Set(v.clone());
+                        if ui.selectable_label(edit == set, label).clicked() {
+                            choice = Some(set);
+                            ui.close();
+                        }
+                    }
+                    ui.separator();
+                    let remove = RichText::new(format!("Remove from {}", model::songs(n)))
+                        .color(ui.visuals().warn_fg_color);
+                    if ui
+                        .selectable_label(edit == FieldEdit::Remove, remove)
+                        .clicked()
+                    {
+                        choice = Some(FieldEdit::Remove);
+                        ui.close();
+                    }
+                })
+                .response
+                .on_hover_text("Keep each song’s value, use one of them, or remove the tag");
+            let name = format!("{} values", field.label());
+            menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+            let text = self.shared_text.entry(field.label()).or_insert(start);
             let mut box_ = TextEdit::singleline(text)
-                .desired_width(width - 30.)
+                .desired_width(ui.available_width())
                 .hint_text(hint);
             if matches!(edit, FieldEdit::Set(_)) {
                 box_ = box_.text_color(blue(ui));
@@ -346,39 +420,6 @@ impl Editor {
             if r.changed() {
                 typed = Some(text.clone());
             }
-            ui.menu_button("▾", |ui| {
-                ui.set_min_width(width);
-                let keep = if values.len() > 1 {
-                    "Keep  (Varies)"
-                } else {
-                    "Keep"
-                };
-                if ui.selectable_label(edit.is_keep(), keep).clicked() {
-                    choice = Some(FieldEdit::Keep);
-                    ui.close();
-                }
-                for (v, count) in &values {
-                    let Some(v) = v else { continue };
-                    let label = format!("{v}    {}", model::songs(*count));
-                    let set = FieldEdit::Set(v.clone());
-                    if ui.selectable_label(edit == set, label).clicked() {
-                        choice = Some(set);
-                        ui.close();
-                    }
-                }
-                ui.separator();
-                let remove = RichText::new(format!("Remove from {}", model::songs(n)))
-                    .color(ui.visuals().warn_fg_color);
-                if ui
-                    .selectable_label(edit == FieldEdit::Remove, remove)
-                    .clicked()
-                {
-                    choice = Some(FieldEdit::Remove);
-                    ui.close();
-                }
-            })
-            .response
-            .on_hover_text("Keep each song’s value, use one of them, or remove the tag");
         });
         if let Some(text) = typed {
             let songs = self.ticked();
@@ -395,7 +436,8 @@ impl Editor {
             FieldEdit::Remove => ui.visuals().warn_fg_color,
             FieldEdit::Keep => ui.visuals().weak_text_color(),
         };
-        ui.label(RichText::new(note).small().color(colour));
+        ui.add(egui::Label::new(RichText::new(&note).small().color(colour)).truncate())
+            .on_hover_text(note);
     }
 
     fn cover(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
@@ -408,7 +450,7 @@ impl Editor {
                 None => kinds.push((s.cover.clone(), 1, s.file_id)),
             }
         }
-        kinds.sort_by(|a, b| b.1.cmp(&a.1));
+        kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
         drop(songs);
         let (shown, line, detail) = match self.draft.cover {
             CoverEdit::Picked => (
@@ -554,6 +596,7 @@ impl Editor {
         let tickable = self.tickable();
         let count = self.values.songs.len();
         let mut moved = None;
+        let flagged = model::flagged(&self.draft, &self.values.songs);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Songs").size(15.).strong());
             ui.weak(count.to_string());
@@ -640,10 +683,10 @@ impl Editor {
             16.,
             22.,
             44.,
-            flex * 0.36,
+            flex * 0.44,
             flex * 0.28,
             46.,
-            flex * 0.36,
+            flex * 0.28,
             52.,
         ];
         ui.horizontal(|ui| {
@@ -713,7 +756,8 @@ impl Editor {
                             (Column::Artist, widths[4]),
                             (Column::Disc, widths[5]),
                         ] {
-                            self.cell(ui, pos, i, column, w);
+                            let flag = flagged.contains(&(i, column));
+                            self.cell(ui, pos, i, column, w, flag);
                         }
                         let song = &self.values.songs[i];
                         ui.allocate_ui_with_layout(
@@ -759,7 +803,8 @@ impl Editor {
         }
     }
 
-    fn cell(&mut self, ui: &mut Ui, pos: usize, i: usize, column: Column, width: f32) {
+    /// One editable cell; `flag` frames it amber, for the warning that names it.
+    fn cell(&mut self, ui: &mut Ui, pos: usize, i: usize, column: Column, width: f32, flag: bool) {
         let song = &self.values.songs[i];
         let start = model::row_text(&self.draft, song, column);
         let hint = match column {
@@ -799,6 +844,14 @@ impl Editor {
             });
         }
         let r = ui.add(edit);
+        if flag {
+            ui.painter().rect_stroke(
+                r.rect,
+                ui.visuals().widgets.inactive.corner_radius,
+                egui::Stroke::new(1.5, ui.visuals().warn_fg_color),
+                egui::StrokeKind::Inside,
+            );
+        }
         if r.gained_focus() || r.clicked() {
             self.selected = Some(pos);
         }

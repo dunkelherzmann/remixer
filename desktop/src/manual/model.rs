@@ -175,7 +175,7 @@ pub fn values(field: Shared, songs: &[&ManualSong]) -> Vec<(Option<String>, usiz
             None => out.push((v, 1)),
         }
     }
-    out.sort_by(|a, b| b.1.cmp(&a.1));
+    out.sort_by_key(|v| std::cmp::Reverse(v.1));
     out
 }
 
@@ -457,6 +457,49 @@ pub fn warnings(draft: &ManualDraft, all: &[ManualSong]) -> Vec<String> {
     out
 }
 
+/// The cells the warnings and the refused numbers name, by song (its index in `all`) and column: they get an amber
+/// frame. A ticked song's number used twice on its disc or above Tracks on disc, its empty title, and any number or
+/// disc that isn't a number above 0.
+pub fn flagged(draft: &ManualDraft, all: &[ManualSong]) -> Vec<(usize, Column)> {
+    let num = |s: &ManualSong| resolved(draft, s, Column::Number).and_then(|v| number(&v));
+    let total = match &draft.shared.track_total {
+        FieldEdit::Set(v) => number(v),
+        _ => None,
+    };
+    let mut out = Vec::new();
+    for (i, s) in all.iter().enumerate() {
+        for column in [Column::Number, Column::Disc] {
+            if let Some(FieldEdit::Set(v)) = draft.row(s.source).map(|r| column.edit(r)) {
+                if number(v).is_none() {
+                    out.push((i, column));
+                }
+            }
+        }
+        if !ticked(draft, s) {
+            continue;
+        }
+        if resolved(draft, s, Column::Title).is_none() {
+            out.push((i, Column::Title));
+        }
+        let Some(n) = num(s) else { continue };
+        let disc = resolved(draft, s, Column::Disc);
+        let twice = all.iter().enumerate().any(|(j, o)| {
+            j != i
+                && ticked(draft, o)
+                && num(o) == Some(n)
+                && resolved(draft, o, Column::Disc) == disc
+        });
+        let total = total.or(match draft.shared.track_total {
+            FieldEdit::Keep => s.tags.track_total,
+            _ => None,
+        });
+        if (twice || total.is_some_and(|t| n > t)) && !out.contains(&(i, Column::Number)) {
+            out.push((i, Column::Number));
+        }
+    }
+    out
+}
+
 /// Numbers that can't be written: the write would refuse them, so Apply waits until they're fixed.
 pub fn invalid(draft: &ManualDraft, all: &[ManualSong]) -> Option<String> {
     for field in Shared::ALL.iter().filter(|f| f.numeric()) {
@@ -713,6 +756,29 @@ mod tests {
         // An unticked song isn't counted.
         tick(&mut d, &all, 3, false);
         assert!(warnings(&d, &all).is_empty());
+    }
+
+    #[test]
+    fn the_cells_a_warning_names_are_flagged() {
+        let all = album();
+        let mut d = ManualDraft::default();
+        assert_eq!(flagged(&d, &all), vec![(3, Column::Title)]);
+        typed_row(&mut d, &all[3], Column::Number, "2");
+        typed_row(&mut d, &all[3], Column::Title, "Fogbound");
+        assert_eq!(
+            flagged(&d, &all),
+            vec![(1, Column::Number), (3, Column::Number)]
+        );
+        typed_row(&mut d, &all[3], Column::Disc, "two");
+        assert_eq!(flagged(&d, &all), vec![(3, Column::Disc)]);
+        typed_row(&mut d, &all[3], Column::Disc, "2");
+        d.shared.track_total = FieldEdit::Set("2".into());
+        assert_eq!(flagged(&d, &all), vec![(2, Column::Number)]);
+        tick(&mut d, &all, 3, false);
+        assert!(
+            flagged(&d, &all).is_empty(),
+            "an unticked song isn't flagged"
+        );
     }
 
     #[test]
