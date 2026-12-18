@@ -1,6 +1,9 @@
 use super::{Backend, BackendError, SplitView, Ui};
-use egui::TextEdit;
+use egui::{vec2, TextEdit};
 use std::collections::BinaryHeap;
+
+/// The width of a track number's place in the table, right-aligned in it.
+const MANUAL_NUMBER: f32 = 24.;
 
 pub(super) enum Action {
     Editing,
@@ -207,11 +210,25 @@ impl Draft {
                             .filter(|_| count == self.original.segments.len())
                             .map(|s| s.title.as_str())
                             .unwrap_or("");
+                        // The number right-aligned in its own place, as Release's are, so the numbers line up.
                         let label = format!("{}    {}", row + 1, title);
-                        ui.add_sized(
-                            [width, 28.],
-                            egui::Label::new(&label).truncate().halign(egui::Align::Min),
+                        let number = (row + 1).to_string();
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 28.),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                ui.spacing_mut().item_spacing.x = 0.;
+                                ui.allocate_ui_with_layout(
+                                    vec2(MANUAL_NUMBER, 28.),
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| ui.label(number),
+                                );
+                                ui.add_space(14.);
+                                ui.add(egui::Label::new(title).truncate());
+                                ui.allocate_space(vec2(ui.available_width(), 28.));
+                            },
                         )
+                        .response
                         .on_hover_text(label);
                         for (edge, name) in [(row, "Start"), (row + 1, "End")] {
                             if edge == 0 || edge == count {
@@ -320,6 +337,56 @@ mod tests {
             can_undo: false,
             can_redo: false,
         })
+    }
+
+    /// The Track column's numbers line up at their right edge, as Release's do (RC8 found them centred, zigzagging
+    /// between one and two digits).
+    #[test]
+    fn track_numbers_line_up() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut d = Draft::new(backend.split(2).unwrap());
+        d.resize(12, vec![]);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            d.show(ui, backend.as_ref(), 2).unwrap();
+        };
+        crate::ui_test::frame(&ctx, vec![], &mut draw);
+        let output = crate::ui_test::frame(&ctx, vec![], &mut draw);
+        let mut rights = Vec::new();
+        for n in 1..=12 {
+            let number = n.to_string();
+            let right = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text() == number => {
+                        Some(t.visual_bounding_rect())
+                    }
+                    _ => None,
+                })
+                .filter(|r| r.left() < 80.)
+                .map(|r| r.right())
+                .next();
+            if let Some(right) = right {
+                rights.push((n, right));
+            }
+        }
+        assert!(
+            rights.len() >= 9,
+            "numbers 1 to 9 and a two-digit one show: {rights:?}"
+        );
+        assert!(
+            rights.iter().any(|(n, _)| *n >= 10),
+            "a two-digit number shows: {rights:?}"
+        );
+        let first = rights[0].1;
+        for (n, right) in &rights {
+            assert!(
+                (right - first).abs() < 1.5,
+                "track {n} ends at {right:.1}, track 1 at {first:.1}"
+            );
+        }
     }
 
     #[test]

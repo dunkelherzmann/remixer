@@ -457,8 +457,7 @@ impl App {
                         ));
                         ui.add_space(6.);
                         ui.weak("Chromaprint · AcoustID · MusicBrainz · Cover Art Archive");
-                        #[cfg(not(target_os = "macos"))]
-                        inter_licence(ui);
+                        licences(ui);
                         ui.add_space(14.);
                         if ui.button("Close").clicked() {
                             self.page = self.previous
@@ -985,49 +984,113 @@ mod tests {
     }
 }
 
-/// Whether About shows the Inter licence (the font ships only where the system font isn't used).
-#[cfg(not(target_os = "macos"))]
+/// Whether About's licences box is open (the pictures tour opens it).
 pub(crate) fn licence_id() -> egui::Id {
-    egui::Id::unique("about-inter-licence")
+    egui::Id::unique("about-licences")
 }
 
-/// About's licence place: one centred link under the credits that opens the text in a bounded box below it.
-#[cfg(not(target_os = "macos"))]
-fn inter_licence(ui: &mut Ui) {
+/// Every licence that ships inside the app, one line per row: Herb's Remixer's own, the Inter font's where the app
+/// carries it (not on the Mac, which uses its system font), then each Rust crate's (scripts/third-party-notices.sh).
+fn licence_lines() -> &'static [&'static str] {
+    static LINES: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    LINES.get_or_init(|| {
+        let mut lines: Vec<&'static str> = vec!["Herb’s Remixer", ""];
+        lines.extend(include_str!("../../LICENSE").lines());
+        #[cfg(not(target_os = "macos"))]
+        {
+            lines.extend(["", "Inter font", ""]);
+            lines.extend(include_str!("../assets/Inter-LICENSE.txt").lines());
+        }
+        lines.push("");
+        lines.extend(THIRD_PARTY_NOTICES.lines());
+        lines
+    })
+}
+
+const THIRD_PARTY_NOTICES: &str = include_str!("../assets/THIRD-PARTY-NOTICES.txt");
+
+/// About's licences: one centred link under the credits, the same on every system, that opens the text in a bounded
+/// box below it. The text is long (about 7,700 lines), so the box draws only the rows in view.
+fn licences(ui: &mut Ui) {
     let id = licence_id();
     let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     ui.add_space(4.);
-    if ui
-        .link(if open {
-            "Hide Inter font licence"
-        } else {
-            "Inter font licence"
-        })
+    let link = ui
+        .link(if open { "Hide Licences" } else { "Licences" })
         .on_hover_text(if open {
-            "Hide the licence"
+            "Hide the licences"
         } else {
-            "Show the licence of the Inter font this app uses"
-        })
-        .clicked()
-    {
+            "Show the licences of Herb’s Remixer and the open-source parts it is built with"
+        });
+    crate::theme::picture_field(ui, "about-licences", &link);
+    if link.clicked() {
         open = !open;
         ui.data_mut(|d| d.insert_temp(id, open));
     }
     if open {
-        let width = ui.available_width().min(520.);
+        let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
         let height = (ui.available_height() - 72.).clamp(60., 180.);
+        let lines = licence_lines();
+        let row = ui.text_style_height(&egui::TextStyle::Small);
         ui.allocate_ui(egui::vec2(width, height + 20.), |ui| {
             egui::Frame::group(ui.style()).show(ui, |ui| {
-                egui::ScrollArea::vertical()
+                egui::ScrollArea::both()
+                    .id_salt("licences")
                     .max_height(height)
                     .auto_shrink([false, true])
-                    .show(ui, |ui| {
+                    .show_rows(ui, row, lines.len(), |ui, range| {
+                        ui.spacing_mut().item_spacing.y = 0.;
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                            ui.label(include_str!("../assets/Inter-LICENSE.txt"));
+                            for line in &lines[range] {
+                                ui.add(
+                                    egui::Label::new(egui::RichText::new(*line).small())
+                                        .wrap_mode(egui::TextWrapMode::Extend),
+                                );
+                            }
                         });
                     });
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod licence_tests {
+    use super::*;
+
+    /// The crates' notices are current: scripts/third-party-notices.sh writes the Cargo.lock they were made from.
+    #[test]
+    fn third_party_notices_match_the_lockfile() {
+        use sha2::Digest;
+        let lock = include_str!("../../Cargo.lock").replace("\r\n", "\n");
+        let hash = format!("Cargo.lock {:x}", sha2::Sha256::digest(lock.as_bytes()));
+        assert!(
+            THIRD_PARTY_NOTICES.lines().any(|l| l == hash),
+            "Cargo.lock changed: run sh scripts/third-party-notices.sh and commit desktop/assets/THIRD-PARTY-NOTICES.txt"
+        );
+    }
+
+    /// About carries every licence that ships, on every system: the app's, each crate's (the fingerprinter, egui and
+    /// its built-in fonts among them), and Inter's wherever the app carries Inter.
+    #[test]
+    fn about_lists_every_licence_that_ships() {
+        let text = licence_lines().join("\n");
+        for part in [
+            "MIT License",
+            "Copyright (c) 2026 dunkelherzmann",
+            "rusty-chromaprint",
+            "egui 0.37",
+            "epaint_default_fonts",
+            "UBUNTU FONT LICENCE",
+            "Apache License",
+        ] {
+            assert!(text.contains(part), "About's licences lack {part}");
+        }
+        assert_eq!(
+            text.contains("The Inter Project Authors"),
+            cfg!(not(target_os = "macos")),
+            "Inter's licence shows exactly where the app carries Inter"
+        );
     }
 }

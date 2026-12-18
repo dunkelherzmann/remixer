@@ -86,6 +86,10 @@ pub struct JobView {
     pub(super) step: Option<Step>,
     selected: Option<u64>,
     segment: Option<usize>,
+    /// The track row Split last scrolled into view.
+    shown_row: Option<usize>,
+    /// How far Split's track table is scrolled.
+    table_offset: f32,
     cursor: Option<u64>,
     drag: Option<(u64, u64)>,
     radius: Option<u64>,
@@ -756,22 +760,40 @@ impl JobView {
         } else {
             "Click a waveform, then choose Edit → Add Split Point at Cursor.".into()
         };
-        // Keep selected track names legible at the viewport edges.
-        ui.spacing_mut().scroll.fade.strength = 0.;
-        egui::ScrollArea::vertical()
+        // Whole rows only, so no row is cut at the table's edges; the edges fade as the other tables' do.
+        let rows = ((ui.available_height() - 62.) / SEGMENT_ROW)
+            .floor()
+            .max(2.);
+        let active_row = self.selected_segment(selected, points.len());
+        let mut table = egui::ScrollArea::vertical()
             .id_salt("segments")
             .auto_shrink([false, false])
-            .max_height((ui.available_height() - 62.).max(60.))
-            .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 0.;
-                segment_row(ui, None, false);
-                for (i, segment) in view.segments.iter().enumerate() {
-                    let active = i == self.selected_segment(selected, points.len());
-                    if segment_row(ui, Some(segment), active) {
-                        self.select_segment(i, points);
-                    }
+            .max_height(rows * SEGMENT_ROW);
+        // A newly selected row comes fully into view, with a row's room beyond it when the table has three rows or
+        // more, so it never sits under the faded edge. Whole rows of room keep the rows whole.
+        if self.shown_row != Some(active_row) {
+            self.shown_row = Some(active_row);
+            let room = if rows >= 3. { SEGMENT_ROW } else { 0. };
+            let top = (active_row as f32 + 1.) * SEGMENT_ROW;
+            let last = ((view.segments.len() as f32 + 1. - rows) * SEGMENT_ROW).max(0.);
+            let offset = self
+                .table_offset
+                .min(top - room)
+                .max(top + SEGMENT_ROW + room - rows * SEGMENT_ROW)
+                .clamp(0., last);
+            table = table.vertical_scroll_offset(offset);
+        }
+        let shown = table.show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.;
+            let header = segment_row(ui, None, false).rect.top();
+            for (i, segment) in view.segments.iter().enumerate() {
+                if segment_row(ui, Some(segment), i == active_row).clicked() {
+                    self.select_segment(i, points);
                 }
-            });
+            }
+            header
+        });
+        self.table_offset = shown.inner_rect.top() - shown.inner;
         ui.separator();
         ui.horizontal(|ui| {
             ui.with_layout(
@@ -1360,8 +1382,15 @@ fn tick_label(ms: u64, tick: u64) -> String {
     }
 }
 
-fn segment_row(ui: &mut Ui, segment: Option<&hrx_core::model::Segment>, active: bool) -> bool {
-    let size = vec2(ui.available_width(), 32.);
+/// A row of Split's track table, 32 points tall (the table's height is a whole number of them).
+const SEGMENT_ROW: f32 = 32.;
+
+fn segment_row(
+    ui: &mut Ui,
+    segment: Option<&hrx_core::model::Segment>,
+    active: bool,
+) -> egui::Response {
+    let size = vec2(ui.available_width(), SEGMENT_ROW);
     let (r, response) = ui.allocate_exact_size(
         size,
         if segment.is_some() {
@@ -1458,7 +1487,7 @@ fn segment_row(ui: &mut Ui, segment: Option<&hrx_core::model::Segment>, active: 
     } else {
         label
     };
-    response.on_hover_text(hint).clicked()
+    response.on_hover_text(hint)
 }
 
 fn row<const N: usize>(
@@ -1725,6 +1754,79 @@ mod tests {
             assert_eq!(view.selected, Some(last.id));
             assert_eq!(view.segment, Some(points.len()));
             assert_eq!(view.cursor, Some(last.at_ms + 100));
+        }
+    }
+
+    /// Split’s track table shows whole rows at every height from the compact window’s (385 points) up, and a selected
+    /// track is always fully in view (RC8 found A3's row cut at the compact window's list edge, and the last visible
+    /// row cut mid-line at full size).
+    #[test]
+    fn split_shows_whole_rows_and_the_selected_one_in_full() {
+        let backend = hrx_ffi::api::fake_backend();
+        let points = backend.split(2).unwrap().points;
+        let segments = backend.split(2).unwrap().segments.len();
+        assert!(segments > 4, "enough tracks to scroll");
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let accent = ctx.global_style().visuals.hyperlink_color;
+        for height in (385..=600).step_by(7) {
+            for row in 0..segments {
+                let mut view = JobView {
+                    step: Some(Step::Split),
+                    ..Default::default()
+                };
+                view.select_segment(row, &points);
+                let mut output = None;
+                for _ in 0..3 {
+                    let input = egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(1040., 660.),
+                        )),
+                        ..Default::default()
+                    };
+                    let mut out = ctx.run_ui(input, |ui| {
+                        ui.set_max_size(vec2(680., height as f32));
+                        view.show(ui, backend.as_ref(), None, 2).unwrap();
+                    });
+                    out.textures_delta.clear();
+                    output = Some(out);
+                }
+                let output = output.unwrap();
+                // The selected row's accent bar is drawn clipped to the row and the table: it shows in full.
+                let bar = output
+                    .shapes
+                    .iter()
+                    .find(|s| {
+                        matches!(&s.shape, egui::Shape::LineSegment { points, stroke }
+                            if stroke.width == 3. && stroke.color == accent
+                                && (points[1].y - points[0].y - SEGMENT_ROW).abs() < 0.5)
+                    })
+                    .unwrap_or_else(|| panic!("row {row} at {height}: no selection bar"));
+                let shown = bar.clip_rect.height();
+                assert!(
+                    (shown - SEGMENT_ROW).abs() < 0.5,
+                    "row {row} at {height}: the selected row shows {shown:.1} of {SEGMENT_ROW} points"
+                );
+                // Every row line of the same table is a whole row or out of view, never cut.
+                for s in &output.shapes {
+                    let clip = s.clip_rect;
+                    if matches!(&s.shape, egui::Shape::LineSegment { .. })
+                        && (clip.width() - bar.clip_rect.width()).abs() < 0.5
+                        && (clip.left() - bar.clip_rect.left()).abs() < 0.5
+                        && clip.height() > 0.5
+                    {
+                        assert!(
+                            (clip.height() - SEGMENT_ROW).abs() < 0.5,
+                            "row {row} at {height}: a row cut to {:.1} points: {:?} {:?} bar {:?}",
+                            clip.height(),
+                            clip,
+                            s.shape,
+                            bar.clip_rect
+                        );
+                    }
+                }
+            }
         }
     }
 

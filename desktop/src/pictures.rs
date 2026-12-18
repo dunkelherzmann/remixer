@@ -11,6 +11,8 @@ struct Tour {
     frame: u32,
     /// Where the pointer rests for a hover picture.
     hover: Option<egui::Pos2>,
+    /// Where the next frame clicks, to open a menu for its picture.
+    click: Option<egui::Pos2>,
 }
 pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&dir)?;
@@ -31,6 +33,8 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         options,
         Box::new(move |cc| {
             configure(&cc.egui_ctx);
+            // Each picture's NAME.controls.json comes from the accessibility tree.
+            cc.egui_ctx.enable_accesskit();
             cc.egui_ctx.all_styles_mut(|style| {
                 style.animation_time = 0.;
                 // A hovered field's picture shows its hover text at once; a focused one, its cursor.
@@ -43,6 +47,7 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
                 index: Default::default(),
                 frame: 0,
                 hover: None,
+                click: None,
             }))
         }),
     )?;
@@ -58,6 +63,18 @@ impl eframe::App for Tour {
             Some(at) => egui::Event::PointerMoved(at),
             None => egui::Event::PointerGone,
         });
+        if let Some(at) = self.click.take() {
+            input.events.push(egui::Event::PointerMoved(at));
+            for pressed in [true, false] {
+                input.events.push(egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                });
+            }
+            input.events.push(egui::Event::PointerGone);
+        }
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let screens = [
@@ -75,6 +92,7 @@ impl eframe::App for Tour {
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("manual-hover", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
+            ("release-menu", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
             ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
@@ -85,7 +103,7 @@ impl eframe::App for Tour {
             ("settings-network", Page::Settings, None),
             ("help", Page::Help, None),
             ("about", Page::About, None),
-            #[cfg(not(target_os = "macos"))]
+            ("about-hover", Page::About, None),
             ("about-licence", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
@@ -130,7 +148,6 @@ impl eframe::App for Tour {
                 _ => 0,
             };
         }
-        #[cfg(not(target_os = "macos"))]
         ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
         // A field the tour hovers or focuses, where the screen drew it in its first frame.
         let field = |key: &str| {
@@ -138,10 +155,16 @@ impl eframe::App for Tour {
                 d.get_temp::<(egui::Id, egui::Rect)>(egui::Id::unique(("picture-field", key)))
             })
         };
-        self.hover = (name == "manual-hover")
-            .then(|| field("manual-end"))
-            .flatten()
-            .map(|(_, rect)| rect.center());
+        self.hover = match name {
+            "manual-hover" => field("manual-end"),
+            "about-hover" => field("about-licences"),
+            _ => None,
+        }
+        .map(|(_, rect)| rect.center());
+        // Other Releases… opens with a click a frame after the screen has drawn its button.
+        if name == "release-menu" && self.frame == i as u32 * 4 + 1 {
+            self.click = field("other-releases").map(|(_, rect)| rect.center());
+        }
         if name == "settings-focus" {
             if let Some((id, _)) = field("output-folder") {
                 ui.memory_mut(|m| m.request_focus(id));
@@ -170,6 +193,12 @@ impl eframe::App for Tour {
         }
         ui.ctx().request_repaint();
         if self.frame == i as u32 * 4 + 3 {
+            let controls = controls(ui.ctx());
+            std::fs::write(
+                self.dir.join(format!("{name}-{mode}.controls.json")),
+                controls,
+            )
+            .unwrap();
             let path = self.dir.join(format!("{name}-{mode}.png"));
             let index = self.index.clone();
             ui.ctx().request_screenshot(move |pixels| {
@@ -186,6 +215,77 @@ impl eframe::App for Tour {
             self.frame += 1
         }
     }
+}
+
+/// The window's controls as JSON, for the Designer to judge spacing: each one with a name, in reading order, with its
+/// role, name, place and size in points, from this pass's accessibility tree (as Android's NAME.controls.json and
+/// Herb's Download Manager's).
+fn controls(ctx: &egui::Context) -> String {
+    let nodes = ctx.viewport(|v| {
+        v.this_pass
+            .accesskit_state
+            .as_ref()
+            .map(|state| state.nodes.values().cloned().collect::<Vec<_>>())
+            .unwrap_or_default()
+    });
+    let mut rows: Vec<(i64, i64, String)> = nodes
+        .iter()
+        .filter_map(|node| {
+            let label = node.label().or_else(|| node.value()).unwrap_or_default();
+            let r = node.bounds()?;
+            (!label.trim().is_empty() && r.width() > 0.).then(|| {
+                let row = format!(
+                    r#"{{"role": {}, "label": {}, "x": {:.1}, "y": {:.1}, "w": {:.1}, "h": {:.1}}}"#,
+                    json_string(&format!("{:?}", node.role())),
+                    json_string(label),
+                    r.x0,
+                    r.y0,
+                    r.width(),
+                    r.height()
+                );
+                (r.y0.round() as i64, r.x0.round() as i64, row)
+            })
+        })
+        .collect();
+    rows.sort();
+    let rows: Vec<String> = rows.into_iter().map(|r| r.2).collect();
+    format!("[\n{}\n]\n", rows.join(",\n"))
+}
+
+fn json_string(text: &str) -> String {
+    let mut out = String::from('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+#[test]
+fn controls_list_each_named_control_in_reading_order() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut list = String::new();
+    let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+        ui.label("Above");
+        let _ = ui.button("Say \"hi\"");
+        list = controls(ui.ctx());
+    });
+    let above = list.find(r#""Above""#).expect("the label is listed");
+    let button = list
+        .find(r#""Say \"hi\"""#)
+        .expect("the button is listed, its quotes escaped");
+    assert!(above < button, "in reading order: {list}");
+    assert!(list.contains(r#""role": "Button""#), "{list}");
+    assert!(
+        list.starts_with("[\n{") && list.ends_with("}\n]\n"),
+        "{list}"
+    );
 }
 
 fn select_queue(app: &mut App) {
