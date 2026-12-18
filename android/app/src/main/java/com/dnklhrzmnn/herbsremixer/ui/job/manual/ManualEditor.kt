@@ -277,8 +277,17 @@ private fun Editor(
                         }
                     }
                     item(key = "discs") {
-                        // Three across, or under one another when large text leaves no room.
-                        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
+                        // Three across; under one another when large text leaves no room. A text field won't shrink
+                        // below 280 dp when asked its size, so FlowRow alone would always stack them.
+                        if (androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (f in listOf(Shared.DISC, Shared.DISC_TOTAL, Shared.TRACK_TOTAL)) SharedField(f, draft, songs,
+                                resets[f] ?: 0, Modifier.weight(1f), menuFor == f, side = 0.dp) { e, reset ->
+                                draft = draft.copy(shared = draft.shared.with(f, e))
+                                if (reset) resets = resets + (f to (resets[f] ?: 0) + 1)
+                            }
+                        } else FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
                             for (f in listOf(Shared.DISC, Shared.DISC_TOTAL, Shared.TRACK_TOTAL)) SharedField(f, draft, songs,
                                 resets[f] ?: 0, Modifier.weight(1f).widthIn(min = 108.dp), menuFor == f, side = 0.dp) { e, reset ->
                                 draft = draft.copy(shared = draft.shared.with(f, e))
@@ -629,7 +638,7 @@ private fun WarningLine(w: Warnings) {
     }
     val text = parts.joinToString(" · ").replaceFirstChar { it.uppercase() }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp))
             .background(c.warnBackground).border(1.dp, c.warn, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -761,6 +770,9 @@ private fun OpenRow(
         }
     }
     LaunchedEffect(focus) { if (focus) into.bringIntoView() }
+    // Once the keyboard is up, the whole open row sits above it, not only the focused field.
+    val ime = WindowInsets.isImeVisible
+    LaunchedEffect(ime) { if (ime) { delay(200); into.bringIntoView() } }
 }
 
 @Composable
