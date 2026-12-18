@@ -162,22 +162,26 @@ impl eframe::App for App {
         let main_frame =
             egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(16, 10));
         if self.running.is_some() {
-            // The window keeps its toolbar, sidebar and status bar, greyed out, and the task's
-            // spinner takes the main area.
+            // The window keeps its toolbar, sidebar and status bar, which take no clicks, and the
+            // task's spinner takes the main area.
             let mut main = ui.max_rect();
             ui.scope(|ui| {
+                // Kept opaque and at full contrast: only the spinner says the window is busy.
+                ui.visuals_mut().disabled_alpha = 1.;
                 ui.disable();
                 self.navigation(ui);
                 main = ui.available_rect_before_wrap();
             });
             ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
-                egui::CentralPanel::default().frame(main_frame).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(&self.message);
+                egui::CentralPanel::default()
+                    .frame(main_frame)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(&self.message);
+                        });
+                        original::show(ui);
                     });
-                    original::show(ui);
-                });
             });
             return;
         }
@@ -1695,11 +1699,16 @@ mod licence_tests {
         assert!(crate::ui_test::click(&ctx, "Clear Selection", |ui| {
             app.import(ui).unwrap();
         }));
-        let all: std::collections::BTreeSet<u64> =
-            items.iter().flat_map(|i| i.files.iter().map(|f| f.id)).collect();
+        let all: std::collections::BTreeSet<u64> = items
+            .iter()
+            .flat_map(|i| i.files.iter().map(|f| f.id))
+            .collect();
         assert_eq!(app.excluded, all, "every song is unchecked");
         let output = crate::ui_test::frame(&ctx, vec![], &mut |ui| app.import(ui).unwrap());
-        assert!(crate::ui_test::find(&output, "Clear Selection").is_none(), "the bar goes");
+        assert!(
+            crate::ui_test::find(&output, "Clear Selection").is_none(),
+            "the bar goes"
+        );
         assert!(crate::ui_test::click(&ctx, "Next: analyze", |ui| {
             app.import(ui).unwrap();
         }));

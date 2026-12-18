@@ -168,9 +168,9 @@ impl Editor {
         } else {
             40. + 20. * lines as f32
         };
-        // The song rows scroll below their fixed header, as Manual timing's do. The album details open where three
-        // whole rows still fit below them and fold to their heading where they don't (measured on the last frame,
-        // again whenever the window's size changes); opened by hand there, they scroll in what leaves three rows.
+        // The song rows scroll below their fixed header, as Manual timing's do. The album details open down to the
+        // last whole row of fields that leaves three whole song rows, and scroll in that; where not even one row of
+        // fields fits they fold to their heading (measured on the last frame, again whenever the window's size changes).
         let room = ui.available_height();
         if room != self.fit.room {
             self.fit = Fit {
@@ -195,16 +195,21 @@ impl Editor {
         let list = self.songs(ui, footer);
         let three = 3. * self.fit.row;
         if open && self.fit.row > 0. && list + 0.5 < three {
-            if self.album_open.is_none() {
-                self.fit.too_short = true;
-            } else {
-                let room = shown - (three - list);
-                match self.fit.stops.iter().rev().find(|&&stop| stop <= room + 0.5) {
-                    Some(&stop) => self.fit.cap = Some(stop),
-                    None => {
-                        self.album_open = Some(false);
-                        self.fit.no_room = true;
-                    }
+            // One test for the first view and for opening by hand: the details show down to the last whole row of
+            // fields that leaves three song rows; where not even one row fits, they fold.
+            let room = shown - (three - list);
+            match self
+                .fit
+                .stops
+                .iter()
+                .rev()
+                .find(|&&stop| stop <= room + 0.5)
+            {
+                Some(&stop) => self.fit.cap = Some(stop),
+                None if self.album_open.is_none() => self.fit.too_short = true,
+                None => {
+                    self.album_open = Some(false);
+                    self.fit.no_room = true;
                 }
             }
             ui.ctx().request_repaint();
@@ -235,7 +240,8 @@ impl Editor {
             }
             ui.add(
                 egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
-                    .truncate(),
+                    .truncate()
+                    .show_tooltip_when_elided(false),
             )
             .on_hover_text(text);
         }
@@ -281,8 +287,12 @@ impl Editor {
                                 egui::FontSelection::Default,
                                 egui::Align::Center,
                             );
-                        ui.add(egui::Label::new(line).truncate())
-                            .on_hover_text(format!("{changes} {note}"));
+                        ui.add(
+                            egui::Label::new(line)
+                                .truncate()
+                                .show_tooltip_when_elided(false),
+                        )
+                        .on_hover_text(format!("{changes} {note}"));
                     });
                     Ok(())
                 },
@@ -345,8 +355,12 @@ impl Editor {
             } else {
                 format!("Applies to all {}", model::songs(total))
             };
-            ui.add(egui::Label::new(RichText::new(&line).weak()).truncate())
-                .on_hover_text(line);
+            ui.add(
+                egui::Label::new(RichText::new(&line).weak())
+                    .truncate()
+                    .show_tooltip_when_elided(false),
+            )
+            .on_hover_text(line);
         });
         if !open {
             return Ok(());
@@ -518,8 +532,12 @@ impl Editor {
             FieldEdit::Remove => ui.visuals().warn_fg_color,
             FieldEdit::Keep => ui.visuals().weak_text_color(),
         };
-        ui.add(egui::Label::new(RichText::new(&note).small().color(colour)).truncate())
-            .on_hover_text(note);
+        ui.add(
+            egui::Label::new(RichText::new(&note).small().color(colour))
+                .truncate()
+                .show_tooltip_when_elided(false),
+        )
+        .on_hover_text(note);
     }
 
     fn cover(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
@@ -762,32 +780,37 @@ impl Editor {
         let width = ui.available_width() - ui.spacing().scroll.allocated_width();
         // Handle, tick, No., Title, Artist, Disc, File, Length.
         // The tick's cell is as wide as a checkbox is in a 24-point row.
-        let fixed = 16. + 24. + 44. + 46. + 52.;
+        let fixed = 16. + 24. + 44. + 40. + 52.;
         let flex = (width - fixed - 7. * ui.spacing().item_spacing.x).max(300.);
-        // The file names always show whole where the window allows: File takes what the longest needs from Title,
-        // up to 42% of the room, and Title keeps at least a third.
+        // Title, Artist and File share what is left by what their longest text needs (a box's text plus its
+        // padding), so titles and file names show whole wherever the window allows; extra room is shared by need,
+        // and a shortfall is taken from Artist first (down to 14%), then from Title and File alike.
         let font = egui::TextStyle::Body.resolve(ui.style());
-        let longest = self
-            .values
-            .songs
-            .iter()
-            .map(|s| {
-                let galley = ui.painter().layout_no_wrap(s.file_name.clone(), font.clone(), Color32::WHITE);
-                galley.size().x + 4.
-            })
-            .fold(0., f32::max);
-        let file = longest.clamp(flex * 0.28, flex * 0.42);
-        let artist = flex * 0.24;
-        let widths = [
-            16.,
-            24.,
-            44.,
-            flex - file - artist,
-            artist,
-            46.,
-            file,
-            52.,
-        ];
+        let measure = |text: String| {
+            ui.painter()
+                .layout_no_wrap(text, font.clone(), Color32::WHITE)
+                .size()
+                .x
+        };
+        let (mut title, mut artist, mut file) = (0f32, 0f32, 0f32);
+        for song in &self.values.songs {
+            for column in [Column::Title, Column::Artist] {
+                let shown = model::row_text(&self.draft, song, column);
+                let under = match column {
+                    Column::Title => song.suggested_title.clone().unwrap_or_default(),
+                    _ => model::inherited(&self.draft, song, column),
+                };
+                let need = measure(shown).max(measure(under)) + 24.;
+                if column == Column::Title {
+                    title = title.max(need);
+                } else {
+                    artist = artist.max(need);
+                }
+            }
+            file = file.max(measure(song.file_name.clone()) + 4.);
+        }
+        let (title, artist, file) = share(flex, title.max(60.), artist.max(60.), file.max(60.));
+        let widths = [16., 24., 44., title, artist, 40., file, 52.];
         ui.horizontal(|ui| {
             for (w, label) in widths
                 .iter()
@@ -877,7 +900,8 @@ impl Editor {
                                 let file = ui
                                     .add(
                                         egui::Label::new(RichText::new(&song.file_name).weak())
-                                            .truncate(),
+                                            .truncate()
+                                            .show_tooltip_when_elided(false),
                                     )
                                     .on_hover_text(&song.file_name);
                                 if pos == 2 {
@@ -996,3 +1020,15 @@ impl Editor {
 
 #[cfg(test)]
 mod tests;
+
+/// Title, Artist and File widths out of `flex`, from what each needs (see the song rows).
+fn share(flex: f32, title: f32, artist: f32, file: f32) -> (f32, f32, f32) {
+    let need = title + artist + file;
+    if need <= flex {
+        let k = flex / need;
+        return (title * k, artist * k, file * k);
+    }
+    let artist = artist.min(flex - title - file).max(flex * 0.14);
+    let k = (flex - artist) / (title + file);
+    (title * k, artist, file * k)
+}

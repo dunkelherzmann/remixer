@@ -277,12 +277,18 @@ fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
         open && cap.is_none() && row > 20.,
         "room for the form and three rows"
     );
-    let (open, _, _) = rows_under(400., None);
-    assert!(!open, "too short: the details open folded");
-    let (open, cap, _) = rows_under(400., Some(true));
+    // The first view and opening by hand take the same test: whole rows of fields above three song rows.
+    for opened in [None, Some(true)] {
+        let (open, cap, _) = rows_under(400., opened);
+        assert!(
+            open && cap.is_some(),
+            "{opened:?}: they scroll in less height"
+        );
+    }
+    let (open, _, _) = rows_under(300., None);
     assert!(
-        open && cap.is_some(),
-        "opened by hand, they scroll in less height"
+        !open,
+        "too short for one row of fields: the details open folded"
     );
 }
 
@@ -318,7 +324,14 @@ fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
     let mut capped = 0;
-    for (width, height) in [(1000., 560.), (1000., 470.), (1000., 430.), (1000., 400.), (720., 470.), (560., 300.)] {
+    for (width, height) in [
+        (1000., 560.),
+        (1000., 470.),
+        (1000., 430.),
+        (1000., 400.),
+        (720., 470.),
+        (560., 300.),
+    ] {
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = Some(true);
         let ctx = egui::Context::default();
@@ -349,7 +362,25 @@ fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
 }
 
 #[test]
-fn file_names_show_whole_in_a_full_window() {
+fn file_names_show_whole_in_a_full_or_compact_window() {
+    // 728 is the editor's width in the compact window (760 wide, no sidebar).
+    for width in [820., 728.] {
+        file_names_show_whole_at(width);
+    }
+}
+
+#[test]
+fn a_shortfall_is_taken_from_artist_first_then_title_and_file_alike() {
+    let (t, a, f) = share(500., 200., 100., 150.);
+    assert!((t + a + f - 500.).abs() < 0.01 && t >= 200. && a >= 100. && f >= 150.);
+    let (t, a, f) = share(480., 202., 120., 200.);
+    assert_eq!((t, f), (202., 200.));
+    assert!((a - 78.).abs() < 0.01);
+    let (t, a, f) = share(400., 202., 120., 200.);
+    assert!((a - 56.).abs() < 0.01 && (t / f - 202. / 200.).abs() < 0.001);
+}
+
+fn file_names_show_whole_at(width: f32) {
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
     let mut editor = Editor::open(backend.as_ref(), id).unwrap();
@@ -359,7 +390,7 @@ fn file_names_show_whole_in_a_full_window() {
     let mut output = None;
     for _ in 0..3 {
         output = Some(frame(&ctx, vec![], &mut |ui| {
-            ui.allocate_ui(egui::vec2(820., 640.), |ui| {
+            ui.allocate_ui(egui::vec2(width, 640.), |ui| {
                 editor.show(ui, backend.as_ref()).unwrap();
             });
         }));
@@ -374,7 +405,7 @@ fn file_names_show_whole_in_a_full_window() {
             continue;
         };
         seen += 1;
-        assert!(!galley.elided, "{} is cut short", song.file_name);
+        assert!(!galley.elided, "{} is cut short at {width}", song.file_name);
     }
     assert!(seen >= 3, "file names drawn");
 }

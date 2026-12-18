@@ -202,7 +202,8 @@ impl JobView {
                                 .size(18.)
                                 .variation("wght", 680.),
                         )
-                        .truncate(),
+                        .truncate()
+                        .show_tooltip_when_elided(false),
                     )
                 },
             )
@@ -438,9 +439,15 @@ impl JobView {
                         if self.edit_tags.is_some() {
                             // Find album's own buttons stay in sight beside the open editor.
                             ui.visuals_mut().disabled_alpha = 0.83;
-                            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)] {
-                                ui.add_enabled(false, Button::new(name).min_size(vec2(width, 28.)))
+                            for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)]
+                            {
+                                let greyed = ui
+                                    .add_enabled(
+                                        false,
+                                        Button::new(name).min_size(vec2(width, 28.)),
+                                    )
                                     .on_disabled_hover_text("Apply or cancel the tag edits first");
+                                crate::theme::picture_field(ui, "edit-tags-hints", &greyed);
                             }
                         }
                         Ok(())
@@ -920,8 +927,12 @@ impl JobView {
                     } else {
                         text
                     };
-                    ui.add(egui::Label::new(text).truncate())
-                        .on_hover_text(status);
+                    ui.add(
+                        egui::Label::new(text)
+                            .truncate()
+                            .show_tooltip_when_elided(false),
+                    )
+                    .on_hover_text(status);
                     Ok(())
                 },
             )
@@ -1427,7 +1438,9 @@ impl JobView {
                         .clicked();
                     self.back_button(ui, previous);
                     ui.add(
-                        egui::Label::new(format!("Output folder   {}", preview.folder)).truncate(),
+                        egui::Label::new(format!("Output folder   {}", preview.folder))
+                            .truncate()
+                            .show_tooltip_when_elided(false),
                     )
                     .on_hover_text(&preview.folder);
                     write.then(|| {

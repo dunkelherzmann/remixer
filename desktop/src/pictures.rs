@@ -116,6 +116,11 @@ impl eframe::App for Tour {
             ("edit-tags-open", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-menu", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-hover", Page::Job(songs), Some(Step::Release)),
+            (
+                "edit-tags-hints-hover",
+                Page::Job(songs),
+                Some(Step::Release),
+            ),
             ("edit-tags-number", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-job", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
@@ -231,6 +236,7 @@ impl eframe::App for Tour {
             "manual-hover" => field("manual-end"),
             "about-hover" => field("about-licences"),
             "edit-tags-hover" => field("edit-tags-file"),
+            "edit-tags-hints-hover" => field("edit-tags-hints"),
             _ => None,
         }
         .map(|(_, rect)| rect.center());
