@@ -134,6 +134,9 @@ pub struct Job {
     pub hand_points: bool,
     #[uniffi(default = None)]
     pub manual: Option<ManualDraft>,
+    /// Set end times (§4): the last track's end. Last, so positional Kotlin calls keep working.
+    #[uniffi(default = None)]
+    pub end_ms: Option<u64>,
 }
 
 #[uniffi::remote(Enum)]
@@ -427,6 +430,8 @@ pub struct SplitPoint {
     pub at_ms: u64,
     pub check: bool,
     pub starts_side: bool,
+    #[uniffi(default = None)]
+    pub gap_from_ms: Option<u64>,
 }
 
 #[uniffi::remote(Record)]
@@ -641,6 +646,9 @@ pub struct SplitView {
     pub segments: Vec<Segment>,
     pub can_undo: bool,
     pub can_redo: bool,
+    /// Set end times (§4): the last track's end, before `length_ms`.
+    #[uniffi(default = None)]
+    pub end_ms: Option<u64>,
 }
 
 /// Waveform peaks of a span of a long file: `peaks[i]` (0–255) is the loudest sample of bucket i.
@@ -990,12 +998,15 @@ pub trait Backend: Send + Sync {
         to_ms: u64,
         buckets: u32,
     ) -> Result<Waveform, BackendError>;
-    /// All interior boundaries, in order, as one edit. An empty list keeps the whole recording.
+    /// All interior boundaries, in order, as one edit. An empty list keeps the whole recording. `ends_ms` (Set end
+    /// times, §4) is empty or holds each track's end: `None` ends it at the next start (the recording's end for the
+    /// last); an earlier end leaves the audio up to the next start out of every file.
     fn set_manual_cuts(
         &self,
         job_id: u64,
         original: SplitView,
         cuts_ms: Vec<u64>,
+        ends_ms: Vec<Option<u64>>,
     ) -> Result<SplitView, BackendError>;
     fn add_split_point(&self, job_id: u64, at_ms: u64) -> Result<SplitView, BackendError>;
     fn remove_split_point(&self, job_id: u64, point_id: u64) -> Result<SplitView, BackendError>;
@@ -1181,8 +1192,9 @@ pub(crate) fn manual_points(
     job: &Job,
     length_ms: u64,
     cuts: &[u64],
+    ends: &[Option<u64>],
     mut new_id: impl FnMut() -> u64,
-) -> Result<Vec<SplitPoint>, BackendError> {
+) -> Result<(Vec<SplitPoint>, Option<u64>), BackendError> {
     let invalid = BackendError::coded;
     if job.cue_titles.is_some() {
         return Err(invalid(InvalidCode::CueSetsTimes));
@@ -1199,8 +1211,22 @@ pub(crate) fn manual_points(
     {
         return Err(invalid(InvalidCode::CutsOrder));
     }
+    // Each track's end must come after its start and no later than the next start; at the next start it is none.
+    let starts = std::iter::once(0).chain(cuts.iter().copied());
+    let nexts = cuts.iter().copied().chain(std::iter::once(length_ms));
+    let mut fitted = Vec::with_capacity(cuts.len() + 1);
+    for ((start, next), i) in starts.zip(nexts).zip(0..) {
+        let end = match ends.get(i).copied().flatten() {
+            Some(e) if e <= start || e > next => return Err(invalid(InvalidCode::CutsOrder)),
+            end => end.filter(|&e| e < next),
+        };
+        fitted.push(end);
+    }
+    if !ends.is_empty() && ends.len() != fitted.len() {
+        return Err(invalid(InvalidCode::CutsOrder));
+    }
     let old = &job.split_points;
-    Ok(cuts
+    let points = cuts
         .iter()
         .enumerate()
         .map(|(i, &at_ms)| {
@@ -1216,9 +1242,11 @@ pub(crate) fn manual_points(
                 at_ms,
                 check: prior.is_some_and(|p| p.at_ms == at_ms && p.check),
                 starts_side: prior.is_some_and(|p| p.starts_side),
+                gap_from_ms: fitted[i],
             }
         })
-        .collect())
+        .collect();
+    Ok((points, fitted[cuts.len()]))
 }
 
 // ---------------------------------------------------------------------------------------------------------------

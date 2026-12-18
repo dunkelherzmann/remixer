@@ -188,6 +188,7 @@ fn point(id: Id, side: bool) -> SplitPoint {
         at_ms: id * 1000,
         check: false,
         starts_side: side,
+        gap_from_ms: None,
     }
 }
 

@@ -123,11 +123,14 @@ and moved before anything is written.
 - Add Split Point (at the playhead), Remove Split Point, −0.1 s / +0.1 s, and Snap to Silence (moves the selected
   split point to the quietest point nearby).
 - Every change can be undone (Undo, Redo).
-- Desktop **Manual timing…** lets you enter a track count without detecting silence. Type times as
-  minutes:seconds or hours:minutes:seconds, optionally with milliseconds. A track's end is the next
-  track's start. The outer edges stay at zero and the recording length. Reject empty, reversed and
-  out-of-range intervals. Apply updates the cuts as one undoable edit. Cancel leaves them alone.
-  Neither action writes music. Existing CUE protections still apply.
+- Desktop **Manual timing…** lets you enter a track count without detecting silence. Type each track's start as
+  minutes:seconds or hours:minutes:seconds, optionally with milliseconds; a track ends where the next one starts.
+  The first start stays at zero. **Set end times** (a check box beside Update, off by default) adds an End field
+  to every track: a blank End follows the next start (shown in grey), and an earlier End leaves a gap row before
+  the next start. The audio in a gap, and after the last track's End, goes into no file. Turning the check box
+  off drops the typed ends. Reject empty, reversed and out-of-range times, and an End outside its track.
+  Apply updates the cuts and ends as one undoable edit. Cancel leaves them alone. Neither action writes music.
+  Existing CUE protections still apply.
 - Track rows under the strip show each track's number, title and length, so a length that's far from the release's
   stands out (shown in the row's warning colour; the figure is in its long-press tooltip).
 

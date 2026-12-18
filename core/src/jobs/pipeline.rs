@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::audio::{analyse, Analysis, MonoReader};
 use crate::fingerprint::{fingerprint_spans, Span};
 use crate::identify::{
-    self, group, look_up, look_up_tracks, match_tracks, segments_between, to_model, Group,
+    self, group, look_up, look_up_tracks, match_tracks, segments_until, to_model, Group,
     Identified, IdentifyError, Levels, LongFile, Order, Phase, Segment, Silence, TrackFile,
     TrackMatch,
 };
@@ -42,6 +42,8 @@ pub(crate) struct Input {
     pub paths: Vec<PathBuf>,
     pub hints: Hints,
     pub points: Vec<SplitPoint>,
+    /// The last track's end, when set (§4).
+    pub end_ms: Option<u64>,
     pub hand_points: bool,
     pub analysis: Option<Arc<Analysis>>,
     pub segments: Vec<Segment>,
@@ -105,6 +107,7 @@ fn to_points(points: &[SplitPoint]) -> Vec<Point> {
             at_ms: p.at_ms,
             check: p.check,
             starts_side: p.starts_side,
+            gap_from_ms: p.gap_from_ms,
         })
         .collect()
 }
@@ -228,7 +231,7 @@ fn long_file(
                 }
             }
         };
-        let segments = segments_between(&points, analysis.length_ms());
+        let segments = segments_until(&points, analysis.length_ms(), input.end_ms);
         identified.picked = Some(id.to_owned());
         let release = identified
             .release()
@@ -258,7 +261,7 @@ fn long_file(
         } else {
             points
         };
-        let segments = segments_between(&points, analysis.length_ms());
+        let segments = segments_until(&points, analysis.length_ms(), input.end_ms);
         let mut out = found(
             points,
             segments,
@@ -354,7 +357,7 @@ fn long_file(
                         // Opening Check cuts can decode a restored job before lookup.
                         && input.segments.is_empty() =>
                 {
-                    let segments = segments_between(&points, analysis.length_ms());
+                    let segments = segments_until(&points, analysis.length_ms(), input.end_ms);
                     Ok(found(
                         points,
                         segments,
@@ -382,7 +385,7 @@ fn from_points(
     levels: Levels,
     progress: &mut dyn FnMut(Phase, usize, usize),
 ) -> Result<(Vec<Segment>, Identified), IdentifyError> {
-    let mut segments = segments_between(points, analysis.length_ms());
+    let mut segments = segments_until(points, analysis.length_ms(), input.end_ms);
     progress(Phase::Fingerprinting, 0, segments.len());
     let spans: Vec<Span> = segments
         .iter()

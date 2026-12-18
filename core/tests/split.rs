@@ -88,12 +88,14 @@ fn detect_silence_splits_at_each_gap_s_middle() {
             Point {
                 at_ms: 61_000,
                 check: false,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             },
             Point {
                 at_ms: 123_500,
                 check: false,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             }
         ]
     );
@@ -317,12 +319,14 @@ fn each_split_point_starts_from_the_one_before_plus_the_track_s_length() {
             Point {
                 at_ms: 69_500,
                 check: false,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             },
             Point {
                 at_ms: 197_500,
                 check: false,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             }
         ]
     );
@@ -388,13 +392,15 @@ fn a_split_point_with_no_quiet_point_keeps_the_offset_and_is_marked() {
             Point {
                 at_ms: 61_500,
                 check: false,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             },
             // The second track starts at 62 s, where the gap ends.
             Point {
                 at_ms: 182_000,
                 check: true,
-                starts_side: false
+                starts_side: false,
+                gap_from_ms: None
             }
         ]
     );
@@ -638,6 +644,7 @@ fn the_slip_on_vinyl_starts_side_b_at_head_down() {
             at_ms: p.at_ms,
             check: p.check,
             starts_side: p.starts_side,
+            gap_from_ms: None,
         })
         .collect();
     assert_eq!(track_numbers(&model, true), VINYL_NUMBERS);

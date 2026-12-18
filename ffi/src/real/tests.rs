@@ -678,15 +678,15 @@ fn manual_cuts_use_decoded_duration_even_before_a_lookup() {
     assert_eq!(view.segments[0].length_ms, view.length_ms);
     assert!(env
         .real
-        .set_manual_cuts(id, view.clone(), vec![22_000])
+        .set_manual_cuts(id, view.clone(), vec![22_000], vec![])
         .is_err());
     assert_eq!(env.real.split(id).unwrap(), view);
     let current = env
         .real
-        .set_manual_cuts(id, view.clone(), vec![12_000])
+        .set_manual_cuts(id, view.clone(), vec![12_000], vec![])
         .unwrap();
     assert_eq!(current.segments[1].length_ms, 9000);
-    assert!(env.real.set_manual_cuts(id, view, vec![]).is_err());
+    assert!(env.real.set_manual_cuts(id, view, vec![], vec![]).is_err());
     assert_eq!(env.real.split(id).unwrap(), current);
 }
 
@@ -696,7 +696,7 @@ fn manual_cuts_are_one_edit_and_invalid_lists_leave_history_alone() {
     let id = env.long_job();
     let whole = env
         .real
-        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![], vec![])
         .unwrap();
     assert!(env.real.job(id).unwrap().hand_points);
     assert_eq!(whole.segments.len(), 1);
@@ -707,14 +707,14 @@ fn manual_cuts_are_one_edit_and_invalid_lists_leave_history_alone() {
     assert!(env.real.job(id).unwrap().hand_points);
     let view = env
         .real
-        .set_manual_cuts(id, whole, vec![12345, 45678])
+        .set_manual_cuts(id, whole, vec![12345, 45678], vec![])
         .unwrap();
     assert_eq!(view.segments[1].length_ms, 33333);
     assert_eq!(view.segments[2].start_ms, 45678);
     assert!(view.points.iter().all(|p| !p.check));
     assert_eq!(
         env.real
-            .set_manual_cuts(id, view.clone(), vec![12345, 45678])
+            .set_manual_cuts(id, view.clone(), vec![12345, 45678], vec![])
             .unwrap(),
         view
     );
@@ -728,7 +728,10 @@ fn manual_cuts_are_one_edit_and_invalid_lists_leave_history_alone() {
         vec![55, 54],
         (1..=9999).collect(),
     ] {
-        assert!(env.real.set_manual_cuts(id, undone.clone(), bad).is_err());
+        assert!(env
+            .real
+            .set_manual_cuts(id, undone.clone(), bad, vec![])
+            .is_err());
         assert_eq!(env.real.split(id).unwrap(), undone);
     }
     assert_eq!(env.real.redo_split(id).unwrap(), view);
@@ -736,16 +739,52 @@ fn manual_cuts_are_one_edit_and_invalid_lists_leave_history_alone() {
     env.real.set_side_start(id, side, true).unwrap();
     let moved = env
         .real
-        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![12345, 46000])
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![12345, 46000], vec![])
         .unwrap();
     assert_eq!(moved.points[1].id, side);
     assert!(moved.points[1].starts_side);
     let inserted = env
         .real
-        .set_manual_cuts(id, moved.clone(), vec![12345, 12346, 46000])
+        .set_manual_cuts(id, moved.clone(), vec![12345, 12346, 46000], vec![])
         .unwrap();
     assert_eq!(inserted.points[2], moved.points[1]);
     assert_eq!(inserted.segments[1].length_ms, 1);
+
+    // Set end times (§4): an end before the next start leaves a gap; one at the next start is none; undo restores.
+    let cuts = vec![12345, 46000];
+    let ended = env
+        .real
+        .set_manual_cuts(
+            id,
+            inserted.clone(),
+            cuts.clone(),
+            vec![None, Some(40000), Some(50000)],
+        )
+        .unwrap();
+    assert_eq!(ended.points[1].gap_from_ms, Some(40000));
+    assert_eq!(ended.end_ms, Some(50000));
+    assert_eq!(ended.segments[1].length_ms, 40000 - 12345);
+    assert_eq!(ended.segments[2].length_ms, 4000);
+    let follows = vec![Some(12345), Some(46000), Some(ended.length_ms)];
+    let plain = env
+        .real
+        .set_manual_cuts(id, ended.clone(), cuts.clone(), follows)
+        .unwrap();
+    assert!(plain.points.iter().all(|p| p.gap_from_ms.is_none()));
+    assert_eq!(plain.end_ms, None);
+    assert_eq!(env.real.undo_split(id).unwrap().end_ms, Some(50000));
+    let back = env.real.split(id).unwrap();
+    for ends in [
+        vec![Some(0), None, None],
+        vec![None, Some(46001), None],
+        vec![None, None, Some(46000)],
+        vec![None, None],
+    ] {
+        assert!(env
+            .real
+            .set_manual_cuts(id, back.clone(), cuts.clone(), ends)
+            .is_err());
+    }
 }
 
 #[test]
@@ -759,7 +798,7 @@ fn manual_cuts_reach_the_written_tracks() {
         .unwrap();
     let id = env.long_job();
     env.real
-        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![30200])
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![30200], vec![])
         .unwrap();
     env.real.resume_job(id).unwrap();
     let wait = |s: &JobState| {
@@ -792,7 +831,7 @@ fn manual_cuts_reach_the_written_tracks() {
     assert!(cue.contains("INDEX 01 00:30:15"), "{cue}");
     assert!(env
         .real
-        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![], vec![])
         .is_err());
 }
 
@@ -985,7 +1024,7 @@ fn cue_cuts_and_titles_survive_identification_and_write() {
     assert_eq!(view.points.len(), 1);
     assert!(env
         .real
-        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![])
+        .set_manual_cuts(id, env.real.split(id).unwrap(), vec![], vec![])
         .is_err());
     assert_eq!(view.points[0].at_ms, 20200);
     assert_eq!(view.segments[0].title, "Opening");

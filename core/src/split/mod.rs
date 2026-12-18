@@ -46,6 +46,8 @@ pub struct Point {
     pub check: bool,
     /// The next side or disc starts here (§3.2).
     pub starts_side: bool,
+    /// Set end times (§4): the track before ends here; the audio up to `at_ms` goes into no file.
+    pub gap_from_ms: Option<u64>,
 }
 
 fn quiet_below(threshold_db: i16) -> f32 {
@@ -93,6 +95,7 @@ pub fn detect_silence(a: &Analysis, threshold_db: i16, min_ms: u64) -> Vec<Point
             at_ms: g.middle_ms(),
             check: false,
             starts_side: g.len_ms() >= SIDE_SILENCE_MS,
+            gap_from_ms: None,
         })
         .collect()
 }
@@ -221,6 +224,7 @@ pub(crate) fn album_points(
             at_ms,
             check: snap.is_none(),
             starts_side: next.disc != track.disc || side_of(&next.number) != side_of(&track.number),
+            gap_from_ms: None,
         });
         prev = at_ms;
     }
@@ -250,6 +254,7 @@ pub fn release_points(a: &Analysis, tracks: &[Track], threshold_db: i16) -> Vec<
             at_ms,
             check: gap.is_none(),
             starts_side: next.disc != track.disc || side_of(&next.number) != side_of(&track.number),
+            gap_from_ms: None,
         });
         start = gap.map_or(offset, |g| silence_end(a, g.end_ms, threshold_db));
         prev = at_ms;

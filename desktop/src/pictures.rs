@@ -105,6 +105,8 @@ impl eframe::App for Tour {
             ("manual", Page::Job(2), Some(Step::Split)),
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("manual-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-ends", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-invalid", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-menu", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
@@ -233,7 +235,7 @@ impl eframe::App for Tour {
             })
         };
         self.hover = match name {
-            "manual-hover" => field("manual-end"),
+            "manual-hover" => field("manual-start"),
             "about-hover" => field("about-licences"),
             "edit-tags-hover" => field("edit-tags-file"),
             "edit-tags-hints-hover" => field("edit-tags-hints"),
@@ -263,7 +265,7 @@ impl eframe::App for Tour {
         self.app.job.manual_picture(
             name.starts_with("manual")
                 .then(|| self.app.backend.split(2).unwrap()),
-            name == "manual-invalid",
+            name,
         );
         self.app.job.album_sample = name == "release-album";
         self.app.job.detect_picture(

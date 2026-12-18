@@ -471,22 +471,33 @@ fn run(
 
 /// The segments a file of `length_ms` is cut into at `points`.
 pub fn segments_between(points: &[Point], length_ms: u64) -> Vec<Segment> {
-    let mut bounds: Vec<u64> = vec![0];
-    bounds.extend(
-        points
-            .iter()
-            .map(|p| p.at_ms)
-            .filter(|&at| at > 0 && at < length_ms),
-    );
-    bounds.push(length_ms);
-    bounds
-        .windows(2)
-        .enumerate()
-        .map(|(i, w)| Segment {
-            start_ms: w[0],
-            length_ms: w[1] - w[0],
-            number: Some(i as u32 + 1),
-            ..Segment::default()
+    segments_until(points, length_ms, None)
+}
+
+/// The segments a file of `length_ms` is cut into at `points`, each track ending at its point's `gap_from_ms` and the
+/// last at `end_ms` when they are set (§4, Set end times): the audio in between goes into no segment. An end that
+/// doesn't fall inside its track is ignored.
+pub fn segments_until(points: &[Point], length_ms: u64, end_ms: Option<u64>) -> Vec<Segment> {
+    // Each track's start, and where it ends.
+    let mut starts: Vec<(u64, Option<u64>)> = vec![(0, None)];
+    for p in points.iter().filter(|p| p.at_ms > 0 && p.at_ms < length_ms) {
+        starts.push((p.at_ms, p.gap_from_ms));
+    }
+    let n = starts.len();
+    (0..n)
+        .map(|i| {
+            let start = starts[i].0;
+            let (next, end) = match starts.get(i + 1) {
+                Some(&(at, gap)) => (at, gap),
+                None => (length_ms, end_ms),
+            };
+            let end = end.filter(|&e| e > start && e < next).unwrap_or(next);
+            Segment {
+                start_ms: start,
+                length_ms: end - start,
+                number: Some(i as u32 + 1),
+                ..Segment::default()
+            }
         })
         .collect()
 }

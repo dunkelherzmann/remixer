@@ -20,6 +20,9 @@ pub struct Job {
     pub paused: bool,
     /// The split points of a long file, in order; empty for tracks.
     pub split_points: Vec<SplitPoint>,
+    /// Set end times (§4): the last track ends here, before the recording's end; the rest goes into no file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_ms: Option<u64>,
     /// The release in use, once picked (by the user or automatically).
     pub release_id: Option<String>,
     /// The user explicitly chose the release's timings and track order.
@@ -233,6 +236,9 @@ pub struct SplitPoint {
     pub check: bool,
     /// The next side or disc starts here (Side B Starts Here, §3.2).
     pub starts_side: bool,
+    /// Set end times (§4): the track before ends here, before `at_ms`; the audio between goes into no file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gap_from_ms: Option<u64>,
 }
 
 /// How far either side of the release's offset a split point looks for a quiet point (§3.1, W1's proof).

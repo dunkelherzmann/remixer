@@ -558,7 +558,7 @@ fn manual_cuts_and_a_delayed_automatic_retry_cannot_overwrite_each_other() {
         assert_eq!(running, id);
         let result = pipeline::run(&*env.fake, input, &mut |_, _, _| {}).unwrap();
         assert!(!result.points.as_ref().unwrap().is_empty());
-        let apply = || r.apply_manual_cuts(id, vec![], &draft, length);
+        let apply = || r.apply_manual_cuts(id, vec![], None, &draft, length);
         if apply_first {
             apply().unwrap();
             r.shared.finish(id, gen, Ok(result));
@@ -2659,6 +2659,7 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
             at_ms: 12000,
             check: false,
             starts_side: true,
+            gap_from_ms: None,
         }],
     )
     .unwrap();
@@ -2730,14 +2731,15 @@ fn album_timings_replace_manual_points_and_keep_order_after_restart() {
     );
     assert_eq!(env.fake.lookups.load(Ordering::SeqCst), calls);
     let cuts = r.job(id).unwrap().split_points;
-    r.restore_splits(id, before.split_points, None, true)
+    r.restore_splits(id, before.split_points, None, true, None)
         .unwrap();
     assert!(!r.job(id).unwrap().album_timings);
-    r.restore_splits(id, cuts.clone(), Some(R1), true).unwrap();
+    r.restore_splits(id, cuts.clone(), Some(R1), true, None)
+        .unwrap();
     idle(&r);
     assert!(r.job(id).unwrap().album_timings);
     assert_eq!(r.segments(id).unwrap()[2].title, "Gamma");
-    r.restore_splits(id, cuts, Some(R2), true).unwrap();
+    r.restore_splits(id, cuts, Some(R2), true, None).unwrap();
     assert!(!r.job(id).unwrap().album_timings);
     assert_eq!(r.job(id).unwrap().release_id.as_deref(), Some(R1));
 }
@@ -2872,7 +2874,7 @@ fn album_timings_reidentify_replacement_cuts_until_undo() {
     idle(&r);
     assert!(!r.job(id).unwrap().album_timings);
     assert!(env.fake.lookups.load(Ordering::SeqCst) > calls);
-    r.restore_splits(id, cuts, Some(R1), true).unwrap();
+    r.restore_splits(id, cuts, Some(R1), true, None).unwrap();
     idle(&r);
     assert!(r.job(id).unwrap().album_timings);
     assert_eq!(r.segments(id).unwrap()[2].title, "Gamma");
@@ -2892,10 +2894,10 @@ fn keep_one_track_across_undo_and_offline_restart_despite_quiet_gaps() {
     r.use_release_keep_splits(id, R1).unwrap();
     idle(&r);
     assert_eq!(r.segments(id).unwrap().len(), 1);
-    r.restore_splits(id, detected, None, true).unwrap();
+    r.restore_splits(id, detected, None, true, None).unwrap();
     idle(&r);
     assert_eq!(r.segments(id).unwrap().len(), 3);
-    r.restore_splits(id, vec![], None, true).unwrap();
+    r.restore_splits(id, vec![], None, true, None).unwrap();
     idle(&r);
     drop(r);
     for (offline, open_cuts) in [(0, false), (1, false), (1, true)] {
@@ -3096,6 +3098,7 @@ fn manual_tracklist_keeps_neighboring_unknown_tracks() {
                 at_ms,
                 check: false,
                 starts_side: false,
+                gap_from_ms: None,
             })
             .collect(),
     )
@@ -3145,9 +3148,11 @@ fn manual_cuts_survive_failed_lookup_then_hints_or_release_pick() {
                 at_ms,
                 check: false,
                 starts_side: false,
+                gap_from_ms: None,
             })
             .collect();
-        r.apply_manual_cuts(id, points, &draft, 67000).unwrap();
+        r.apply_manual_cuts(id, points, None, &draft, 67000)
+            .unwrap();
         env.fake.offline.store(1, Ordering::SeqCst);
         assert!(r.run_next());
         assert!(matches!(state(&r, id), JobState::Failed { .. }));
@@ -3165,6 +3170,59 @@ fn manual_cuts_survive_failed_lookup_then_hints_or_release_pick() {
             .collect();
         lengths.sort_unstable();
         assert_eq!(lengths, [20000, 22000, 25000]);
+    }
+}
+
+/// Set end times (§4): a track with an end stops there; the audio up to the next start, and after the last end, goes
+/// into no file. Ends that no longer fit the cuts are dropped.
+#[test]
+fn manual_end_times_leave_gaps_out_of_every_file() {
+    let env = Env::new("manual-ends");
+    let r = env.runner();
+    let mut settings = r.settings();
+    settings.trim_silence = false;
+    r.set_settings(settings).unwrap();
+    let id = r
+        .add(&[long_item(&env.track("continuous", 440.0, 67.0))])
+        .unwrap()[0];
+    idle(&r);
+    let draft = r.job(id).unwrap().split_points;
+    let point = |at_ms, gap_from_ms| SplitPoint {
+        id: at_ms,
+        at_ms,
+        check: false,
+        starts_side: false,
+        gap_from_ms,
+    };
+    let points = vec![point(20000, None), point(45000, Some(40000))];
+    r.apply_manual_cuts(id, points, Some(60000), &draft, 67000)
+        .unwrap();
+    let job = r.job(id).unwrap();
+    assert_eq!(job.split_points[1].gap_from_ms, Some(40000));
+    assert_eq!(job.end_ms, Some(60000));
+    let (_, segments, length) = r.split_snapshot(id).unwrap();
+    assert_eq!(length, 67000);
+    let spans: Vec<_> = segments.iter().map(|s| (s.start_ms, s.length_ms)).collect();
+    assert_eq!(spans, [(0, 20000), (20000, 20000), (45000, 15000)]);
+    r.use_release_keep_splits(id, R1).unwrap();
+    idle(&r);
+    assert_eq!(r.write(id, false).unwrap().files, 3);
+    let mut lengths: Vec<_> = files_in(&env.out())
+        .iter()
+        .map(|p| crate::audio::probe_path(p).unwrap().length_ms)
+        .collect();
+    lengths.sort_unstable();
+    assert_eq!(lengths, [15000, 20000, 20000]);
+
+    // A gap or an end outside its track is refused; moving a cut past its gap drops the gap.
+    let now = r.job(id).unwrap().split_points;
+    for (points, end) in [
+        (vec![point(20000, None), point(45000, Some(20000))], None),
+        (vec![point(20000, None), point(45000, Some(45000))], None),
+        (vec![point(20000, None), point(45000, None)], Some(45000)),
+        (vec![point(20000, None), point(45000, None)], Some(67000)),
+    ] {
+        assert!(r.apply_manual_cuts(id, points, end, &now, 67000).is_err());
     }
 }
 
@@ -3202,13 +3260,14 @@ fn automatic_and_explicit_tracklists_keep_their_mode_on_restart() {
     idle(&r);
     assert_eq!(r.export_tracklist(id).unwrap(), auto);
     let length = r.split_analysis(id).unwrap().length_ms();
-    r.apply_manual_cuts(id, points.clone(), &points, length)
+    r.apply_manual_cuts(id, points.clone(), None, &points, length)
         .unwrap();
     let manual = r.export_tracklist(id).unwrap();
     assert_eq!(manual.lines().count(), points.len() + 1);
-    r.restore_splits(id, points.clone(), None, false).unwrap();
+    r.restore_splits(id, points.clone(), None, false, None)
+        .unwrap();
     assert_eq!(r.export_tracklist(id).unwrap(), auto);
-    r.restore_splits(id, points, None, true).unwrap();
+    r.restore_splits(id, points, None, true, None).unwrap();
     assert_eq!(r.export_tracklist(id).unwrap(), manual);
     drop(r);
     let r = env.runner();
@@ -3227,12 +3286,12 @@ fn undo_during_identification_counts_the_restored_tracks() {
     assert_eq!(detected.len(), 2);
     r.set_split_points(id, vec![]).unwrap();
     idle(&r);
-    r.restore_splits(id, detected, None, true).unwrap();
+    r.restore_splits(id, detected, None, true, None).unwrap();
     // The worker starts identifying the three tracks, then the user presses Undo.
     let (running, gen, _) = r.shared.next().unwrap();
     assert_eq!(running, id);
     r.shared.progress(id, gen, Phase::Fingerprinting, 0, 3);
-    r.restore_splits(id, vec![], None, true).unwrap();
+    r.restore_splits(id, vec![], None, true, None).unwrap();
     assert_eq!(
         state(&r, id),
         JobState::Fingerprinting {

@@ -136,10 +136,15 @@ impl JobView {
     }
 
     #[cfg(feature = "pictures")]
-    pub(super) fn manual_picture(&mut self, view: Option<SplitView>, invalid: bool) {
+    pub(super) fn manual_picture(&mut self, view: Option<SplitView>, sample: &str) {
         self.manual = view.map(manual::Draft::new);
-        if invalid {
-            self.manual.as_mut().unwrap().invalid_sample();
+        if let Some(draft) = self.manual.as_mut() {
+            match sample {
+                "manual-invalid" => draft.invalid_sample(),
+                "manual-ends" => draft.ends_sample(false),
+                "manual-ends-invalid" => draft.ends_sample(true),
+                _ => {}
+            }
         }
     }
 
@@ -2056,6 +2061,7 @@ mod tests {
             at_ms: 20_000,
             check: false,
             starts_side: false,
+            gap_from_ms: None,
         }];
         let mut job = JobView::default();
         for row in [0, 1, 0] {

@@ -42,6 +42,7 @@ fn job(id: u64, title: &str) -> Job {
         state: JobState::Waiting,
         paused: false,
         split_points: vec![],
+        end_ms: None,
         cue_titles: None,
         manual: None,
         album_timings: false,
