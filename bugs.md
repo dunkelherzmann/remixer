@@ -606,3 +606,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Windows
 - [ ] 2026-12-18 (Linux): **Compact Split cuts the selected cut row at the list's bottom edge.** *Found in testing* (RC8 re-check): at 760 by 520 the selected row's descenders fall below the list, and at full size the last row is cut mid-line with no fade, unlike the other tables. Board piece RC8c-desktop-split-whole-rows.
   - [ ] Linux
+- [x] 2026-12-18 (Linux, macOS, Windows): **Number values look like buttons, dark fields share the buttons' grey, and focus is hard to see.** *Found in testing* (RC8b's design check): the numbers in Settings Audio and Matching and Detect Silence's count were grey capsules beside outlined text fields. They now look like fields. Windows' dark fields now have their own fill instead of the buttons' grey, and a field you're typing in is outlined in the accent colour, as in Herb's DM.
+  - [x] Linux
+  - [x] macOS
+  - [x] Windows
