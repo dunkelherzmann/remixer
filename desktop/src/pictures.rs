@@ -50,6 +50,9 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
 impl eframe::App for Tour {
     fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
         input.events.clear();
+        // Draw as the front window, as on the Mac: a worker's private display gives it no focus,
+        // and egui shows no field focused in an unfocused window.
+        input.focused = true;
         input.events.push(match self.hover {
             Some(at) => egui::Event::PointerMoved(at),
             None => egui::Event::PointerGone,
