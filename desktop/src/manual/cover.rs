@@ -310,6 +310,12 @@ impl CoverSearch {
             // No editions (none found, or the search failed): the message says why, so no count.
             let line = if n == 0 {
                 terms
+            } else if loading {
+                // The front count waits for the thumbnails.
+                format!(
+                    "{terms} · {n} edition{} · loading covers…",
+                    if n == 1 { "" } else { "s" }
+                )
             } else {
                 format!(
                     "{terms} · {n} edition{}, {fronts} with a front cover",
@@ -331,7 +337,16 @@ impl CoverSearch {
         }
         ui.separator();
         let mut retry = None;
+        // The footer below (Embed at, a message line, the buttons) keeps its height; the cards scroll in the rest,
+        // their pictures smaller where a whole card would not fit.
         let height = (ui.available_height() - 110.).max(120.);
+        // A whole card (picture over its text) needs its picture's side plus 104 points; below a 120-point picture
+        // the cards turn sideways, a small picture beside the text.
+        let side = if height < 224. {
+            SIDEWAYS
+        } else {
+            (height - 104.).min(150.)
+        };
         egui::ScrollArea::vertical()
             .id_salt(("cover-cards", self.job))
             .max_height(height)
@@ -347,6 +362,7 @@ impl CoverSearch {
                     };
                     if card(
                         ui,
+                        side,
                         self.picked.is_none(),
                         true,
                         c.texture.as_ref(),
@@ -368,6 +384,7 @@ impl CoverSearch {
                         };
                         let (clicked, again) = card(
                             ui,
+                            side,
                             self.picked == Some(i),
                             pickable,
                             texture,
@@ -409,7 +426,9 @@ impl CoverSearch {
                 })
                 .response
                 .on_hover_text("Settings’ cover art size: it counts for every job not yet written");
-            ui.label(RichText::new(size_note(settings.cover_size)).weak());
+            ui.add(
+                egui::Label::new(RichText::new(size_note(settings.cover_size)).weak()).truncate(),
+            );
             if settings.cover_size != before {
                 if let Err(e) = self.backend.set_settings(settings.clone()) {
                     self.error = Some(e.to_string());
@@ -422,11 +441,9 @@ impl CoverSearch {
             None => RichText::new(""),
         });
         let mut outcome = Outcome::Open;
+        let state = self.state();
         ui.horizontal(|ui| {
-            if loading {
-                ui.spinner();
-            }
-            ui.label(RichText::new(self.state()).weak());
+            // The buttons first, from the right; the state takes what is left, cut short, whole on hover.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let picked = self.picked;
                 let use_cover = ui
@@ -454,11 +471,21 @@ impl CoverSearch {
                 {
                     outcome = Outcome::Cancel;
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    if loading {
+                        ui.spinner();
+                    }
+                    ui.add(egui::Label::new(RichText::new(&state).weak()).truncate());
+                });
             });
         });
         outcome
     }
 }
+
+/// A sideways card's picture side and the card's width, for a window too short for whole cards.
+const SIDEWAYS: f32 = 72.;
+const SIDEWAYS_WIDTH: f32 = 210.;
 
 /// An edition as a card names it: country and year, then format ("NO 2019 · CD"), else its title.
 fn edition_name(e: &Edition) -> String {
@@ -484,6 +511,7 @@ fn edition_name(e: &Edition) -> String {
 #[allow(clippy::too_many_arguments)]
 fn card(
     ui: &mut Ui,
+    side: f32,
     on: bool,
     pickable: bool,
     texture: Option<&TextureHandle>,
@@ -501,49 +529,83 @@ fn card(
         })
         .corner_radius(8.)
         .inner_margin(8.);
-    let r = frame.show(ui, |ui| {
-        ui.set_width(170.);
-        ui.vertical(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(170., 150.), egui::Sense::hover());
-            let rect = egui::Rect::from_center_size(rect.center(), vec2(150., 150.));
-            match texture {
-                Some(t) => {
-                    egui::Image::new(t)
-                        .fit_to_exact_size(rect.size())
-                        .corner_radius(4.)
-                        .paint_at(ui, rect);
-                }
-                None => {
-                    ui.painter()
-                        .rect_filled(rect, 4., ui.visuals().faint_bg_color);
-                    ui.painter().text(
-                        rect.center(),
-                        egui::Align2::CENTER_CENTER,
-                        "No picture",
-                        egui::FontId::proportional(12.),
-                        ui.visuals().weak_text_color(),
-                    );
-                }
+    let sideways = side <= SIDEWAYS;
+    // A frame is laid out where the row's cursor is, so a card that would not fit starts the next row itself.
+    let outer = if sideways { SIDEWAYS_WIDTH } else { side + 20. } + 2. * 8. + 2.;
+    if ui.available_size_before_wrap().x < outer && ui.cursor().left() > ui.max_rect().left() {
+        ui.end_row();
+    }
+    let picture = |ui: &mut Ui, width: f32| {
+        let (rect, _) = ui.allocate_exact_size(vec2(width, side), egui::Sense::hover());
+        let rect = egui::Rect::from_center_size(rect.center(), vec2(side, side));
+        match texture {
+            Some(t) => {
+                egui::Image::new(t)
+                    .fit_to_exact_size(rect.size())
+                    .corner_radius(4.)
+                    .paint_at(ui, rect);
             }
-            ui.add_enabled_ui(pickable, |ui| ui.radio(on, RichText::new(title).strong()));
-            ui.label(RichText::new(source).small().weak());
+            None => {
+                ui.painter()
+                    .rect_filled(rect, 4., ui.visuals().faint_bg_color);
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    if sideways { "None" } else { "No picture" },
+                    egui::FontId::proportional(12.),
+                    ui.visuals().weak_text_color(),
+                );
+            }
+        }
+    };
+    let mut text = |ui: &mut Ui| {
+        ui.add_enabled_ui(pickable, |ui| {
+            ui.radio(on, RichText::new(title).strong())
+                .on_hover_text(title)
+        });
+        ui.label(RichText::new(source).small().weak());
+        let note = RichText::new(size.0).small();
+        let note = if size.1 {
+            note.color(ui.visuals().warn_fg_color)
+        } else {
+            note.weak()
+        };
+        let mut try_again = |ui: &mut Ui| {
+            again = ui
+                .small_button("Try Again")
+                .on_hover_text("Download the thumbnail again")
+                .clicked();
+        };
+        if sideways {
+            // Too narrow for both on one line.
+            ui.label(note);
+            if retry {
+                try_again(ui);
+            }
+        } else {
             ui.horizontal(|ui| {
-                let text = RichText::new(size.0).small();
-                ui.label(if size.1 {
-                    text.color(ui.visuals().warn_fg_color)
-                } else {
-                    text.weak()
-                });
+                ui.label(note);
                 if retry {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        again = ui
-                            .small_button("Try Again")
-                            .on_hover_text("Download the thumbnail again")
-                            .clicked();
-                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), try_again);
                 }
             });
-        });
+        }
+    };
+    let r = frame.show(ui, |ui| {
+        if sideways {
+            ui.set_width(SIDEWAYS_WIDTH);
+            ui.horizontal_top(|ui| {
+                picture(ui, side);
+                ui.vertical(|ui| text(ui));
+            });
+        } else {
+            let width = side + 20.;
+            ui.set_width(width);
+            ui.vertical(|ui| {
+                picture(ui, width);
+                text(ui);
+            });
+        }
     });
     let clicked = ui
         .interact(

@@ -128,9 +128,22 @@ fn gap(ms: i64) -> String {
     }
 }
 
+/// A small magnifying glass, drawn (the fonts have no such glyph).
+fn magnifier(ui: &mut Ui) {
+    let (rect, _) = ui.allocate_exact_size(vec2(14., 14.), egui::Sense::hover());
+    let stroke = egui::Stroke::new(1.6, ui.visuals().weak_text_color());
+    let c = rect.center() + vec2(-1.5, -1.5);
+    ui.painter().circle_stroke(c, 4.5, stroke);
+    ui.painter()
+        .line_segment([c + vec2(3.3, 3.3), c + vec2(7., 7.)], stroke);
+}
+
 fn amber(ui: &Ui) -> Color32 {
     ui.visuals().warn_fg_color
 }
+
+/// The width of view B's Import column, right of the tracks.
+const IMPORT_COLUMN: f32 = 220.;
 
 /// The import ticks in the order shown; Genre starts unticked.
 const TICKS: [(&str, DraftField); 9] = [
@@ -214,8 +227,6 @@ pub struct Search {
     show_replaced: bool,
     error: Option<String>,
     status: String,
-    /// The height of view B's ticks under the track list, as last drawn.
-    below: f32,
 }
 
 impl Search {
@@ -249,7 +260,6 @@ impl Search {
             show_replaced: false,
             error: None,
             status: String::new(),
-            below: 120.,
         }
     }
 
@@ -497,9 +507,21 @@ impl Search {
         ]
         .iter()
         .filter(|(_, v)| !v.trim().is_empty())
-        .map(|(k, v)| format!("{k}: {}", v.trim()))
+        .map(|(_, v)| v.trim().to_string())
+        .chain(self.page.as_ref().map(|p| {
+            format!(
+                "{} {}{}",
+                p.total,
+                if p.songs.is_empty() {
+                    "release"
+                } else {
+                    "song"
+                },
+                if p.total == 1 { "" } else { "s" }
+            )
+        }))
         .collect::<Vec<_>>()
-        .join("  ·  ")
+        .join(" · ")
     }
 
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
@@ -532,11 +554,10 @@ impl Search {
             Some(e) => RichText::new(format!("⚠  {e}")).color(warn).strong(),
             None => RichText::new(""),
         });
+        let busy = self.searching.is_some() || self.loading.is_some();
+        let status = self.status.clone();
         ui.horizontal(|ui| {
-            if self.searching.is_some() || self.loading.is_some() {
-                ui.spinner();
-            }
-            ui.label(RichText::new(&self.status).weak());
+            // The buttons first, from the right; the state takes what is left, cut short, whole on hover.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 match self.view {
                     View::Terms => {
@@ -578,6 +599,12 @@ impl Search {
                 {
                     outcome = Outcome::Cancel;
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    if busy {
+                        ui.spinner();
+                    }
+                    ui.add(egui::Label::new(RichText::new(&status).weak()).truncate());
+                });
             });
         });
         outcome
@@ -600,17 +627,38 @@ impl Search {
         match self.view {
             View::Terms => self.terms(ui, ctx),
             View::Edition => {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(self.terms_line()).weak());
-                    if ui
-                        .button("Edit Terms…")
-                        .on_hover_text("Change the search; your draft stays as it is")
-                        .clicked()
-                    {
-                        self.view = View::Terms;
-                        self.error = None;
-                    }
-                });
+                // The submitted terms folded into one band: a magnifier, the terms, Edit Terms… at the right.
+                let line = self.terms_line();
+                egui::Frame::new()
+                    .fill(ui.visuals().faint_bg_color)
+                    .corner_radius(6.)
+                    .inner_margin(egui::Margin::symmetric(10, 4))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if ui
+                                        .button("Edit Terms…")
+                                        .on_hover_text(
+                                            "Change the search; your draft stays as it is",
+                                        )
+                                        .clicked()
+                                    {
+                                        self.view = View::Terms;
+                                        self.error = None;
+                                    }
+                                    ui.with_layout(
+                                        egui::Layout::left_to_right(egui::Align::Center),
+                                        |ui| {
+                                            magnifier(ui);
+                                            ui.add(egui::Label::new(line).truncate());
+                                        },
+                                    );
+                                },
+                            );
+                        });
+                    });
                 ui.separator();
                 self.edition(ui);
             }
@@ -626,7 +674,8 @@ impl Search {
         ui.add_space(4.);
         // Four equal boxes, their labels above, then Search.
         let gap = 12.;
-        let search_w = 96.;
+        // Search is a primary button, 125 points wide.
+        let search_w = 125.;
         let w = ((ui.available_width() - search_w - 4. * gap) / 4.).max(90.);
         let mut enter = false;
         let mut search = false;
@@ -698,7 +747,14 @@ impl Search {
             self.submit(ctx, q, 0);
         }
         ui.add_space(4.);
-        if let Some(page) = &self.page {
+        // While a search runs, it says so where the count goes. No page buttons or hint when nothing was found: the
+        // status says so.
+        if busy {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(RichText::new("Searching MusicBrainz…").weak());
+            });
+        } else if let Some(page) = self.page.as_ref().filter(|p| p.total > 0) {
             let pages = page.total.div_ceil(PAGE_SIZE).max(1);
             let at = page.offset / PAGE_SIZE + 1;
             let (prev, next) = (page.offset > 0, page.offset + PAGE_SIZE < page.total);
@@ -720,13 +776,19 @@ impl Search {
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
-                        .add_enabled(next && !busy, Button::new("Next ›"))
+                        .add_enabled(
+                            next && !busy,
+                            Button::new("Next ›").min_size(vec2(72., 26.)),
+                        )
                         .clicked()
                     {
                         to = Some(offset + PAGE_SIZE);
                     }
                     if ui
-                        .add_enabled(prev && !busy, Button::new("‹ Previous"))
+                        .add_enabled(
+                            prev && !busy,
+                            Button::new("‹ Previous").min_size(vec2(92., 26.)),
+                        )
                         .clicked()
                     {
                         to = Some(offset.saturating_sub(PAGE_SIZE));
@@ -775,7 +837,7 @@ impl Search {
             ("Label", 1.0),
             ("Catalogue no.", 1.0),
             ("Barcode", 1.15),
-            ("Discs · tracks", 0.95),
+            ("Discs · tracks", 1.1),
         ];
         let total: f32 = COLUMNS.iter().map(|c| c.1).sum();
         let pad = 6.;
@@ -862,6 +924,7 @@ impl Search {
         }
         let warn = amber(ui);
         let mut pair: Option<(RowSource, Option<TrackRef>)> = None;
+        let mut column: Option<egui::Rect> = None;
         if let (Some((_, a)), Some(source)) = (&self.song, self.row) {
             ui.label(
                 RichText::new(format!(
@@ -896,18 +959,41 @@ impl Search {
                 });
         } else if let Some(view) = &self.edition {
             let e = &view.edition;
-            ui.label(
-                RichText::new(format!(
-                    "{} · {} · {} · {} · {} · {} · {}",
-                    e.title,
-                    e.artist,
-                    e.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
-                    or(&e.country, "—"),
-                    or(&e.format, "—"),
-                    or(&e.label, "—"),
-                    or(&e.barcode, "No barcode")
-                ))
-                .strong(),
+            // The edition and its tracks on the left; the Import ticks in a column of their own on the right, as
+            // the mockup has them, so the tracks keep the whole height above the footer.
+            let area = ui.available_rect_before_wrap();
+            let between = 16.;
+            let left = egui::Rect::from_min_max(
+                area.min,
+                egui::pos2(area.right() - IMPORT_COLUMN - between, area.bottom()),
+            );
+            column = Some(egui::Rect::from_min_max(
+                egui::pos2(area.right() - IMPORT_COLUMN, area.top()),
+                area.max,
+            ));
+            ui.advance_cursor_after_rect(area);
+            let mut ui = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(left)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
+            ui.set_clip_rect(left.intersect(ui.clip_rect()));
+            let ui = &mut ui;
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!(
+                        "{} · {} · {} · {} · {} · {} · {}",
+                        e.title,
+                        e.artist,
+                        e.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
+                        or(&e.country, "—"),
+                        or(&e.format, "—"),
+                        or(&e.label, "—"),
+                        or(&e.barcode, "No barcode")
+                    ))
+                    .strong(),
+                )
+                .truncate(),
             );
             let p: &TrackPairing = &view.pairing;
             let paired = p.pairs.iter().filter(|x| x.track.is_some()).count();
@@ -925,10 +1011,12 @@ impl Search {
                     .map(|x| x.name.clone())
                     .unwrap_or_default()
             };
-            let height = (ui.available_height() - self.below).max(60.);
+            // Fixed columns; the track's title takes what is left and is cut short, whole on hover.
+            let combo = (left.width() * 0.28).clamp(120., 200.);
+            let title_w = (left.width() - 28. - 2. * 48. - combo - 76. - 5. * 14. - 14.).max(64.);
             egui::ScrollArea::vertical()
                 .id_salt(("mb-tracks", self.job))
-                .max_height(height)
+                .max_height(ui.available_height())
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     egui::Grid::new(("mb-tracks-grid", self.job))
@@ -962,33 +1050,50 @@ impl Search {
                                         None => RichText::new(s),
                                     };
                                     ui.label(text(t.number.clone()));
-                                    ui.label(text(t.title.clone()));
+                                    ui.allocate_ui_with_layout(
+                                        vec2(title_w, 18.),
+                                        egui::Layout::left_to_right(egui::Align::Center),
+                                        |ui| {
+                                            ui.set_width(title_w);
+                                            ui.add(
+                                                egui::Label::new(text(t.title.clone())).truncate(),
+                                            );
+                                        },
+                                    );
                                     ui.label(text(t.length_ms.map(length).unwrap_or("—".into())));
                                     let shown = held
                                         .map(|x| name(&x.source))
                                         .unwrap_or("No song paired".into());
-                                    egui::ComboBox::from_id_salt(("mb-pair", &t.id))
-                                        .selected_text(text(shown))
-                                        .width(200.)
-                                        .show_ui(ui, |ui| {
-                                            if ui
-                                                .selectable_label(held.is_none(), "No song")
-                                                .clicked()
-                                            {
-                                                if let Some(x) = held {
-                                                    pair = Some((x.source, None));
-                                                }
-                                            }
-                                            for s in &self.songs {
-                                                let on = held.is_some_and(|x| x.source == s.source);
-                                                if ui.selectable_label(on, &s.name).clicked() && !on
+                                    // A combo truncates to the width it is given.
+                                    ui.allocate_ui(vec2(combo, 26.), |ui| {
+                                        egui::ComboBox::from_id_salt(("mb-pair", &t.id))
+                                            .selected_text(text(shown))
+                                            .truncate()
+                                            .width(combo)
+                                            .show_ui(ui, |ui| {
+                                                if ui
+                                                    .selectable_label(held.is_none(), "No song")
+                                                    .clicked()
                                                 {
-                                                    pair = Some((s.source, Some(r.clone())));
+                                                    if let Some(x) = held {
+                                                        pair = Some((x.source, None));
+                                                    }
                                                 }
-                                            }
-                                        })
-                                        .response
-                                        .on_hover_text("Choose which of your songs this track is");
+                                                for s in &self.songs {
+                                                    let on =
+                                                        held.is_some_and(|x| x.source == s.source);
+                                                    if ui.selectable_label(on, &s.name).clicked()
+                                                        && !on
+                                                    {
+                                                        pair = Some((s.source, Some(r.clone())));
+                                                    }
+                                                }
+                                            })
+                                            .response
+                                            .on_hover_text(
+                                                "Choose which of your songs this track is",
+                                            );
+                                    });
                                     let mine = held.and_then(|x| {
                                         self.songs.iter().find(|s| s.source == x.source)
                                     });
@@ -1008,14 +1113,28 @@ impl Search {
                             for x in p.pairs.iter().filter(|x| x.track.is_none()) {
                                 let mine = self.songs.iter().find(|s| s.source == x.source);
                                 ui.label("");
-                                ui.label(RichText::new("No track for this song").color(warn));
+                                ui.allocate_ui_with_layout(
+                                    vec2(title_w, 18.),
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| {
+                                        ui.set_width(title_w);
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new("No track for this song").color(warn),
+                                            )
+                                            .truncate(),
+                                        );
+                                    },
+                                );
                                 ui.label("");
-                                egui::ComboBox::from_id_salt((
+                                ui.allocate_ui(vec2(combo, 26.), |ui| {
+                                    egui::ComboBox::from_id_salt((
                                     "mb-song-track",
                                     format!("{:?}", x.source),
                                 ))
                                 .selected_text(RichText::new(name(&x.source)).color(warn))
-                                .width(200.)
+                                .truncate()
+                                .width(combo)
                                 .show_ui(ui, |ui| {
                                     for u in &p.unused {
                                         let t = view
@@ -1035,6 +1154,7 @@ impl Search {
                                 .on_hover_text(
                                     "Choose which of this edition’s tracks the song is, or none",
                                 );
+                                });
                                 ui.label(
                                     RichText::new(
                                         mine.map(|s| length(s.length_ms)).unwrap_or_default(),
@@ -1060,12 +1180,45 @@ impl Search {
                 Err(e) => self.error = Some(e.to_string()),
             }
         }
-        // The ticks below the tracks: their height, measured, keeps them in view next frame.
-        let start = ui.cursor().top();
-        ui.separator();
+        match column {
+            Some(rect) => {
+                let mut ui = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(rect)
+                        .layout(egui::Layout::top_down(egui::Align::Min)),
+                );
+                ui.set_clip_rect(rect.intersect(ui.clip_rect()));
+                egui::ScrollArea::vertical()
+                    .id_salt(("mb-import", self.job))
+                    .auto_shrink([false, true])
+                    .show(&mut ui, |ui| self.ticks(ui, true));
+            }
+            None => {
+                // One song's ticks sit below its track.
+                ui.separator();
+                self.ticks(ui, false);
+            }
+        }
+    }
+
+    /// The Import ticks, then what Apply replaces: in a column beside the tracks, or in a row below one song's.
+    fn ticks(&mut self, ui: &mut Ui, column: bool) {
+        let warn = amber(ui);
         let mut changed = false;
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Import").strong());
+        // Column mode: one tick a row where they all fit, else two a row (a compact window).
+        let per_row = if column && ui.available_height() < 11. * 32. {
+            2
+        } else {
+            1
+        };
+        let mut boxes = |ui: &mut Ui, end_rows: bool| {
+            let mut n = 0;
+            let end = |ui: &mut Ui, n: &mut usize| {
+                *n += 1;
+                if end_rows && (*n).is_multiple_of(per_row) {
+                    ui.end_row();
+                }
+            };
             for (label, field) in TICKS {
                 if self.song.is_some()
                     && !matches!(
@@ -1079,20 +1232,35 @@ impl Search {
                     continue;
                 }
                 changed |= ui.checkbox(tick(&mut self.fields, field), label).changed();
+                end(ui, &mut n);
             }
             if self.song.is_none() {
                 ui.checkbox(&mut self.cover, "Front cover")
                     .on_hover_text("Choose the front cover with Search Cover… after Apply");
+                end(ui, &mut n);
             }
-        });
+        };
+        if column {
+            ui.label(RichText::new("Import").strong());
+            egui::Grid::new(("mb-import-grid", self.job))
+                .spacing(vec2(12., 6.))
+                .show(ui, |ui| boxes(ui, true));
+            ui.add_space(8.);
+        } else {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("Import").strong());
+                boxes(ui, false);
+            });
+        }
         if changed {
             self.refresh();
         }
         if let Some(i) = &self.preview {
             let lines = replaced_lines(i);
             if !lines.is_empty() {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(lines.join("  ·  ")).color(warn));
+                let show = |ui: &mut Ui| {
+                    let sep = if column { "\n" } else { "  ·  " };
+                    ui.label(RichText::new(lines.join(sep)).color(warn));
                     let label = if self.show_replaced { "Hide" } else { "Show" };
                     if ui
                         .button(label)
@@ -1101,7 +1269,12 @@ impl Search {
                     {
                         self.show_replaced = !self.show_replaced;
                     }
-                });
+                };
+                if column {
+                    ui.vertical(show);
+                } else {
+                    ui.horizontal_wrapped(show);
+                }
                 if self.show_replaced {
                     for r in &i.replaced {
                         let song = r.row.map(|s| {
@@ -1114,20 +1287,22 @@ impl Search {
                                     .unwrap_or("")
                             )
                         });
-                        ui.label(
-                            RichText::new(format!(
-                                "{}“{}” → “{}”",
-                                song.unwrap_or_default(),
-                                r.typed.as_deref().unwrap_or("(removed)"),
-                                r.imported
-                            ))
-                            .small(),
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!(
+                                    "{}“{}” → “{}”",
+                                    song.unwrap_or_default(),
+                                    r.typed.as_deref().unwrap_or("(removed)"),
+                                    r.imported
+                                ))
+                                .small(),
+                            )
+                            .wrap(),
                         );
                     }
                 }
             }
         }
-        self.below = ui.cursor().top() - start + 8.;
     }
 }
 

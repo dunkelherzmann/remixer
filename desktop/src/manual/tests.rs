@@ -739,3 +739,134 @@ fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
         }
     }
 }
+
+/// Each text drawn in one frame at `size`: the whole of it, and the part of it that shows.
+fn whole_and_shown(
+    ctx: &egui::Context,
+    size: egui::Vec2,
+    draw: &mut impl FnMut(&mut Ui),
+) -> Vec<(String, egui::Rect, egui::Rect)> {
+    texts_at(ctx, size, draw);
+    let output = egui::Context::run_ui(
+        ctx,
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+            ..Default::default()
+        },
+        |ui| draw(ui),
+    );
+    output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) if !t.galley.text().is_empty() => {
+                let whole = t.visual_bounding_rect();
+                Some((
+                    t.galley.text().to_string(),
+                    whole,
+                    whole.intersect(s.clip_rect),
+                ))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// `label` shows whole inside the window at `size`.
+fn whole(texts: &[(String, egui::Rect, egui::Rect)], label: &str, size: egui::Vec2) {
+    let (_, all, shown) = texts
+        .iter()
+        .find(|(t, _, _)| t == label)
+        .unwrap_or_else(|| {
+            panic!(
+                "“{label}” at {size:?} in {:?}",
+                texts.iter().map(|t| (&t.0, t.1.top())).collect::<Vec<_>>()
+            )
+        });
+    assert!(
+        (all.width() - shown.width()).abs() < 0.5
+            && (all.height() - shown.height()).abs() < 0.5
+            && all.right() <= size.x,
+        "“{label}” cut at {size:?}: {all:?} shows {shown:?}"
+    );
+}
+
+/// In a compact window and a full one, Search MusicBrainz…'s views and Search Cover… keep their right-hand controls,
+/// view B's Import column and the cover cards' text whole.
+#[test]
+fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
+    let (backend, id, mut view) = searchable();
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    let b = backend.clone();
+    let mut draw = |ui: &mut Ui| {
+        view.show(ui, b.as_ref(), None, id).unwrap();
+    };
+    let sizes = [egui::vec2(728., 440.), egui::vec2(1040., 660.)];
+    assert!(click(&ctx, "Search MusicBrainz…", &mut draw));
+    assert!(click(&ctx, "Search", &mut draw));
+    wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
+    for size in sizes {
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        for label in [
+            "Search",
+            "Barcode",
+            "Next ›",
+            "‹ Previous",
+            "Discs · tracks",
+            "Open",
+            "Open Edition",
+            "Cancel",
+        ] {
+            whole(&texts, label, size);
+        }
+    }
+    assert!(click(&ctx, "Open Edition", &mut draw));
+    wait_for(&ctx, "Tracks and your songs · ", &mut draw);
+    for size in sizes {
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        for label in [
+            "Edit Terms…",
+            "Import",
+            "Front cover",
+            "Apply",
+            "Cancel",
+            "Difference",
+        ] {
+            whole(&texts, label, size);
+        }
+        // At least three track rows show above the footer.
+        let rows = texts
+            .iter()
+            .filter(|(t, a, s)| {
+                t.contains(':') && t.len() <= 5 && (a.height() - s.height()).abs() < 0.5
+            })
+            .count();
+        assert!(rows >= 6, "{rows} lengths show at {size:?}");
+    }
+    assert!(click(&ctx, "Cancel", &mut draw));
+    assert!(click(&ctx, "Search Cover…", &mut draw));
+    wait_for(&ctx, "Current cover", &mut draw);
+    for _ in 0..100 {
+        frame(&ctx, vec![], &mut draw);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    for size in sizes {
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        for label in [
+            "Use Cover",
+            "Cancel",
+            "Edit Terms…",
+            "Current cover",
+            "Embed at",
+        ] {
+            whole(&texts, label, size);
+        }
+        assert!(
+            texts
+                .iter()
+                .any(|(t, a, s)| t == "Cover Art Archive" && (a.height() - s.height()).abs() < 0.5),
+            "no card's source shows whole at {size:?}"
+        );
+    }
+}
