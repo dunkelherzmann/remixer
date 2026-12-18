@@ -886,7 +886,8 @@ impl JobView {
         let rows = (space / SEGMENT_ROW).floor().max(2.);
         let active_row = self.selected_segment(selected, points.len());
         let mut table = egui::ScrollArea::vertical()
-            .id_salt("segments")
+            // Each job keeps its own scroll, so coming back to one still shows its row (shown_row says it does).
+            .id_salt(("segments", id))
             .auto_shrink([false, false])
             .max_height(rows * SEGMENT_ROW);
         // A newly selected row comes fully into view, with a row's room beyond it when the table has three rows or
@@ -2074,6 +2075,69 @@ mod tests {
             }
             assert!(found, "missing {button}");
         }
+    }
+
+    /// Coming back to a job shows the row it showed: another job's table must not move its scroll (the Reviewer
+    /// found both tables sharing one).
+    #[test]
+    fn each_job_keeps_its_split_table_scroll() {
+        let backend = hrx_ffi::api::fake_backend();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let last = backend.split(2).unwrap();
+        let title = last.segments.last().unwrap().title.clone();
+        let mut rumours = JobView {
+            step: Some(Step::Split),
+            selected: last.points.last().map(|p| p.id),
+            ..Default::default()
+        };
+        let mut other = JobView {
+            step: Some(Step::Split),
+            ..Default::default()
+        };
+        let shows = |view: &mut JobView, id: u64| {
+            let mut output = None;
+            for _ in 0..2 {
+                let mut o = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(760., 640.),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        ui.set_max_size(vec2(680., 480.));
+                        view.show(ui, backend.as_ref(), None, id).unwrap();
+                    },
+                );
+                o.textures_delta.clear();
+                output = Some(o);
+            }
+            output.unwrap().shapes.iter().any(|s| match &s.shape {
+                egui::Shape::Text(t) => {
+                    // Rows scrolled away are still drawn, clipped out of sight.
+                    t.galley.text() == title
+                        && s.clip_rect.contains(t.visual_bounding_rect().center())
+                }
+                _ => false,
+            })
+        };
+        let mut first = JobView {
+            step: Some(Step::Split),
+            selected: last.points.first().map(|p| p.id),
+            ..Default::default()
+        };
+        assert!(
+            !shows(&mut first, 2),
+            "at the top, the last row is out of view"
+        );
+        assert!(shows(&mut rumours, 2), "the last row scrolls into view");
+        shows(&mut other, 1);
+        assert!(
+            shows(&mut rumours, 2),
+            "back on the job, its last row still shows"
+        );
     }
 
     /// Check cuts' step strip and its buttons never overlap, however narrow the window (Linux's Inter ran
