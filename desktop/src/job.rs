@@ -762,9 +762,8 @@ impl JobView {
         };
         // Whole rows only, so no row is cut at the table's edges; the edges fade as the other tables' do.
         // The heading row stays put above the rows that scroll.
-        let rows = ((ui.available_height() - 62. - SEGMENT_ROW) / SEGMENT_ROW)
-            .floor()
-            .max(2.);
+        let space = ui.available_height() - 62. - SEGMENT_ROW;
+        let rows = (space / SEGMENT_ROW).floor().max(2.);
         let active_row = self.selected_segment(selected, points.len());
         let mut table = egui::ScrollArea::vertical()
             .id_salt("segments")
@@ -800,6 +799,9 @@ impl JobView {
             })
             .inner;
         self.table_offset = shown.inner_rect.top() - shown.inner;
+        // What is left under the last whole row goes above the actions, so they sit at the step's foot as on the
+        // other steps.
+        ui.add_space((space - rows * SEGMENT_ROW).max(0.));
         ui.separator();
         ui.horizontal(|ui| {
             ui.with_layout(

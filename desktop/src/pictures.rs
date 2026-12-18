@@ -222,19 +222,38 @@ impl eframe::App for Tour {
 /// role, name, place and size in points, from this pass's accessibility tree (as Android's NAME.controls.json and
 /// Herb's Download Manager's).
 fn controls(ctx: &egui::Context) -> String {
+    // Each control is listed at the part of it that shows: egui's interact rect is the widget cut to its clip (a
+    // scroll area's view among them), so a row scrolled out of view is left out.
     let nodes = ctx.viewport(|v| {
         v.this_pass
             .accesskit_state
             .as_ref()
-            .map(|state| state.nodes.values().cloned().collect::<Vec<_>>())
+            .map(|state| {
+                state
+                    .nodes
+                    .iter()
+                    .map(|(id, node)| {
+                        let shown = v.this_pass.widgets.get(*id).map(|w| w.interact_rect);
+                        (shown, node.clone())
+                    })
+                    .collect::<Vec<_>>()
+            })
             .unwrap_or_default()
     });
     let mut rows: Vec<(i64, i64, String)> = nodes
         .iter()
-        .filter_map(|node| {
+        .filter_map(|(shown, node)| {
             let label = node.label().or_else(|| node.value()).unwrap_or_default();
-            let r = node.bounds()?;
-            (!label.trim().is_empty() && r.width() > 0.).then(|| {
+            let mut r = node.bounds()?;
+            if let Some(shown) = shown {
+                r = r.intersect(egui::accesskit::Rect {
+                    x0: shown.min.x as f64,
+                    y0: shown.min.y as f64,
+                    x1: shown.max.x as f64,
+                    y1: shown.max.y as f64,
+                });
+            }
+            (!label.trim().is_empty() && r.width() > 0. && r.height() > 0.).then(|| {
                 let row = format!(
                     r#"{{"role": {}, "label": {}, "x": {:.1}, "y": {:.1}, "w": {:.1}, "h": {:.1}}}"#,
                     json_string(&format!("{:?}", node.role())),
@@ -288,6 +307,38 @@ fn controls_list_each_named_control_in_reading_order() {
     assert!(
         list.starts_with("[\n{") && list.ends_with("}\n]\n"),
         "{list}"
+    );
+}
+
+/// Rows scrolled out of a scroll area's view are left out (RC8f's Designer found Split's hidden rows listed over
+/// the Next button and the footer).
+#[test]
+fn controls_leave_out_rows_scrolled_out_of_view() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut list = String::new();
+    for _ in 0..2 {
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            egui::ScrollArea::vertical()
+                .max_height(100.)
+                .show(ui, |ui| {
+                    for n in 0..40 {
+                        let _ = ui.button(format!("Row {n}"));
+                    }
+                });
+            ui.label("Below");
+            list = controls(ui.ctx());
+        })
+        .textures_delta
+        .clear();
+    }
+    assert!(
+        list.contains(r#""Row 0""#) && list.contains(r#""Below""#),
+        "{list}"
+    );
+    assert!(
+        !list.contains(r#""Row 39""#),
+        "a row out of view is listed: {list}"
     );
 }
 
