@@ -154,6 +154,62 @@ impl Editor {
         }
     }
 
+    /// The tour's Search MusicBrainz… and Search Cover… screens, on the sample draft with Rumours' artist and album
+    /// (the fake's editions) and the second row titled Dreams: `search` (results), `search-edition` (view B),
+    /// `search-row` (a song row's search, view B), `search-none` (no hits: the album stays Tidewater Songs),
+    /// `search-offline`, `search-busy`, `cover` (cards), `cover-thumb-failed`, `cover-offline` and `cover-kept` (a
+    /// failed download, back in the editor).
+    #[cfg(feature = "pictures")]
+    pub fn search_picture(&mut self, ctx: &egui::Context, b: Arc<dyn Backend>, screen: &str) {
+        use hrx_core::musicbrainz::MusicBrainzError;
+        use hrx_core::net::NetError;
+        let net = |e: NetError| Some(BackendError::from(MusicBrainzError::Net(e)));
+        let offline = || net(NetError::Offline);
+        let busy = || {
+            net(NetError::Unavailable {
+                host: "musicbrainz.org".into(),
+            })
+        };
+        self.shared = Some(b.clone());
+        self.draft.shared.album_artist = FieldEdit::Set("Fleetwood Mac".into());
+        if screen != "search-none" {
+            self.draft.shared.album = FieldEdit::Set("Rumours".into());
+        }
+        if let Some(row) = self.draft.rows.get_mut(1) {
+            row.title = FieldEdit::Set("Dreams".into());
+        }
+        self.save(b.as_ref());
+        if screen == "cover-kept" {
+            self.message = Some("Download failed. The cover is kept as it was.".into());
+            return;
+        }
+        if screen.starts_with("cover") {
+            self.open_cover(ctx);
+            if let Some(Sub::Cover(c)) = self.sub.as_mut() {
+                c.settle(ctx);
+                c.picture(
+                    screen == "cover-thumb-failed",
+                    (screen == "cover-offline").then(offline).flatten(),
+                );
+            }
+            return;
+        }
+        let row = (screen == "search-row").then(|| self.order[1]);
+        self.open_search(row);
+        if let Some(Sub::Search(s)) = self.sub.as_mut() {
+            let refused = match screen {
+                "search-offline" => offline(),
+                "search-busy" => busy(),
+                _ => None,
+            };
+            s.picture(
+                ctx,
+                matches!(screen, "search-edition" | "search-row"),
+                refused,
+            );
+        }
+    }
+
     pub fn job(&self) -> u64 {
         self.job
     }

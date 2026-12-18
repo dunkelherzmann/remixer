@@ -149,10 +149,18 @@ impl JobView {
 
     /// Edit Tags open on a job with the tour's sample draft, or closed.
     #[cfg(feature = "pictures")]
-    pub(super) fn edit_tags_picture(&mut self, b: &dyn Backend, sample: Option<(u64, &str)>) {
+    pub(super) fn edit_tags_picture(
+        &mut self,
+        ctx: &egui::Context,
+        b: &std::sync::Arc<dyn Backend>,
+        sample: Option<(u64, &str)>,
+    ) {
         self.edit_tags = sample.map(|(id, screen)| {
-            let mut editor = edit_tags::Editor::open(b, id).unwrap();
-            editor.picture_sample(b, screen);
+            let mut editor = edit_tags::Editor::open(b.as_ref(), id).unwrap();
+            editor.picture_sample(b.as_ref(), screen);
+            if screen.starts_with("search") || screen.starts_with("cover") {
+                editor.search_picture(ctx, b.clone(), screen);
+            }
             editor
         });
     }

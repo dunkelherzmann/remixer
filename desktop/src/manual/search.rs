@@ -333,43 +333,7 @@ impl Search {
     fn poll(&mut self, ctx: &Context) {
         if let Some(r) = self.searching.as_ref().and_then(|(p, _)| p.poll()) {
             self.searching = None;
-            match r {
-                Ok(Some(page)) => {
-                    // A pasted release link opens that edition directly.
-                    let link = self
-                        .submitted
-                        .as_ref()
-                        .is_some_and(|q| !q.link.trim().is_empty());
-                    self.results = rows(&page);
-                    self.status = if page.songs.is_empty() {
-                        let n = page.total;
-                        format!(
-                            "MusicBrainz answered · {n} release{}",
-                            if n == 1 { "" } else { "s" }
-                        )
-                    } else {
-                        let n = page.total;
-                        format!(
-                            "MusicBrainz answered · {n} song{}",
-                            if n == 1 { "" } else { "s" }
-                        )
-                    };
-                    if self.results.is_empty() {
-                        self.error =
-                            Some("No releases found. Change the terms and search again.".into());
-                    }
-                    self.selected = (!self.results.is_empty()).then_some(0);
-                    self.page = Some(page);
-                    if link && !self.results.is_empty() {
-                        self.open(ctx, 0);
-                    }
-                }
-                Ok(None) => self.status = "That answer came too late to use.".into(),
-                Err(e) => {
-                    self.status = String::new();
-                    self.error = Some(format!("{e}. Your draft is kept."));
-                }
-            }
+            self.found(ctx, r);
         }
         if let Some(r) = self.loading.as_ref().and_then(|p| p.poll()) {
             self.loading = None;
@@ -386,11 +350,90 @@ impl Search {
                 Ok(None) => self.status = "That answer came too late to use.".into(),
                 Err(e) => {
                     self.status = String::new();
-                    self.error = Some(format!("{e}. Your draft is kept."));
+                    self.error = Some(format!("{}. Your draft is kept.", said(&e)));
                 }
             }
         }
     }
+
+    /// A search's answer: its page of results, or why there is none.
+    fn found(&mut self, ctx: &Context, r: Result<Option<Page>, BackendError>) {
+        match r {
+            Ok(Some(page)) => {
+                // A pasted release link opens that edition directly.
+                let link = self
+                    .submitted
+                    .as_ref()
+                    .is_some_and(|q| !q.link.trim().is_empty());
+                self.results = rows(&page);
+                self.status = if page.songs.is_empty() {
+                    let n = page.total;
+                    format!(
+                        "MusicBrainz answered · {n} release{}",
+                        if n == 1 { "" } else { "s" }
+                    )
+                } else {
+                    let n = page.total;
+                    format!(
+                        "MusicBrainz answered · {n} song{}",
+                        if n == 1 { "" } else { "s" }
+                    )
+                };
+                if self.results.is_empty() {
+                    self.error =
+                        Some("No releases found. Change the terms and search again.".into());
+                }
+                self.selected = (!self.results.is_empty()).then_some(0);
+                self.page = Some(page);
+                if link && !self.results.is_empty() {
+                    self.open(ctx, 0);
+                }
+            }
+            Ok(None) => self.status = "That answer came too late to use.".into(),
+            Err(e) => {
+                self.status = String::new();
+                self.error = Some(format!("{}. Your draft is kept.", said(&e)));
+            }
+        }
+    }
+}
+
+#[cfg(feature = "pictures")]
+impl Search {
+    /// The tour's states: the terms searched (results), one of them opened (view B), or the search refused with
+    /// `refused`. The fake answers at once, so this waits for it.
+    pub fn picture(&mut self, ctx: &Context, open: bool, refused: Option<BackendError>) {
+        if let Some(e) = refused {
+            self.submitted = Some(self.terms.clone());
+            self.found(ctx, Err(e));
+            return;
+        }
+        self.submit(ctx, 0);
+        self.settle(ctx);
+        if open {
+            self.open(ctx, 0);
+            self.settle(ctx);
+        }
+    }
+
+    fn settle(&mut self, ctx: &Context) {
+        for _ in 0..500 {
+            self.poll(ctx);
+            if self.searching.is_none() && self.loading.is_none() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}
+
+/// An error as a search says it: the search has already tried again, so no "waiting to retry" (the queue's words for
+/// a job, which does wait).
+pub fn said(e: &BackendError) -> String {
+    let text = e.to_string();
+    text.strip_suffix(": waiting to retry")
+        .unwrap_or(&text)
+        .to_string()
 }
 
 /// A release link or ID typed in any box goes as the link alone.
@@ -996,6 +1039,25 @@ mod tests {
         assert_eq!(changed[0].source, source);
         assert_eq!(changed[0].title, FieldEdit::Set("Dreams".into()));
         assert_eq!(draft.shared, before.shared, "the album details stay");
+    }
+
+    /// A search has tried again before it gives up: it says why without the queue's "waiting to retry".
+    #[test]
+    fn a_failed_search_says_why_without_waiting_to_retry() {
+        use hrx_core::musicbrainz::MusicBrainzError;
+        use hrx_core::net::NetError;
+        let said = |e: NetError| said(&BackendError::from(MusicBrainzError::Net(e)));
+        assert_eq!(said(NetError::Offline), "No network");
+        assert_eq!(
+            said(NetError::Unavailable {
+                host: "musicbrainz.org".into()
+            }),
+            "musicbrainz.org isn't answering"
+        );
+        assert_eq!(
+            said(NetError::Status { status: 500 }),
+            "The server answered 500"
+        );
     }
 
     #[test]

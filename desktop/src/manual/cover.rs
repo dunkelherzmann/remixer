@@ -159,7 +159,12 @@ impl CoverSearch {
                             }
                         }
                         Ok(None) => {}
-                        Err(e) => self.error = Some(format!("{e}. The cover is kept as it was.")),
+                        Err(e) => {
+                            self.error = Some(format!(
+                                "{}. The cover is kept as it was.",
+                                super::search::said(&e)
+                            ))
+                        }
                     }
                 }
                 Event::Thumb(i, r) => {
@@ -187,7 +192,8 @@ impl CoverSearch {
                             Outcome::Failed("Download failed. The cover is kept as it was.".into())
                         }
                         Err(e) => Outcome::Failed(format!(
-                            "Download failed: {e}. The cover is kept as it was."
+                            "Download failed: {}. The cover is kept as it was.",
+                            super::search::said(&e)
                         )),
                     });
                 }
@@ -200,6 +206,10 @@ impl CoverSearch {
     fn state(&self) -> String {
         if self.searching {
             return "Asking MusicBrainz…".into();
+        }
+        // No editions (none found, or the search failed): the message says why, so no count.
+        if self.cards.is_empty() {
+            return String::new();
         }
         let with = self
             .cards
@@ -450,11 +460,10 @@ fn card(
     (clicked, again)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "pictures"))]
 impl CoverSearch {
-    /// Waits for the thumbnails, then picks the first edition with a front cover (or, `front` false, without one, as a
-    /// download that fails).
-    pub fn pick_for_test(&mut self, ctx: &Context, front: bool) {
+    /// Waits for the search and the thumbnails (the tour's fake answers at once).
+    pub fn settle(&mut self, ctx: &Context) {
         for _ in 0..500 {
             self.poll(ctx);
             if !self.searching && !self.cards.iter().any(|c| matches!(c.thumb, Thumb::Loading)) {
@@ -462,6 +471,32 @@ impl CoverSearch {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+    }
+
+    /// The tour's states the fake can't reach: the last card's thumbnail failed (Try Again), or the search refused.
+    #[cfg(feature = "pictures")]
+    pub fn picture(&mut self, thumb_failed: bool, refused: Option<BackendError>) {
+        if thumb_failed {
+            if let Some(c) = self.cards.last_mut() {
+                c.thumb = Thumb::Failed;
+            }
+        }
+        if let Some(e) = refused {
+            self.cards.clear();
+            self.error = Some(format!(
+                "{}. The cover is kept as it was.",
+                super::search::said(&e)
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+impl CoverSearch {
+    /// Waits for the thumbnails, then picks the first edition with a front cover (or, `front` false, without one, as a
+    /// download that fails).
+    pub fn pick_for_test(&mut self, ctx: &Context, front: bool) {
+        self.settle(ctx);
         self.picked = self
             .cards
             .iter()

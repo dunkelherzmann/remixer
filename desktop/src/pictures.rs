@@ -123,6 +123,16 @@ impl eframe::App for Tour {
             ),
             ("edit-tags-number", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-job", Page::Job(songs), Some(Step::Release)),
+            ("search", Page::Job(songs), Some(Step::Release)),
+            ("search-edition", Page::Job(songs), Some(Step::Release)),
+            ("search-row", Page::Job(songs), Some(Step::Release)),
+            ("search-none", Page::Job(songs), Some(Step::Release)),
+            ("search-offline", Page::Job(songs), Some(Step::Release)),
+            ("search-busy", Page::Job(songs), Some(Step::Release)),
+            ("cover", Page::Job(songs), Some(Step::Release)),
+            ("cover-thumb-failed", Page::Job(songs), Some(Step::Release)),
+            ("cover-offline", Page::Job(songs), Some(Step::Release)),
+            ("cover-kept", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -182,9 +192,13 @@ impl eframe::App for Tour {
                 self.app.running = None;
                 self.app.message.clear();
             }
+            let editing = ["edit-tags", "search", "cover"]
+                .iter()
+                .any(|p| name.starts_with(p));
             self.app.job.edit_tags_picture(
-                self.app.backend.as_ref(),
-                name.starts_with("edit-tags").then_some((songs, name)),
+                ui.ctx(),
+                &self.app.backend,
+                editing.then_some((songs, name)),
             );
             self.app.pending = None;
             self.app.selection = Default::default();
