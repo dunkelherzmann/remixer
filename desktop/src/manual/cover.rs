@@ -57,6 +57,8 @@ pub struct CoverSearch {
     searching: bool,
     taking: bool,
     error: Option<String>,
+    /// The tour scrolls its failed thumbnail into view once.
+    reveal: bool,
 }
 
 pub fn size_name(s: CoverSize) -> &'static str {
@@ -95,6 +97,7 @@ impl CoverSearch {
             backend,
             terms,
             editing: false,
+            reveal: false,
             current,
             cards: Vec::new(),
             picked: None,
@@ -337,6 +340,7 @@ impl CoverSearch {
         }
         ui.separator();
         let mut retry = None;
+        let mut reveal_done = false;
         // The footer below (Embed at, a message line, the buttons) keeps its height; the cards scroll in the rest,
         // their pictures smaller where a whole card would not fit.
         let height = (ui.available_height() - 110.).max(120.);
@@ -370,6 +374,11 @@ impl CoverSearch {
                         &c.source,
                         (&size, false),
                         false,
+                        if c.size.is_empty() {
+                            "No picture"
+                        } else {
+                            "Not loaded"
+                        },
                     )
                     .0
                     {
@@ -382,7 +391,7 @@ impl CoverSearch {
                             Thumb::None => (None, "No front cover", true, false),
                             Thumb::Failed => (None, "Download failed", true, false),
                         };
-                        let (clicked, again) = card(
+                        let (clicked, again, r) = card(
                             ui,
                             side,
                             self.picked == Some(i),
@@ -392,9 +401,22 @@ impl CoverSearch {
                             "Cover Art Archive",
                             (size, warn),
                             matches!(c.thumb, Thumb::Failed),
+                            match c.thumb {
+                                Thumb::None => "No picture",
+                                Thumb::Loading => "Loading…",
+                                _ => "Not loaded",
+                            },
                         );
                         if clicked && pickable {
                             self.picked = Some(i);
+                        }
+                        if i == 0 {
+                            crate::theme::picture_field(ui, "cover-card", &r);
+                        }
+                        // The tour's failed thumbnail is scrolled into view once, so a compact window shows it.
+                        if self.reveal && matches!(c.thumb, Thumb::Failed) {
+                            r.scroll_to_me(None);
+                            reveal_done = true;
                         }
                         if again {
                             retry = Some(i);
@@ -402,6 +424,9 @@ impl CoverSearch {
                     }
                 });
             });
+        if reveal_done {
+            self.reveal = false;
+        }
         if let Some(i) = retry {
             self.cards[i].thumb = Thumb::Loading;
             self.thumb(&ctx, i);
@@ -506,8 +531,15 @@ fn edition_name(e: &Edition) -> String {
     }
 }
 
+/// A number keeps its unit on its line ("48 KB", "12" Vinyl").
+fn whole(t: &str) -> String {
+    t.replace(" KB", "\u{a0}KB")
+        .replace(" MB", "\u{a0}MB")
+        .replace("\" ", "\"\u{a0}")
+}
+
 /// One card: the picture, a radio with the edition, its source, then its size (amber when there is no picture to
-/// take, with Try Again beside a failed download). Returns (clicked, Try Again clicked).
+/// take, with Try Again under a failed download). Returns (clicked, Try Again clicked, the card).
 #[allow(clippy::too_many_arguments)]
 fn card(
     ui: &mut Ui,
@@ -519,7 +551,8 @@ fn card(
     source: &str,
     size: (&str, bool),
     retry: bool,
-) -> (bool, bool) {
+    blank: &str,
+) -> (bool, bool, egui::Response) {
     let mut again = false;
     let frame = egui::Frame::group(ui.style())
         .stroke(if on {
@@ -551,7 +584,7 @@ fn card(
                 ui.painter().text(
                     rect.center(),
                     egui::Align2::CENTER_CENTER,
-                    if sideways { "None" } else { "No picture" },
+                    blank,
                     egui::FontId::proportional(12.),
                     ui.visuals().weak_text_color(),
                 );
@@ -560,11 +593,11 @@ fn card(
     };
     let mut text = |ui: &mut Ui| {
         ui.add_enabled_ui(pickable, |ui| {
-            ui.radio(on, RichText::new(title).strong())
+            ui.radio(on, RichText::new(whole(title)).strong())
                 .on_hover_text(title)
         });
         ui.label(RichText::new(source).small().weak());
-        let note = RichText::new(size.0).small();
+        let note = RichText::new(whole(size.0)).small();
         let note = if size.1 {
             note.color(ui.visuals().warn_fg_color)
         } else {
@@ -572,23 +605,14 @@ fn card(
         };
         let mut try_again = |ui: &mut Ui| {
             again = ui
-                .small_button("Try Again")
+                .add(Button::new("Try Again").min_size(vec2(0., 26.)))
                 .on_hover_text("Download the thumbnail again")
                 .clicked();
         };
-        if sideways {
-            // Too narrow for both on one line.
-            ui.label(note);
-            if retry {
-                try_again(ui);
-            }
-        } else {
-            ui.horizontal(|ui| {
-                ui.label(note);
-                if retry {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), try_again);
-                }
-            });
+        // Try Again on its own line under the note, the same on every system.
+        ui.label(note);
+        if retry {
+            try_again(ui);
         }
     };
     let r = frame.show(ui, |ui| {
@@ -607,14 +631,17 @@ fn card(
             });
         }
     });
-    let clicked = ui
-        .interact(
-            r.response.rect,
-            r.response.id.with("pick"),
-            egui::Sense::click(),
-        )
-        .clicked();
-    (clicked, again)
+    let pick = ui.interact(
+        r.response.rect,
+        r.response.id.with("pick"),
+        egui::Sense::click(),
+    );
+    let pick = if pickable {
+        pick.on_hover_text("Choose this cover")
+    } else {
+        pick
+    };
+    (pick.clicked(), again, pick)
 }
 
 #[cfg(any(test, feature = "pictures"))]
@@ -643,6 +670,7 @@ impl CoverSearch {
             if let Some(c) = self.cards.last_mut() {
                 c.thumb = Thumb::Failed;
             }
+            self.reveal = true;
         }
         if let Some(e) = refused {
             self.cards.clear();

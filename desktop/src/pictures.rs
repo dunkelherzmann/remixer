@@ -133,11 +133,18 @@ impl eframe::App for Tour {
             ("search-busy", Page::Job(songs), Some(Step::Release)),
             ("search-searching", Page::Job(songs), Some(Step::Release)),
             ("search-loading", Page::Job(songs), Some(Step::Release)),
+            ("search-hover", Page::Job(songs), Some(Step::Release)),
+            (
+                "search-edition-hover",
+                Page::Job(songs),
+                Some(Step::Release),
+            ),
             ("cover", Page::Job(songs), Some(Step::Release)),
             ("cover-thumb-failed", Page::Job(songs), Some(Step::Release)),
             ("cover-offline", Page::Job(songs), Some(Step::Release)),
             ("cover-kept", Page::Job(songs), Some(Step::Release)),
             ("cover-loading", Page::Job(songs), Some(Step::Release)),
+            ("cover-hover", Page::Job(songs), Some(Step::Release)),
             ("settings", Page::Settings, None),
             ("settings-focus", Page::Settings, None),
             ("settings-audio", Page::Settings, None),
@@ -258,6 +265,9 @@ impl eframe::App for Tour {
             "about-hover" => field("about-licences"),
             "edit-tags-hover" => field("edit-tags-file"),
             "edit-tags-hints-hover" => field("edit-tags-hints"),
+            "search-hover" => field("search-cell"),
+            "search-edition-hover" => field("search-combo"),
+            "cover-hover" => field("cover-card"),
             _ => None,
         }
         .map(|(_, rect)| rect.center());

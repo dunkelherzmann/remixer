@@ -159,11 +159,14 @@ impl Editor {
     /// `search-row` (a song row's search, view B), `search-none` (no hits: the album stays Tidewater Songs),
     /// `search-offline`, `search-busy`, `cover` (cards), `cover-thumb-failed`, `cover-offline` and `cover-kept` (a
     /// failed download, back in the editor), and the busy states `search-searching`, `search-loading` (an edition's
-    /// tracklist) and `cover-loading` (the thumbnails).
+    /// tracklist) and `cover-loading` (the thumbnails); `search-hover`, `search-edition-hover` and `cover-hover` are
+    /// `search`, `search-edition` and `cover` with the pointer on a result, a My song combo and a card.
     #[cfg(feature = "pictures")]
     pub fn search_picture(&mut self, ctx: &egui::Context, b: Arc<dyn Backend>, screen: &str) {
         use hrx_core::musicbrainz::MusicBrainzError;
         use hrx_core::net::NetError;
+        // A hover screen is its screen with the pointer on a cell, a My song combo or a card.
+        let screen = screen.trim_end_matches("-hover");
         let net = |e: NetError| Some(BackendError::from(MusicBrainzError::Net(e)));
         let offline = || net(NetError::Offline);
         let busy = || {

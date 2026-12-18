@@ -791,6 +791,70 @@ fn whole(texts: &[(String, egui::Rect, egui::Rect)], label: &str, size: egui::Ve
     );
 }
 
+/// No text shows only in part: each is drawn whole or not at all (no sliver of a row under a list's edge).
+fn no_slivers(texts: &[(String, egui::Rect, egui::Rect)], size: egui::Vec2) {
+    for (t, all, shown) in texts {
+        let part = shown.height() > 0.5
+            && shown.width() > 0.5
+            && ((all.height() - shown.height()).abs() > 0.5
+                || (all.width() - shown.width()).abs() > 0.5);
+        assert!(
+            !part,
+            "“{t}” shows only in part at {size:?}: {all:?} shows {shown:?}"
+        );
+    }
+}
+
+/// No text is cut short with "…" but the names that end in one.
+fn none_cut(texts: &[(String, egui::Rect, egui::Rect)], size: egui::Vec2) {
+    // The app's own names that end in "…" (grep -o '"[A-Z][A-Za-z ]*…"' desktop/src).
+    const NAMES: [&str; 38] = [
+        "Asking MusicBrainz…",
+        "Batch Files…",
+        "Batch Folders…",
+        "Cancel Job…",
+        "Choose Folder…",
+        "Choose Picture…",
+        "Choose file…",
+        "Clear cache…",
+        "Delete selected…",
+        "Detect Silence…",
+        "Edit Hints…",
+        "Edit Tags…",
+        "Edit Terms…",
+        "Export Cue Sheet…",
+        "Export Tracklist…",
+        "Files…",
+        "Finding albums…",
+        "Folders…",
+        "Loading cover…",
+        "Loading tracklist…",
+        "Loading…",
+        "Looking up releases…",
+        "Manual timing…",
+        "Number from…",
+        "Opening recording…",
+        "Other Releases…",
+        "Playing preview…",
+        "Reading recordings…",
+        "Search Cover…",
+        "Search MusicBrainz…",
+        "Searching MusicBrainz…",
+        "Split One Long File…",
+        "Starting Edit Tags…",
+        "Starting jobs…",
+        "Tag Folder…",
+        "Tag Tracks…",
+        "Working…",
+        "Writing files…",
+    ];
+    for (t, _, shown) in texts {
+        if shown.height() > 0.5 && t.ends_with('…') && !NAMES.iter().any(|n| t.ends_with(n)) {
+            panic!("“{t}” is cut short at {size:?}");
+        }
+    }
+}
+
 /// In a compact window and a full one, Search MusicBrainz…'s views and Search Cover… keep their right-hand controls,
 /// view B's Import column and the cover cards' text whole.
 #[test]
@@ -814,11 +878,28 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
             "Next ›",
             "‹ Previous",
             "Discs · tracks",
+            "Year",
+            "Country",
+            "Catalogue no.",
+            "Barcode",
             "Open",
             "Open Edition",
             "Cancel",
         ] {
             whole(&texts, label, size);
+        }
+        // Years, countries and the disc counts are never cut; at the full size nothing is.
+        for (t, _, _) in &texts {
+            let digits = t.trim_end_matches('…');
+            assert!(
+                !(t.ends_with('…')
+                    && digits.len() < 4
+                    && digits.chars().all(|c| c.is_ascii_digit())),
+                "a year is cut to “{t}” at {size:?}"
+            );
+        }
+        if size.x > 1000. {
+            none_cut(&texts, size);
         }
     }
     assert!(click(&ctx, "Open Edition", &mut draw));
@@ -843,6 +924,15 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
             })
             .count();
         assert!(rows >= 6, "{rows} lengths show at {size:?}");
+        no_slivers(&texts, size);
+        none_cut(&texts, size);
+        assert!(
+            texts.iter().any(
+                |(t, a, s)| t.starts_with("Replaces ") && (a.height() - s.height()).abs() < 0.5
+            ),
+            "what Apply replaces doesn't show whole at {size:?}"
+        );
+        whole(&texts, "Show", size);
     }
     assert!(click(&ctx, "Cancel", &mut draw));
     assert!(click(&ctx, "Search Cover…", &mut draw));
@@ -868,5 +958,6 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
                 .any(|(t, a, s)| t == "Cover Art Archive" && (a.height() - s.height()).abs() < 0.5),
             "no card's source shows whole at {size:?}"
         );
+        no_slivers(&texts, size);
     }
 }
