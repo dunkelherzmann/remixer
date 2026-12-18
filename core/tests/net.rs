@@ -290,32 +290,46 @@ fn retry_after_is_kept_when_longer() {
 #[test]
 fn a_timeout_is_retried() {
     let server = Server::start(|n, _| Reply {
-        delay: if n == 0 {
-            Duration::from_millis(1500)
-        } else {
-            Duration::ZERO
-        },
+        delay: if n == 0 { HELD } else { Duration::ZERO },
         ..ok("late")
     });
     let net = net(config("timeout", Duration::ZERO));
-    let started = Instant::now();
     assert_eq!(net.get(&server.url("/slow")).unwrap(), b"late");
-    assert_eq!(server.seen().len(), 2);
-    assert!(started.elapsed() < Duration::from_millis(1400));
+    // The first answer is held 30 s; the queue's 500 ms timeout must give up on it and try again. Without the timeout
+    // the first try gets "late" after 30 s and the server sees one request. No bound on the clock: a busy worker can
+    // stretch the 500 ms, never past the held answer.
+    let seen = server.seen();
+    assert_eq!(seen.len(), 2);
+    assert!(
+        seen[1].at - seen[0].at < HELD,
+        "{:?}",
+        seen[1].at - seen[0].at
+    );
 }
+
+/// How long a test server holds an answer: far longer than any wait the tests allow, so a bound under it needs no
+/// slack for a busy machine.
+const HELD: Duration = Duration::from_secs(30);
 
 #[test]
 fn it_gives_up_after_the_last_retry() {
-    let server = Server::start(|_, _| status(503));
+    // The last 503 asks for a 30 s Retry-After: a wait after the last try would then take 30 s at least, however busy
+    // the machine. So the error must come back sooner than that after the server saw the last request.
+    let server = Server::start(|n, _| {
+        if n == 3 {
+            Reply {
+                headers: vec![("Retry-After", HELD.as_secs().to_string())],
+                ..status(503)
+            }
+        } else {
+            status(503)
+        }
+    });
     let net = net(config("giveup", Duration::ZERO));
-    let started = Instant::now();
     let err = net.get(&server.url("/down")).unwrap_err();
-    // Waits of 40, 80 and 160 ms between the four tries, and none after the last.
-    assert!(
-        started.elapsed() < Duration::from_millis(560),
-        "{:?}",
-        started.elapsed()
-    );
+    let returned = Instant::now();
+    let last = server.seen().last().unwrap().at;
+    assert!(returned - last < HELD, "{:?}", returned - last);
     assert!(matches!(err, NetError::Unavailable { .. }), "{err:?}");
     assert!(err.retries());
     assert_eq!(server.seen().len(), 4);
