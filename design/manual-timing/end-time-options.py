@@ -170,7 +170,7 @@ def table(p, option, compact):
         p.t(R, y + 21, "Recording length   " + REC, 14, c["ink2"], "end", 500)
     # columns
     if compact:
-        xs = {"start": L + 170, "end": L + 366, "len": L + 572}
+        xs = {"start": L + 184, "end": L + 366, "len": L + 572}
         fw = 150
     else:
         xs = {"start": L + 364, "end": L + 551, "len": L + 774}

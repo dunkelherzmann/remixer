@@ -14,6 +14,7 @@ Once I approve one option, this replaces item 3.
 Start times are the norm. Each row shows Track, Start and Length. A track ends where the next one starts, so typing a start moves the previous track's end and length. The last track ends at the recording's end unless I set its end.
 
 - **Option A:** an End time check box on every row (accessible name "Track N End time"). Ticking it shows that row's End field ("Track N End"); unticking drops the end.
-- **Option B:** a Set end times check box after Update (in the compact window, Recording length stacks on two lines at the right to make room). When it is on, every row has an End field. Until I type over it, the field shows the next start in grey. Turning it off hides the column and drops typed ends.
+- **Compact window, both options:** Recording length stacks on two lines at the right of the count row.
+- **Option B:** a Set end times check box after Update. When it is on, every row has an End field. Until I type over it, the field shows the next start in grey. Turning it off hides the column and drops typed ends.
 - Either way, an end before the next start leaves a gap row between the two tracks with the gap's length. The gap is left out of every track.
 - Invalid end: "Track 2 must end after 00:05:24.000 and no later than 00:09:46.500."

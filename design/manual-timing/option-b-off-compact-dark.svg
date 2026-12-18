@@ -45,35 +45,35 @@
 <text x="490" y="196" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">11</text>
 <text x="724" y="187" font-size="12" font-weight="500" fill="#9a9a9a" text-anchor="end">Recording length</text>
 <text x="724" y="205" font-size="14" font-weight="500" fill="#ccc" text-anchor="end">00:28:46.500</text>
-<text x="220" y="234" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Start</text>
+<text x="234" y="234" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Start</text>
 <text x="608" y="234" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Length</text>
 <text x="36" y="234" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Track</text>
 <text x="692" y="234" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">5</text>
 <rect x="32" y="245" width="696" height="1" rx="0" fill="#494949"/>
 <text x="37" y="271.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">2</text>
 <text x="72" y="271.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Night Ferry</text>
-<rect x="206" y="251" width="150" height="30" rx="5" fill="#303030"/>
-<text x="220" y="271.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:05:24.000</text>
+<rect x="220" y="251" width="150" height="30" rx="5" fill="#303030"/>
+<text x="234" y="271.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:05:24.000</text>
 <text x="608" y="271.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">04:22.500</text>
 <rect x="32" y="286" width="696" height="1" rx="0" fill="#494949"/>
 <text x="37" y="311.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">3</text>
 <text x="72" y="311.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Breakwater</text>
-<rect x="206" y="291" width="150" height="30" rx="5" fill="#303030"/>
-<text x="220" y="311.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:46.500</text>
+<rect x="220" y="291" width="150" height="30" rx="5" fill="#303030"/>
+<text x="234" y="311.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:09:46.500</text>
 <text x="608" y="311.0" font-size="14" font-weight="600" fill="#419cff" text-anchor="start">05:23.500</text>
 <text x="692" y="311.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">8</text>
 <rect x="32" y="326" width="696" height="1" rx="0" fill="#494949"/>
 <text x="37" y="351.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">4</text>
 <text x="72" y="351.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">Low Tide</text>
-<rect x="206" y="331" width="150" height="30" rx="5" fill="#303030" stroke="#419cff" stroke-width="2"/>
-<text x="220" y="351.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:15:10.000</text>
-<line x1="311.2" y1="338" x2="311.2" y2="354" stroke="#419cff" stroke-width="1.5"/>
+<rect x="220" y="331" width="150" height="30" rx="5" fill="#303030" stroke="#419cff" stroke-width="2"/>
+<text x="234" y="351.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:15:10.000</text>
+<line x1="325.2" y1="338" x2="325.2" y2="354" stroke="#419cff" stroke-width="1.5"/>
 <text x="608" y="351.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">06:00.000</text>
 <rect x="32" y="366" width="696" height="1" rx="0" fill="#494949"/>
 <text x="37" y="391.0" font-size="14" font-weight="500" fill="#ccc" text-anchor="start">5</text>
 <text x="72" y="391.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">First Light</text>
-<rect x="206" y="371" width="150" height="30" rx="5" fill="#303030"/>
-<text x="220" y="391.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:21:10.000</text>
+<rect x="220" y="371" width="150" height="30" rx="5" fill="#303030"/>
+<text x="234" y="391.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">00:21:10.000</text>
 <text x="608" y="391.0" font-size="14" font-weight="400" fill="#eee" text-anchor="start">07:36.500</text>
 <text x="692" y="391.0" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">12</text>
 <rect x="734" y="248" width="4" height="156" rx="2" fill="#494949"/>
