@@ -248,7 +248,10 @@ If Windows cannot preserve them on the temporary file, stop before writing audio
   release's when the job has one. A field left at Keep stays as it is and Remove takes it out. Files left out of the
   selection aren't touched. IDs are never made up. When a file keeps its MusicBrainz IDs but gets a new title, artist
   or album, the preview flags it, and the draft can remove them. The cover stays, is replaced by a picked JPEG or PNG
-  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values.
+  (up to 20 MB) or is removed. The preview, the file names and the written tags come from the same values. The editor
+  shows what each row starts from (its values, the file's cover with its format and size, and for an empty title the
+  CUE title or the file's name). Songs checked on Import can be kept together as one album and tagged by hand at
+  once; a long file is started on its own.
 
 ## 8. The queue
 

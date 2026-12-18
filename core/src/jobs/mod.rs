@@ -1216,6 +1216,12 @@ impl Runner {
     }
 
     fn plan(&self, st: &mut State, job: &Job) -> Result<Plan, JobError> {
+        self.plan_named(st, job, true)
+    }
+
+    /// The plan, with the files named (`names`) or each left at its source (Edit Tags' starting values, which a
+    /// song without a title can't be named by yet).
+    fn plan_named(&self, st: &mut State, job: &Job, names: bool) -> Result<Plan, JobError> {
         let settings = st.store.settings().clone();
         let output_dir = self.shared.output_dir(st);
         let w = st.work(job.id);
@@ -1294,10 +1300,10 @@ impl Runner {
                 } else {
                     None
                 };
-                manual::plan(job, draft, how, base, &settings, &output_dir)?
+                manual::plan(job, draft, how, base, &settings, &output_dir, names)?
             }
         };
-        if library && matches!(how, How::Copies | How::Split) {
+        if names && library && matches!(how, How::Copies | How::Split) {
             write::fresh_paths(&mut plan)?;
         }
         Ok(plan)

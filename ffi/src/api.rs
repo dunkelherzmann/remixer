@@ -17,7 +17,8 @@ use hrx_core::model::{
     TagPreview, TagSet, Track, Version,
 };
 use hrx_core::model::{
-    CoverEdit, FieldEdit, IdsEdit, ManualDraft, ManualRow, RowSource, SharedFields,
+    CoverEdit, CoverFacts, CurrentTags, FieldEdit, IdsEdit, ManualDraft, ManualRow, ManualSong,
+    ManualValues, RowSource, SharedFields,
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -183,6 +184,45 @@ pub struct ManualDraft {
     pub rows: Vec<ManualRow>,
     pub cover: CoverEdit,
     pub ids: IdsEdit,
+}
+
+#[uniffi::remote(Record)]
+pub struct CoverFacts {
+    pub format: String,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: u64,
+}
+
+#[uniffi::remote(Record)]
+pub struct CurrentTags {
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub date: Option<String>,
+    pub genre: Option<String>,
+    pub track: Option<u32>,
+    pub track_total: Option<u32>,
+    pub disc: Option<u32>,
+    pub disc_total: Option<u32>,
+}
+
+#[uniffi::remote(Record)]
+pub struct ManualSong {
+    pub source: RowSource,
+    pub file_id: u64,
+    pub file_name: String,
+    pub length_ms: u64,
+    pub tags: CurrentTags,
+    pub suggested_title: Option<String>,
+    pub cover: Option<CoverFacts>,
+}
+
+#[uniffi::remote(Record)]
+pub struct ManualValues {
+    pub songs: Vec<ManualSong>,
+    pub picked_cover: Option<CoverFacts>,
 }
 
 #[uniffi::remote(Enum)]
@@ -724,6 +764,9 @@ pub trait Backend: Send + Sync {
     fn start(&self) -> Result<Vec<u64>, BackendError>;
     /// Start checked AudioFile IDs only. Unchecked files stay in Import.
     fn start_selected(&self, selected: Vec<u64>) -> Result<Vec<u64>, BackendError>;
+    /// Edit Tags on Import: the checked songs become one job, kept together as one album and tagged by hand (its
+    /// draft started, nothing looked up); returns its id. Unchecked files stay in Import.
+    fn start_together(&self, selected: Vec<u64>) -> Result<u64, BackendError>;
     /// Consume the paths and reasons skipped in the last folder scan.
     fn take_import_warnings(&self) -> Vec<String>;
 
@@ -820,6 +863,15 @@ pub trait Backend: Send + Sync {
     /// Edit Tags: tags the job by hand from a draft saved with it (`selection`: the files to tag, empty for all).
     fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError>;
     fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError>;
+    /// What Edit Tags starts from: every row's values before the draft (Keep keeps these), a title to offer where
+    /// there is none, each file's cover and the picked one.
+    fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError>;
+    /// The picture of a cover `manual_values` describes: the file's (`file_id`), or the picked one (None).
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError>;
     /// A JPEG or PNG picked as the cover.
     fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError>;
     /// Back to automatic tagging; the draft is dropped.

@@ -7,10 +7,11 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use hrx_core::model::{
-    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit, Done,
-    FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind, JobState, ManualDraft,
-    MediaHint, PickReason, Progress, Release, Segment, Settings, SplitPoint, TagChange, TagPreview,
-    TagSet, Track, Version, SNAP_WINDOW_MS,
+    auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit,
+    CoverFacts, CurrentTags, Done, FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind,
+    JobState, ManualDraft, ManualSong, ManualValues, MediaHint, PickReason, Progress, Release,
+    RowSource, Segment, Settings, SplitPoint, TagChange, TagPreview, TagSet, Track, Version,
+    SNAP_WINDOW_MS,
 };
 
 use crate::api::{
@@ -55,6 +56,8 @@ struct FakeJob {
     unmatched: Vec<u32>,
     /// The gaps long enough to be a side break (the vinyl flip).
     side_gaps: Vec<u64>,
+    /// The picture Edit Tags picked as the cover.
+    picked: Option<Vec<u8>>,
 }
 
 impl Default for Fake {
@@ -64,7 +67,11 @@ impl Default for Fake {
 }
 
 impl Fake {
-    fn start_import(&self, selected: Option<BTreeSet<u64>>) -> Result<Vec<u64>, BackendError> {
+    fn start_import(
+        &self,
+        selected: Option<BTreeSet<u64>>,
+        together: bool,
+    ) -> Result<Vec<u64>, BackendError> {
         let ids = {
             let mut st = self.lock();
             if st.added.is_empty() {
@@ -80,6 +87,16 @@ impl Fake {
                 if ids.is_empty() || found != ids.len() {
                     return Err(coded(InvalidCode::NotInImportList));
                 }
+                let long = st
+                    .added
+                    .iter()
+                    .flat_map(|i| &i.files)
+                    .any(|f| ids.contains(&f.id) && f.kind != FileKind::Track);
+                if together && long {
+                    return Err(invalid(
+                        "Edit Tags keeps songs together: start a long file on its own",
+                    ));
+                }
                 let roots = st
                     .added
                     .iter()
@@ -91,9 +108,15 @@ impl Fake {
                     .iter()
                     .filter_map(|row| crate::real::subset(row, &ids, false, &roots))
                     .collect();
-                rows.iter()
+                let chosen: Vec<_> = rows
+                    .iter()
                     .filter_map(|row| crate::real::subset(row, &ids, true, &roots))
-                    .collect()
+                    .collect();
+                if together {
+                    crate::real::together_item(chosen)
+                } else {
+                    chosen
+                }
             } else {
                 std::mem::take(&mut st.added)
             };
@@ -272,6 +295,7 @@ impl FakeJob {
             matches: HashMap::new(),
             unmatched: vec![],
             side_gaps: vec![],
+            picked: None,
         }
     }
 
@@ -1408,11 +1432,18 @@ impl Backend for Fake {
     }
 
     fn start(&self) -> Result<Vec<u64>, BackendError> {
-        self.start_import(None)
+        self.start_import(None, false)
     }
 
     fn start_selected(&self, selected: Vec<u64>) -> Result<Vec<u64>, BackendError> {
-        self.start_import(Some(selected.into_iter().collect()))
+        self.start_import(Some(selected.into_iter().collect()), false)
+    }
+
+    fn start_together(&self, selected: Vec<u64>) -> Result<u64, BackendError> {
+        let ids = self.start_import(Some(selected.into_iter().collect()), true)?;
+        let id = ids[0];
+        self.start_manual(id, vec![])?;
+        Ok(id)
     }
 
     fn take_import_warnings(&self) -> Vec<String> {
@@ -1951,18 +1982,119 @@ impl Backend for Fake {
         })
     }
 
-    fn set_manual_cover(&self, job_id: u64, _picture: Vec<u8>) -> Result<(), BackendError> {
+    fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
         self.with_job(job_id, |fj, _| {
             if let Some(draft) = fj.job.manual.as_mut() {
                 draft.cover = CoverEdit::Picked;
+                fj.picked = Some(picture);
             }
             Ok(())
+        })
+    }
+
+    /// Sample values that vary: the album and artist from the hints, Jazz on the second song (Folk on the others),
+    /// no title on the last (its file name is offered), a 500 px JPEG on the first file only.
+    fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            let job = &fj.job;
+            let sources: Vec<(RowSource, usize)> = if job.kind == JobKind::SplitLongFile {
+                std::iter::once(0)
+                    .chain(job.split_points.iter().map(|p| p.id))
+                    .map(|k| (RowSource::Segment(k), 0))
+                    .collect()
+            } else {
+                job.files
+                    .iter()
+                    .enumerate()
+                    .map(|(n, f)| (RowSource::File(f.id), n))
+                    .collect()
+            };
+            let rows = sources.len();
+            let picked_cover = job
+                .manual
+                .as_ref()
+                .filter(|d| d.cover == CoverEdit::Picked)
+                .and(fj.picked.as_deref())
+                .and_then(crate::real::cover_facts);
+            let songs = sources
+                .into_iter()
+                .enumerate()
+                .map(|(n, (source, file))| {
+                    let audio = &job.files[file];
+                    let stem = audio
+                        .name
+                        .rsplit_once('.')
+                        .map_or(audio.name.clone(), |(s, _)| s.to_owned());
+                    let last = n + 1 == rows && rows > 1;
+                    let title = match source {
+                        RowSource::Segment(k) => job
+                            .cue_titles
+                            .as_ref()
+                            .and_then(|t| t.get(&k).cloned())
+                            .or_else(|| Some(format!("Track {}", n + 1))),
+                        RowSource::File(_) => Some(stem.clone()),
+                    }
+                    .filter(|_| !last);
+                    ManualSong {
+                        source,
+                        file_id: audio.id,
+                        file_name: audio.name.clone(),
+                        length_ms: if job.kind == JobKind::SplitLongFile {
+                            fj.length_ms / rows as u64
+                        } else {
+                            audio.length_ms
+                        },
+                        tags: CurrentTags {
+                            title,
+                            artist: job.hints.artist.as_ref().map(|g| g.text.clone()),
+                            album: job.hints.album.as_ref().map(|g| g.text.clone()),
+                            album_artist: None,
+                            date: job.hints.year.map(|y| y.to_string()),
+                            genre: Some(if n == 1 { "Jazz" } else { "Folk" }.into()),
+                            track: Some(n as u32 + 1),
+                            track_total: None,
+                            disc: Some(1),
+                            disc_total: None,
+                        },
+                        suggested_title: last.then_some(stem),
+                        cover: (file == 0).then(|| CoverFacts {
+                            format: "JPEG".into(),
+                            width: 500,
+                            height: 500,
+                            bytes: 48_213,
+                        }),
+                    }
+                })
+                .collect();
+            Ok(ManualValues {
+                songs,
+                picked_cover,
+            })
+        })
+    }
+
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        self.with_job(job_id, |fj, _| {
+            Ok(match file_id {
+                None => fj.picked.clone().filter(|_| {
+                    fj.job
+                        .manual
+                        .as_ref()
+                        .is_some_and(|d| d.cover == CoverEdit::Picked)
+                }),
+                Some(_) => None,
+            })
         })
     }
 
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
         self.with_job(job_id, |fj, _| {
             fj.job.manual = None;
+            fj.picked = None;
             Ok(())
         })
     }
@@ -2427,6 +2559,55 @@ mod tests {
             self.0.fetch_add(1, Ordering::SeqCst);
             self.1.lock().unwrap().push(change);
         }
+    }
+
+    #[test]
+    fn edit_tags_on_import_makes_one_job_with_values_that_vary() {
+        let f = Fake::new();
+        let a = f
+            .add(vec!["content://x/A.flac".into()], AddWay::TagTracks)
+            .unwrap();
+        let b = f
+            .add(
+                vec!["content://x/B.flac".into(), "content://x/C.flac".into()],
+                AddWay::TagTracks,
+            )
+            .unwrap();
+        let long = f
+            .add(vec!["content://x/Mix.flac".into()], AddWay::SplitLongFile)
+            .unwrap();
+        assert!(f.start_together(vec![long[0].files[0].id]).is_err());
+        let ids = vec![a[0].files[0].id, b[0].files[0].id, b[0].files[1].id];
+        let id = f.start_together(ids.clone()).unwrap();
+        let job = f.job(id).unwrap();
+        assert_eq!(job.files.iter().map(|x| x.id).collect::<Vec<_>>(), ids);
+        assert!(job.manual.is_some());
+        assert_eq!(
+            f.added().last(),
+            long.last(),
+            "the long file stays in Import"
+        );
+        assert!(f
+            .added()
+            .iter()
+            .all(|i| i.files.iter().all(|x| !ids.contains(&x.id))));
+        let v = f.manual_values(id).unwrap();
+        assert_eq!(v.songs.len(), 3);
+        assert_ne!(
+            v.songs[0].tags.genre, v.songs[1].tags.genre,
+            "a field that varies"
+        );
+        assert_eq!(v.songs[2].tags.title, None);
+        assert_eq!(v.songs[2].suggested_title.as_deref(), Some("C"));
+        assert!(v.songs[0].cover.is_some() && v.songs[1].cover.is_none());
+        assert_eq!(f.manual_cover(id, None).unwrap(), None);
+        let jpg = vec![0xFF, 0xD8, 0xFF, 0xD9];
+        f.set_manual_cover(id, jpg.clone()).unwrap();
+        assert_eq!(f.manual_cover(id, None).unwrap(), Some(jpg));
+        assert_eq!(
+            f.manual_values(id).unwrap().picked_cover.unwrap().format,
+            "JPEG"
+        );
     }
 
     #[test]

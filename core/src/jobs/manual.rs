@@ -10,7 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::model::{
-    CoverEdit, FieldEdit, Id, IdsEdit, Job, JobKind, JobState, ManualDraft, RowSource,
+    CoverEdit, CoverFacts, CurrentTags, FieldEdit, Id, IdsEdit, Job, JobKind, JobState,
+    ManualDraft, ManualSong, ManualValues, RowSource,
 };
 use crate::tags::{self, TagValues};
 
@@ -130,7 +131,8 @@ fn selected(job: &Job, draft: &ManualDraft) -> Vec<usize> {
 }
 
 /// The write of a job tagged by hand. `from_release` is the plan a release gives, when the job has one and every
-/// file was looked up; without it each file starts from its own tags.
+/// file was looked up; without it each file starts from its own tags. Without `names` the files keep the
+/// destinations they start with.
 pub(crate) fn plan(
     job: &Job,
     draft: &ManualDraft,
@@ -138,6 +140,7 @@ pub(crate) fn plan(
     from_release: Option<Plan>,
     settings: &crate::model::Settings,
     output_dir: &Path,
+    names: bool,
 ) -> Result<Plan, JobError> {
     let sources: Vec<PathBuf> = job.files.iter().map(|f| path_of(&f.uri)).collect();
     let mut files = Vec::new();
@@ -175,7 +178,7 @@ pub(crate) fn plan(
             return Err(invalid("Select at least one file to tag"));
         }
     }
-    for f in &mut files {
+    for f in files.iter_mut().filter(|_| names) {
         f.dest = write::dest(how, &f.source, &f.values, settings, output_dir)?;
     }
     let first = files.first().map(|f| &f.values);
@@ -222,6 +225,21 @@ pub(crate) fn cover(
             "The picked cover can't be read ({e}). Pick it again."
         ))
     })
+}
+
+fn current(v: &TagValues) -> CurrentTags {
+    CurrentTags {
+        title: v.title.clone(),
+        artist: v.artist.clone(),
+        album: v.album.clone(),
+        album_artist: v.album_artist.clone(),
+        date: v.date.clone(),
+        genre: v.genres.first().cloned(),
+        track: v.track,
+        track_total: v.track_total,
+        disc: v.disc,
+        disc_total: v.disc_total,
+    }
 }
 
 /// A manual job is never written while the queue still works on it, nor once it is done.
@@ -303,6 +321,86 @@ impl Runner {
             draft.cover = CoverEdit::Picked;
             Ok(())
         })
+    }
+
+    /// What Edit Tags starts from: each row's values before the draft, resolved as the write resolves them (the
+    /// file's own tags, or the release's when the job has one), a title to offer where there is none, and the
+    /// covers. A long file waits for its cuts to be analysed.
+    pub fn manual_values(&self, id: Id) -> Result<ManualValues, JobError> {
+        let mut st = self.lock();
+        let job = st.job(id)?;
+        let mut bare = job.clone();
+        bare.manual = Some(ManualDraft::default());
+        let plan = self.plan_named(&mut st, &bare, false)?;
+        let picked = job
+            .manual
+            .as_ref()
+            .filter(|d| d.cover == CoverEdit::Picked)
+            .map(|_| cover_path(&self.shared.cfg.root, id));
+        drop(st);
+        let mut covers: Vec<Option<Option<CoverFacts>>> = vec![None; job.files.len()];
+        let mut cover_of = |n: usize| -> Option<CoverFacts> {
+            covers[n]
+                .get_or_insert_with(|| {
+                    tags::front_cover(&path_of(&job.files[n].uri))
+                        .ok()
+                        .flatten()
+                        .and_then(|c| CoverFacts::of(&c))
+                })
+                .clone()
+        };
+        let songs = plan
+            .files
+            .iter()
+            .enumerate()
+            .map(|(n, f)| {
+                let source = row_source(&job, plan.how, n);
+                let file = if plan.how == How::Split { 0 } else { n };
+                let audio = &job.files[file];
+                let suggested_title = match source {
+                    _ if f.values.title.is_some() => None,
+                    RowSource::Segment(key) => {
+                        job.cue_titles.as_ref().and_then(|t| t.get(&key).cloned())
+                    }
+                    RowSource::File(_) => Some(write::stem(Path::new(&audio.name))),
+                };
+                ManualSong {
+                    source,
+                    file_id: audio.id,
+                    file_name: audio.name.clone(),
+                    length_ms: f.length_ms,
+                    tags: current(&f.values),
+                    suggested_title: suggested_title.filter(|t| !t.trim().is_empty()),
+                    cover: cover_of(file),
+                }
+            })
+            .collect();
+        let picked_cover = picked
+            .and_then(|p| fs::read(p).ok())
+            .and_then(|c| CoverFacts::of(&c));
+        Ok(ManualValues {
+            songs,
+            picked_cover,
+        })
+    }
+
+    /// The picture behind a cover Edit Tags shows: the file's front cover, or with `file` None the picked one.
+    pub fn manual_cover(&self, id: Id, file: Option<Id>) -> Result<Option<Vec<u8>>, JobError> {
+        let job = self.lock().job(id)?;
+        match file {
+            None => Ok(job
+                .manual
+                .filter(|d| d.cover == CoverEdit::Picked)
+                .and_then(|_| fs::read(cover_path(&self.shared.cfg.root, id)).ok())),
+            Some(f) => {
+                let audio = job
+                    .files
+                    .iter()
+                    .find(|a| a.id == f)
+                    .ok_or_else(|| JobError::NotFound(format!("file {f}")))?;
+                Ok(tags::front_cover(&path_of(&audio.uri)).ok().flatten())
+            }
+        }
     }
 
     /// Back to automatic tagging: the draft and its picked cover are dropped and the job is looked up again.
