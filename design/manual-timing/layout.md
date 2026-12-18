@@ -9,6 +9,6 @@ For invalid entries replace the hint at 6 with a specific correction such as "Tr
 
 ## End times (2026-12-18)
 
-dunkelherzmann chose Option B (one Set end times check box for the window) over Option A (one End time check box per row);
+I chose Option B (one Set end times check box for the window) over Option A (one End time check box per row);
 item 3 describes it. The drafts of both stay here (`option-a*.svg`, `option-b-*.svg`, `end-time-options.py`).
 Invalid end: "Track 2 must end after 00:05:24.000 and no later than 00:09:46.500."
