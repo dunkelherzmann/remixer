@@ -71,3 +71,4 @@ One line per Designer verdict and per approval by dunkelherzmann, newest last, w
 - 2026-12-18 · About licences on every system (RC8f) · Designer FAIL, 1 high · @ b7c2afa · Rules, whole last line and dark top fixed. 80-column source lines broke into a row and a one-word stub; re-flow paragraphs.
 - 2026-12-18 · About licences on every system (RC8f) · Designer PASS, 0 high · @ c1ef7b0 · Paragraphs reflow with no stubs. Lows: wrapped rows lost their indent, light edge fade at 4.06:1, straight apostrophe in the notices.
 - 2026-12-18 · About licences on every system (RC8f) · Designer FAIL, 1 high · @ 25c2388 · Indent, apostrophe and fade fixes hold (4.95:1 or better). The raw Cargo.lock hash showed in the box; descender tips at 4.48:1 on the Mac.
+- 2026-12-18 · About licences on every system (RC8f) · Designer PASS, 0 high · @ e804554 · No hash line; faded edge rows 4.66:1 or better in light, 6.22:1 in dark; earlier passes hold on all three systems.
