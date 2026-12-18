@@ -71,7 +71,7 @@ and now writes NAME.controls.json beside each picture. Window frames were captur
 window in front; Xvfb draws none, so the Linux frame isn't judged, and Windows was in light mode, so its dark frame
 isn't either. The Designer judged three rounds and passed the third. Round 1 found the licence box three rows short in small text, the
 compact Split heading scrolling away, and Manual's last-row sliver and centred headings; round 2 found Split's actions
-higher than the other steps and controls lists naming hidden rows; round 3, notice lines too wide for the box and the box ending on half a line. All are fixed here, each with a test that fails
+higher than the other steps and controls lists naming hidden rows; round 3, notice lines too wide for the box and the box ending on half a line; the Reviewer, that a character count can't keep upper-case lines inside the box, so rows are now broken by measured width. All are fixed here, each with a test that fails
 without its fix. Round 2 also found two faults that predate this branch, proposed as RC8g: Review & save centres
 every column of its tables (the mockups left-align them), and compact Find album ends on half a row.
 
@@ -79,5 +79,5 @@ every column of its tables (the mockups left-align them), and compact Find album
 |---|---|---|
 | E62 | not met (Linux, macOS, Windows) | `tags-*` on every system centres its columns, against design/linux/tags.png; `release-*` compact ends on half of row B2 (RC8g). Every other view is finished. |
 | E108 | not met (Linux, macOS, Windows) | Import, Split and the navigation are as proposed (`import-*`, `split-*`); Linux's earlier faults are gone (whole compact Split rows, outlined light fields). The tag comparison in `tags-*` centres its columns (RC8g). macOS and Windows were ticked at RC8; this re-check unticks them. |
-| E112 | met (Linux, macOS, Windows) | `settings-*`, `help-*`, `about-*`, `about-licence-*`, `queue-confirm-*`, `originals-confirm-*` pass on all three; the tour drives every step on each. The licence box's lines now break at 80 characters, so none needs sideways scrolling (`licence_lines_fit_the_box`). |
+| E112 | met (Linux, macOS, Windows) | `settings-*`, `help-*`, `about-*`, `about-licence-*`, `queue-confirm-*`, `originals-confirm-*` pass on all three; the tour drives every step on each. The licence box breaks its lines at spaces to the box's measured width, so none needs sideways scrolling (`licence_rows_fit_the_width_and_keep_every_word`). |
 | B (compact Split cuts the selected row, Linux) | met | `linux-compact/split-*`: A2 and A3 whole, the selected A3 fully in view. |

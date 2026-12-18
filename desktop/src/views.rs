@@ -1003,38 +1003,70 @@ fn licence_lines() -> &'static [&'static str] {
         }
         lines.push("");
         lines.extend(THIRD_PARTY_NOTICES.lines());
-        lines.into_iter().flat_map(wrap_line).collect()
+        lines
     })
 }
 
-/// The longest licence line, in characters: it fits the box at its narrowest (the 760 × 520 window), so no line
-/// needs sideways scrolling.
-const LICENCE_COLUMNS: usize = 80;
-
-/// A line broken at spaces into pieces of at most LICENCE_COLUMNS characters (a longer word stays whole).
-fn wrap_line(line: &'static str) -> Vec<&'static str> {
-    let mut pieces = Vec::new();
-    let mut rest = line;
-    while rest.chars().count() > LICENCE_COLUMNS {
-        let limit = rest
-            .char_indices()
-            .nth(LICENCE_COLUMNS)
-            .map_or(rest.len(), |(i, _)| i);
-        let cut = rest[..=limit]
-            .rfind(' ')
-            .filter(|&i| i > 0)
-            .or_else(|| rest.find(' '))
-            .unwrap_or(rest.len());
-        pieces.push(&rest[..cut]);
-        rest = rest[cut..].trim_start_matches(' ');
-        if rest.is_empty() {
-            break;
+/// The licence lines broken at spaces into rows that each fit `width` points in the body font (a word wider than
+/// that breaks between characters), so the box scrolls only up and down. Kept per width, since laying out
+/// every line takes a moment.
+fn licence_rows(ui: &Ui, width: f32) -> std::sync::Arc<Vec<String>> {
+    let key = licence_id().with(width.round() as i32);
+    if let Some(rows) = ui.data(|d| d.get_temp::<std::sync::Arc<Vec<String>>>(key)) {
+        return rows;
+    }
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    // Each distinct word is laid out once; a row's width is its words' plus the spaces between, with a point to spare
+    // for kerning across a space.
+    let mut known = std::collections::HashMap::<&str, f32>::new();
+    let measure = |text: &str| {
+        ui.fonts_mut(|f| {
+            f.layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::BLACK)
+                .size()
+                .x
+        })
+    };
+    let space = measure("a a") - measure("aa");
+    let width = width - 1.;
+    let mut rows = Vec::new();
+    for line in licence_lines() {
+        let mut row = String::new();
+        let mut used = 0.;
+        for word in line.split(' ') {
+            let w = *known.entry(word).or_insert_with(|| measure(word));
+            let more = if row.is_empty() { w } else { used + space + w };
+            if more <= width {
+                if !row.is_empty() {
+                    row.push(' ');
+                }
+                row.push_str(word);
+                used = more;
+                continue;
+            }
+            if !row.is_empty() {
+                rows.push(std::mem::take(&mut row));
+            }
+            if w <= width {
+                row.push_str(word);
+                used = w;
+                continue;
+            }
+            // A word wider than the box (a checksum, a rule of '=') breaks between characters.
+            for c in word.chars() {
+                row.push(c);
+                if measure(&row) > width && row.chars().count() > 1 {
+                    let last = row.pop().unwrap();
+                    rows.push(std::mem::take(&mut row));
+                    row.push(last);
+                }
+            }
+            used = measure(&row);
         }
+        rows.push(row);
     }
-    if pieces.is_empty() || !rest.is_empty() {
-        pieces.push(rest);
-    }
-    pieces
+    let rows = std::sync::Arc::new(rows);
+    ui.data_mut(|d| d.insert_temp(key, rows.clone()));
+    rows
 }
 
 const THIRD_PARTY_NOTICES: &str = include_str!("../assets/THIRD-PARTY-NOTICES.txt");
@@ -1060,7 +1092,6 @@ fn licences(ui: &mut Ui) {
     if open {
         let width = ui.available_width().min(560.);
         // Leave room for Close's row below, so About never scrolls (760 × 520 leaves about 100).
-        let lines = licence_lines();
         let row = ui.text_style_height(&egui::TextStyle::Body);
         // Whole lines only, so the box never ends on half a line.
         let height = ((ui.available_height() - 72.).clamp(60., 180.) / row).floor() * row;
@@ -1068,7 +1099,11 @@ fn licences(ui: &mut Ui) {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 // show_rows counts rows at row + item spacing: with none, the box fills to its edge.
                 ui.spacing_mut().item_spacing.y = 0.;
-                egui::ScrollArea::both()
+                let lines = licence_rows(
+                    ui,
+                    ui.available_width() - ui.spacing().scroll.allocated_width(),
+                );
+                egui::ScrollArea::vertical()
                     .id_salt("licences")
                     .max_height(height)
                     .auto_shrink([false, true])
@@ -1076,7 +1111,8 @@ fn licences(ui: &mut Ui) {
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                             for line in &lines[range] {
                                 ui.add(
-                                    egui::Label::new(*line).wrap_mode(egui::TextWrapMode::Extend),
+                                    egui::Label::new(line.as_str())
+                                        .wrap_mode(egui::TextWrapMode::Extend),
                                 );
                             }
                         });
@@ -1125,24 +1161,46 @@ mod licence_tests {
         );
     }
 
-    /// No licence line is wider than the box at its narrowest; long ones break at spaces and keep every word.
+    /// Every licence row fits the box's width, and breaking the lines keeps every word in order (RC8f's Reviewer:
+    /// upper-case paragraphs of 80 characters ran past a 560-point box).
     #[test]
-    fn licence_lines_fit_the_box() {
-        let lines = licence_lines();
-        let longest = lines.iter().map(|l| l.chars().count()).max().unwrap();
-        assert!(longest <= LICENCE_COLUMNS, "a line of {longest} characters");
-        let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-        let mut text = include_str!("../../LICENSE").to_owned();
-        #[cfg(not(target_os = "macos"))]
-        text.push_str(include_str!("../assets/Inter-LICENSE.txt"));
-        text.push_str(THIRD_PARTY_NOTICES);
-        assert_eq!(
-            words(&lines[2..].join(" ")),
-            words(&text),
-            "wrapping keeps every word in order"
-        );
-        assert_eq!(wrap_line("a b"), ["a b"]);
-        assert_eq!(wrap_line(""), [""]);
+    fn licence_rows_fit_the_width_and_keep_every_word() {
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        // A word wider than the box breaks between characters, so compare the text without its spaces.
+        let words = |text: &str| {
+            text.chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        };
+        let source = words(&licence_lines().join(" "));
+        for width in [300., 520.] {
+            let mut rows = None;
+            ctx.run_ui(egui::RawInput::default(), |ui| {
+                rows = Some(licence_rows(ui, width));
+            })
+            .textures_delta
+            .clear();
+            let rows = rows.unwrap();
+            let font = egui::TextStyle::Body.resolve(&ctx.global_style());
+            for row in rows.iter() {
+                let drawn = ctx.fonts_mut(|f| {
+                    f.layout_no_wrap(row.clone(), font.clone(), egui::Color32::BLACK)
+                        .size()
+                        .x
+                });
+                assert!(drawn <= width, "at {width}: {row:?} is {drawn:.1} points");
+            }
+            assert_eq!(
+                words(&rows.join(" ")),
+                source,
+                "at {width}: every character in order"
+            );
+            assert!(
+                rows.len() > licence_lines().len(),
+                "at {width}: long lines break"
+            );
+        }
     }
 
     /// The open licence box is filled with body-size lines down to its bottom edge (RC8f's Designer found Small text

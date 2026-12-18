@@ -1,4 +1,4 @@
-- [x] 2026-12-18 (Linux, macOS, Windows): **The open licence box stops three rows short of its edge, in small text.** *Found in testing* (RC8f's design check): the box counted its rows with spacing it didn't draw, so the text ended mid-sentence above an empty band; it now fills the box with whole body-size lines, each at most 80 characters so none runs past the edge.
+- [x] 2026-12-18 (Linux, macOS, Windows): **The open licence box stops three rows short of its edge, in small text.** *Found in testing* (RC8f's design check): the box counted its rows with spacing it didn't draw, so the text ended mid-sentence above an empty band; it now fills the box with whole body-size lines, each broken at spaces to the box's width so none runs past the edge.
   - [x] Linux
   - [x] macOS
   - [x] Windows
