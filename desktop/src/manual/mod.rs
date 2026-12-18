@@ -55,6 +55,8 @@ struct Fit {
     no_room: bool,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
+    /// The footer's height when the rest was measured: a message line that comes or goes measures again.
+    basis: f32,
 }
 
 fn facts(c: &CoverFacts) -> String {
@@ -170,13 +172,18 @@ impl Editor {
         };
         // The song rows scroll below their fixed header, as Manual timing's do. The album details open down to the
         // last whole row of fields that leaves three whole song rows, and scroll in that; where not even one row of
-        // fields fits they fold to their heading (measured on the last frame, again whenever the window's size changes).
+        // fields fits they fold to their heading (measured on the last frame, again whenever the window's size or the footer's height changes).
         let room = ui.available_height();
-        if room != self.fit.room {
+        if room != self.fit.room || (self.fit.footer - self.fit.basis).abs() > 0.5 {
+            // Details kept folded for want of room are tried again in the new room.
+            if self.fit.no_room {
+                self.album_open = Some(true);
+            }
             self.fit = Fit {
                 room,
                 row: self.fit.row,
                 footer: self.fit.footer,
+                basis: self.fit.footer,
                 ..Fit::default()
             };
         }

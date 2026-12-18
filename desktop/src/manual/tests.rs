@@ -437,3 +437,36 @@ fn a_file_name_shows_its_hover_text() {
     }
     assert_eq!(drawn, 2, "{name} and its hover text");
 }
+
+#[test]
+fn the_details_measure_again_when_a_message_line_goes() {
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut changed = 0;
+    for height in [380., 400., 420., 440., 460.] {
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let settle = |editor: &mut Editor| {
+            for _ in 0..6 {
+                frame(&ctx, vec![], &mut |ui| {
+                    ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                        editor.show(ui, backend.as_ref()).unwrap();
+                    });
+                });
+            }
+            (editor.fit.cap, editor.fit.too_short)
+        };
+        let before = settle(&mut editor);
+        editor.message = Some("The picture is over 20 MB.".into());
+        let with_message = settle(&mut editor);
+        editor.message = None;
+        assert_eq!(
+            settle(&mut editor),
+            before,
+            "{height}: with a message {with_message:?}"
+        );
+        changed += usize::from(with_message != before);
+    }
+    assert!(changed > 0, "a message line takes room at some height");
+}
