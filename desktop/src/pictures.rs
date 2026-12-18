@@ -22,6 +22,8 @@ pub(super) fn run(dir: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
         // The app's own title, so a captured window frame shows what dunkelherzmann sees; the app id below stays the tour's.
         viewport: egui::ViewportBuilder::default()
             .with_title("Herb’s Remixer")
+            // eframe runs no ui pass while the window is covered, so a covered tour never takes its next picture.
+            .with_window_level(egui::WindowLevel::AlwaysOnTop)
             .with_inner_size(if std::env::var_os("HRX_COMPACT_PICTURES").is_some() {
                 [760., 520.]
             } else {
