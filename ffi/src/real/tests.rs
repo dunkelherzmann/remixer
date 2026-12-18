@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use hrx_core::acoustid::{self, Recording};
-use hrx_core::model::{JobState, PickReason, QueueSection};
+use hrx_core::model::{FieldEdit, Id3Version, JobState, PickReason, QueueSection, RowSource};
 use hrx_core::musicbrainz as mb;
 
 use super::*;
@@ -1343,4 +1343,216 @@ fn a_coded_refusal_says_its_code_in_english() {
         }
     ));
     assert_eq!(e.to_string(), "that was undone already");
+}
+
+/// The header of a `width`×`height` JPEG (enough for its facts; no pixels).
+fn jpeg(width: u16, height: u16) -> Vec<u8> {
+    let mut p = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00];
+    p.extend([0xFF, 0xC0, 0x00, 0x11, 0x08]);
+    p.extend(height.to_be_bytes());
+    p.extend(width.to_be_bytes());
+    p.extend([0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01]);
+    p.extend([0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9]);
+    p
+}
+
+/// The header of a `width`×`height` PNG.
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut p = b"\x89PNG\r\n\x1a\n".to_vec();
+    p.extend([0, 0, 0, 13]);
+    p.extend(b"IHDR");
+    p.extend(width.to_be_bytes());
+    p.extend(height.to_be_bytes());
+    p.extend([8, 2, 0, 0, 0, 0, 0, 0, 0]);
+    p.extend([0, 0, 0, 0]);
+    p.extend(b"IEND");
+    p.extend([0xAE, 0x42, 0x60, 0x82]);
+    p
+}
+
+#[test]
+fn edit_tags_on_import_keeps_checked_songs_together_and_starts_from_their_values() {
+    let env = Env::new("together");
+    let real = &env.real;
+    let a = env.file("Band - Album One/01 Alpha.wav", &[(440., 3.)]);
+    let b = env.file("Other/Beta.wav", &[(550., 2.)]);
+    let c = env.file("Other/Gamma.wav", &[(660., 2.)]);
+    let mix = env.file("Mix.wav", &[(440., 5.)]);
+    let cover = jpeg(40, 30);
+    let alpha = tags::TagValues {
+        title: Some("Alpha".into()),
+        artist: Some("Band".into()),
+        album: Some("Album One".into()),
+        date: Some("2008".into()),
+        genres: vec!["Rock".into()],
+        track: Some(1),
+        track_total: Some(12),
+        disc: Some(2),
+        disc_total: Some(2),
+        ..Default::default()
+    };
+    tags::write(Path::new(&a), &alpha, Some(&cover), Id3Version::V24).unwrap();
+    let beta = tags::TagValues {
+        artist: Some("Guest".into()),
+        album: Some("Album One".into()),
+        genres: vec!["Jazz".into()],
+        ..Default::default()
+    };
+    tags::write(Path::new(&b), &beta, None, Id3Version::V24).unwrap();
+    let one = real.add(vec![a], AddWay::TagTracks).unwrap().remove(0);
+    let two = real.add(vec![b, c], AddWay::TagTracks).unwrap().remove(0);
+    let long = real
+        .add(vec![mix], AddWay::SplitLongFile)
+        .unwrap()
+        .remove(0);
+    let (a, b) = (one.files[0].clone(), two.files[0].clone());
+    let before = real.added();
+    assert!(Backend::start_together(real, vec![]).is_err());
+    assert!(Backend::start_together(real, vec![a.id, long.files[0].id]).is_err());
+    assert_eq!(real.added(), before, "a refusal leaves Import as it was");
+
+    let id = Backend::start_together(real, vec![a.id, b.id]).unwrap();
+    let job = real.job(id).unwrap();
+    assert_eq!(job.kind, JobKind::TagTracks);
+    assert_eq!(
+        job.files,
+        vec![a.clone(), b.clone()],
+        "one job, in Import's order"
+    );
+    assert!(job.manual.is_some(), "tagged by hand from the start");
+    let rest = real.added();
+    assert_eq!(rest.len(), 2, "the unchecked song and the long file stay");
+    assert_eq!(rest[0].files, vec![two.files[1].clone()]);
+    assert_eq!(rest[1], long);
+    std::thread::sleep(Duration::from_millis(500));
+    let job = real.job(id).unwrap();
+    assert_eq!(job.state, JobState::ReadyToWrite, "nothing is looked up");
+    assert_eq!(job.release_id, None);
+
+    let values = real.manual_values(id).unwrap();
+    assert_eq!(values.songs.len(), 2);
+    let (first, second) = (&values.songs[0], &values.songs[1]);
+    assert_eq!(first.source, RowSource::File(a.id));
+    assert_eq!(first.file_name, "01 Alpha.wav");
+    assert_eq!(first.tags.title.as_deref(), Some("Alpha"));
+    assert_eq!(first.tags.genre.as_deref(), Some("Rock"));
+    assert_eq!(first.tags.date.as_deref(), Some("2008"));
+    assert_eq!(
+        (
+            first.tags.track,
+            first.tags.track_total,
+            first.tags.disc,
+            first.tags.disc_total
+        ),
+        (Some(1), Some(12), Some(2), Some(2))
+    );
+    assert_eq!(
+        first.suggested_title, None,
+        "a song with a title gets no suggestion"
+    );
+    let facts = first.cover.clone().expect("the file's cover");
+    assert_eq!(
+        (
+            facts.format.as_str(),
+            facts.width,
+            facts.height,
+            facts.bytes
+        ),
+        ("JPEG", 40, 30, cover.len() as u64)
+    );
+    assert_eq!(second.tags.title, None);
+    assert_eq!(second.suggested_title.as_deref(), Some("Beta"));
+    assert_eq!(second.tags.artist.as_deref(), Some("Guest"));
+    assert_eq!(second.cover, None);
+    assert_eq!(values.picked_cover, None);
+    assert_eq!(real.manual_cover(id, Some(a.id)).unwrap(), Some(cover));
+    assert!(real.manual_cover(id, Some(9999)).is_err());
+
+    let mut draft = job.manual.clone().unwrap();
+    draft.shared.album = FieldEdit::Set("Album Two".into());
+    real.set_manual(id, draft).unwrap();
+    let picked = png(7, 5);
+    real.set_manual_cover(id, picked.clone()).unwrap();
+    let after = real.manual_values(id).unwrap();
+    assert_eq!(
+        after.songs, values.songs,
+        "the values are where the draft starts, not its result"
+    );
+    let facts = after.picked_cover.expect("the picked cover");
+    assert_eq!(
+        (facts.format.as_str(), facts.width, facts.height),
+        ("PNG", 7, 5)
+    );
+    assert_eq!(real.manual_cover(id, None).unwrap(), Some(picked));
+    real.discard_manual(id).unwrap();
+    assert_eq!(real.manual_cover(id, None).unwrap(), None);
+}
+
+#[test]
+fn edit_tags_starts_a_looked_up_track_from_its_release() {
+    let env = Env::new("values-release");
+    let src = env.file("Band - Album One/01 Alpha.wav", &[(440.0, 21.0)]);
+    env.real.add(vec![src], AddWay::TagTracks).unwrap();
+    let id = env.real.start().unwrap()[0];
+    let job = env.wait(id, |s| {
+        matches!(s, JobState::ReadyToWrite | JobState::NeedsYourPick { .. })
+    });
+    if matches!(job.state, JobState::NeedsYourPick { .. }) {
+        env.real.use_release(id, REL.into()).unwrap();
+        env.wait(id, |s| matches!(s, JobState::ReadyToWrite));
+    }
+    env.real.start_manual(id, vec![]).unwrap();
+    let song = env.real.manual_values(id).unwrap().songs.remove(0);
+    assert_eq!(
+        song.tags.title.as_deref(),
+        Some("Alpha"),
+        "the release's title, not the file's empty one"
+    );
+    assert_eq!(song.tags.album.as_deref(), Some("Album One"));
+    assert_eq!(song.tags.track, Some(1));
+    assert_eq!(song.suggested_title, None);
+}
+
+#[test]
+fn edit_tags_on_a_long_file_has_a_row_per_part_with_its_cue_title() {
+    let env = Env::new("values-cue");
+    let audio = env.file("recording/Mix.wav", &[(440.0, 42.0)]);
+    let sheet = env.dir.join("in/playlist.cue");
+    fs::write(&sheet, SHEET).unwrap();
+    env.real
+        .add(
+            vec![audio, sheet.display().to_string()],
+            AddWay::SplitLongFile,
+        )
+        .unwrap();
+    let id = env.real.start().unwrap()[0];
+    env.wait(id, |s| {
+        matches!(
+            s,
+            JobState::ReadyToWrite | JobState::NeedsYourPick { .. } | JobState::Failed { .. }
+        )
+    });
+    env.real.start_manual(id, vec![]).unwrap();
+    let job = env.real.job(id).unwrap();
+    let values = env.real.manual_values(id).unwrap();
+    let sources: Vec<_> = values.songs.iter().map(|s| s.source).collect();
+    assert_eq!(
+        sources,
+        vec![
+            RowSource::Segment(0),
+            RowSource::Segment(job.split_points[0].id)
+        ]
+    );
+    let titles: Vec<_> = values
+        .songs
+        .iter()
+        .map(|s| s.tags.title.clone().or(s.suggested_title.clone()))
+        .collect();
+    assert_eq!(titles, vec![Some("Opening".into()), Some("Finale".into())]);
+    assert!(values
+        .songs
+        .iter()
+        .all(|s| s.file_name == "Mix.wav" && s.file_id == job.files[0].id));
+    let total: u64 = values.songs.iter().map(|s| s.length_ms).sum();
+    assert!(total.abs_diff(42_000) < 1_000, "{total}");
 }

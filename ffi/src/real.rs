@@ -22,7 +22,7 @@ use hrx_core::identify::{IdentifyError, Lookups, Services};
 use hrx_core::jobs::{Config, Event, JobError, Outside, Runner};
 use hrx_core::model::{
     AddWay, AddedItem, AddedWhat, AudioFile, CoverSize, Done, FileKind, Guess, HistoryEntry, Job,
-    JobKind, ManualDraft, Settings, SplitPoint, TagPreview,
+    JobKind, ManualDraft, ManualValues, Settings, SplitPoint, TagPreview,
 };
 use hrx_core::musicbrainz::{self, MusicBrainz};
 use hrx_core::net::{Connectivity, Net, NetConfig, Network};
@@ -449,13 +449,64 @@ pub(crate) fn subset(
     Some(row)
 }
 
+/// The checked songs of several Import rows as one row of tracks, in Import's order, keeping the hints they share.
+pub(crate) fn together_item(items: Vec<AddedItem>) -> Vec<AddedItem> {
+    let Some(mut row) = items.first().cloned() else {
+        return items;
+    };
+    row.way = AddWay::TagTracks;
+    row.files = items.into_iter().flat_map(|i| i.files).collect();
+    let first = row.files[0].clone();
+    let count = row.files.len() as u32;
+    row.length_ms = row.files.iter().map(|f| f.length_ms).sum();
+    let shared = row
+        .files
+        .iter()
+        .all(|f| f.hints.album == first.hints.album && f.hints.artist == first.hints.artist);
+    row.hints = if shared {
+        first.hints.clone()
+    } else {
+        Default::default()
+    };
+    row.label = if count == 1 {
+        first.name.clone()
+    } else {
+        row.hints
+            .album
+            .as_ref()
+            .map_or_else(|| format!("{count} files"), |a| a.text.clone())
+    };
+    row.what = AddedWhat::Tracks { count };
+    vec![row]
+}
+
+/// A picture's format, size and length (Edit Tags' cover facts).
+pub(crate) fn cover_facts(picture: &[u8]) -> Option<hrx_core::model::CoverFacts> {
+    hrx_core::model::CoverFacts::of(picture)
+}
+
 impl Real {
     /// Start exactly the checked audio file IDs. Leave other files staged for later.
     pub fn start_selected(&self, selected: &BTreeSet<u64>) -> Result<Vec<u64>, BackendError> {
-        self.start_import(Some(selected))
+        self.start_import(Some(selected), false)
     }
 
-    fn start_import(&self, selected: Option<&BTreeSet<u64>>) -> Result<Vec<u64>, BackendError> {
+    /// Edit Tags on Import: the checked songs as one job tagged by hand, whatever items they were added in.
+    pub fn start_together(&self, selected: &BTreeSet<u64>) -> Result<u64, BackendError> {
+        let ids = self.start_import(Some(selected), true)?;
+        let id = *ids
+            .first()
+            .ok_or_else(|| invalid(InvalidCode::NotInImportList))?;
+        self.runner.start_manual(id, Vec::new())?;
+        Ok(id)
+    }
+
+    /// `together`: the selection becomes one item of tracks, so one job.
+    fn start_import(
+        &self,
+        selected: Option<&BTreeSet<u64>>,
+        together: bool,
+    ) -> Result<Vec<u64>, BackendError> {
         let (original, mut cues, mut proofs, mut roots) = {
             let mut side = self.side();
             if side.added.is_empty() {
@@ -471,6 +522,16 @@ impl Real {
                 if ids.is_empty() || found != ids.len() {
                     return Err(invalid(InvalidCode::NotInImportList));
                 }
+                let long = side
+                    .added
+                    .iter()
+                    .flat_map(|i| &i.files)
+                    .any(|f| ids.contains(&f.id) && f.kind != FileKind::Track);
+                if together && long {
+                    return Err(BackendError::other(
+                        "Edit Tags keeps songs together: start a long file on its own",
+                    ));
+                }
             }
             (
                 std::mem::take(&mut side.added),
@@ -484,6 +545,13 @@ impl Real {
                 .iter()
                 .filter_map(|item| subset(item, ids, true, &roots))
                 .collect::<Vec<_>>()
+        });
+        let chosen = chosen.map(|items| {
+            if together {
+                together_item(items)
+            } else {
+                items
+            }
         });
         let starting = chosen.as_deref().unwrap_or(&original);
         let include = |id: &u64| selected.is_none_or(|ids| ids.contains(id));
@@ -1083,7 +1151,11 @@ impl Backend for Real {
     }
 
     fn start(&self) -> Result<Vec<u64>, BackendError> {
-        self.start_import(None)
+        self.start_import(None, false)
+    }
+
+    fn start_together(&self, selected: Vec<u64>) -> Result<u64, BackendError> {
+        self.start_together(&selected.into_iter().collect())
     }
 
     // ---------- Queue ----------
@@ -1473,6 +1545,18 @@ impl Backend for Real {
 
     fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
         Ok(self.runner.set_manual_cover(job_id, &picture)?)
+    }
+
+    fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
+        Ok(self.runner.manual_values(job_id)?)
+    }
+
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
+        Ok(self.runner.manual_cover(job_id, file_id)?)
     }
 
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {

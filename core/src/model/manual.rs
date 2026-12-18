@@ -115,3 +115,72 @@ impl ManualDraft {
         self.rows.iter().find(|r| r.source == source)
     }
 }
+
+/// A front cover as Edit Tags shows it: its format ("JPEG" or "PNG"), size in pixels (0 when the picture doesn't say)
+/// and length in bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoverFacts {
+    pub format: String,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: u64,
+}
+
+impl CoverFacts {
+    /// A picture's facts, or None when it is neither a JPEG nor a PNG.
+    pub fn of(picture: &[u8]) -> Option<CoverFacts> {
+        use lofty::picture::PictureInformation;
+        let (format, info) = match crate::tags::cover_kind(picture).ok()? {
+            "jpg" => ("JPEG", PictureInformation::from_jpeg(picture)),
+            _ => ("PNG", PictureInformation::from_png(picture)),
+        };
+        let (width, height) = info.map_or((0, 0), |i| (i.width, i.height));
+        Some(CoverFacts {
+            format: format.into(),
+            width,
+            height,
+            bytes: picture.len() as u64,
+        })
+    }
+}
+
+/// The tags a file or part starts from under Edit Tags, before the draft: its own, or the release's when the job has
+/// one. These are the values Keep keeps.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurrentTags {
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub date: Option<String>,
+    /// The first genre (Edit Tags writes one).
+    pub genre: Option<String>,
+    pub track: Option<u32>,
+    /// Tracks on the disc.
+    pub track_total: Option<u32>,
+    pub disc: Option<u32>,
+    pub disc_total: Option<u32>,
+}
+
+/// One row of Edit Tags: the file or part, what it holds now, and a title to offer when it has none.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ManualSong {
+    pub source: RowSource,
+    /// The file the row writes (a long file's parts all name the long file).
+    pub file_id: Id,
+    pub file_name: String,
+    pub length_ms: u64,
+    pub tags: CurrentTags,
+    /// For an empty title: the CUE sheet's title of the part, else the file's name without its extension.
+    pub suggested_title: Option<String>,
+    /// The front cover the file holds now.
+    pub cover: Option<CoverFacts>,
+}
+
+/// What Edit Tags shows before the draft: every row of the job in order (all files, not just the selected ones) and
+/// the picture the draft picked, when it picked one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ManualValues {
+    pub songs: Vec<ManualSong>,
+    pub picked_cover: Option<CoverFacts>,
+}
