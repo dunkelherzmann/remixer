@@ -129,7 +129,7 @@ private fun ScreenTop(title: String, subtitle: String, onBack: () -> Unit) {
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Tabular figures: a count that ticks up keeps the line's width.
-            Text(subtitle, fontSize = 14.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(subtitle, fontSize = 14.sp, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
         }
     }
@@ -761,7 +761,9 @@ private fun CoverCard(
                 Thumb.None -> Text(stringResource(R.string.manual_no_picture), fontSize = 13.sp, fontStyle = FontStyle.Italic, color = scheme.onSurfaceVariant)
                 Thumb.Failed -> Text(stringResource(R.string.manual_download_failed), Modifier.padding(6.dp), fontSize = 13.sp,
                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = Remixer.colors.warn)
-                else -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                // A ring (its track) with the arc moving round it, so a still frame still reads as loading.
+                else -> androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), strokeWidth = 3.dp,
+                    trackColor = scheme.outline)
             }
         }
         Spacer(Modifier.size(8.dp))

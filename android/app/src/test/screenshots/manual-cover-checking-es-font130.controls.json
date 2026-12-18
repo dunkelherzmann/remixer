@@ -1,0 +1,117 @@
+[
+ {
+  "role": "Button",
+  "label": "Atrás",
+  "x": 4,
+  "y": 16,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "Text",
+  "text": "Buscar portada",
+  "x": 56,
+  "y": 4,
+  "w": 170,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "10 ediciones · Comprobando portadas: 3 de 10",
+  "x": 56,
+  "y": 32,
+  "w": 351,
+  "h": 44
+ },
+ {
+  "role": "Clickable",
+  "text": "Mara Lind · Tidewater Songs",
+  "x": 0,
+  "y": 80,
+  "w": 411,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Editar términos: cambia la búsqueda; tu borrador sigue igual",
+  "x": 359,
+  "y": 80,
+  "w": 48,
+  "h": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Portada actual",
+  "text": "Portada actual en 10 de 12 canciones 600 × 600 · JPEG",
+  "x": 16,
+  "y": 139,
+  "w": 183,
+  "h": 295
+ },
+ {
+  "role": "RadioButton",
+  "label": "NO 2019 CD",
+  "text": "NO 2019 CD Cover Art Archive",
+  "x": 211,
+  "y": 139,
+  "w": 184,
+  "h": 295
+ },
+ {
+  "role": "RadioButton",
+  "text": "Sin imagen XE 2019 Digital Media Cover Art Archive Sin portada",
+  "x": 16,
+  "y": 446,
+  "w": 183,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "label": "DE 2020 2×12\" Vinyl",
+  "text": "DE 2020 2×12\" Vinyl Cover Art Archive",
+  "x": 211,
+  "y": 446,
+  "w": 184,
+  "h": 263
+ },
+ {
+  "role": "RadioButton",
+  "label": "Cargando portada",
+  "text": "NO 2021 CD Cover Art Archive",
+  "x": 16,
+  "y": 721,
+  "w": 183,
+  "h": 199,
+  "touchW": 183,
+  "touchH": 128
+ },
+ {
+  "role": "RadioButton",
+  "label": "Cargando portada",
+  "text": "SE 2016 CD Cover Art Archive",
+  "x": 211,
+  "y": 721,
+  "w": 184,
+  "h": 199,
+  "touchW": 184,
+  "touchH": 128
+ },
+ {
+  "role": "Button",
+  "label": "Cancelar: mantiene la portada actual",
+  "text": "Cancelar",
+  "x": 16,
+  "y": 858,
+  "w": 185,
+  "h": 48
+ },
+ {
+  "role": "Button",
+  "label": "Usar portada: descarga esta imagen una vez y úsala en las canciones marcadas; si falla la descarga, se queda la portada actual",
+  "text": "Usar portada",
+  "x": 209,
+  "y": 858,
+  "w": 186,
+  "h": 48
+ }
+]

@@ -471,13 +471,22 @@ class ManualEditorTest {
     }
 
     /** Search Cover while the editions' covers are still being asked for: the results already drew a few. */
-    private fun checking(dark: Boolean = false, font: Float = 1f) {
+    private fun checking(dark: Boolean = false, font: Float = 1f, frozen: Boolean = false) {
         val gate = Gate()
         open(Tidewater.Source(), dark = dark, font = font, work = gate)
         // From the form: the search, the cover size, then the editions' covers in page order; the first three answer.
         gate.allow = 2 + 3
-        compose.onNode(hasClickAction() and hasText("Search Cover")).performClick()
-        compose.waitForIdle()
+        val searchCover = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(com.dnklhrzmnn.herbsremixer.R.string.manual_search_cover)
+        // For pictures the clock stops before the spinners start, then runs to where their arcs are longest.
+        if (frozen) compose.mainClock.autoAdvance = false
+        compose.onNode(hasClickAction() and hasText(searchCover)).performClick()
+        if (frozen) compose.mainClock.advanceTimeBy(SPINNER_FRAME_MS) else compose.waitForIdle()
+    }
+    /** The spinners held at a frame where their arcs are long, so each pending tile shows its ring. */
+    private fun checkingShot(dark: Boolean = false, font: Float = 1f, name: String) {
+        checking(dark, font, frozen = true)
+        shot(name)
     }
     @Test fun aPendingCoverSaysItIsLoading() {
         checking()
@@ -488,9 +497,19 @@ class ManualEditorTest {
         checking()
         compose.onNodeWithText("Checking covers:", substring = true).assertExists()
     }
-    @Test fun pictureCoverChecking() { checking(); shot("manual-cover-checking") }
-    @Test fun pictureCoverCheckingDark() { checking(dark = true); shot("manual-cover-checking-dark") }
-    @Test fun pictureCoverCheckingLargeText() { checking(font = 1.3f); shot("manual-cover-checking-font130") }
+    @Test fun pictureCoverChecking() { checkingShot(name = "manual-cover-checking") }
+    @Test fun pictureCoverCheckingDark() { checkingShot(dark = true, name = "manual-cover-checking-dark") }
+    @Test fun pictureCoverCheckingLargeText() { checkingShot(font = 1.3f, name = "manual-cover-checking-font130") }
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun theSpanishCheckingLineFitsAtLargeText() {
+        checking(font = 1.3f)
+        val node = compose.onNodeWithText("10 ediciones · Comprobando portadas: 3 de 10").fetchSemanticsNode()
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        org.junit.Assert.assertFalse("the subtitle is cut short", layouts[0].isLineEllipsized(0) || layouts[0].hasVisualOverflow)
+    }
+    @Config(qualifiers = "es-w411dp-h914dp-xxhdpi")
+    @Test fun pictureCoverCheckingSpanishLargeText() { checkingShot(font = 1.3f, name = "manual-cover-checking-es-font130") }
 
     @Test fun aLateAnswerForALaterPageLeavesTheLastLoadedPageShown() {
         val source = Tidewater.Source().apply { pageSize = 10 }
@@ -542,3 +561,6 @@ class ManualEditorTest {
     @Test fun pictureCoverSizeDark() { coverSize(dark = true); shot("manual-cover-size-dark") }
     @Test fun pictureCoverSizeLargeText() { coverSize(font = 1.3f); shot("manual-cover-size-font130") }
 }
+
+/** Material's indeterminate arc is longest about 2.4 s after it starts (measured in Robolectric). */
+private const val SPINNER_FRAME_MS = 2_400L
