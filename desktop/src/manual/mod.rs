@@ -43,12 +43,14 @@ pub struct Editor {
     fit: Fit,
 }
 
-#[derive(Default)]
+#[derive(Default, Debug)]
 struct Fit {
     room: f32,
     too_short: bool,
     cap: Option<f32>,
     row: f32,
+    /// The warning lines, Changes line and buttons under the rows.
+    footer: f32,
 }
 
 fn facts(c: &CoverFacts) -> String {
@@ -153,9 +155,14 @@ impl Editor {
         let command = ui.input(|i| i.modifiers.command && i.key_pressed(Key::Enter));
         let warnings = model::warnings(&self.draft, &self.values.songs);
         let invalid = model::invalid(&self.draft, &self.values.songs);
-        // A message (a refused picture, a bad paste) gets a line of its own above the warnings.
+        // A message (a refused picture, a bad paste) gets a line of its own above the warnings; the footer's height
+        // is the one measured on the last frame.
         let lines = usize::from(self.message.is_some()) + 1;
-        let footer = 40. + 20. * lines as f32;
+        let footer = if self.fit.footer > 0. {
+            self.fit.footer
+        } else {
+            40. + 20. * lines as f32
+        };
         // The song rows scroll below their fixed header, as Manual timing's do. The album details open where three
         // whole rows still fit below them and fold to their heading where they don't (measured on the last frame,
         // again whenever the window's size changes); opened by hand there, they scroll in what leaves three rows.
@@ -164,16 +171,20 @@ impl Editor {
             self.fit = Fit {
                 room,
                 row: self.fit.row,
+                footer: self.fit.footer,
                 ..Fit::default()
             };
         }
         let open = self.album_open.unwrap_or(!self.fit.too_short);
+        let form_top = ui.cursor().top();
         let output = egui::ScrollArea::vertical()
             .id_salt(("edit-tags", self.job))
             .auto_shrink([false, true])
             .max_height(self.fit.cap.unwrap_or(f32::INFINITY))
             .show(ui, |ui| self.album(ui, b, open));
         output.inner?;
+        // The height the details took (the scroll area's own rect is its whole room).
+        let shown = ui.cursor().top() - form_top - ui.spacing().item_spacing.y;
         ui.add_space(2.);
         ui.separator();
         let list = self.songs(ui, footer);
@@ -182,7 +193,6 @@ impl Editor {
             if self.album_open.is_none() {
                 self.fit.too_short = true;
             } else {
-                let shown = output.inner_rect.height();
                 self.fit.cap = Some((shown - (three - list)).max(80.));
             }
             ui.ctx().request_repaint();
@@ -197,20 +207,19 @@ impl Editor {
         let warning = invalid
             .clone()
             .or_else(|| (!warnings.is_empty()).then(|| warnings.join("  ")));
-        for text in [self.message.clone(), warning] {
-            match text {
-                Some(text) => {
-                    ui.add(
-                        egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
-                            .truncate(),
-                    )
-                    .on_hover_text(text);
-                }
-                None if self.message.is_none() => {
-                    ui.label("");
-                }
-                None => {}
+        let top = ui.cursor().top();
+        // The warning line is always there, empty when all is well, so the rows above it don't move.
+        let shown = [self.message.clone(), Some(warning.unwrap_or_default())];
+        for text in shown.into_iter().flatten() {
+            if text.is_empty() {
+                ui.label("");
+                continue;
             }
+            ui.add(
+                egui::Label::new(RichText::new(format!("⚠  {text}")).color(warn).strong())
+                    .truncate(),
+            )
+            .on_hover_text(text);
         }
         let changes = model::changes(&self.draft, &self.values.songs);
         ui.horizontal(|ui| {
@@ -263,6 +272,11 @@ impl Editor {
             .inner
         })
         .inner?;
+        let footer = ui.min_rect().bottom() - top + ui.spacing().item_spacing.y;
+        if (footer - self.fit.footer).abs() > 0.5 {
+            self.fit.footer = footer;
+            ui.ctx().request_repaint();
+        }
         Ok(action)
     }
 
@@ -635,7 +649,7 @@ impl Editor {
         }
     }
 
-    /// The song rows under their header; returns the height the rows were given, a whole number of rows.
+    /// The song rows under their header, a whole number of them; returns the room there was for them.
     fn songs(&mut self, ui: &mut Ui, footer: f32) -> f32 {
         let tickable = self.tickable();
         let count = self.values.songs.len();
@@ -755,7 +769,8 @@ impl Editor {
         let mut drop_at = None;
         // Whole rows only, so the list never ends on half a row.
         let pitch = self.fit.row.max(1.);
-        let list = (((ui.available_height() - footer).max(72.) / pitch).floor() * pitch).max(pitch);
+        let room = ui.available_height() - footer;
+        let list = ((room.max(72.) / pitch).floor() * pitch).max(pitch);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])
@@ -863,7 +878,7 @@ impl Editor {
                 self.selected = Some(to);
             }
         }
-        list
+        room
     }
 
     /// One editable cell; `flag` frames it amber, for the warning that names it.

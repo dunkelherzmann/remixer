@@ -257,6 +257,17 @@ fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
                 });
             });
         }
+        let output = frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        });
+        let apply = find(&output, "Apply").expect("Apply is drawn");
+        assert!(
+            apply.y + 14. <= height + 0.5,
+            "Apply at {} in {height}",
+            apply.y
+        );
         let open = editor.album_open.unwrap_or(!editor.fit.too_short);
         let row = editor.fit.row;
         (open, editor.fit.cap, row)
