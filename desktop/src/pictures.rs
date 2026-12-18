@@ -69,6 +69,8 @@ impl eframe::App for Tour {
             ("settings-network", Page::Settings, None),
             ("help", Page::Help, None),
             ("about", Page::About, None),
+            #[cfg(not(target_os = "macos"))]
+            ("about-licence", Page::About, None),
         ];
         let i = self.index.load(Ordering::Acquire);
         if i >= screens.len() * 2 {
@@ -112,6 +114,8 @@ impl eframe::App for Tour {
                 _ => 0,
             };
         }
+        #[cfg(not(target_os = "macos"))]
+        ui.data_mut(|d| d.insert_temp(crate::views::licence_id(), name == "about-licence"));
         self.app.page = page;
         self.app.job.step = step;
         self.app.job.manual_picture(
