@@ -397,6 +397,29 @@ impl Draft {
         ui.separator();
         let times = self.times();
         let ready = wanted == Some(count) && times.is_ok();
+        let typing = "Each track ends where the next one starts, so typing a start moves the previous track’s end.";
+        let ends = if self.ends_on {
+            "Type an End to end a track sooner. The time until the next start is left out."
+        } else {
+            "Turn on Set end times to end a track sooner. The time until the next start is left out."
+        };
+        // The hint area keeps the two hints' height, so Apply and Cancel stay put when an error replaces them.
+        // Each label ends with one item spacing below it, so two hints take both spacings. Whole points, so both
+        // states end on the same line whatever rounding the labels get.
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let wrap = ui.available_width();
+        let hints = ui.fonts_mut(|f| {
+            [typing, ends]
+                .map(|t| {
+                    f.layout(t.into(), font.clone(), egui::Color32::BLACK, wrap)
+                        .size()
+                        .y
+                        .ceil()
+                })
+                .iter()
+                .sum::<f32>()
+        }) + 2. * ui.spacing().item_spacing.y;
+        let top = ui.cursor().top();
         if let Err((_, message)) = &times {
             ui.colored_label(ui.visuals().error_fg_color, message);
         } else if wanted.is_none() {
@@ -411,15 +434,10 @@ impl Draft {
                 "Update will divide the longest tracks. Adjust the new times before applying."
             });
         } else {
-            ui.label(
-                "Each track ends where the next one starts, so typing a start moves the previous track’s end.",
-            );
-            ui.label(if self.ends_on {
-                "Type an End to end a track sooner. The time until the next start is left out."
-            } else {
-                "Turn on Set end times to end a track sooner. The time until the next start is left out."
-            });
+            ui.label(typing);
+            ui.label(ends);
         }
+        ui.add_space((top + hints - ui.cursor().top()).max(0.));
         if b.settings().trim_silence {
             ui.label("Trim silence is on. Turn it off in Audio settings to keep exact lengths.");
         }
@@ -741,6 +759,33 @@ mod tests {
         assert!(times.contains(&30010));
         d.resize(1, times);
         assert!(d.starts().unwrap().is_empty());
+    }
+
+    /// Apply and Cancel stay where they are when an error replaces the two hints (the Designer saw them move up).
+    /// Cancel is measured: Apply is a different button when it is ready.
+    #[test]
+    fn apply_stays_put_when_an_error_shows() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut d = Draft::new(backend.split(2).unwrap());
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let cancel = |d: &mut Draft| {
+            let mut draw = |ui: &mut Ui| {
+                d.show(ui, backend.as_ref(), 2).unwrap();
+            };
+            crate::ui_test::frame(&ctx, vec![], &mut draw);
+            crate::ui_test::find(&crate::ui_test::frame(&ctx, vec![], &mut draw), "Cancel")
+                .expect("Cancel is drawn")
+                .y
+        };
+        let calm = cancel(&mut d);
+        d.cuts[0] = "bad".into();
+        assert!(d.times().is_err());
+        let error = cancel(&mut d);
+        assert!(
+            (calm - error).abs() < 0.1,
+            "Cancel at {calm:.1}, then {error:.1}"
+        );
     }
 
     #[test]

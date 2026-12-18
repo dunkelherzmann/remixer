@@ -157,6 +157,11 @@ impl eframe::App for Tour {
         });
         // Do not capture a hover tooltip left by the worker's mouse.
         if self.frame == i as u32 * 4 {
+            if i == screens.len() {
+                // The dark run starts scrolled as the light run started, not where its last picture left each list.
+                ui.ctx()
+                    .data_mut(|d| d.remove_by_type::<egui::scroll_area::State>());
+            }
             self.app.excluded.clear();
             if name == "import-partial" {
                 self.app
