@@ -133,7 +133,7 @@ class ManualEditorDeviceTest {
                 RemixerTheme(dark = dark) { ManualEditor(Songs(), openRow = 2) }
             }
         }
-        for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f))) {
+        for ((name, look) in listOf("manual-keyboard" to (false to 1f), "manual-keyboard-dark" to (true to 1f), "manual-keyboard-font130" to (false to 1.3f), "manual-keyboard-font130-dark" to (true to 1.3f))) {
             dark = look.first; font = look.second
             compose.onNode(hasScrollToIndexAction()).performScrollToKey("warn")
             compose.onNode(hasSetTextAction() and hasText("Title", substring = true)).performClick()

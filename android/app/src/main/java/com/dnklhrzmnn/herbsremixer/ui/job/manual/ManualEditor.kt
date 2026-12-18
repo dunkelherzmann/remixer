@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -691,13 +692,15 @@ private fun OpenRow(
     val c = Remixer.colors
     val focusTitle = remember { FocusRequester() }
     val into = remember { BringIntoViewRequester() }
+    var cardHeight by remember { mutableIntStateOf(0) }
     LaunchedEffect(s.source, focus) { if (focus) runCatching { focusTitle.requestFocus() } }
     var titleText by remember(s.source) { mutableStateOf(title(draft, s)) }
     var numberText by remember(s.source, rowOf(draft, s.source).track) { mutableStateOf(number(draft, s)) }
     var discText by remember(s.source) { mutableStateOf(rowOf(draft, s.source).disc.text().orEmpty()) }
     var artistText by remember(s.source) { mutableStateOf(rowOf(draft, s.source).artist.text().orEmpty()) }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).bringIntoViewRequester(into)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).bringIntoViewRequester(into)
+            .onSizeChanged { cardHeight = it.height }
             .clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainerLow)
             .border(1.5.dp, scheme.primary, RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
     ) {
@@ -770,9 +773,10 @@ private fun OpenRow(
         }
     }
     LaunchedEffect(focus) { if (focus) into.bringIntoView() }
-    // Once the keyboard is up, the whole open row sits above it, not only the focused field.
-    val ime = WindowInsets.isImeVisible
-    LaunchedEffect(ime) { if (ime) { delay(200); into.bringIntoView() } }
+    // While the keyboard is up, the whole open row sits above it, not only the focused field: again each time the
+    // keyboard's height or the row's own height changes (larger text).
+    val imeBottom = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    LaunchedEffect(imeBottom, cardHeight) { if (imeBottom > 0) { delay(50); into.bringIntoView() } }
 }
 
 @Composable

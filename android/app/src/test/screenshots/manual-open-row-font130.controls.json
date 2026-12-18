@@ -58,15 +58,15 @@
  {
   "role": "Text",
   "text": "track09.flac · 2:58",
-  "x": 20,
+  "x": 28,
   "y": 358,
-  "w": 271,
+  "w": 255,
   "h": 32
  },
  {
   "role": "Button",
   "label": "Move Up",
-  "x": 291,
+  "x": 283,
   "y": 350,
   "w": 48,
   "h": 48
@@ -74,7 +74,7 @@
  {
   "role": "Button",
   "label": "Move Down",
-  "x": 347,
+  "x": 339,
   "y": 350,
   "w": 48,
   "h": 48
@@ -82,15 +82,15 @@
  {
   "role": "Clickable",
   "text": "Title",
-  "x": 20,
+  "x": 28,
   "y": 404,
-  "w": 375,
+  "w": 359,
   "h": 97
  },
  {
   "role": "Clickable",
   "text": "Title missing · from file name: “track09”",
-  "x": 36,
+  "x": 44,
   "y": 481,
   "w": 287,
   "h": 21
@@ -98,25 +98,25 @@
  {
   "role": "Clickable",
   "text": "No.",
-  "x": 20,
+  "x": 28,
   "y": 510,
-  "w": 87,
+  "w": 84,
   "h": 72
  },
  {
   "role": "Clickable",
   "text": "Disc",
-  "x": 115,
+  "x": 120,
   "y": 510,
-  "w": 78,
+  "w": 74,
   "h": 72
  },
  {
   "role": "Clickable",
   "text": "Artist",
-  "x": 201,
+  "x": 202,
   "y": 510,
-  "w": 194,
+  "w": 185,
   "h": 72
  },
  {
