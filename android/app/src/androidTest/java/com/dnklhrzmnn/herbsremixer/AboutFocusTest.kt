@@ -28,9 +28,9 @@ class AboutFocusTest {
 
     @After fun tearDown() {
         // A failed check can leave a dialog up: closed by its own control, so the next test starts at the bar.
-        device.findObject(By.text("Close"))?.click()
-        device.findObject(By.desc("Back: close Help"))?.click()
         device.unfreezeRotation()
+        runCatching { device.findObject(By.text("Close"))?.click() }
+        runCatching { device.findObject(By.desc("Back: close Help"))?.click() }
         device.pressHome()
     }
 
