@@ -198,6 +198,13 @@ any segment's recordings appear on, from:
   a test. No other private key goes into a build.
 - MusicBrainz: at most 1 request a second, with a proper User-Agent naming the app and its version [R].
 - Cover Art Archive: no rate limit [R]; images at 250, 500 or 1200 px, or the original.
+- LRCLIB (lyrics, E145): asked only while Settings ▸ Look up lyrics on LRCLIB is on (off by default), at most one
+  request every 300 ms, no key. Only a track's title, artist, album and finished length leave the device, never audio
+  or paths. The exact song is asked first (`/api/get`, LRCLIB allows two seconds either way), then a search by title
+  and artist. One plausible song of the right length, or several holding the same words, is found; a different
+  length, a live take beside a studio one, or several texts leave the choice to the user. Answers are untrusted text:
+  control characters are stripped, timed lyrics become plain lines and anything over 64 KiB is dropped
+  (docs/studies/lyrics.md).
 - All requests go through one queue that keeps these limits (§8), retries on a timeout, a dropped connection or a busy server (503, 502, 504, 429) with growing waits,
   and copes with no network: the job waits in the queue and says so.
 - Answers are cached on the phone (releases, recordings, cover art) so the same release isn't fetched twice.
@@ -244,6 +251,12 @@ If Windows cannot preserve them on the temporary file, stop before writing audio
   default 500). Optionally also saved as `cover.jpg` in the album folder (`cover.png` when the original is a PNG,
   never converted; a cover already there is kept). Android lets an app put only audio files in its Music folder, so
   there cover.jpg goes to the same place under Documents (`Documents/Artist/Album (Year)/cover.jpg`).
+- **Lyrics** (only with Look up lyrics on LRCLIB on, §5.4): plain, untimed lyrics in ID3 USLT (MP3 and WAV's ID3
+  chunk), Vorbis LYRICS (FLAC, Ogg, Opus) and MP4 ©lyr. A file that already has lyrics keeps them and isn't asked
+  about. Each output track is looked up on its own with its own length while the job waits at Ready to Write, so a
+  split part never gets the whole recording's words; a change to its title, artist, album or length asks again. Found
+  and chosen lyrics go in the same single write as the other tags. A track still unsettled at Write gets lyrics only
+  for a certain match, and an unsure one gets none until the user chooses.
 - MP3 tags are ID3v2.4 (ID3v2.3 as a Setting for older players, which keeps only the original year, as Picard
   does); other formats use their own tag kind: Vorbis comments in FLAC and Ogg, MP4 atoms in M4A, and in WAV an ID3v2
   chunk plus RIFF INFO for players that read only that. An old ID3v1 tag in an MP3 is updated to match; none is
@@ -315,7 +328,10 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    unmatched tracks marked, with Match to Track… to match them by hand, the cover at the chosen size, the file names that will be
    written; **Split and Write Tags** for a long file (nothing is written before it), **Write Tags** for tracks. While a
    split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
-   first, Check Split Point beside it).
+   first, Check Split Point beside it). With Look up lyrics on LRCLIB on, each track shows a lyrics line: Looking up
+   lyrics…, Lyrics found, Keeps its own lyrics, Instrumental, No lyrics on LRCLIB, or for an unsure match Choose
+   lyrics…, which opens a chooser of LRCLIB's songs (artist, title, album, length beside the track's own, the first
+   two lines of words) with No lyrics; the choice can be changed until written.
    **Edit Tags** (§7, tags entered by hand) is a full screen with ←. It opens from Import (a long press checks a song,
    taps check more, and the bar offers Edit Tags; ✕ brings Start back), from the Release step when no release is
    found, and from the job's ⋮. The album fields come first, each at Keep, typed or Removed, with ▾ listing the songs'
@@ -368,7 +384,8 @@ originals. Leave files alone when their identity or the new output cannot be ver
   path), file naming (the pattern), tag in place or copies, ID3 version,
   cover art size and cover.jpg, trim silence and its padding, silence threshold and minimum silence duration, use the
   best match automatically (and its level), match threshold, click removal (§4.5), the AcoustID API key (AcoustID Settings ▸ API key), Wi-Fi only for
-  lookups.
+  lookups, and Look up lyrics on LRCLIB (off by default; its note says song titles, artists, albums and lengths go to
+  lrclib.net).
 - The cache can be cleared in Settings.
 - An unreadable data file is an error that says what failed, never an empty app. Crash reports are kept on the
   phone and offered at the next start.
@@ -410,6 +427,7 @@ originals. Leave files alone when their identity or the new output cannot be ver
 | No paid recognition services | 5.1 |
 | Artist and album hints from file names and tags | 2 |
 | Single tracks and batches grouped by album, one or several | 6, 10.5 |
+| Lyrics from LRCLIB, opt-in (E145, 2026-12-16) | 5.4, 7, 10.4, 12 |
 
 ### Desktop presentation
 
