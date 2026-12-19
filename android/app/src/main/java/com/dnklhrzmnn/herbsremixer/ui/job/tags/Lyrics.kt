@@ -56,6 +56,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -263,6 +265,8 @@ private fun SongCard(s: LyricsChoice, trackMs: ULong, selected: Boolean, onPick:
                         Text(
                             // Each line wraps rather than ending in "…": at large text the words still read whole.
                             it, fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = scheme.onSurface,
+                            // Balanced breaks: a wrapped line never leaves one short word alone.
+                            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Paragraph),
                         )
                     }
                 }

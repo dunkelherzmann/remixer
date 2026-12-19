@@ -311,7 +311,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                frame.line(step), fontSize = 14.sp, color = scheme.onSurfaceVariant,
+                frame.line(step), fontSize = 14.sp, lineHeight = 18.sp, color = scheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }

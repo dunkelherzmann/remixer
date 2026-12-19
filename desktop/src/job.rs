@@ -1428,16 +1428,7 @@ impl JobView {
             let with_lyrics = preview.tracks.iter().any(|t| t.lyrics.is_some());
             let gaps = if with_lyrics { 4. } else { 3. };
             let inner = (ui.available_width() - bar - gaps * ui.spacing().item_spacing.x).max(1.);
-            let (columns, tail) = if with_lyrics {
-                // Length and Status get what their words need and Lyrics what its widest button needs, so the
-                // states always show whole; Track and Output file share the rest.
-                let tail = (190. / inner).max(0.23);
-                let (length, status) = (52. / inner, 80. / inner);
-                let rest = ((1. - tail - length - status) / 2.).max(0.);
-                ([rest, length, rest, status], tail)
-            } else {
-                ([0.35, 0.13, 0.37, 0.15], 0.)
-            };
+            let (columns, tail) = tag_columns(inner, with_lyrics);
             // The header stays above the scrolling rows, as wide as they are.
             ui.allocate_ui(vec2(ui.available_width() - bar, stride), |ui| {
                 row_with(
@@ -1453,54 +1444,55 @@ impl JobView {
                     })),
                 );
             });
-            egui::ScrollArea::vertical()
+            let mut area = egui::ScrollArea::vertical()
                 .id_salt("tags")
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                 .auto_shrink([false, false])
-                .max_height((rows - 1.) * stride - ui.spacing().item_spacing.y)
-                .show(ui, |ui| {
-                    for (i, t) in preview.tracks.iter().enumerate() {
-                        let state = if t.unmatched { "Unmatched" } else { "Matched" };
-                        let frame = if i == self.track {
-                            egui::Frame::new().fill(ui.visuals().selection.bg_fill)
-                        } else {
-                            egui::Frame::new()
-                        };
-                        let mut choose = false;
-                        let selected = i == self.track;
-                        let mut draw = |ui: &mut Ui| {
-                            if let Some(view) = &t.lyrics {
-                                choose = lyrics::cell(ui, view, selected);
-                            }
-                        };
-                        let cell: Option<(f32, &mut dyn FnMut(&mut Ui))> =
-                            t.lyrics.is_some().then_some((tail, &mut draw));
-                        let shown = frame.show(ui, |ui| {
-                            row_with(
-                                ui,
-                                columns,
-                                [
-                                    &format!("{}  {}", t.number, t.title),
-                                    &time(t.length_ms),
-                                    &t.file_name,
-                                    state,
-                                ],
-                                false,
-                                true,
-                                cell,
-                            )
-                        });
-                        if self.reveal == Some(i) {
-                            ui.scroll_to_rect(shown.response.rect, Some(egui::Align::BOTTOM));
+                .max_height((rows - 1.) * stride - ui.spacing().item_spacing.y);
+            if let Some(last) = self.reveal {
+                // The pictures scroll by whole rows until `last` is the bottom row in view.
+                area = area.vertical_scroll_offset(stride * (last as f32 + 2. - rows).max(0.));
+            }
+            area.show(ui, |ui| {
+                for (i, t) in preview.tracks.iter().enumerate() {
+                    let state = if t.unmatched { "Unmatched" } else { "Matched" };
+                    let frame = if i == self.track {
+                        egui::Frame::new().fill(ui.visuals().selection.bg_fill)
+                    } else {
+                        egui::Frame::new()
+                    };
+                    let mut choose = false;
+                    let selected = i == self.track;
+                    let mut draw = |ui: &mut Ui| {
+                        if let Some(view) = &t.lyrics {
+                            choose = lyrics::cell(ui, view, selected);
                         }
-                        if shown.inner {
-                            self.track = i;
-                        }
-                        if choose {
-                            self.lyrics = Some(lyrics::Chooser::open(i));
-                        }
+                    };
+                    let cell: Option<(f32, &mut dyn FnMut(&mut Ui))> =
+                        t.lyrics.is_some().then_some((tail, &mut draw));
+                    let shown = frame.show(ui, |ui| {
+                        row_with(
+                            ui,
+                            columns,
+                            [
+                                &format!("{}  {}", t.number, t.title),
+                                &time(t.length_ms),
+                                &t.file_name,
+                                state,
+                            ],
+                            false,
+                            true,
+                            cell,
+                        )
+                    });
+                    if shown.inner {
+                        self.track = i;
                     }
-                });
+                    if choose {
+                        self.lyrics = Some(lyrics::Chooser::open(i));
+                    }
+                }
+            });
             if let Some(t) = preview.tracks.get(self.track) {
                 ui.horizontal(|ui| -> Result<(), BackendError> {
                     ui.strong(format!("Changes to track {}", t.number));
@@ -1588,20 +1580,30 @@ impl JobView {
                                         Some(false) => Some(ui.visuals().weak_text_color()),
                                         None => None,
                                     };
-                                    row_with(
+                                    row_lines(
                                         ui,
                                         [columns[0], columns[1], columns[2]],
                                         ["Lyrics", action, "—"],
                                         false,
                                         false,
                                         Some((columns[3], &mut |ui: &mut Ui| {
-                                            let mut text = RichText::new(&new);
-                                            if let Some(ink) = ink {
-                                                text = text.color(ink);
-                                            }
-                                            ui.add(egui::Label::new(text).truncate())
-                                                .on_hover_text(&new);
+                                            // The first line of the words wraps to a second line
+                                            // rather than being cut short.
+                                            let font = egui::TextStyle::Body.resolve(ui.style());
+                                            let color = ink.unwrap_or(ui.visuals().text_color());
+                                            let mut job = egui::text::LayoutJob::single_section(
+                                                new.clone(),
+                                                egui::TextFormat::simple(font, color),
+                                            );
+                                            job.wrap = egui::text::TextWrapping {
+                                                max_width: ui.available_width(),
+                                                max_rows: 2,
+                                                break_anywhere: false,
+                                                overflow_character: Some('…'),
+                                            };
+                                            ui.label(job).on_hover_text(&new);
                                         })),
+                                        2,
                                     );
                                 }
                                 if t.changes.is_empty() {
@@ -1881,6 +1883,21 @@ fn row<const N: usize>(
     row_with(ui, widths, values, header, selectable, None)
 }
 
+/// The Tags table's column shares of `inner` points. With lyrics, Length and Status get what their words need and
+/// Lyrics what its widest button needs, so the states always show whole; Track and Output file share the rest and
+/// keep at least 60 pt each, which a narrow window takes from Lyrics first.
+fn tag_columns(inner: f32, with_lyrics: bool) -> ([f32; 4], f32) {
+    if !with_lyrics {
+        return ([0.35, 0.13, 0.37, 0.15], 0.);
+    }
+    let (length, status, least) = (52. / inner, 80. / inner, 60. / inner);
+    let tail = (190. / inner)
+        .max(0.23)
+        .min((1. - length - status - 2. * least).max(0.));
+    let rest = ((1. - tail - length - status) / 2.).max(0.);
+    ([rest, length, rest, status], tail)
+}
+
 /// A table row whose last cell (`tail`: its share of the width and what it draws) isn't plain text.
 fn row_with<const N: usize>(
     ui: &mut Ui,
@@ -1890,6 +1907,21 @@ fn row_with<const N: usize>(
     selectable: bool,
     tail: Option<(f32, &mut dyn FnMut(&mut Ui))>,
 ) -> bool {
+    row_lines(ui, widths, values, header, selectable, tail, 1)
+}
+
+/// A table row `lines` lines of text tall (its tail cell may wrap); one line is a control's height.
+fn row_lines<const N: usize>(
+    ui: &mut Ui,
+    widths: [f32; N],
+    values: [&str; N],
+    header: bool,
+    selectable: bool,
+    tail: Option<(f32, &mut dyn FnMut(&mut Ui))>,
+    lines: usize,
+) -> bool {
+    let height = ui.spacing().interact_size.y
+        + (lines.max(1) - 1) as f32 * ui.text_style_height(&egui::TextStyle::Body);
     let mut clicked = false;
     let gaps = N - 1 + usize::from(tail.is_some());
     let mut frame = egui::Frame::new();
@@ -1912,7 +1944,7 @@ fn row_with<const N: usize>(
                 let label = egui::Label::new(value).truncate().sense(sense);
                 // Every column's text starts at its left edge, as in every other table.
                 let layout = egui::Layout::left_to_right(egui::Align::Center);
-                let size = vec2(width * ratio, ui.spacing().interact_size.y);
+                let size = vec2(width * ratio, height);
                 let response = ui
                     .allocate_ui_with_layout(size, layout, |ui| {
                         ui.set_min_size(size);
@@ -1926,7 +1958,7 @@ fn row_with<const N: usize>(
                 // The cell keeps exactly its share, whatever it draws (a button, a spinner): a wider or taller
                 // cell would move the columns of its row away from the others'. A child Ui doesn't move the
                 // row's cursor, and the clip keeps a long word inside the cell.
-                let size = vec2(width * ratio, ui.spacing().interact_size.y);
+                let size = vec2(width * ratio, height);
                 let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
                 let layout = egui::Layout::left_to_right(egui::Align::Center);
                 let mut cell = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
@@ -1968,6 +2000,23 @@ fn details(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tag_columns_fill_the_width_and_keep_track_and_file_readable() {
+        for inner in [420., 500., 690., 1000.] {
+            let (c, tail) = tag_columns(inner, true);
+            let sum: f32 = c.iter().sum::<f32>() + tail;
+            assert!((sum - 1.).abs() < 1e-4, "{inner}: {sum}");
+            assert!(
+                c[0] * inner >= 59.9 && c[2] * inner >= 59.9,
+                "{inner}: {c:?}"
+            );
+        }
+        assert!(
+            tag_columns(690., true).1 * 690. >= 189.9,
+            "Lyrics gets its widest button at compact size"
+        );
+    }
 
     #[test]
     fn every_lyrics_state_keeps_the_rows_height_and_the_cells_place() {

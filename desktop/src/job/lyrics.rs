@@ -70,6 +70,30 @@ fn cloud_off(ui: &mut Ui, ink: Color32, under: Color32) {
     p.line_segment(slash, Stroke::new(1.2, ink));
 }
 
+/// The busy ring of Looking up lyrics…, thin and in the label's grey. In the pictures it stands still at one phase,
+/// so every system draws the same arc.
+fn spinner(ui: &mut Ui, ink: Color32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(12., 12.), Sense::hover());
+    let still = cfg!(feature = "pictures") && std::env::var_os("HRX_PICTURES").is_some();
+    let time = if still {
+        0.6
+    } else {
+        ui.ctx().request_repaint();
+        ui.input(|i| i.time)
+    };
+    let start = time * std::f64::consts::TAU;
+    let end = start + 240f64.to_radians() * time.sin().abs().max(0.25);
+    let r = rect.height() / 2. - 1.;
+    let points: Vec<egui::Pos2> = (0..=24)
+        .map(|i| {
+            let a = start + (end - start) * f64::from(i) / 24.;
+            rect.center() + r * vec2(a.cos() as f32, a.sin() as f32)
+        })
+        .collect();
+    ui.painter()
+        .add(egui::Shape::line(points, Stroke::new(1.5, ink)));
+}
+
 /// The Lyrics cell of a Tags row (rows 4, 5, 12): true when its button was clicked to open the chooser.
 /// On the selected row the grey is the secondary ink, which keeps 4.5:1 on the selection fill (row 4).
 pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
@@ -89,6 +113,9 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             rich = rich.color(ink);
         }
         let r = ui.add(egui::Label::new(rich).truncate());
+        if text == "Keeps its own lyrics" {
+            crate::theme::picture_field(ui, "lyrics-kept", &r);
+        }
         if let Some(hover) = hover {
             r.on_hover_text(hover);
         }
@@ -105,7 +132,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
         };
     match view.kind {
         LyricsKind::Looking => {
-            ui.add(egui::Spinner::new().size(12.).color(grey));
+            spinner(ui, grey);
             plain(ui, "Looking up lyrics…", None, Some(grey));
         }
         LyricsKind::Found => plain(ui, "Lyrics found", None, None),
@@ -257,14 +284,18 @@ fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
             ui.set_width(ui.available_width());
             ui.horizontal_top(|ui| {
                 let mut on = selected;
-                if selected {
-                    // The chosen card's radio is in the accent blue, as its outline.
-                    let blue = ui.visuals().hyperlink_color;
-                    let w = &mut ui.visuals_mut().widgets;
-                    for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
-                        state.fg_stroke.color = blue;
-                        state.bg_stroke = Stroke::new(1.5, blue);
-                    }
+                // Radios are rings, as in the mockup: the chosen one and its dot in the accent blue, as its
+                // outline, the others a grey ring.
+                let ring = if selected {
+                    ui.visuals().hyperlink_color
+                } else {
+                    weak(ui)
+                };
+                let w = &mut ui.visuals_mut().widgets;
+                for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+                    state.fg_stroke.color = ring;
+                    state.bg_fill = Color32::TRANSPARENT;
+                    state.bg_stroke = Stroke::new(1.5, ring);
                 }
                 ui.radio_value(&mut on, true, "");
                 ui.vertical(body);
@@ -320,8 +351,11 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                         let mut by = vec![s.artist.clone()];
                         by.extend(s.album.clone());
                         let (note, differs) = length_note(s.duration_s, t.length_ms);
+                        // On the chosen card the grey is the secondary ink, which keeps 4.5:1 on its fill.
                         let ink = if differs {
                             ui.visuals().warn_fg_color
+                        } else if picked {
+                            crate::theme::muted_on(ui.visuals(), ui.visuals().selection.bg_fill)
                         } else {
                             weak(ui)
                         };
@@ -372,7 +406,12 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             });
         ui.add_space(6.);
         if let Some(error) = &open.error {
-            ui.label(RichText::new(error).color(ui.visuals().error_fg_color));
+            ui.label(
+                RichText::new(format!(
+                    "This choice can't be used now ({error}). Choose another song, or No lyrics."
+                ))
+                .color(ui.visuals().error_fg_color),
+            );
         }
         let mut answer = Answer::Open;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
