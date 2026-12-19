@@ -344,3 +344,49 @@ fn the_studys_checklist_against_live_lrclib() {
     println!("second pass {} kept its words", second[0].display());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The same lookups without ffmpeg, for a device (`scripts/android/test-core.sh lookups_answer_live --ignored`).
+#[test]
+#[ignore = "asks the live LRCLIB"]
+fn lookups_answer_live() {
+    let dir = std::env::temp_dir().join(format!("hrx-lyrics-lookups-{}", std::process::id()));
+    let net = Arc::new(Net::new(
+        NetConfig::new("0.1.0", dir.join("cache")),
+        Arc::new(Wifi),
+    ));
+    let lrclib = Lrclib::new(net);
+    let ask = |artist: &str, title: &str, album: &str, duration_s: u32| {
+        lrclib
+            .look_up(&Query {
+                artist: artist.into(),
+                title: title.into(),
+                album: Some(album.into()).filter(|a: &String| !a.is_empty()),
+                duration_s,
+            })
+            .unwrap()
+    };
+    let studio = ask("The Beatles", "Here Comes the Sun", "Abbey Road", 186);
+    assert!(
+        matches!(&studio, Outcome::Found(s) if s.plain.starts_with("Here comes the sun")),
+        "{studio:?}"
+    );
+    let live = ask(
+        "George Harrison",
+        "Here Comes the Sun",
+        "Live in Japan",
+        211,
+    );
+    assert!(
+        matches!(&live, Outcome::Found(s) if (s.duration_s - 211.0).abs() <= 2.0),
+        "{live:?}"
+    );
+    let shifted = ask("The Beatles", "Here Comes the Sun", "", 225);
+    assert!(
+        matches!(&shifted, Outcome::Choose(songs) if !songs.is_empty()),
+        "{shifted:?}"
+    );
+    let instrumental = ask("The Beatles", "Flying", "Magical Mystery Tour", 136);
+    assert_eq!(instrumental, Outcome::Instrumental);
+    println!("live lookups: studio and live found, shifted to choose, instrumental");
+    let _ = std::fs::remove_dir_all(&dir);
+}
