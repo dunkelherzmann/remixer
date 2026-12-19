@@ -500,18 +500,24 @@ impl Editor {
         // list down to one row, or else ends above it. It is judged on each frame's own layout (the cover moves
         // above the fields when the details' scroll bar takes their width), so a frame drawn before the scroll bar
         // showed leaves no mark.
+        let mut squeeze = false;
         if open && self.fit.row > 0. {
             if let Some(c) = cap {
                 let one = total - (self.fit.row - gap) - spacing;
                 let mut whole = clear_of(c, &self.fit.controls, one).max(self.fit.heading);
-                self.fit.squeeze = whole > total - least - spacing + 0.5;
-                if self.fit.squeeze {
+                squeeze = whole > total - least - spacing + 0.5;
+                if squeeze {
                     // The list is down to one row: the details take the rest of its room, to the last line that
                     // cuts nothing, so no band is left empty above the footer.
                     whole = whole.max(clear_of(one, &self.fit.controls, one));
                 }
                 cap = Some(whole);
             }
+        }
+        // Folded, or with no cap, the list keeps its least rows again; `songs` drew this frame with the old value.
+        if squeeze != self.fit.squeeze {
+            self.fit.squeeze = squeeze;
+            ui.ctx().request_repaint();
         }
         // Measure again only when the cap moves, so an editor that can't reach three rows settles.
         if let Some(cap) = cap.filter(|&c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5)) {

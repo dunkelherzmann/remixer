@@ -1235,3 +1235,32 @@ fn details_opened_by_hand_after_folding_for_room_settle() {
     assert!(editor.fit.cap.is_some(), "opened, they are capped");
     assert!(!draw(&mut editor), "opened by hand, the editor settles");
 }
+
+#[test]
+fn folding_squeezed_details_gives_the_list_its_least_rows_back() {
+    // Opened by hand in a short window, the details keep Choose Picture… whole with room from the list, down to one
+    // row; folded, the list is the least `rows_in` gives again.
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let size = egui::vec2(728., 320.);
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    editor.album_open = Some(true);
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    for _ in 0..8 {
+        whole_and_shown(&ctx, size, &mut |ui: &mut Ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        });
+    }
+    assert!(editor.fit.squeeze, "728 × 320 takes a row from the list");
+    editor.album_open = Some(false);
+    for _ in 0..4 {
+        whole_and_shown(&ctx, size, &mut |ui: &mut Ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        });
+    }
+    assert!(
+        !editor.fit.squeeze,
+        "folded, the list is no longer squeezed"
+    );
+}
