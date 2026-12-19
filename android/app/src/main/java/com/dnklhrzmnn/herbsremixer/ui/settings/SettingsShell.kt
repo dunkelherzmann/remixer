@@ -183,6 +183,9 @@ fun SettingsShell(
             SwitchSetting(stringResource(R.string.settings_wifi), stringResource(R.string.settings_wifi_line), settings.wifiOnly) {
                 save(settings.copy(wifiOnly = it))
             }
+            SwitchSetting(stringResource(R.string.settings_lyrics), stringResource(R.string.settings_lyrics_line), settings.lyricsLookup) {
+                save(settings.copy(lyricsLookup = it))
+            }
             val mb = megabytes(cacheBytes)
             Setting(
                 stringResource(R.string.settings_cache),

@@ -67,6 +67,8 @@
 
     <string name="settings_wifi">Solo con Wi-Fi</string>
     <string name="settings_wifi_line">Las búsquedas esperan mientras uses datos móviles</string>
+    <string name="settings_lyrics">Buscar letras en LRCLIB</string>
+    <string name="settings_lyrics_line">Envía a lrclib.net el título, el artista, el álbum y la duración de cada pista, nunca el audio. Se conserva la letra que ya tenga un archivo. Desactivado hasta que lo actives.</string>
     <string name="settings_cache">Vaciar caché…</string>
     <string name="settings_cache_value">%1$d MB de ediciones y portadas</string>
     <string name="settings_cache_empty">La caché está vacía</string>

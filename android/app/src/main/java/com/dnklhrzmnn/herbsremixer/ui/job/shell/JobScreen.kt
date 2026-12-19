@@ -22,7 +22,9 @@ import com.dnklhrzmnn.herbsremixer.nav.Dest
 import com.dnklhrzmnn.herbsremixer.nav.Navigator
 import com.dnklhrzmnn.herbsremixer.ui.job.release.ReleaseStep
 import com.dnklhrzmnn.herbsremixer.ui.job.split.SplitStep
+import com.dnklhrzmnn.herbsremixer.ui.job.tags.LyricsCount
 import com.dnklhrzmnn.herbsremixer.ui.job.tags.TagsStep
+import com.dnklhrzmnn.herbsremixer.ui.job.tags.lyricsCount
 
 /** After a restart a saved edition can outlive its lookup results. Check again at the moment of navigation. */
 internal fun tagsBlocker(state: JobState, paused: Boolean, tracklist: Boolean, releases: CandidatesView): Int? {
@@ -53,7 +55,14 @@ internal fun frameOf(backend: BackendInterface, id: ULong): JobFrame? {
         canRedo = split?.canRedo ?: false,
         tracklistOnly = job.tracklistOnly,
         hasRelease = job.releaseId != null,
+        lyrics = lyricsOf(backend, id),
     )
+}
+
+/** The tracks whose lyrics are still unsettled, while Look up lyrics on LRCLIB is on; none before there are tags. */
+private fun lyricsOf(backend: BackendInterface, id: ULong): LyricsCount {
+    if (!runCatching { backend.settings().lyricsLookup }.getOrDefault(false)) return LyricsCount(0, 0)
+    return runCatching { lyricsCount(backend.tagPreview(id).tracks) }.getOrDefault(LyricsCount(0, 0))
 }
 
 /**

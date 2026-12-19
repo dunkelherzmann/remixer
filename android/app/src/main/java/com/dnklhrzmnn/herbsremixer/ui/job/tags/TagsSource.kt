@@ -26,6 +26,8 @@ interface TagsSource {
     fun coverSize(): CoverSize
     /** The cover art size (Settings' own: the backend keeps one for every job not yet written). */
     fun setCoverSize(size: CoverSize): TagPreview
+    /** The lyrics chooser's Use: LRCLIB's song [songId] for the track at [index], or No lyrics (null). */
+    fun chooseLyrics(index: Int, songId: ULong?): TagPreview = preview()
 }
 
 /** [TagsSource] on the app's backend. */
@@ -44,6 +46,10 @@ class BackendTags(private val backend: BackendInterface, private val job: ULong)
     override fun coverSize() = backend.settings().coverSize
     override fun setCoverSize(size: CoverSize): TagPreview {
         backend.setSettings(backend.settings().copy(coverSize = size))
+        return backend.tagPreview(job)
+    }
+    override fun chooseLyrics(index: Int, songId: ULong?): TagPreview {
+        backend.chooseLyrics(job, index.toUInt(), songId)
         return backend.tagPreview(job)
     }
 }

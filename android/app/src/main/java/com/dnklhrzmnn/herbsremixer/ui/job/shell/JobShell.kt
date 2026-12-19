@@ -93,6 +93,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.dnklhrzmnn.herbsremixer.R
 import com.dnklhrzmnn.herbsremixer.theme.Remixer
 import com.dnklhrzmnn.herbsremixer.ui.failureText
+import com.dnklhrzmnn.herbsremixer.ui.job.tags.LyricsCount
+import com.dnklhrzmnn.herbsremixer.ui.job.tags.lyricsLine
 
 /** A job's steps (§10): Split (the waveform), Release (the candidates) and Tags (the tag preview). */
 enum class JobStep { Split, Release, Tags }
@@ -100,6 +102,7 @@ enum class JobStep { Split, Release, Tags }
 /**
  * What the frame shows of a job: its title and the facts its state line is made of. [toCheck] counts the flagged
  * split points (a long file's line, and the amber dot on Split); [failed] is the cause and next step of a failed job.
+ * [lyrics] counts the tracks whose lyrics aren't settled yet, which the Tags step's line says instead (lookup on).
  */
 data class JobFrame(
     val title: String,
@@ -112,6 +115,7 @@ data class JobFrame(
     val canRedo: Boolean,
     val tracklistOnly: Boolean,
     val hasRelease: Boolean = false,
+    val lyrics: LyricsCount = LyricsCount(0, 0),
 ) {
     fun initialStep(cue: Boolean) =
         if (longFile && (cue || tracklistOnly)) JobStep.Split else JobStep.Release
@@ -223,10 +227,14 @@ fun JobShell(
     }
 }
 
-/** The line under the title, the same on every step: the split points to check, the tracks, or why it stopped. */
+/**
+ * The line under the title, the same on every step: the split points to check, the tracks, or why it stopped. On the
+ * Tags step, while any track's lyrics are unsettled, it counts them instead (design/lyrics/layout.md, Android row 10).
+ */
 @Composable
-private fun JobFrame.line(): String {
+private fun JobFrame.line(step: JobStep): String {
     failed?.let { return it }
+    if (step == JobStep.Tags && lyrics.any) return lyricsLine(lyrics)
     val base = when {
         !longFile -> subtitle
         toCheck > 0 -> pluralStringResource(R.plurals.job_to_check, toCheck, toCheck)
@@ -302,7 +310,7 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                frame.line(), fontSize = 14.sp, color = scheme.onSurfaceVariant,
+                frame.line(step), fontSize = 14.sp, color = scheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }

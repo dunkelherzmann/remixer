@@ -1,7 +1,10 @@
 package com.dnklhrzmnn.herbsremixer.ui.job.tags
 
+import com.dnklhrzmnn.herbsremixer.core.LyricsKind
+import com.dnklhrzmnn.herbsremixer.core.LyricsView
 import com.dnklhrzmnn.herbsremixer.core.TagChange
 import com.dnklhrzmnn.herbsremixer.core.TagPreview
+import com.dnklhrzmnn.herbsremixer.core.TagSet
 import com.dnklhrzmnn.herbsremixer.core.Track
 
 /** The fields a track's row shows first when it opens (design/layout.md, Tags step 4); the rest are counted. */
@@ -64,3 +67,26 @@ fun numbers(ns: List<Int>, and: String): String = when (ns.size) {
     1 -> "${ns[0]}"
     else -> ns.dropLast(1).joinToString(", ") + and + ns.last()
 }
+
+// ---- lyrics from LRCLIB (design/lyrics/layout.md, Android)
+
+/** The tracks still unsettled: those waiting for a lyrics choice, and those still looking up (a spinner, or LRCLIB
+ *  not reached: the core is still trying both). The job's top bar counts them on the Tags step (row 10). */
+data class LyricsCount(val waits: Int, val looking: Int) {
+    val any get() = waits + looking > 0
+}
+
+fun lyricsCount(tracks: List<TagSet>): LyricsCount {
+    val kinds = tracks.mapNotNull { it.lyrics?.kind }
+    return LyricsCount(
+        kinds.count { it == LyricsKind.CHOOSE },
+        kinds.count { it == LyricsKind.LOOKING || it == LyricsKind.UNREACHABLE },
+    )
+}
+
+/** The song the chooser opens on: the one chosen before, else LRCLIB's best (the first); null after No lyrics. */
+fun firstLyricsPick(view: LyricsView): ULong? =
+    if (view.kind == LyricsKind.NO_LYRICS) null else view.chosen ?: view.songs.firstOrNull()?.id
+
+/** A song's length against the track's in whole seconds: 0 the same, above 0 longer, below 0 shorter. */
+fun lengthDiff(songS: UInt, trackMs: ULong): Long = songS.toLong() - ((trackMs.toLong() + 500) / 1000)

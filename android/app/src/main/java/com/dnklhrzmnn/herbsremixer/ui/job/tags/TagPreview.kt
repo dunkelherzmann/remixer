@@ -120,7 +120,9 @@ private val LABEL = 84.dp
  * rows in amber with Match to Track…, and Split and Write Tags (a long file) or Write Tags (tracks) at the thumb.
  * With split points still flagged, it asks "Split anyway?" first; Check Split Point calls [onCheckSplitPoint].
  * [onWritten] runs after a write. [reads] counts the job's change events: each reads the preview again. Calls run on
- * [work]. [openRow], [moreOpen], [matchFor], [askOpen] and [tipOpen] open the screen in that state for a picture.
+ * [work]. With Look up lyrics on, each row has a lyrics line or pill, which opens the lyrics chooser
+ * (design/lyrics/layout.md). [openRow], [moreOpen], [matchFor], [askOpen], [tipOpen] and [lyricsFor] (the chooser
+ * open for that row) open the screen in that state for a picture.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,6 +138,7 @@ fun TagPreview(
     matchFor: Int? = null,
     askOpen: Boolean = false,
     tipOpen: Boolean = false,
+    lyricsFor: Int? = null,
 ) {
     var view by remember { mutableStateOf(runCatching { source.preview() }) }
     val res = LocalContext.current.resources
@@ -155,6 +158,7 @@ fun TagPreview(
     var open by remember { mutableStateOf(openRow) }
     var more by remember { mutableStateOf(if (moreOpen) openRow else null) }
     var matching by remember { mutableStateOf(matchFor) }
+    var choosing by remember { mutableStateOf(lyricsFor) }
     // The flagged split points the question names, or null while it isn't asked.
     var asking by remember {
         mutableStateOf(if (askOpen) runCatching { source.flagged() }.getOrDefault(emptyList()) to p.splitPointsToCheck.toInt() else null)
@@ -223,6 +227,7 @@ fun TagPreview(
                 onOpen = { i -> open = if (open == i) null else i; if (open != i) more = null },
                 onMore = { more = it },
                 onMatch = { matching = it },
+                onLyrics = { choosing = it },
                 onCover = { size -> act { source.setCoverSize(size) } },
                 coverSize = remember(p.coverPx) { runCatching { source.coverSize() }.getOrNull() },
             )
@@ -243,6 +248,16 @@ fun TagPreview(
             p, release, i, row,
             onCancel = { matching = null },
             onMatch = { number -> matching = null; act { source.matchTo(i, number) } },
+        )
+    }
+    choosing?.let { i ->
+        val row = p.tracks.getOrNull(i)
+        val lyrics = row?.lyrics
+        if (row == null || lyrics == null) choosing = null
+        else LyricsSheet(
+            row, lyrics,
+            onCancel = { choosing = null },
+            onUse = { song -> choosing = null; act { source.chooseLyrics(i, song) } },
         )
     }
     asking?.let { (named, count) ->
@@ -270,8 +285,8 @@ internal fun says(e: Throwable, res: android.content.res.Resources): String = wh
 @Composable
 private fun Rows(
     p: TagPreview, releaseCount: Int, covers: Covers, work: CoroutineContext, open: Int?, more: Int?,
-    onOpen: (Int) -> Unit, onMore: (Int) -> Unit, onMatch: (Int) -> Unit, onCover: (CoverSize) -> Unit,
-    coverSize: CoverSize?,
+    onOpen: (Int) -> Unit, onMore: (Int) -> Unit, onMatch: (Int) -> Unit, onLyrics: (Int) -> Unit,
+    onCover: (CoverSize) -> Unit, coverSize: CoverSize?,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item { Header(p, releaseCount, covers, work, coverSize, onCover) }
@@ -282,6 +297,7 @@ private fun Rows(
                 t.unmatched -> UnmatchedRow(t) { onMatch(i) }
                 else -> TrackRow(
                     t, open == i, more == i, onTap = { onOpen(i) }, onMore = { onMore(i) }, onMatch = { onMatch(i) },
+                    onLyrics = { onLyrics(i) },
                     // No line between rows when either is a card.
                     line = open != i && open != i + 1 && next != null && !next.unmatched,
                 )
@@ -410,8 +426,13 @@ private fun Number(n: String) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TrackRow(t: TagSet, open: Boolean, more: Boolean, onTap: () -> Unit, onMore: () -> Unit, onMatch: () -> Unit, line: Boolean) {
+private fun TrackRow(
+    t: TagSet, open: Boolean, more: Boolean, onTap: () -> Unit, onMore: () -> Unit, onMatch: () -> Unit,
+    onLyrics: () -> Unit, line: Boolean,
+) {
     val scheme = MaterialTheme.colorScheme
+    val lyrics = t.lyrics
+    val pill = lyrics?.isPill() == true
     var menu by remember { mutableStateOf(false) }
     val len = length(t.lengthMs.toLong())
     val tip = stringResource(R.string.tags_row_tip)
@@ -424,7 +445,7 @@ private fun TrackRow(t: TagSet, open: Boolean, more: Boolean, onTap: () -> Unit,
                 Modifier.fillMaxWidth()
                     .combinedClickable(onClickLabel = tip, onLongClick = { menu = true }, onClick = onTap)
                     .semantics { stateDescription = if (open) "▲" else "▼" }
-                    .padding(start = if (open) 12.dp else 24.dp, end = if (open) 12.dp else 24.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = if (open) 12.dp else 24.dp, end = if (open) 12.dp else 24.dp, top = 10.dp, bottom = if (pill) 2.dp else 10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 Number(t.number)
@@ -432,6 +453,7 @@ private fun TrackRow(t: TagSet, open: Boolean, more: Boolean, onTap: () -> Unit,
                 Column(Modifier.weight(1f)) {
                     Text(t.title, fontSize = 17.sp, color = scheme.onSurface)
                     Text(t.fileName, fontSize = 14.sp, color = scheme.onSurfaceVariant)
+                    if (lyrics != null && !pill) LyricsWords(lyrics)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(len, fontSize = 15.sp, color = scheme.onSurfaceVariant)
@@ -439,6 +461,11 @@ private fun TrackRow(t: TagSet, open: Boolean, more: Boolean, onTap: () -> Unit,
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.tags_match)) }, onClick = { menu = false; onMatch() })
             }
+        }
+        if (lyrics != null && pill) {
+            // Under the title, less the pill's own inset, so its icon lines up with the words of the other rows.
+            LyricsPill(lyrics, start = if (open) 54.dp else 66.dp, onChoose = onLyrics)
+            Spacer(Modifier.height(4.dp))
         }
         if (open) Changes(t.changes, more, onMore)
         if (line) HorizontalDivider(Modifier.padding(start = 72.dp, end = 24.dp), color = scheme.outlineVariant)
@@ -710,7 +737,7 @@ private fun TopDialog(onDismiss: () -> Unit, content: @Composable androidx.compo
 
 /** Small amber text: the theme's warning colour, darkened in light mode for 4.5:1 (as R24's and R25's). */
 @Composable
-private fun warnText(): Color {
+internal fun warnText(): Color {
     val warn = Remixer.colors.warn
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     return if (light) Color(red = warn.red * 0.78f, green = warn.green * 0.78f, blue = warn.blue * 0.78f) else warn
@@ -719,7 +746,7 @@ private fun warnText(): Color {
 /** A control with its long-press tooltip: its name in bold, then what it does (design/layout.md, Tooltips). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Tip(name: String, does: String, open: Boolean = false, content: @Composable () -> Unit) {
+internal fun Tip(name: String, does: String, open: Boolean = false, content: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
         tooltip = {

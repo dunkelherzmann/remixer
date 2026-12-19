@@ -79,4 +79,36 @@
     <string name="tags_field_country">Release country</string>
     <string name="tags_resume_lookup">Choose Resume This Job in the menu before reviewing tags.</string>
     <string name="tags_wait_lookup">Wait for the music lookup to finish before reviewing tags.</string>
+    <!-- Lyrics from LRCLIB (design/lyrics/layout.md, Android rows 2-11) -->
+    <string name="tags_lyrics_looking">Looking up lyrics…</string>
+    <string name="tags_lyrics_found">Lyrics found</string>
+    <string name="tags_lyrics_kept">Keeps its own lyrics</string>
+    <string name="tags_lyrics_not_found">No lyrics on LRCLIB</string>
+    <string name="tags_lyrics_instrumental">Instrumental</string>
+    <string name="tags_lyrics_unreachable">LRCLIB not reached, tries again</string>
+    <plurals name="tags_lyrics_choose">
+        <item quantity="one">Choose lyrics (%d song)</item>
+        <item quantity="other">Choose lyrics (%d songs)</item>
+    </plurals>
+    <string name="tags_lyrics_choose_tip">LRCLIB has more than one song that may fit. Choose one, or No lyrics.</string>
+    <string name="tags_lyrics_chosen">Lyrics chosen</string>
+    <string name="tags_lyrics_chosen_tip">Change the lyrics chosen for this track.</string>
+    <string name="tags_lyrics_none_chosen">No lyrics (your choice)</string>
+    <string name="tags_lyrics_none_chosen_tip">You chose no lyrics for this track. Tap to change.</string>
+    <string name="tags_lyrics_title">Choose lyrics</string>
+    <string name="tags_lyrics_track">%1$s · your track %2$s</string>
+    <string name="tags_lyrics_same">Same length as your track</string>
+    <string name="tags_lyrics_longer">%d s longer than your track</string>
+    <string name="tags_lyrics_shorter">%d s shorter than your track</string>
+    <string name="tags_lyrics_no">No lyrics</string>
+    <string name="tags_lyrics_no_sub">Write this track without lyrics.</string>
+    <string name="tags_lyrics_use">Use</string>
+    <string name="tags_lyrics_use_tip">Write these lyrics with the other tags.</string>
+    <string name="tags_lyrics_cancel_tip">Leave this track as it was.</string>
+    <plurals name="tags_lyrics_waits">
+        <item quantity="one">%d waits for lyrics</item>
+        <item quantity="other">%d wait for lyrics</item>
+    </plurals>
+    <string name="tags_lyrics_still_looking">%d still looking up</string>
+    <string name="tags_lyrics_both">%1$s · %2$s</string>
 </resources>

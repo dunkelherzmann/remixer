@@ -84,4 +84,38 @@
     <string name="tags_field_country">País del lanzamiento</string>
     <string name="tags_resume_lookup">Elige Reanudar este trabajo en el menú antes de revisar las etiquetas.</string>
     <string name="tags_wait_lookup">Espera a que termine la búsqueda antes de revisar las etiquetas.</string>
+    <!-- Letras de LRCLIB (design/lyrics/layout.md, Android filas 2-11) -->
+    <string name="tags_lyrics_looking">Buscando la letra…</string>
+    <string name="tags_lyrics_found">Letra encontrada</string>
+    <string name="tags_lyrics_kept">Conserva su propia letra</string>
+    <string name="tags_lyrics_not_found">Sin letra en LRCLIB</string>
+    <string name="tags_lyrics_instrumental">Instrumental</string>
+    <string name="tags_lyrics_unreachable">LRCLIB no responde, se reintentará</string>
+    <plurals name="tags_lyrics_choose">
+        <item quantity="one">Elegir letra (%d canción)</item>
+        <item quantity="many">Elegir letra (%d canciones)</item>
+        <item quantity="other">Elegir letra (%d canciones)</item>
+    </plurals>
+    <string name="tags_lyrics_choose_tip">LRCLIB tiene más de una canción que puede encajar. Elige una, o Sin letra.</string>
+    <string name="tags_lyrics_chosen">Letra elegida</string>
+    <string name="tags_lyrics_chosen_tip">Cambia la letra elegida para esta pista.</string>
+    <string name="tags_lyrics_none_chosen">Sin letra (tu elección)</string>
+    <string name="tags_lyrics_none_chosen_tip">Elegiste dejar esta pista sin letra. Toca para cambiarlo.</string>
+    <string name="tags_lyrics_title">Elegir letra</string>
+    <string name="tags_lyrics_track">%1$s · tu pista dura %2$s</string>
+    <string name="tags_lyrics_same">Misma duración que tu pista</string>
+    <string name="tags_lyrics_longer">%d s más larga que tu pista</string>
+    <string name="tags_lyrics_shorter">%d s más corta que tu pista</string>
+    <string name="tags_lyrics_no">Sin letra</string>
+    <string name="tags_lyrics_no_sub">Escribir esta pista sin letra.</string>
+    <string name="tags_lyrics_use">Usar</string>
+    <string name="tags_lyrics_use_tip">Escribe esta letra con las demás etiquetas.</string>
+    <string name="tags_lyrics_cancel_tip">Deja esta pista como estaba.</string>
+    <plurals name="tags_lyrics_waits">
+        <item quantity="one">%d espera tu elección de letra</item>
+        <item quantity="many">%d esperan tu elección de letra</item>
+        <item quantity="other">%d esperan tu elección de letra</item>
+    </plurals>
+    <string name="tags_lyrics_still_looking">%d aún buscando</string>
+    <string name="tags_lyrics_both">%1$s · %2$s</string>
 </resources>
