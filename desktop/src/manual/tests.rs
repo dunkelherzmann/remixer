@@ -524,12 +524,12 @@ fn no_control_in_the_details_is_cut_at_any_height_or_text_size() {
                         settled(whole_and_shown(&ctx, size, &mut draw)) == settled(texts),
                         "the layout still moves at {at}"
                     );
-                    // A few points short (Windows' taller lines): the space above the divider gives them and the
-                    // list keeps its least rows (two at the shipped text size).
+                    // The list keeps its least rows (two at the shipped text size) whatever the cap; a few points
+                    // short (Windows' taller lines), the space above the divider gives them.
+                    let least = (72. / editor.fit.row).floor().max(1.) as usize;
+                    assert!(rows >= least, "the list shows {rows} rows at {at}");
                     if editor.fit.tuck > 0. {
                         tucked += 1;
-                        let least = (72. / editor.fit.row).floor().max(1.) as usize;
-                        assert!(rows >= least, "a tuck at {at} leaves {rows} rows");
                     }
                 }
             }
@@ -1250,9 +1250,10 @@ fn details_opened_by_hand_after_folding_for_room_settle() {
 }
 
 #[test]
-fn folding_squeezed_details_gives_the_list_its_least_rows_back() {
-    // Opened by hand in a short window, the details keep Choose Picture… whole with room from the list, down to one
-    // row; folded, the list is the least `rows_in` gives again.
+fn opened_by_hand_in_a_short_window_the_list_keeps_two_rows() {
+    // 728 × 320, the details opened by hand: keeping Choose Picture… whole would take more than the few points the
+    // space above the divider gives, so the cap ends above it and the details scroll; the list keeps the spec's two
+    // rows, never one.
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
     let size = egui::vec2(728., 320.);
@@ -1260,20 +1261,17 @@ fn folding_squeezed_details_gives_the_list_its_least_rows_back() {
     editor.album_open = Some(true);
     let ctx = egui::Context::default();
     crate::theme::configure(&ctx);
+    let mut texts = vec![];
     for _ in 0..8 {
-        whole_and_shown(&ctx, size, &mut |ui: &mut Ui| {
+        texts = whole_and_shown(&ctx, size, &mut |ui: &mut Ui| {
             editor.show(ui, backend.as_ref()).unwrap();
         });
     }
-    assert!(editor.fit.squeeze, "728 × 320 takes a row from the list");
-    editor.album_open = Some(false);
-    for _ in 0..4 {
-        whole_and_shown(&ctx, size, &mut |ui: &mut Ui| {
-            editor.show(ui, backend.as_ref()).unwrap();
-        });
-    }
-    assert!(
-        !editor.fit.squeeze,
-        "folded, the list is no longer squeezed"
-    );
+    let rows = texts
+        .iter()
+        .filter(|t| t.0.ends_with(".mp3") && t.2.height() > 0.5)
+        .count();
+    assert_eq!(rows, 2, "the list shows {rows} rows");
+    assert!(editor.fit.cap.is_some(), "the details stay open, capped");
 }
+

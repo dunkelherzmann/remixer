@@ -75,8 +75,6 @@ struct Fit {
     /// Where each control beside or under the cover starts and ends (a row of album fields, a cover button), from
     /// the top of the details: a cap never ends inside one.
     controls: Vec<(f32, f32)>,
-    /// The cap keeps a control whole with room the song list's least rows would take: the list shows one row.
-    squeeze: bool,
     /// Points the cap keeps a control whole with, taken from the space above the Songs divider (a few points, as
     /// Windows' taller lines need), so the list keeps its rows.
     tuck: f32,
@@ -499,32 +497,31 @@ impl Editor {
             }
         }
         self.fit.target = cap;
-        // A control is never cut: a cap that would end inside one reaches its bottom, with room taken from the song
-        // list down to one row, or else ends above it. It is judged on each frame's own layout (the cover moves
+        // A control is never cut and the song list keeps its least rows (two, as the spec has it): a cap that would
+        // end inside a control reaches its bottom where the space above the divider can give the few points that
+        // takes (Windows' taller lines), or else ends above it and the details scroll. Where even the heading can't
+        // leave the list its rows, the first view folds. It is judged on each frame's own layout (the cover moves
         // above the fields when the details' scroll bar takes their width), so a frame drawn before the scroll bar
         // showed leaves no mark.
-        let (mut squeeze, mut tuck) = (false, 0.);
+        let mut tuck = 0.;
         if open && self.fit.row > 0. {
             if let Some(c) = cap {
-                let one = total - (self.fit.row - gap) - spacing;
-                let mut whole = clear_of(c, &self.fit.controls, one).max(self.fit.heading);
-                // Past the least rows' room by no more than the space above the divider: the space gives it.
-                let over = whole - (total - least - spacing);
-                if over > 0.5 && over <= 2. + spacing + 0.5 {
+                let most = total - least - spacing;
+                let give = 2. + spacing + 0.5;
+                let whole = clear_of(c, &self.fit.controls, most + give).max(self.fit.heading);
+                let over = whole - most;
+                if over > 0.5 && over <= give {
                     tuck = over;
-                }
-                squeeze = over > 2. + spacing + 0.5;
-                if squeeze {
-                    // The list is down to one row: the details take the rest of its room, to the last line that
-                    // cuts nothing, so no band is left empty above the footer.
-                    whole = whole.max(clear_of(one, &self.fit.controls, one));
+                } else if over > give && self.album_open.is_none() && !self.fit.too_short {
+                    self.fit.too_short = true;
+                    ui.ctx().request_repaint();
                 }
                 cap = Some(whole);
             }
         }
-        // Folded, or with no cap, the list keeps its least rows again; `songs` drew this frame with the old value.
-        if squeeze != self.fit.squeeze || (tuck - self.fit.tuck).abs() > 0.01 {
-            self.fit.squeeze = squeeze;
+        // Folded, or with no cap, the space above the divider is whole again; `songs` drew this frame with the old
+        // value.
+        if (tuck - self.fit.tuck).abs() > 0.01 {
             self.fit.tuck = tuck;
             ui.ctx().request_repaint();
         }
@@ -1222,12 +1219,7 @@ impl Editor {
         let pitch = self.fit.row.max(1.);
         let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
-        // Squeezed by a cap that keeps a control whole, the list may show a single row.
-        let list = if self.fit.squeeze {
-            ((room / pitch).floor() * pitch).max(pitch) - gap
-        } else {
-            rows_in(room, pitch, gap)
-        };
+        let list = rows_in(room, pitch, gap);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])

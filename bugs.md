@@ -662,3 +662,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Mac
   - [ ] Linux
   - [ ] Windows
+- [ ] 2026-12-19 (Desktop): **Edit Tags… asks for a repaint on every frame.** *Found in testing* (CP1): in a headless run every Edit Tags frame requests another, so the editor never idles (same on main before CP1). It should repaint only when its layout or state changes.
+  - [ ] Mac
+  - [ ] Linux
+  - [ ] Windows
