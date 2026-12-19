@@ -77,6 +77,9 @@ struct Fit {
     controls: Vec<(f32, f32)>,
     /// The cap keeps a control whole with room the song list's least rows would take: the list shows one row.
     squeeze: bool,
+    /// Points the cap keeps a control whole with, taken from the space above the Songs divider (a few points, as
+    /// Windows' taller lines need), so the list keeps its rows.
+    tuck: f32,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
     /// The footer's height when the rest was measured: a message line that comes or goes measures again.
@@ -450,11 +453,11 @@ impl Editor {
         output.inner?;
         // The height the details took (the scroll area's own rect is its whole room).
         let shown = ui.cursor().top() - form_top - ui.spacing().item_spacing.y;
-        ui.add_space(2.);
+        ui.add_space(2. - self.fit.tuck);
         ui.separator();
         let list = self.songs(ui, footer);
-        // The details and the songs' room share `total`, whatever the cap.
-        let total = shown + list;
+        // The details and the songs' room share `total`, whatever the cap (the tucked points are the gap's).
+        let total = shown + list - self.fit.tuck;
         // `list` is the songs' room: three rows need three pitches of it (the spacing after the last stays under them).
         let gap = ui.spacing().item_spacing.y;
         let spacing = ui.spacing().item_spacing.y;
@@ -500,12 +503,17 @@ impl Editor {
         // list down to one row, or else ends above it. It is judged on each frame's own layout (the cover moves
         // above the fields when the details' scroll bar takes their width), so a frame drawn before the scroll bar
         // showed leaves no mark.
-        let mut squeeze = false;
+        let (mut squeeze, mut tuck) = (false, 0.);
         if open && self.fit.row > 0. {
             if let Some(c) = cap {
                 let one = total - (self.fit.row - gap) - spacing;
                 let mut whole = clear_of(c, &self.fit.controls, one).max(self.fit.heading);
-                squeeze = whole > total - least - spacing + 0.5;
+                // Past the least rows' room by no more than the space above the divider: the space gives it.
+                let over = whole - (total - least - spacing);
+                if over > 0.5 && over <= 2. + spacing + 0.5 {
+                    tuck = over;
+                }
+                squeeze = over > 2. + spacing + 0.5;
                 if squeeze {
                     // The list is down to one row: the details take the rest of its room, to the last line that
                     // cuts nothing, so no band is left empty above the footer.
@@ -515,8 +523,9 @@ impl Editor {
             }
         }
         // Folded, or with no cap, the list keeps its least rows again; `songs` drew this frame with the old value.
-        if squeeze != self.fit.squeeze {
+        if squeeze != self.fit.squeeze || (tuck - self.fit.tuck).abs() > 0.01 {
             self.fit.squeeze = squeeze;
+            self.fit.tuck = tuck;
             ui.ctx().request_repaint();
         }
         // Measure again only when the cap moves, so an editor that can't reach three rows settles.

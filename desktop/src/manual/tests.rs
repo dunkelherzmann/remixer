@@ -461,7 +461,8 @@ fn no_control_in_the_details_is_cut_at_any_height_or_text_size() {
     // and field box above the song list shows whole or not at all, the list ends on a whole row and Apply shows.
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
-    for scale in [1.0f32, 1.1, 1.2, 1.3] {
+    let mut tucked = 0;
+    for scale in [1.0f32, 1.05, 1.1, 1.2, 1.3] {
         for width in [728f32, 820.] {
             for opened in [Some(true), None] {
                 // One context per text size: its fonts take most of the time.
@@ -515,14 +516,26 @@ fn no_control_in_the_details_is_cut_at_any_height_or_text_size() {
                             .filter(|t| t.0 != "▭" || t.1.width() > 12.)
                             .collect::<Vec<_>>()
                     };
+                    let rows = texts
+                        .iter()
+                        .filter(|t| t.0.ends_with(".mp3") && t.2.height() > 0.5)
+                        .count();
                     assert!(
                         settled(whole_and_shown(&ctx, size, &mut draw)) == settled(texts),
                         "the layout still moves at {at}"
                     );
+                    // A few points short (Windows' taller lines): the space above the divider gives them and the
+                    // list keeps its least rows (two at the shipped text size).
+                    if editor.fit.tuck > 0. {
+                        tucked += 1;
+                        let least = (72. / editor.fit.row).floor().max(1.) as usize;
+                        assert!(rows >= least, "a tuck at {at} leaves {rows} rows");
+                    }
                 }
             }
         }
     }
+    assert!(tucked > 0, "no size took its few points from the gap");
 }
 
 #[test]
