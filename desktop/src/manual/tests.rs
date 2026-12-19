@@ -245,20 +245,20 @@ fn rows_lengths_and_apply_end_at_the_headers_right_edge() {
 fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
-    let rows_under = |height: f32, opened: Option<bool>| {
+    let rows_under = |width: f32, height: f32, opened: Option<bool>| {
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = opened;
         let ctx = egui::Context::default();
         crate::theme::configure(&ctx);
         for _ in 0..4 {
             frame(&ctx, vec![], &mut |ui| {
-                ui.allocate_ui(egui::vec2(1000., height), |ui| {
+                ui.allocate_ui(egui::vec2(width, height), |ui| {
                     editor.show(ui, backend.as_ref()).unwrap();
                 });
             });
         }
         let output = frame(&ctx, vec![], &mut |ui| {
-            ui.allocate_ui(egui::vec2(1000., height), |ui| {
+            ui.allocate_ui(egui::vec2(width, height), |ui| {
                 editor.show(ui, backend.as_ref()).unwrap();
             });
         });
@@ -272,20 +272,21 @@ fn the_details_fold_or_shrink_where_three_whole_rows_would_not_fit() {
         let row = editor.fit.row;
         (open, editor.fit.cap, row)
     };
-    let (open, cap, row) = rows_under(640., None);
+    let (open, cap, row) = rows_under(1000., 640., None);
     assert!(
         open && cap.is_none() && row > 20.,
         "room for the form and three rows"
     );
-    // The first view and opening by hand take the same test: whole rows of fields above three song rows.
+    // The first view and opening by hand take the same test: whole rows of fields above three song rows. (At 1000
+    // wide the cover's buttons sit beside the first row's end, so the first view there opens whole or folded.)
     for opened in [None, Some(true)] {
-        let (open, cap, _) = rows_under(400., opened);
+        let (open, cap, _) = rows_under(728., 480., opened);
         assert!(
             open && cap.is_some(),
             "{opened:?}: they scroll in less height"
         );
     }
-    let (open, _, _) = rows_under(300., None);
+    let (open, _, _) = rows_under(1000., 300., None);
     assert!(
         !open,
         "too short for one row of fields: the details open folded"
@@ -374,8 +375,8 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
                     fit.cover > 0.
                         && fit.heading > 20.
                         && cap + 0.5 >= fit.heading
-                        && cap < fit.stops[0],
-                    "{width}x{height}: cap {cap}, cover ends at {}, rows {:?}",
+                        && cut(cap, &fit.controls).is_none(),
+                    "{width}x{height}: cap {cap} cuts a control, cover ends at {}, rows {:?}",
                     fit.cover,
                     fit.stops
                 );
@@ -449,6 +450,78 @@ fn the_song_list_ends_on_a_whole_row_with_the_details_opened_by_hand() {
             );
         }
         whole(&texts, "Apply", size);
+    }
+}
+
+#[test]
+fn no_control_in_the_details_is_cut_at_any_height_or_text_size() {
+    // A cap at a whole row of fields, or one opened by hand down to the cover, can end inside a cover button or a
+    // row of fields (Windows' taller lines put Choose Picture… 1.5 points past the cover square at 760 × 520; at
+    // 728 × 360 the cap measured before the scroll bar showed cut it in half). Wherever the cap ends, each button
+    // and field box above the song list shows whole or not at all, the list ends on a whole row and Apply shows.
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for scale in [1.0f32, 1.1, 1.2, 1.3] {
+        for width in [728f32, 820.] {
+            for opened in [Some(true), None] {
+                // One context per text size: its fonts take most of the time.
+                let ctx = egui::Context::default();
+                crate::theme::configure(&ctx);
+                ctx.all_styles_mut(|s| {
+                    for font in s.text_styles.values_mut() {
+                        font.size *= scale;
+                    }
+                });
+                for height in (28..=50).map(|h| h as f32 * 10.) {
+                    let size = egui::vec2(width, height);
+                    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+                    editor.album_open = opened;
+                    let mut draw = |ui: &mut Ui| {
+                        editor.show(ui, backend.as_ref()).unwrap();
+                    };
+                    for _ in 0..6 {
+                        whole_and_shown(&ctx, size, &mut draw);
+                    }
+                    let texts = whole_and_shown(&ctx, size, &mut draw);
+                    let header = texts
+                        .iter()
+                        .find(|t| t.0 == "No.")
+                        .expect("the song list's header is drawn")
+                        .1
+                        .top();
+                    let at = format!("{size:?} ×{scale} {opened:?}");
+                    for (t, all, shown) in &texts {
+                        // Buttons and boxes, not the cover square (ruling A lets it scroll in part) or the
+                        // details' own background.
+                        let control = t == "▭" && all.height() > 12. && all.height() < 60.;
+                        if control && all.bottom() < header - 0.5 && shown.height() > 0.5 {
+                            assert!(
+                                (all.height() - shown.height()).abs() < 0.5,
+                                "a control is cut at {at}: {all:?} shows {shown:?}"
+                            );
+                        }
+                    }
+                    for (t, all, shown) in texts.iter().filter(|t| t.1.top() >= header - 0.5) {
+                        assert!(
+                            shown.height() < 0.5 || (all.height() - shown.height()).abs() < 0.5,
+                            "“{t}” shows only in part at {at}: {all:?} shows {shown:?}"
+                        );
+                    }
+                    whole(&texts, "Apply", size);
+                    // Settled: one more frame draws the same (scroll bars aside, which fade).
+                    let settled = |texts: Vec<(String, egui::Rect, egui::Rect)>| {
+                        texts
+                            .into_iter()
+                            .filter(|t| t.0 != "▭" || t.1.width() > 12.)
+                            .collect::<Vec<_>>()
+                    };
+                    assert!(
+                        settled(whole_and_shown(&ctx, size, &mut draw)) == settled(texts),
+                        "the layout still moves at {at}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -859,7 +932,7 @@ fn whole_and_shown(
     draw: &mut impl FnMut(&mut Ui),
 ) -> Vec<(String, egui::Rect, egui::Rect)> {
     texts_at(ctx, size, draw);
-    let output = egui::Context::run_ui(
+    let mut output = egui::Context::run_ui(
         ctx,
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
@@ -867,6 +940,8 @@ fn whole_and_shown(
         },
         |ui| draw(ui),
     );
+    // Larger text grows the font atlas: a delta left unapplied panics when the output drops.
+    output.textures_delta.clear();
     output
         .shapes
         .iter()

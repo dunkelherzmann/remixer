@@ -62,6 +62,8 @@ struct Fit {
     room: f32,
     too_short: bool,
     cap: Option<f32>,
+    /// Where the cap is meant to end, before `clear_of` keeps the controls whole in the frame's own layout.
+    target: Option<f32>,
     row: f32,
     /// Where each row of album fields ends, from the top of the details: the cap stops there, never mid-row.
     stops: Vec<f32>,
@@ -70,6 +72,11 @@ struct Fit {
     cover: f32,
     /// The Album details heading's height: a cap never hides it, so they can always be folded.
     heading: f32,
+    /// Where each control beside or under the cover starts and ends (a row of album fields, a cover button), from
+    /// the top of the details: a cap never ends inside one.
+    controls: Vec<(f32, f32)>,
+    /// The cap keeps a control whole with room the song list's least rows would take: the list shows one row.
+    squeeze: bool,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
     /// The footer's height when the rest was measured: a message line that comes or goes measures again.
@@ -437,6 +444,8 @@ impl Editor {
             .id_salt(("edit-tags", self.job))
             .auto_shrink([false, true])
             .max_height(self.fit.cap.unwrap_or(f32::INFINITY))
+            // egui's own floor is 64 points, which would show a cap above a row of fields part of the row.
+            .min_scrolled_height(self.fit.cap.unwrap_or(64.))
             .show(ui, |ui| self.album(ui, b, open));
         output.inner?;
         // The height the details took (the scroll area's own rect is its whole room).
@@ -444,20 +453,27 @@ impl Editor {
         ui.add_space(2.);
         ui.separator();
         let list = self.songs(ui, footer);
+        // The details and the songs' room share `total`, whatever the cap.
+        let total = shown + list;
         // `list` is the songs' room: three rows need three pitches of it (the spacing after the last stays under them).
         let gap = ui.spacing().item_spacing.y;
+        let spacing = ui.spacing().item_spacing.y;
         let three = 3. * self.fit.row;
+        let least = least_rows(self.fit.row, gap);
+        let mut cap = self.fit.target;
         if open && self.fit.row > 0. && list + 0.5 < three {
             // One test for the first view and for opening by hand: the details show down to the last whole row of
-            // fields that leaves three song rows. Where not even one row fits, the first view folds them; a click
-            // wins over the three rows: they show down to the cover's end at least and scroll, the songs under them.
-            let room = shown - (three - list);
-            let cap = match self
+            // fields that leaves three song rows and cuts no cover button. Where not even one row fits, the first
+            // view folds them; a click wins over the three rows: they show down to the cover's end at least and
+            // scroll, the songs under them.
+            let room = total - three;
+            let controls = &self.fit.controls;
+            let next = match self
                 .fit
                 .stops
                 .iter()
                 .rev()
-                .find(|&&stop| stop <= room + 0.5)
+                .find(|&&stop| stop <= room + 0.5 && cut(stop, controls).is_none())
             {
                 Some(&stop) => Some(stop),
                 None if self.album_open.is_none() => {
@@ -469,24 +485,38 @@ impl Editor {
                 }
                 // The list's own spacing under it is not in `room`: leave it, or the footer slips past the bottom.
                 // The list keeps its least rows (two, as `songs` draws them) and the footer stays in view first.
-                None => {
-                    let spacing = ui.spacing().item_spacing.y;
-                    let least = least_rows(self.fit.row, gap);
-                    let most = shown + list - least - spacing;
-                    Some(
-                        (room - spacing)
-                            .max(self.fit.cover)
-                            .min(most)
-                            .max(self.fit.heading),
-                    )
-                }
+                None => Some(
+                    (room - spacing)
+                        .max(self.fit.cover)
+                        .min(total - least - spacing),
+                ),
             };
-            // Measure again only when the cap moves, so an editor that can't reach three rows settles.
-            if let Some(cap) = cap.filter(|&c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5))
-            {
-                self.fit.cap = Some(cap);
-                ui.ctx().request_repaint();
+            if next.is_some() {
+                cap = next;
             }
+        }
+        self.fit.target = cap;
+        // A control is never cut: a cap that would end inside one reaches its bottom, with room taken from the song
+        // list down to one row, or else ends above it. It is judged on each frame's own layout (the cover moves
+        // above the fields when the details' scroll bar takes their width), so a frame drawn before the scroll bar
+        // showed leaves no mark.
+        if open && self.fit.row > 0. {
+            if let Some(c) = cap {
+                let one = total - (self.fit.row - gap) - spacing;
+                let mut whole = clear_of(c, &self.fit.controls, one).max(self.fit.heading);
+                self.fit.squeeze = whole > total - least - spacing + 0.5;
+                if self.fit.squeeze {
+                    // The list is down to one row: the details take the rest of its room, to the last line that
+                    // cuts nothing, so no band is left empty above the footer.
+                    whole = whole.max(clear_of(one, &self.fit.controls, one));
+                }
+                cap = Some(whole);
+            }
+        }
+        // Measure again only when the cap moves, so an editor that can't reach three rows settles.
+        if let Some(cap) = cap.filter(|&c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5)) {
+            self.fit.cap = Some(cap);
+            ui.ctx().request_repaint();
         }
         if self.draft != self.saved {
             match b.set_manual(self.job, self.draft.clone()) {
@@ -598,6 +628,7 @@ impl Editor {
     fn album(&mut self, ui: &mut Ui, b: &dyn Backend, open: bool) -> Result<(), BackendError> {
         let total = self.values.songs.len();
         let n = self.ticked().len();
+        self.fit.controls.clear();
         self.fit.heading = ui
             .horizontal(|ui| {
                 let fold = if open { "▾" } else { "▸" };
@@ -668,6 +699,9 @@ impl Editor {
             Ok(())
         };
         self.fit.cover -= top;
+        for c in &mut self.fit.controls {
+            *c = (c.0 - top, c.1 - top);
+        }
         drawn
     }
 
@@ -702,15 +736,19 @@ impl Editor {
             ],
         };
         for row in rows {
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = gap;
-                for &field in *row {
-                    ui.vertical(|ui| {
-                        ui.set_width(width);
-                        self.field(ui, field, width);
-                    });
-                }
-            });
+            let r = ui
+                .horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    for &field in *row {
+                        ui.vertical(|ui| {
+                            ui.set_width(width);
+                            self.field(ui, field, width);
+                        });
+                    }
+                })
+                .response
+                .rect;
+            self.fit.controls.push((r.top(), r.bottom()));
             ui.add_space(4.);
             self.fit.stops.push(ui.min_rect().bottom() - top);
         }
@@ -937,8 +975,11 @@ impl Editor {
                     ui.label(RichText::new(d).small().weak());
                 }
                 ui.add_space(4.);
-                if ui
-                    .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
+                let choose = ui.add(Button::new("Choose Picture…").min_size(vec2(140., 26.)));
+                self.fit
+                    .controls
+                    .push((choose.rect.top(), choose.rect.bottom()));
+                if choose
                     .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
                     .clicked()
                 {
@@ -950,34 +991,40 @@ impl Editor {
                         self.pick(b, &path);
                     }
                 }
-                if ui
-                    .add_enabled(
-                        self.shared.is_some(),
-                        Button::new("Search Cover…").min_size(vec2(140., 26.)),
-                    )
+                let search = ui.add_enabled(
+                    self.shared.is_some(),
+                    Button::new("Search Cover…").min_size(vec2(140., 26.)),
+                );
+                self.fit
+                    .controls
+                    .push((search.rect.top(), search.rect.bottom()));
+                if search
                     .on_hover_text("Find this album’s front cover in the Cover Art Archive")
                     .clicked()
                 {
                     self.open_cover(ui.ctx());
                 }
-                if self.draft.cover == CoverEdit::Keep {
-                    if ui
+                let last = if self.draft.cover == CoverEdit::Keep {
+                    let remove = ui
                         .add_enabled(
                             kinds.iter().any(|(c, _, _)| c.is_some()),
                             Button::new("Remove").min_size(vec2(140., 26.)),
                         )
-                        .on_hover_text("Take the front cover out of every ticked song")
-                        .clicked()
-                    {
+                        .on_hover_text("Take the front cover out of every ticked song");
+                    if remove.clicked() {
                         self.draft.cover = CoverEdit::Remove;
                     }
-                } else if ui
-                    .add(Button::new("Keep Covers").min_size(vec2(140., 26.)))
-                    .on_hover_text("Leave each song’s cover as it is")
-                    .clicked()
-                {
-                    self.draft.cover = CoverEdit::Keep;
-                }
+                    remove.rect
+                } else {
+                    let keep = ui
+                        .add(Button::new("Keep Covers").min_size(vec2(140., 26.)))
+                        .on_hover_text("Leave each song’s cover as it is");
+                    if keep.clicked() {
+                        self.draft.cover = CoverEdit::Keep;
+                    }
+                    keep.rect
+                };
+                self.fit.controls.push((last.top(), last.bottom()));
             });
         });
         Ok(())
@@ -1160,7 +1207,12 @@ impl Editor {
         let pitch = self.fit.row.max(1.);
         let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
-        let list = rows_in(room, pitch, gap);
+        // Squeezed by a cap that keeps a control whole, the list may show a single row.
+        let list = if self.fit.squeeze {
+            ((room / pitch).floor() * pitch).max(pitch) - gap
+        } else {
+            rows_in(room, pitch, gap)
+        };
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])
@@ -1368,11 +1420,36 @@ impl Editor {
 #[cfg(test)]
 mod tests;
 
-/// Title, Artist and File widths out of `flex`, from what each needs (see the song rows).
 /// Room kept at the right end of the Length column: a digit's ink reaches past its advance, and the list's clip
 /// ends where the column does, so "4:20" would lose its last pixel.
 const LENGTH_INSET: f32 = 2.;
 
+/// The control (top and bottom) a cap at `y` would end inside, if any.
+fn cut(y: f32, controls: &[(f32, f32)]) -> Option<(f32, f32)> {
+    controls
+        .iter()
+        .find(|c| c.0 + 0.5 < y && y < c.1 - 0.5)
+        .copied()
+}
+
+/// Where a cap meant to end at `cap` ends so that it cuts no control: below each control it would cut, while that
+/// stays within `most`, else above it.
+fn clear_of(cap: f32, controls: &[(f32, f32)], most: f32) -> f32 {
+    let mut down = cap;
+    while let Some((_, bottom)) = cut(down, controls) {
+        down = bottom;
+    }
+    if down <= most + 0.5 {
+        return down;
+    }
+    let mut up = cap;
+    while let Some((top, _)) = cut(up, controls) {
+        up = top;
+    }
+    up
+}
+
+/// Title, Artist and File widths out of `flex`, from what each needs (see the song rows).
 fn share(flex: f32, title: f32, artist: f32, file: f32) -> (f32, f32, f32) {
     let need = title + artist + file;
     if need <= flex {
