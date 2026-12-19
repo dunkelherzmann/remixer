@@ -59,6 +59,9 @@ pub struct CoverSearch {
     error: Option<String>,
     /// The tour scrolls its failed thumbnail into view once.
     reveal: bool,
+    /// Where each row of cards ended last frame (from the top of the cards), where the failed card's row began,
+    /// and how far the cards are scrolled: the area ends on a whole row.
+    card_rows: (Vec<f32>, Option<f32>, f32),
 }
 
 pub fn size_name(s: CoverSize) -> &'static str {
@@ -98,6 +101,7 @@ impl CoverSearch {
             terms,
             editing: false,
             reveal: false,
+            card_rows: (Vec::new(), None, 0.),
             current,
             cards: Vec::new(),
             picked: None,
@@ -343,7 +347,6 @@ impl CoverSearch {
         }
         ui.separator();
         let mut retry = None;
-        let mut reveal_done = false;
         // The footer below (Embed at, a message line, the buttons) keeps its height; the cards scroll in the rest,
         // their pictures smaller where a whole card would not fit.
         let height = (ui.available_height() - 110.).max(120.);
@@ -354,82 +357,111 @@ impl CoverSearch {
         } else {
             (height - 104.).min(150.)
         };
-        egui::ScrollArea::vertical()
+        // The tour's failed thumbnail: its row is scrolled to the top once, so a compact window shows it whole.
+        let (bottoms, failed, offset) = &self.card_rows;
+        let reveal = failed.filter(|_| self.reveal);
+        let offset = reveal.unwrap_or(*offset);
+        let fit = super::search::whole_rows(&(bottoms.clone(), offset), height);
+        let mut area = egui::ScrollArea::vertical()
             .id_salt(("cover-cards", self.job))
-            .max_height(height)
-            .auto_shrink([false, true])
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = vec2(12., 12.);
-                    let c = &self.current;
-                    let size = if c.texture.is_none() && c.size.is_empty() {
-                        "No picture".to_string()
+            .max_height(fit)
+            .auto_shrink([false, true]);
+        if let Some(y) = reveal {
+            area = area.vertical_scroll_offset(y);
+        }
+        let mut rects = Vec::new();
+        let mut failed = None;
+        let shown = area.show(ui, |ui| {
+            let top = ui.min_rect().top();
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(12., 12.);
+                let c = &self.current;
+                let size = if c.texture.is_none() && c.size.is_empty() {
+                    "No picture".to_string()
+                } else {
+                    c.size.clone()
+                };
+                let (picked, _, current) = card(
+                    ui,
+                    side,
+                    self.picked.is_none(),
+                    true,
+                    c.texture.as_ref(),
+                    "Current cover",
+                    &c.source,
+                    (&size, false),
+                    false,
+                    if c.size.is_empty() {
+                        "No picture"
                     } else {
-                        c.size.clone()
+                        "Not loaded"
+                    },
+                );
+                rects.push(current.rect.y_range());
+                if picked {
+                    self.picked = None;
+                }
+                for (i, c) in self.cards.iter().enumerate() {
+                    let (texture, size, warn, pickable) = match &c.thumb {
+                        Thumb::Shown(t) => (Some(t), "Size not given", false, true),
+                        Thumb::Loading => (None, "Loading cover…", false, false),
+                        Thumb::None => (None, "No front cover", true, false),
+                        Thumb::Failed => (None, "Download failed", true, false),
                     };
-                    if card(
+                    let (clicked, again, r) = card(
                         ui,
                         side,
-                        self.picked.is_none(),
-                        true,
-                        c.texture.as_ref(),
-                        "Current cover",
-                        &c.source,
-                        (&size, false),
-                        false,
-                        if c.size.is_empty() {
-                            "No picture"
-                        } else {
-                            "Not loaded"
+                        self.picked == Some(i),
+                        pickable,
+                        texture,
+                        &edition_name(&c.edition),
+                        "Cover Art Archive",
+                        (size, warn),
+                        matches!(c.thumb, Thumb::Failed),
+                        match c.thumb {
+                            Thumb::None => "No picture",
+                            Thumb::Loading => "Loading…",
+                            _ => "Not loaded",
                         },
-                    )
-                    .0
-                    {
-                        self.picked = None;
+                    );
+                    if clicked && pickable {
+                        self.picked = Some(i);
                     }
-                    for (i, c) in self.cards.iter().enumerate() {
-                        let (texture, size, warn, pickable) = match &c.thumb {
-                            Thumb::Shown(t) => (Some(t), "Size not given", false, true),
-                            Thumb::Loading => (None, "Loading cover…", false, false),
-                            Thumb::None => (None, "No front cover", true, false),
-                            Thumb::Failed => (None, "Download failed", true, false),
-                        };
-                        let (clicked, again, r) = card(
-                            ui,
-                            side,
-                            self.picked == Some(i),
-                            pickable,
-                            texture,
-                            &edition_name(&c.edition),
-                            "Cover Art Archive",
-                            (size, warn),
-                            matches!(c.thumb, Thumb::Failed),
-                            match c.thumb {
-                                Thumb::None => "No picture",
-                                Thumb::Loading => "Loading…",
-                                _ => "Not loaded",
-                            },
-                        );
-                        if clicked && pickable {
-                            self.picked = Some(i);
-                        }
-                        if i == 0 {
-                            crate::theme::picture_field(ui, "cover-card", &r);
-                        }
-                        // The tour's failed thumbnail is scrolled into view once, so a compact window shows it.
-                        if self.reveal && matches!(c.thumb, Thumb::Failed) {
-                            r.scroll_to_me(None);
-                            reveal_done = true;
-                        }
-                        if again {
-                            retry = Some(i);
-                        }
+                    if i == 0 {
+                        crate::theme::picture_field(ui, "cover-card", &r);
                     }
-                });
+                    if matches!(c.thumb, Thumb::Failed) {
+                        failed.get_or_insert(r.rect.top() - top);
+                    }
+                    rects.push(r.rect.y_range());
+                    if again {
+                        retry = Some(i);
+                    }
+                }
             });
-        if reveal_done {
-            self.reveal = false;
+            rects
+                .iter_mut()
+                .for_each(|r| *r = egui::Rangef::new(r.min - top, r.max - top));
+        });
+        // A row's bottom is its tallest card's; a card starts a row where its top is below every earlier one.
+        let mut rows: Vec<(f32, f32)> = Vec::new();
+        for r in &rects {
+            match rows.last_mut() {
+                Some(last) if r.min < last.1 => last.1 = last.1.max(r.max),
+                _ => rows.push((r.min, r.max)),
+            }
         }
+        let failed =
+            failed.and_then(|f| rows.iter().find(|r| r.0 <= f + 0.5 && f < r.1).map(|r| r.0));
+        let offset = shown.state.clamped_offset().y;
+        // Done once this frame's layout put the failed card's row at the top, or the list can scroll no further
+        // (the last frame's rows may be another width's).
+        if let (Some(y), Some(f)) = (reveal, failed) {
+            if (y - f).abs() < 0.5 || offset < y - 0.5 {
+                self.reveal = false;
+            }
+        }
+        self.card_rows = (rows.iter().map(|r| r.1).collect(), failed, offset);
         if let Some(i) = retry {
             self.cards[i].thumb = Thumb::Loading;
             self.thumb(&ctx, i);
@@ -619,6 +651,8 @@ fn card(
         }
     };
     let r = frame.show(ui, |ui| {
+        // The card's own lines sit closer than the 12 points between cards.
+        ui.spacing_mut().item_spacing.y = 6.;
         if sideways {
             ui.set_width(SIDEWAYS_WIDTH);
             ui.horizontal_top(|ui| {
@@ -662,7 +696,6 @@ impl CoverSearch {
 
     /// The tour's states the fake can't reach: the last card's thumbnail failed (Try Again), every thumbnail still
     /// loading, or the search refused.
-    #[cfg(feature = "pictures")]
     pub fn picture(&mut self, thumb_failed: bool, loading: bool, refused: Option<BackendError>) {
         if loading {
             for c in &mut self.cards {

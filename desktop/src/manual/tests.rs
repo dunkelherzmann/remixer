@@ -653,6 +653,10 @@ fn find_album_automatically_asks_before_dropping_typed_values() {
     assert!(backend.job(id).unwrap().manual.is_none());
 }
 
+/// The editor's area in the compact window (760×520) and the full one (1040×660, the sidebar beside it), measured
+/// from the tour's control bounds: "Search MusicBrainz…" to Cancel, and the steps row's edges.
+const EDITOR_SIZES: [egui::Vec2; 2] = [egui::vec2(728., 422.), egui::vec2(798., 562.)];
+
 /// One frame at `size`, then each text drawn with the part of it that shows (cut to its clip).
 fn texts_at(
     ctx: &egui::Context,
@@ -697,7 +701,7 @@ fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
     wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
     assert!(click(&ctx, "Open Edition", &mut draw));
     wait_for(&ctx, "Tracks and your songs · ", &mut draw);
-    for size in [egui::vec2(728., 440.), egui::vec2(1040., 660.)] {
+    for size in EDITOR_SIZES {
         // The second frame draws with the ticks' height the first measured.
         texts_at(&ctx, size, &mut draw);
         let texts = texts_at(&ctx, size, &mut draw);
@@ -740,7 +744,8 @@ fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
     }
 }
 
-/// Each text drawn in one frame at `size`: the whole of it, and the part of it that shows.
+/// Each text and each filled or framed box (named "▭") drawn in one frame at `size`: the whole of it, and the part
+/// of it that shows. The boxes catch a sliver of a row or card whose text is clipped away entirely.
 fn whole_and_shown(
     ctx: &egui::Context,
     size: egui::Vec2,
@@ -766,6 +771,13 @@ fn whole_and_shown(
                     whole,
                     whole.intersect(s.clip_rect),
                 ))
+            }
+            egui::Shape::Rect(r) if r.fill.a() > 0 || r.stroke.width > 0. => {
+                // The test's window has no margin: a frame's stroke past its edge is the panel's margin in the app.
+                let whole = r
+                    .visual_bounding_rect()
+                    .intersect(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
+                Some(("▭".to_string(), whole, whole.intersect(s.clip_rect)))
             }
             _ => None,
         })
@@ -874,7 +886,7 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
     let mut draw = |ui: &mut Ui| {
         view.show(ui, b.as_ref(), None, id).unwrap();
     };
-    let sizes = [egui::vec2(728., 440.), egui::vec2(1040., 660.)];
+    let sizes = EDITOR_SIZES;
     assert!(click(&ctx, "Search MusicBrainz…", &mut draw));
     assert!(click(&ctx, "Search", &mut draw));
     wait_for(&ctx, "MusicBrainz answered · ", &mut draw);
@@ -970,6 +982,21 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
                 .any(|(t, a, s)| t == "Cover Art Archive" && (a.height() - s.height()).abs() < 0.5),
             "no card's source shows whole at {size:?}"
         );
+        no_slivers(&texts, size);
+    }
+    // The last card's thumbnail failed: its row scrolls into view with Try Again whole (the tour shows each size
+    // fresh, so the failure is set again for each).
+    for size in sizes {
+        match view.edit_tags.as_mut().and_then(|e| e.sub.as_mut()) {
+            Some(super::Sub::Cover(c)) => c.picture(true, false, None),
+            _ => panic!("Search Cover… is not open"),
+        }
+        let mut draw = |ui: &mut Ui| {
+            view.show(ui, b.as_ref(), None, id).unwrap();
+        };
+        whole_and_shown(&ctx, size, &mut draw);
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        whole(&texts, "Try Again", size);
         no_slivers(&texts, size);
     }
 }
