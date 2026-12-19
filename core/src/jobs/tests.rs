@@ -143,6 +143,9 @@ struct Fake {
     offline: AtomicU32,
     lookups: AtomicU32,
     release_offline: AtomicU32,
+    /// LRCLIB's answer, and how many times it was asked.
+    lyrics: Mutex<crate::lyrics::Outcome>,
+    lyrics_asked: AtomicU32,
 }
 
 impl Fake {
@@ -167,6 +170,8 @@ impl Fake {
             offline: AtomicU32::new(0),
             lookups: AtomicU32::new(0),
             release_offline: AtomicU32::new(0),
+            lyrics: Mutex::new(crate::lyrics::Outcome::NotFound),
+            lyrics_asked: AtomicU32::new(0),
         }
     }
 }
@@ -213,6 +218,13 @@ impl Lookups for Fake {
 const DARK:&[u8]=b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01\x08\x00\x00\x00\x00\x3a\x7e\x9b\x55\x00\x00\x00\x0a\x49\x44\x41\x54\x78\x9c\x63\x10\x01\x00\x00\x16\x00\x15\x6e\x6e\x78\x2e\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82";
 const LIGHT:&[u8]=b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01\x08\x00\x00\x00\x00\x3a\x7e\x9b\x55\x00\x00\x00\x0a\x49\x44\x41\x54\x78\x9c\x63\x78\x08\x00\x00\xe3\x00\xe2\x61\xee\xfd\xe0\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82";
 impl Outside for Fake {
+    fn lyrics(
+        &self,
+        _: &crate::lyrics::Query,
+    ) -> Result<crate::lyrics::Outcome, crate::lyrics::LyricsError> {
+        self.lyrics_asked.fetch_add(1, Ordering::SeqCst);
+        Ok(self.lyrics.lock().unwrap().clone())
+    }
     fn front_cover(&self, _: &str, size: CoverSize) -> Result<Option<Vec<u8>>, IdentifyError> {
         Ok(self.covers.then(|| {
             if size == CoverSize::Px250 {
@@ -3851,4 +3863,188 @@ fn a_source_put_back_unchanged_is_written_and_a_changed_one_refused() {
         refused.contains("changed or cannot be verified"),
         "{refused}"
     );
+}
+
+// ---------- lyrics (E145, §5.4) ----------
+
+fn song(id: u64, words: &str) -> crate::lyrics::Song {
+    crate::lyrics::Song {
+        id,
+        artist: "Artist".into(),
+        title: "Alpha".into(),
+        album: None,
+        duration_s: 21.0,
+        plain: words.into(),
+        instrumental: false,
+    }
+}
+
+/// A one-track job at Ready to Write, lyrics lookup on or off, LRCLIB answering `answer`.
+fn lyrics_job(env: &mut Env, on: bool, answer: crate::lyrics::Outcome) -> (Runner, Id, PathBuf) {
+    *env.fake.lyrics.lock().unwrap() = answer;
+    let r = env.runner();
+    let a = env.track("a", 300., 21.);
+    let mut settings = r.settings();
+    settings.lyrics_lookup = on;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    assert_eq!(r.job(id).unwrap().state, JobState::ReadyToWrite);
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    (r, id, a)
+}
+
+fn written_lyrics(env: &Env) -> Option<String> {
+    let out = files_in(&env.out())
+        .into_iter()
+        .find(|p| p.extension().is_some_and(|e| e == "wav"))
+        .expect("a written track");
+    tags::read(&out).unwrap().lyrics
+}
+
+fn lyrics_kind(r: &Runner, id: Id) -> Option<crate::model::LyricsKind> {
+    r.tag_preview(id).unwrap().tracks[0]
+        .lyrics
+        .as_ref()
+        .map(|l| l.kind)
+}
+
+#[test]
+fn lyrics_off_asks_nothing_and_writes_none() {
+    let mut env = Env::new("lyrics-off");
+    let (r, id, _) = lyrics_job(
+        &mut env,
+        false,
+        crate::lyrics::Outcome::Found(song(1, "la la")),
+    );
+    assert_eq!(lyrics_kind(&r, id), None);
+    r.write_verified(id, false).unwrap();
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 0);
+    assert_eq!(written_lyrics(&env), None);
+}
+
+#[test]
+fn found_lyrics_are_looked_up_before_write_and_written_once() {
+    let mut env = Env::new("lyrics-found");
+    let (r, id, _) = lyrics_job(
+        &mut env,
+        true,
+        crate::lyrics::Outcome::Found(song(1, "la la")),
+    );
+    assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Found));
+    // Settled: the idle worker doesn't ask again.
+    idle(&r);
+    r.write_verified(id, false).unwrap();
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+    assert_eq!(written_lyrics(&env).as_deref(), Some("la la"));
+}
+
+#[test]
+fn lyrics_a_file_has_are_kept_and_not_asked_for() {
+    let env = Env::new("lyrics-kept");
+    *env.fake.lyrics.lock().unwrap() = crate::lyrics::Outcome::Found(song(1, "theirs"));
+    let a = env.track("a", 300., 21.);
+    let own = tags::TagValues {
+        lyrics: Some("mine".into()),
+        ..Default::default()
+    };
+    tags::write(&a, &own, None, crate::model::Id3Version::V24).unwrap();
+    let r = env.runner();
+    let mut settings = r.settings();
+    settings.lyrics_lookup = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Kept));
+    r.write_verified(id, false).unwrap();
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 0);
+    assert_eq!(written_lyrics(&env).as_deref(), Some("mine"));
+}
+
+#[test]
+fn unsure_lyrics_are_written_only_once_chosen() {
+    let mut env = Env::new("lyrics-choose");
+    let choices = vec![song(1, "studio words"), song(2, "live words")];
+    let (r, id, _) = lyrics_job(&mut env, true, crate::lyrics::Outcome::Choose(choices));
+    let view = r.tag_preview(id).unwrap().tracks[0].lyrics.clone().unwrap();
+    assert_eq!(view.kind, crate::model::LyricsKind::Choose);
+    assert_eq!(view.songs.iter().map(|s| s.id).collect::<Vec<_>>(), [1, 2]);
+    assert!(
+        r.choose_lyrics(id, 0, Some(9)).is_err(),
+        "not one of the choices"
+    );
+    r.choose_lyrics(id, 0, Some(2)).unwrap();
+    let view = r.tag_preview(id).unwrap().tracks[0].lyrics.clone().unwrap();
+    assert_eq!(
+        (view.kind, view.chosen),
+        (crate::model::LyricsKind::Chosen, Some(2))
+    );
+    r.write_verified(id, false).unwrap();
+    assert_eq!(written_lyrics(&env).as_deref(), Some("live words"));
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn unsure_lyrics_left_unchosen_or_refused_write_nothing() {
+    for refuse in [false, true] {
+        let mut env = Env::new(if refuse {
+            "lyrics-none"
+        } else {
+            "lyrics-unchosen"
+        });
+        let choices = vec![song(1, "studio words"), song(2, "live words")];
+        let (r, id, _) = lyrics_job(&mut env, true, crate::lyrics::Outcome::Choose(choices));
+        if refuse {
+            r.choose_lyrics(id, 0, Some(1)).unwrap();
+            r.choose_lyrics(id, 0, None).unwrap();
+            assert_eq!(
+                lyrics_kind(&r, id),
+                Some(crate::model::LyricsKind::NoLyrics)
+            );
+        }
+        r.write_verified(id, false).unwrap();
+        assert_eq!(written_lyrics(&env), None);
+    }
+}
+
+/// Turned on at the last moment: a certain match is still written, an unsure one isn't.
+#[test]
+fn a_track_unsettled_at_write_gets_only_certain_lyrics() {
+    for (answer, want) in [
+        (crate::lyrics::Outcome::Found(song(1, "sure")), Some("sure")),
+        (
+            crate::lyrics::Outcome::Choose(vec![song(1, "a"), song(2, "b")]),
+            None,
+        ),
+    ] {
+        let mut env = Env::new("lyrics-late");
+        let (r, id, _) = lyrics_job(&mut env, false, answer);
+        let mut settings = r.settings();
+        settings.lyrics_lookup = true;
+        r.set_settings(settings).unwrap();
+        r.write_verified(id, false).unwrap();
+        assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+        assert_eq!(written_lyrics(&env).as_deref(), want);
+    }
+}
+
+#[test]
+fn a_changed_title_asks_again() {
+    let mut env = Env::new("lyrics-stale");
+    let (r, id, _) = lyrics_job(&mut env, true, crate::lyrics::Outcome::Found(song(1, "la")));
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+    let plan = {
+        let mut st = r.lock();
+        let job = st.job(id).unwrap();
+        r.plan(&mut st, &job).unwrap()
+    };
+    let old = lyrics::query(&plan, 0);
+    let saved = lyrics::load(&env.dir.join("data"), id);
+    assert!(lyrics::current(&saved, 0, &old.key()).is_some());
+    let moved = crate::lyrics::Query {
+        title: "Alpha (Live)".into(),
+        ..old
+    };
+    assert!(lyrics::current(&saved, 0, &moved.key()).is_none());
 }

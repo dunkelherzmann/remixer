@@ -9,9 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use hrx_core::model::{
     auto_pick, track_numbers, AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverEdit,
     CoverFacts, CurrentTags, Done, FileKind, Guess, HintSource, Hints, HistoryEntry, Job, JobKind,
-    JobState, ManualDraft, ManualSong, ManualValues, MediaHint, PickReason, Progress, Release,
-    RowSource, Segment, Settings, SplitPoint, TagChange, TagPreview, TagSet, Track, Version,
-    SNAP_WINDOW_MS,
+    JobState, LyricsChoice, LyricsKind, LyricsView, ManualDraft, ManualSong, ManualValues,
+    MediaHint, PickReason, Progress, Release, RowSource, Segment, Settings, SplitPoint, TagChange,
+    TagPreview, TagSet, Track, Version, SNAP_WINDOW_MS,
 };
 
 use crate::api::{
@@ -64,6 +64,8 @@ struct FakeJob {
     picked: Option<Vec<u8>>,
     /// The edition Search MusicBrainz selected, with its pairing.
     edition: Option<Picked>,
+    /// Lyrics chosen on the Tags step, by row: Some(song) or None (No lyrics).
+    lyrics_chosen: HashMap<u32, Option<u64>>,
 }
 
 impl Default for Fake {
@@ -152,6 +154,7 @@ impl Fake {
                         length_ms: f.length_ms,
                         file_name: f.name.clone(),
                         stale_ids: false,
+                        lyrics: None,
                         unmatched: false,
                         changes: vec![],
                     })
@@ -303,6 +306,7 @@ impl FakeJob {
             side_gaps: vec![],
             picked: None,
             edition: None,
+            lyrics_chosen: HashMap::new(),
         }
     }
 
@@ -486,6 +490,7 @@ impl FakeJob {
                     length_ms: s.length_ms,
                     file_name: format!("{:02} {title}.mp3", i + 1),
                     stale_ids: false,
+                    lyrics: None,
                     unmatched,
                     changes: track
                         .map_or_else(Vec::new, |t| changes_for(t, release, settings, None)),
@@ -1229,6 +1234,7 @@ fn abbey_road_job(id: u64) -> FakeJob {
                 length_ms: s * SEC,
                 file_name: format!("{n:0>2} {title}.mp3"),
                 stale_ids: false,
+                lyrics: None,
                 unmatched: false,
                 changes,
             }
@@ -1280,6 +1286,7 @@ fn simple_tracks_job(
             length_ms: s * SEC,
             file_name: n.to_string(),
             stale_ids: false,
+            lyrics: None,
             unmatched: false,
             changes: vec![],
         })
@@ -2649,6 +2656,26 @@ impl Backend for Fake {
         })
     }
 
+    fn choose_lyrics(
+        &self,
+        job_id: u64,
+        track: u32,
+        song_id: Option<u64>,
+    ) -> Result<(), BackendError> {
+        self.with_job(job_id, |fj, settings| {
+            let rows = fj.preview_rows(settings);
+            let row = rows.get(track as usize).ok_or_else(|| not_found("Track"))?;
+            let view = sample_lyrics(track, row, None);
+            if view.kind != LyricsKind::Choose
+                || song_id.is_some_and(|id| !view.songs.iter().any(|s| s.id == id))
+            {
+                return Err(not_found("Lyrics to choose"));
+            }
+            fj.lyrics_chosen.insert(track, song_id);
+            Ok(())
+        })
+    }
+
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError> {
         let st = self.lock();
         let fj = st
@@ -3020,10 +3047,63 @@ fn preview(fj: &FakeJob, settings: &Settings) -> TagPreview {
         folder: fj.folder(settings),
         cover_url: r.and_then(|r| r.cover_url.clone()),
         cover_px: settings.cover_size.px(),
-        tracks: fj.preview_rows(settings),
+        tracks: fj
+            .preview_rows(settings)
+            .into_iter()
+            .enumerate()
+            .map(|(i, mut t)| {
+                if settings.lyrics_lookup {
+                    t.lyrics = Some(sample_lyrics(
+                        i as u32,
+                        &t,
+                        fj.lyrics_chosen.get(&(i as u32)),
+                    ));
+                }
+                t
+            })
+            .collect(),
         split_points_to_check: fj.to_check(),
         splits: fj.job.kind == JobKind::SplitLongFile,
         in_place: settings.tag_in_place,
+    }
+}
+
+/// The sample lyrics of a Tags row: the second row is unsure (a studio and a live take), the third has its own,
+/// the fourth isn't on LRCLIB and the rest are found.
+fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsView {
+    let artist = "The Beatles".to_string();
+    let song = |id: u64, title: &str, album: &str, extra_s: u32, preview: &str| LyricsChoice {
+        id,
+        artist: artist.clone(),
+        title: title.to_string(),
+        album: Some(album.to_string()),
+        duration_s: (t.length_ms / 1000) as u32 + extra_s,
+        preview: preview.to_string(),
+    };
+    let (kind, songs, picked) = match row {
+        1 => {
+            let songs = vec![
+                song(101, &t.title, "Abbey Road", 0, "Here comes the sun, doo-doo-doo-doo\nHere comes the sun, and I say"),
+                song(102, &t.title, "Live at the BBC", 14, "Here comes the sun (live)\nLittle darling, it's been a long cold lonely winter"),
+            ];
+            match chosen {
+                None => (LyricsKind::Choose, songs, None),
+                Some(None) => (LyricsKind::NoLyrics, songs, None),
+                Some(Some(id)) => (LyricsKind::Chosen, songs, Some(*id)),
+            }
+        }
+        2 => (LyricsKind::Kept, vec![], None),
+        3 => (LyricsKind::NotFound, vec![], None),
+        _ => (
+            LyricsKind::Found,
+            vec![song(200 + u64::from(row), &t.title, "Abbey Road", 0, "")],
+            None,
+        ),
+    };
+    LyricsView {
+        kind,
+        songs,
+        chosen: picked,
     }
 }
 

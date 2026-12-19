@@ -21,6 +21,7 @@
 //! that was working runs again from its start (lookups are cached), and a write cut off by a kill is put back from
 //! its journal (`write.rs`). Pause All lasts while the app runs.
 
+mod lyrics;
 mod manual;
 mod outputs;
 mod pipeline;
@@ -61,6 +62,15 @@ pub trait Outside: Lookups + Send + Sync {
     ) -> Result<Option<Vec<u8>>, IdentifyError> {
         let _ = (release_id, size);
         Ok(None)
+    }
+
+    /// A finished track's lyrics on LRCLIB (§5.4), asked only while Settings ▸ Look up lyrics is on.
+    fn lyrics(
+        &self,
+        query: &crate::lyrics::Query,
+    ) -> Result<crate::lyrics::Outcome, crate::lyrics::LyricsError> {
+        let _ = query;
+        Ok(crate::lyrics::Outcome::NotFound)
     }
 }
 
@@ -234,6 +244,10 @@ struct Work {
     matches: Vec<TrackMatch>,
     auto_picked: bool,
     cover: Option<(String, CoverSize, Vec<u8>)>,
+    /// The job and settings its lyrics were last settled for: nothing to ask until either changes.
+    lyrics_seen: Option<(Job, Settings)>,
+    /// LRCLIB couldn't be reached: the next lookup waits until then.
+    lyrics_retry_at: Option<Instant>,
 }
 
 struct State {
@@ -640,6 +654,179 @@ impl Shared {
         Ok(())
     }
 
+    /// The plan, with the files named (`names`) or each left at its source (Edit Tags' starting values, which a
+    /// song without a title can't be named by yet).
+    fn plan_named(&self, st: &mut State, job: &Job, names: bool) -> Result<Plan, JobError> {
+        let settings = st.store.settings().clone();
+        let output_dir = self.output_dir(st);
+        let w = st.work(job.id);
+        let sources: Vec<PathBuf> = job.files.iter().map(|f| path_of(&f.uri)).collect();
+        let cfg = &self.cfg;
+        let music = cfg
+            .music_dir
+            .clone()
+            .unwrap_or_else(|| cfg.output_base.join("Music"));
+        let mut protected = vec![music, output_dir.clone()];
+        #[cfg(target_os = "android")]
+        if let Some(parent) = cfg.root.parent() {
+            protected.push(parent.join("imports"));
+        }
+        let roots: Vec<_> = protected
+            .iter()
+            .filter_map(|p| p.canonicalize().ok())
+            .collect();
+        protected.extend(roots);
+        let library = sources.iter().any(|source| {
+            let within = |path: &Path| {
+                protected.iter().any(|root| {
+                    path.starts_with(root)
+                        || (cfg!(any(windows, target_os = "macos", target_os = "android"))
+                            && Path::new(&path.to_string_lossy().to_lowercase())
+                                .starts_with(root.to_string_lossy().to_lowercase()))
+                })
+            };
+            within(source) || source.canonicalize().is_ok_and(|p| within(&p))
+        });
+        let how = match (
+            job.kind,
+            job.tracklist_only,
+            settings.tag_in_place && !library,
+        ) {
+            (JobKind::SplitLongFile, true, _) => How::Tracklist,
+            (JobKind::SplitLongFile, false, _) => How::Split,
+            (JobKind::TagTracks, _, true) => How::InPlace,
+            (JobKind::TagTracks, _, false) => How::Copies,
+        };
+        if job.kind == JobKind::SplitLongFile && w.segments.is_empty() {
+            return Err(invalid("Wait for the current cuts to be analysed"));
+        }
+        let draft = job.manual.as_ref().filter(|_| how != How::Tracklist);
+        if w.identified.is_none() && draft.is_none() {
+            return Err(invalid("the job hasn't been identified yet"));
+        }
+        let release = release_of(job, w);
+        if release.is_none() && how != How::Tracklist && draft.is_none() {
+            return Err(invalid("pick a release first"));
+        }
+        let vinyl = job.hints.media == Some(MediaHint::Vinyl);
+        let numbers = if job.kind == JobKind::SplitLongFile {
+            track_numbers(&job.split_points, vinyl)
+        } else {
+            Vec::new()
+        };
+        let input = PlanInput {
+            job,
+            how,
+            sources: &sources,
+            segments: &w.segments,
+            matches: &w.matches,
+            release,
+            analysis: w.analysis.as_deref(),
+            numbers: &numbers,
+            settings: &settings,
+            output_dir: &output_dir,
+        };
+        let mut plan = match draft {
+            None => write::plan(&input)?,
+            Some(draft) => {
+                // A long file's parts, or a release's values for looked-up tracks, are where the draft starts.
+                let base = if how == How::Split || (release.is_some() && !w.segments.is_empty()) {
+                    Some(write::plan(&input)?)
+                } else {
+                    None
+                };
+                manual::plan(job, draft, how, base, &settings, &output_dir, names)?
+            }
+        };
+        if names && library && matches!(how, How::Copies | How::Split) {
+            write::fresh_paths(&mut plan)?;
+        }
+        Ok(plan)
+    }
+
+    /// Settles one track's lyrics (§5.4) for the first job at Ready to Write that has one unsettled: records lyrics
+    /// its file already has, or asks LRCLIB. False when no job has any, or Look up lyrics is off.
+    fn lyrics_next(&self) -> bool {
+        let root = self.cfg.root.clone();
+        let (id, n, query) = {
+            let mut st = self.lock();
+            let settings = st.store.settings().clone();
+            if st.paused_all || st.stopping || st.running.is_some() || !settings.lyrics_lookup {
+                return false;
+            }
+            let now = Instant::now();
+            let ready: Vec<Job> = st
+                .jobs()
+                .iter()
+                .filter(|j| !j.paused && j.state == JobState::ReadyToWrite && !st.busy(j.id))
+                .filter(|j| {
+                    st.work.get(&j.id).is_none_or(|w| {
+                        w.lyrics_retry_at.is_none_or(|t| t <= now)
+                            && w.lyrics_seen
+                                .as_ref()
+                                .is_none_or(|(job, s)| job != *j || *s != settings)
+                    })
+                })
+                .cloned()
+                .collect();
+            let mut ask = None;
+            for job in ready {
+                let Ok(plan) = self.plan_named(&mut st, &job, true) else {
+                    let jid = job.id;
+                    st.work(jid).lyrics_seen = Some((job, settings.clone()));
+                    continue;
+                };
+                let mut saved = lyrics::load(&root, job.id);
+                match lyrics::next(&plan, &saved) {
+                    None => {
+                        let jid = job.id;
+                        st.work(jid).lyrics_seen = Some((job, settings.clone()));
+                    }
+                    Some(lyrics::Next::Kept(n, key)) => {
+                        lyrics::set(&mut saved, n, key, crate::lyrics::LyricsState::Kept);
+                        let _ = lyrics::save(&root, job.id, &saved);
+                        drop(st);
+                        self.emit(&[Event::Job(job.id)]);
+                        return true;
+                    }
+                    Some(lyrics::Next::Ask(n, q)) => {
+                        ask = Some((job.id, n, q));
+                        break;
+                    }
+                }
+            }
+            match ask {
+                Some(a) => a,
+                None => return false,
+            }
+        };
+        let outcome = self.outside.lyrics(&query);
+        let mut st = self.lock();
+        let state = match outcome {
+            Ok(o) => crate::lyrics::LyricsState::from(o),
+            Err(e) if e.retries() => {
+                st.work(id).lyrics_retry_at = Some(Instant::now() + self.cfg.retry_after);
+                return true;
+            }
+            Err(_) => crate::lyrics::LyricsState::NotFound,
+        };
+        // An edit while LRCLIB answered changes the key: the answer is for a track that no longer exists.
+        let Ok(job) = st.job(id) else { return true };
+        let key = query.key();
+        let fits = job.state == JobState::ReadyToWrite
+            && self
+                .plan_named(&mut st, &job, true)
+                .is_ok_and(|p| n < p.files.len() && lyrics::query(&p, n).key() == key);
+        if fits {
+            let mut saved = lyrics::load(&root, id);
+            lyrics::set(&mut saved, n, key, state);
+            let _ = lyrics::save(&root, id, &saved);
+        }
+        drop(st);
+        self.emit(&[Event::Job(id)]);
+        true
+    }
+
     fn run_next(&self) -> bool {
         let Some((id, gen, input)) = self.next() else {
             return false;
@@ -860,6 +1047,8 @@ impl Runner {
             .jobs()
             .iter()
             .flat_map(|job| job.files.iter().map(|f| f.id));
+        let ids: Vec<Id> = st.jobs().iter().map(|j| j.id).collect();
+        lyrics::keep_only(&cfg.root, &ids);
         if let Err(e) = outputs::prune_inputs(&cfg.root, active) {
             // Retry next launch without blocking access to unfinished jobs.
             eprintln!("Could not discard stale input proofs: {e}");
@@ -897,7 +1086,7 @@ impl Runner {
 
     /// Runs the next stage of the first job with work, here and now; false when none has any (or all are paused).
     pub fn run_next(&self) -> bool {
-        self.shared.run_next()
+        self.shared.run_next() || self.shared.lyrics_next()
     }
 
     /// Starts the worker thread (once): it runs stages until [`Runner::stop`], sleeping while there's nothing to do.
@@ -912,7 +1101,7 @@ impl Runner {
             if shared.lock().stopping {
                 break;
             }
-            if !shared.run_next() {
+            if !shared.run_next() && !shared.lyrics_next() {
                 let st = shared.lock();
                 if st.stopping {
                     break;
@@ -1240,97 +1429,11 @@ impl Runner {
     }
 
     fn plan(&self, st: &mut State, job: &Job) -> Result<Plan, JobError> {
-        self.plan_named(st, job, true)
+        self.shared.plan_named(st, job, true)
     }
 
-    /// The plan, with the files named (`names`) or each left at its source (Edit Tags' starting values, which a
-    /// song without a title can't be named by yet).
     fn plan_named(&self, st: &mut State, job: &Job, names: bool) -> Result<Plan, JobError> {
-        let settings = st.store.settings().clone();
-        let output_dir = self.shared.output_dir(st);
-        let w = st.work(job.id);
-        let sources: Vec<PathBuf> = job.files.iter().map(|f| path_of(&f.uri)).collect();
-        let cfg = &self.shared.cfg;
-        let music = cfg
-            .music_dir
-            .clone()
-            .unwrap_or_else(|| cfg.output_base.join("Music"));
-        let mut protected = vec![music, output_dir.clone()];
-        #[cfg(target_os = "android")]
-        if let Some(parent) = cfg.root.parent() {
-            protected.push(parent.join("imports"));
-        }
-        let roots: Vec<_> = protected
-            .iter()
-            .filter_map(|p| p.canonicalize().ok())
-            .collect();
-        protected.extend(roots);
-        let library = sources.iter().any(|source| {
-            let within = |path: &Path| {
-                protected.iter().any(|root| {
-                    path.starts_with(root)
-                        || (cfg!(any(windows, target_os = "macos", target_os = "android"))
-                            && Path::new(&path.to_string_lossy().to_lowercase())
-                                .starts_with(root.to_string_lossy().to_lowercase()))
-                })
-            };
-            within(source) || source.canonicalize().is_ok_and(|p| within(&p))
-        });
-        let how = match (
-            job.kind,
-            job.tracklist_only,
-            settings.tag_in_place && !library,
-        ) {
-            (JobKind::SplitLongFile, true, _) => How::Tracklist,
-            (JobKind::SplitLongFile, false, _) => How::Split,
-            (JobKind::TagTracks, _, true) => How::InPlace,
-            (JobKind::TagTracks, _, false) => How::Copies,
-        };
-        if job.kind == JobKind::SplitLongFile && w.segments.is_empty() {
-            return Err(invalid("Wait for the current cuts to be analysed"));
-        }
-        let draft = job.manual.as_ref().filter(|_| how != How::Tracklist);
-        if w.identified.is_none() && draft.is_none() {
-            return Err(invalid("the job hasn't been identified yet"));
-        }
-        let release = release_of(job, w);
-        if release.is_none() && how != How::Tracklist && draft.is_none() {
-            return Err(invalid("pick a release first"));
-        }
-        let vinyl = job.hints.media == Some(MediaHint::Vinyl);
-        let numbers = if job.kind == JobKind::SplitLongFile {
-            track_numbers(&job.split_points, vinyl)
-        } else {
-            Vec::new()
-        };
-        let input = PlanInput {
-            job,
-            how,
-            sources: &sources,
-            segments: &w.segments,
-            matches: &w.matches,
-            release,
-            analysis: w.analysis.as_deref(),
-            numbers: &numbers,
-            settings: &settings,
-            output_dir: &output_dir,
-        };
-        let mut plan = match draft {
-            None => write::plan(&input)?,
-            Some(draft) => {
-                // A long file's parts, or a release's values for looked-up tracks, are where the draft starts.
-                let base = if how == How::Split || (release.is_some() && !w.segments.is_empty()) {
-                    Some(write::plan(&input)?)
-                } else {
-                    None
-                };
-                manual::plan(job, draft, how, base, &settings, &output_dir, names)?
-            }
-        };
-        if names && library && matches!(how, How::Copies | How::Split) {
-            write::fresh_paths(&mut plan)?;
-        }
-        Ok(plan)
+        self.shared.plan_named(st, job, names)
     }
 
     /// The Tags step: what Write Tags will write.
@@ -1339,6 +1442,14 @@ impl Runner {
         let job = st.job(id)?;
         let plan = self.plan(&mut st, &job)?;
         let settings = st.store.settings().clone();
+        let mut tracks = write::tag_sets(&plan)?;
+        if settings.lyrics_lookup {
+            let saved = lyrics::load(&st.root, id);
+            for (n, t) in tracks.iter_mut().enumerate() {
+                let key = lyrics::query(&plan, n).key();
+                t.lyrics = Some(lyrics::view(lyrics::current(&saved, n, &key)));
+            }
+        }
         let w = st.work(id);
         let release = release_of(&job, w);
         Ok(TagPreview {
@@ -1350,11 +1461,42 @@ impl Runner {
                 .filter(|r| r.has_front_cover != Some(false))
                 .map(|r| format!("https://coverartarchive.org/release/{}/front-500", r.id)),
             cover_px: settings.cover_size.px(),
-            tracks: write::tag_sets(&plan)?,
+            tracks,
             split_points_to_check: job.split_points.iter().filter(|p| p.check).count() as u32,
             splits: plan.how == How::Split,
             in_place: plan.how == How::InPlace,
         })
+    }
+
+    /// Chooses a track's lyrics among the songs LRCLIB offered (§5.4): `song` is one of them, None is No lyrics.
+    pub fn choose_lyrics(&self, id: Id, track: u32, song: Option<u64>) -> Result<(), JobError> {
+        let mut st = self.lock();
+        let job = st.job(id)?;
+        let plan = self.plan(&mut st, &job)?;
+        let n = track as usize;
+        if n >= plan.files.len() {
+            return Err(JobError::NotFound(format!("track {track}")));
+        }
+        let key = lyrics::query(&plan, n).key();
+        let mut saved = lyrics::load(&st.root, id);
+        let Some(crate::lyrics::LyricsState::Choose { songs, .. }) =
+            lyrics::current(&saved, n, &key).cloned()
+        else {
+            return Err(invalid("this track has no lyrics to choose from"));
+        };
+        if song.is_some_and(|s| !songs.iter().any(|x| x.id == s)) {
+            return Err(invalid("that song isn't one of the choices"));
+        }
+        let state = crate::lyrics::LyricsState::Choose {
+            songs,
+            chosen: song,
+            no_lyrics: song.is_none(),
+        };
+        lyrics::set(&mut saved, n, key, state);
+        lyrics::save(&st.root, id, &saved).map_err(|e| JobError::Io(e.to_string()))?;
+        drop(st);
+        self.changed(&[Event::Job(id)]);
+        Ok(())
     }
 
     /// A folder as the screens show it: from the output folder's parent ("Music/…"), else in full.
@@ -1952,6 +2094,7 @@ impl Runner {
         let jobs: Vec<Job> = st.jobs().iter().filter(|j| j.id != id).cloned().collect();
         st.save(jobs)?;
         st.work.remove(&id);
+        lyrics::forget(&st.root, id);
         // Grouping may have moved files to another album before we acquired the queue lock.
         if !cfg!(target_os = "android") {
             for file in job.files {
@@ -2066,7 +2209,7 @@ impl Runner {
     }
 
     fn write_inner(&self, id: Id, split_anyway: bool, verify: bool) -> Result<Written, JobError> {
-        let (plan, cover, picked, settings, sources, prior_state) = {
+        let (mut plan, cover, picked, settings, sources, prior_state, ask) = {
             let mut st = self.lock();
             let mut job = st.job(id)?;
             if !write::journal_gone(&st.root, id) {
@@ -2118,6 +2261,21 @@ impl Runner {
                 plan.proofs = Some(proofs);
             }
             let settings = st.store.settings().clone();
+            // Found and chosen lyrics go in the same write; a track still unsettled is asked below (§5.4).
+            let mut ask = Vec::new();
+            if settings.lyrics_lookup {
+                let saved = lyrics::load(&st.root, id);
+                for n in 0..plan.files.len() {
+                    let q = lyrics::query(&plan, n);
+                    match lyrics::current(&saved, n, &q.key()) {
+                        Some(state) => {
+                            plan.files[n].values.lyrics = state.words().map(str::to_owned)
+                        }
+                        None if !lyrics::has_own(&plan, n) => ask.push((n, q)),
+                        None => {}
+                    }
+                }
+            }
             let picked = match (&job.manual, plan.how) {
                 (Some(draft), how) if how != How::Tracklist => {
                     Some(manual::cover(&st.root, id, draft)?)
@@ -2150,7 +2308,7 @@ impl Runner {
                 job.files.iter().map(|f| path_of(&f.uri)).collect()
             };
             st.put(job)?;
-            (plan, cover, picked, settings, sources, prior_state)
+            (plan, cover, picked, settings, sources, prior_state, ask)
         };
         self.changed(&[Event::Job(id), Event::Queue]);
         // Fetch missing or resized artwork outside the queue lock. As in lookup, a missing cover is optional.
@@ -2164,6 +2322,12 @@ impl Runner {
             })
         });
         let cover = picked.unwrap_or(cover);
+        // Only a certain match is written without the user's choice; anything else leaves the track as it is.
+        for (n, q) in ask {
+            if let Ok(crate::lyrics::Outcome::Found(song)) = self.shared.outside.lyrics(&q) {
+                plan.files[n].values.lyrics = Some(song.plain).filter(|t| !t.trim().is_empty());
+            }
+        }
         let root = self.shared.cfg.root.clone();
         let result = outputs::remember_sources(&root, id, &sources)
             .map_err(|e| (write::Journal::default(), e))
@@ -2276,6 +2440,7 @@ impl Runner {
             }
             Ok((files, folder)) => {
                 write::drop_journal(&root, id);
+                lyrics::forget(&root, id);
                 let mut j = st.job(id)?;
                 j.state = JobState::Done {
                     folder: folder.clone(),

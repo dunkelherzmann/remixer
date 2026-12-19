@@ -12,9 +12,9 @@ use std::sync::Arc;
 
 use hrx_core::model::{
     AddWay, AddedItem, AddedWhat, AudioFile, Candidate, CoverSize, Done, FileKind, Guess,
-    HintSource, Hints, HistoryEntry, Id3Version, Job, JobKind, JobState, Language, MediaHint,
-    PickReason, Progress, QueueSection, Release, Segment, Settings, SplitPoint, Step, TagChange,
-    TagPreview, TagSet, Track, Version,
+    HintSource, Hints, HistoryEntry, Id3Version, Job, JobKind, JobState, Language, LyricsChoice,
+    LyricsKind, LyricsView, MediaHint, PickReason, Progress, QueueSection, Release, Segment,
+    Settings, SplitPoint, Step, TagChange, TagPreview, TagSet, Track, Version,
 };
 use hrx_core::model::{
     CoverEdit, CoverFacts, CurrentTags, FieldEdit, IdsEdit, ManualDraft, ManualRow, ManualSong,
@@ -506,6 +506,38 @@ pub struct TagSet {
     pub changes: Vec<TagChange>,
     #[uniffi(default = false)]
     pub stale_ids: bool,
+    /// LRCLIB's lyrics for the track (§5.4); None while Look up lyrics is off.
+    #[uniffi(default = None)]
+    pub lyrics: Option<LyricsView>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum LyricsKind {
+    Looking,
+    Kept,
+    Found,
+    Choose,
+    Chosen,
+    NoLyrics,
+    Instrumental,
+    NotFound,
+}
+
+#[uniffi::remote(Record)]
+pub struct LyricsChoice {
+    pub id: u64,
+    pub artist: String,
+    pub title: String,
+    pub album: Option<String>,
+    pub duration_s: u32,
+    pub preview: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct LyricsView {
+    pub kind: LyricsKind,
+    pub songs: Vec<LyricsChoice>,
+    pub chosen: Option<u64>,
 }
 
 #[uniffi::remote(Record)]
@@ -1062,6 +1094,13 @@ pub trait Backend: Send + Sync {
 
     // Tags (§7, §10.4)
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError>;
+    /// Chooses a track's lyrics among LRCLIB's songs (`track`: the Tags row; `song_id` None: No lyrics).
+    fn choose_lyrics(
+        &self,
+        job_id: u64,
+        track: u32,
+        song_id: Option<u64>,
+    ) -> Result<(), BackendError>;
     /// Edit Tags: tags the job by hand from a draft saved with it (`selection`: the files to tag, empty for all).
     fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError>;
     fn set_manual(&self, job_id: u64, draft: ManualDraft) -> Result<(), BackendError>;

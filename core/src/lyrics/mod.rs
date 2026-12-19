@@ -148,6 +148,84 @@ impl Lrclib {
     }
 }
 
+impl Query {
+    /// What a saved lookup belongs to: a change to the title, artist, album or length asks again.
+    pub fn key(&self) -> String {
+        format!(
+            "{}\u{1f}{}\u{1f}{}\u{1f}{}",
+            self.artist.trim(),
+            self.title.trim(),
+            self.album.as_deref().unwrap_or("").trim(),
+            self.duration_s
+        )
+    }
+}
+
+/// One output track's lyrics, saved with its job until it is written (§5.4).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TrackLyrics {
+    /// The [`Query::key`] it was looked up with; for lyrics the file has, the key it had then.
+    pub key: String,
+    pub state: LyricsState,
+}
+
+/// Where a track's lyrics stand.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LyricsState {
+    /// The file has lyrics of its own: nothing is asked, and they stay.
+    Kept,
+    /// LRCLIB knows the song for certain: written with the other tags.
+    Found {
+        song: Song,
+    },
+    /// Unsure: the songs it could be, best first. Nothing is written until the user picks one; the list stays, so
+    /// the pick can change.
+    Choose {
+        songs: Vec<Song>,
+        /// The song the user chose.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chosen: Option<u64>,
+        /// The user chose No lyrics.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        no_lyrics: bool,
+    },
+    Instrumental,
+    NotFound,
+}
+
+impl LyricsState {
+    /// The words to write, if any.
+    pub fn words(&self) -> Option<&str> {
+        let song = match self {
+            LyricsState::Found { song } => Some(song),
+            LyricsState::Choose {
+                songs,
+                chosen: Some(id),
+                no_lyrics: false,
+            } => songs.iter().find(|s| s.id == *id),
+            _ => None,
+        };
+        song.map(|s| s.plain.as_str())
+            .filter(|t| !t.trim().is_empty())
+    }
+}
+
+impl From<Outcome> for LyricsState {
+    fn from(o: Outcome) -> LyricsState {
+        match o {
+            Outcome::Found(song) => LyricsState::Found { song },
+            Outcome::Choose(songs) => LyricsState::Choose {
+                songs,
+                chosen: None,
+                no_lyrics: false,
+            },
+            Outcome::Instrumental => LyricsState::Instrumental,
+            Outcome::NotFound => LyricsState::NotFound,
+        }
+    }
+}
+
 /// Chooses among the songs a search gave.
 fn decide(q: &Query, songs: Vec<Song>) -> Outcome {
     let (artist, title) = (fold(&q.artist), fold(&q.title));

@@ -192,6 +192,12 @@ impl Lookups for Live {
 }
 
 impl Outside for Live {
+    fn lyrics(
+        &self,
+        query: &hrx_core::lyrics::Query,
+    ) -> Result<hrx_core::lyrics::Outcome, hrx_core::lyrics::LyricsError> {
+        hrx_core::lyrics::Lrclib::new(self.net.clone()).look_up(query)
+    }
     fn front_cover(
         &self,
         release_id: &str,
@@ -1680,6 +1686,15 @@ impl Backend for Real {
 
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError> {
         Ok(self.runner.tag_preview(job_id)?)
+    }
+
+    fn choose_lyrics(
+        &self,
+        job_id: u64,
+        track: u32,
+        song_id: Option<u64>,
+    ) -> Result<(), BackendError> {
+        Ok(self.runner.choose_lyrics(job_id, track, song_id)?)
     }
 
     fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError> {

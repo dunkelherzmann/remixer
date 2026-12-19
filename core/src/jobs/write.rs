@@ -350,6 +350,7 @@ pub(crate) fn tag_sets(plan: &Plan) -> Result<Vec<TagSet>, JobError> {
                 unmatched: f.unmatched,
                 changes: changes(&old, &f.values),
                 stale_ids: f.stale_ids,
+                lyrics: None,
             })
         })
         .collect()

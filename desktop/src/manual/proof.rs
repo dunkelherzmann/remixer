@@ -330,6 +330,14 @@ impl Backend for Throttle {
     fn tag_preview(&self, job_id: u64) -> Result<TagPreview, BackendError> {
         Backend::tag_preview(self.inner.as_ref(), job_id)
     }
+    fn choose_lyrics(
+        &self,
+        job_id: u64,
+        track: u32,
+        song_id: Option<u64>,
+    ) -> Result<(), BackendError> {
+        Backend::choose_lyrics(self.inner.as_ref(), job_id, track, song_id)
+    }
     fn start_manual(&self, job_id: u64, selection: Vec<u64>) -> Result<ManualDraft, BackendError> {
         Backend::start_manual(self.inner.as_ref(), job_id, selection)
     }

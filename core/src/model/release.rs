@@ -99,6 +99,50 @@ pub struct TagSet {
     /// Tagged by hand with a new title, artist or album while keeping MusicBrainz IDs of what it was: check them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stale_ids: bool,
+    /// Its lyrics from LRCLIB (§5.4); None while Look up lyrics is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lyrics: Option<LyricsView>,
+}
+
+/// Where a track's lyrics stand on the Tags step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LyricsKind {
+    /// Not looked up yet (or its title, artist or length changed).
+    Looking,
+    /// The file has lyrics: they stay.
+    Kept,
+    /// Found for certain: written.
+    Found,
+    /// Unsure: the user chooses; nothing is written until then.
+    Choose,
+    /// Chosen by the user: written.
+    Chosen,
+    /// The user chose No lyrics.
+    NoLyrics,
+    Instrumental,
+    NotFound,
+}
+
+/// One LRCLIB song as the chooser lists it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LyricsChoice {
+    pub id: u64,
+    pub artist: String,
+    pub title: String,
+    pub album: Option<String>,
+    /// Rounded to the second.
+    pub duration_s: u32,
+    /// The first two lines.
+    pub preview: String,
+}
+
+/// A track's lyrics: the state, and the song found (Found) or the songs to choose from (Choose, Chosen, No lyrics).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LyricsView {
+    pub kind: LyricsKind,
+    pub songs: Vec<LyricsChoice>,
+    /// The song chosen among `songs` (Chosen).
+    pub chosen: Option<u64>,
 }
 
 /// The Tags step of a job (§10.4).
