@@ -65,8 +65,9 @@ struct Fit {
     row: f32,
     /// Where each row of album fields ends, from the top of the details: the cap stops there, never mid-row.
     stops: Vec<f32>,
-    /// Opened by hand where not even one row of fields fits above three songs: they stay folded.
-    no_room: bool,
+    /// Where the cover square ends, from the top of the details: opened by hand, they cap below it where the
+    /// song list's least rows and the footer leave room.
+    cover: f32,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
     /// The footer's height when the rest was measured: a message line that comes or goes measures again.
@@ -415,13 +416,11 @@ impl Editor {
         };
         // The song rows scroll below their fixed header, as Manual timing's do. The album details open down to the
         // last whole row of fields that leaves three whole song rows, and scroll in that; where not even one row of
-        // fields fits they fold to their heading (measured on the last frame, again whenever the window's size or the footer's height changes).
+        // fields fits, the first view folds them to their heading, and opening them by hand shows them down to the
+        // cover's end at least, with fewer song rows (measured on the last frame, again whenever the window's size
+        // or the footer's height changes).
         let room = ui.available_height();
         if room != self.fit.room || (self.fit.footer - self.fit.basis).abs() > 0.5 {
-            // Details kept folded for want of room are tried again in the new room.
-            if self.fit.no_room {
-                self.album_open = Some(true);
-            }
             self.fit = Fit {
                 room,
                 row: self.fit.row,
@@ -446,23 +445,34 @@ impl Editor {
         let three = 3. * self.fit.row;
         if open && self.fit.row > 0. && list + 0.5 < three {
             // One test for the first view and for opening by hand: the details show down to the last whole row of
-            // fields that leaves three song rows; where not even one row fits, they fold.
+            // fields that leaves three song rows. Where not even one row fits, the first view folds them; a click
+            // wins over the three rows: they show down to the cover's end at least and scroll, the songs under them.
             let room = shown - (three - list);
-            match self
+            let cap = match self
                 .fit
                 .stops
                 .iter()
                 .rev()
                 .find(|&&stop| stop <= room + 0.5)
             {
-                Some(&stop) => self.fit.cap = Some(stop),
-                None if self.album_open.is_none() => self.fit.too_short = true,
-                None => {
-                    self.album_open = Some(false);
-                    self.fit.no_room = true;
+                Some(&stop) => Some(stop),
+                None if self.album_open.is_none() => {
+                    self.fit.too_short = true;
+                    None
                 }
+                // The list's own spacing under it is not in `room`: leave it, or the footer slips past the bottom.
+                // The list keeps its least rows (two, as `songs` draws them) and the footer stays in view first.
+                None => {
+                    let spacing = ui.spacing().item_spacing.y;
+                    let least = ((72. / self.fit.row).floor() * self.fit.row).max(self.fit.row);
+                    let most = shown + list - least - spacing;
+                    Some((room - spacing).max(self.fit.cover).min(most).max(0.))
+                }
+            };
+            if self.fit.too_short || cap.is_some_and(|c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5)) {
+                self.fit.cap = cap.or(self.fit.cap);
+                ui.ctx().request_repaint();
             }
-            ui.ctx().request_repaint();
         }
         if self.draft != self.saved {
             match b.set_manual(self.job, self.draft.clone()) {
@@ -587,13 +597,10 @@ impl Editor {
                 )
                 .on_hover_text(if open {
                     "Fold the album details, to see more songs"
-                } else if self.fit.no_room {
-                    "Make the window taller to show the album details above three songs"
                 } else {
                     "Show the album details"
                 })
                 .clicked()
-                && !(self.fit.no_room && !open)
             {
                 self.album_open = Some(!open);
             }
@@ -617,13 +624,14 @@ impl Editor {
         }
         let top = ui.min_rect().top();
         self.fit.stops.clear();
+        self.fit.cover = top;
         ui.add_space(4.);
         // The cover sits beside the fields while three of them still fit at 150 points, else above them; the fields
         // share the width left, so the form never grows wider than the window.
         let gap = 12.;
         let cover = 96. + 8. + 140.;
         let beside = ui.available_width() - cover - 10. >= 3. * 150. + 2. * gap;
-        if beside {
+        let drawn = if beside {
             ui.horizontal_top(|ui| -> Result<(), BackendError> {
                 ui.vertical(|ui| {
                     ui.set_width(cover);
@@ -640,7 +648,9 @@ impl Editor {
             ui.add_space(6.);
             self.fields(ui, gap, top);
             Ok(())
-        }
+        };
+        self.fit.cover -= top;
+        drawn
     }
 
     /// The album fields in rows: four to a row where they fit at 170 points each, three at 150, else two.
@@ -875,6 +885,8 @@ impl Editor {
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 8.;
             let (rect, _) = ui.allocate_exact_size(vec2(96., 96.), egui::Sense::hover());
+            // Where the square ends, on screen; `album` makes it relative to the details' top.
+            self.fit.cover = rect.bottom();
             match self.cover.as_ref().and_then(|c| c.1.as_ref()) {
                 Some(t) => {
                     egui::Image::new(t)

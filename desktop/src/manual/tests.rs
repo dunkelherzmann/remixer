@@ -320,10 +320,11 @@ fn the_heading_keeps_queue_title_and_job_on_one_row_with_edit_tags_open() {
 }
 
 #[test]
-fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
+fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the_cover() {
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
-    let mut capped = 0;
+    let (mut capped, mut short) = (0, 0);
+    // 728 x 280-320 is the editor in the compact 760 x 520 window: not one row of fields fits above three songs.
     for (width, height) in [
         (1000., 560.),
         (1000., 470.),
@@ -331,34 +332,47 @@ fn details_opened_by_hand_end_on_a_whole_row_of_fields_or_stay_folded() {
         (1000., 400.),
         (720., 470.),
         (560., 300.),
+        (728., 280.),
+        (728., 300.),
+        (728., 320.),
     ] {
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = Some(true);
         let ctx = egui::Context::default();
         crate::theme::configure(&ctx);
-        for _ in 0..6 {
+        let mut draw = |editor: &mut Editor| {
             frame(&ctx, vec![], &mut |ui| {
                 ui.allocate_ui(egui::vec2(width, height), |ui| {
                     editor.show(ui, backend.as_ref()).unwrap();
                 });
-            });
+            })
+        };
+        for _ in 0..6 {
+            draw(&mut editor);
         }
+        let before = editor.fit.cap;
+        let output = draw(&mut editor);
+        let apply = find(&output, "Apply").expect("Apply is drawn");
+        assert!(apply.y + 14. <= height + 0.5, "{width}x{height}: Apply at {}", apply.y);
+        assert_eq!(before, editor.fit.cap, "{width}x{height}: still measuring");
         let fit = &editor.fit;
-        match (editor.album_open, fit.cap) {
-            (Some(true), Some(cap)) => {
+        assert_eq!(editor.album_open, Some(true), "{width}x{height}: a click opened them");
+        if let Some(cap) = fit.cap {
+            if fit.stops.iter().any(|s| (s - cap).abs() < 0.5) {
                 capped += 1;
+            } else {
+                short += 1;
                 assert!(
-                    fit.stops.iter().any(|s| (s - cap).abs() < 0.5),
-                    "{width}x{height}: cap {cap} not at a row's end {:?}",
+                    fit.cover > 0. && cap > 0. && cap < fit.stops[0],
+                    "{width}x{height}: cap {cap}, cover ends at {}, rows {:?}",
+                    fit.cover,
                     fit.stops
                 );
             }
-            (Some(true), None) => {}
-            (Some(false), _) => assert!(fit.no_room, "{width}x{height}: folded without saying why"),
-            other => panic!("{width}x{height}: {other:?}"),
         }
     }
-    assert!(capped > 0, "some size caps the details");
+    assert!(capped > 0, "some size caps the details at a row");
+    assert!(short > 0, "the compact window shows them down to the cover");
 }
 
 #[test]
@@ -1035,3 +1049,4 @@ fn search_views_whole_with(fonts: fn(&egui::Context)) {
         no_slivers(&texts, size);
     }
 }
+

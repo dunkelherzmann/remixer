@@ -642,3 +642,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Android
 - [x] 2026-12-18 (Linux): **A Linux build from a git worktree says version 0.2.0.** *Found in testing* (installing 992a81a): `linux/build.sh` compiles inside the Flatpak SDK sandbox, which sees only the source folder. In a git worktree `.git` points outside it, so the build couldn't count the commits and About said 0.2.0, not 0.2.27. The script now counts them on the host with `scripts/version.sh` and hands the number into the sandbox; a build from a fresh worktree on Linux now says 0.2.28, as `version.sh` does.
   - [x] Linux
+- [x] 2026-12-19 (Desktop): **Album details opened by hand folded again in a short window.** *Found in testing* (MT4b's compact pictures, 760 × 520): clicking Album details where not even one row of fields fits above three songs folded them again at once, so the compact tour never showed the cover. The click now wins: the details stay open and scroll, capped so two song rows and Apply stay in view, and show the cover square whole from the size where room allows. `details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the_cover` checks it at nine sizes.
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
