@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="760" height="520" rx="0" fill="#ffffff"/>
+<rect x="0" y="0" width="760" height="30" rx="0" fill="#e3e3e3"/>
+<circle cx="16" cy="15" r="6" fill="#ff6059"/>
+<circle cx="36" cy="15" r="6" fill="#ffbd44"/>
+<circle cx="56" cy="15" r="6" fill="#28ca41"/>
+<text x="380.0" y="20" font-size="13" font-weight="600" fill="#262626" text-anchor="middle">Herb’s Remixer</text>
+<rect x="0" y="30" width="760" height="46" rx="0" fill="#f9f9f9"/>
+<rect x="0" y="75" width="760" height="1" rx="0" fill="#e6e6e6"/>
+<rect x="12" y="39" width="111" height="28" rx="7" fill="#ececec"/>
+<text x="44" y="58" font-size="13" font-weight="500" fill="#262626" text-anchor="start">Add Files…</text>
+<path transform="translate(23 46)" d="M7 1v12 M1 7h12" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="130" y="39" width="124" height="28" rx="7" fill="#ececec"/>
+<text x="164" y="58" font-size="13" font-weight="500" fill="#262626" text-anchor="start">Add Folder…</text>
+<path transform="translate(141 46)" d="M0 2h6l2 2h8v9H0Z" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="266" y="57" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">1</text>
+<rect x="674" y="39" width="34" height="28" rx="7" fill="#ececec"/>
+<path transform="translate(683 45)" d="M6 2h8M7 3v5l-3 3h12l-3-3V3M10 11v5" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="714" y="39" width="34" height="28" rx="7" fill="#ececec"/>
+<path transform="translate(723 45)" d="M1 3h14M1 8h14M1 13h14" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="12" y="84" width="84" height="30" rx="5" fill="#ececec"/>
+<text x="54.0" y="104.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹  Queue</text>
+<text x="114" y="105" font-size="17" font-weight="600" fill="#262626" text-anchor="start">North Coast   /   Live at the Pier</text>
+<text x="394" y="104" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">2</text>
+<rect x="12" y="122" width="124" height="30" rx="5" fill="#ececec"/>
+<text x="74.0" y="142.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">1   Find album</text>
+<rect x="143" y="122" width="124" height="30" rx="5" fill="#d6e6fb"/>
+<text x="205.0" y="142.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">2   Check cuts</text>
+<rect x="274" y="122" width="124" height="30" rx="5" fill="#ececec"/>
+<text x="336.0" y="142.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">3   Review &amp; save</text>
+<rect x="456" y="122" width="141" height="30" rx="5" fill="#ececec"/>
+<text x="526.5" y="142.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Detect Silence…</text>
+<rect x="604" y="122" width="143" height="30" rx="5" fill="#d6e6fb"/>
+<text x="675.5" y="142.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Manual timing…</text>
+<text x="438" y="141" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">3</text>
+<rect x="12" y="162" width="736" height="346" rx="5" fill="#ffffff" stroke="#dcdcdc" stroke-width="1"/>
+<text x="36" y="197" font-size="14" font-weight="550" fill="#262626" text-anchor="start">Number of tracks</text>
+<rect x="174" y="176" width="66" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="188" y="196.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">5</text>
+<rect x="250" y="176" width="82" height="30" rx="5" fill="#ececec"/>
+<text x="291.0" y="196.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Update</text>
+<text x="340" y="196" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">4</text>
+<rect x="366" y="183" width="16" height="16" rx="4" fill="#0064e1"/>
+<path transform="translate(369 187)" d="M0 4l3.5 3.5L10 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="390" y="196" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Set end times</text>
+<text x="490" y="196" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">11</text>
+<text x="724" y="187" font-size="12" font-weight="500" fill="#6e6e6e" text-anchor="end">Recording length</text>
+<text x="724" y="205" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="end">00:28:46.500</text>
+<text x="234" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Start</text>
+<text x="416" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">End</text>
+<text x="608" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Length</text>
+<text x="36" y="234" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Track</text>
+<text x="692" y="234" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">5</text>
+<rect x="32" y="245" width="696" height="1" rx="0" fill="#e6e6e6"/>
+<text x="37" y="271.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">2</text>
+<text x="72" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Night Ferry</text>
+<rect x="220" y="251" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="234" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:05:24.000</text>
+<rect x="402" y="251" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="416" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:09:42.000</text>
+<text x="608" y="271.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">04:18.000</text>
+<rect x="32" y="286" width="696" height="1" rx="0" fill="#e6e6e6"/>
+<rect x="32" y="287" width="696" height="38" rx="0" fill="#f4f5f5"/>
+<text x="72" y="311.0" font-size="14" font-weight="400" fill="#6e6e6e" text-anchor="start" font-style="italic">Gap, left out of every track</text>
+<text x="608" y="311.0" font-size="14" font-weight="400" fill="#6e6e6e" text-anchor="start">00:04.500</text>
+<text x="692" y="311.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">10</text>
+<rect x="32" y="326" width="696" height="1" rx="0" fill="#e6e6e6"/>
+<text x="37" y="351.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">3</text>
+<text x="72" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Breakwater</text>
+<rect x="220" y="331" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="234" y="351.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:09:46.500</text>
+<rect x="402" y="331" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="416" y="351.0" font-size="14" font-weight="400" fill="#6e6e6e" text-anchor="start">00:15:10.000</text>
+<text x="608" y="351.0" font-size="14" font-weight="600" fill="#0068da" text-anchor="start">05:23.500</text>
+<text x="692" y="351.0" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">8</text>
+<rect x="32" y="366" width="696" height="1" rx="0" fill="#e6e6e6"/>
+<text x="37" y="391.0" font-size="14" font-weight="500" fill="#4a4a4a" text-anchor="start">4</text>
+<text x="72" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">Low Tide</text>
+<rect x="220" y="371" width="150" height="30" rx="5" fill="#ffffff" stroke="#0068da" stroke-width="2"/>
+<text x="234" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">00:15:10.000</text>
+<line x1="325.2" y1="378" x2="325.2" y2="394" stroke="#0068da" stroke-width="1.5"/>
+<rect x="402" y="371" width="150" height="30" rx="5" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+<text x="416" y="391.0" font-size="14" font-weight="400" fill="#6e6e6e" text-anchor="start">00:21:10.000</text>
+<text x="608" y="391.0" font-size="14" font-weight="400" fill="#262626" text-anchor="start">06:00.000</text>
+<rect x="734" y="248" width="4" height="156" rx="2" fill="#e6e6e6"/>
+<rect x="734" y="276" width="4" height="104.0" rx="2" fill="#c4c4c4"/>
+<text x="36" y="426" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">Each track ends where the next one starts, so typing a start moves the previous track’s end.</text>
+<text x="36" y="445" font-size="13.5" font-weight="400" fill="#4a4a4a" text-anchor="start">Type an End to end a track sooner. The time until the next start is left out.</text>
+<text x="710" y="426" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">6</text>
+<rect x="530" y="464" width="92" height="30" rx="5" fill="#ececec"/>
+<text x="576.0" y="484.0" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Cancel</text>
+<rect x="632" y="464" width="92" height="30" rx="5" fill="#0064e1"/>
+<text x="678.0" y="484.0" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Apply</text>
+<text x="510" y="484" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">7</text>
+</svg>

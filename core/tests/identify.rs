@@ -419,6 +419,7 @@ fn split_points_cut_the_file_into_segments() {
         at_ms,
         check: false,
         starts_side: false,
+        gap_from_ms: None,
     };
     let s = segments_between(&[p(1000), p(2500)], 4000);
     let got: Vec<(u64, u64, Option<u32>)> = s

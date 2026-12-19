@@ -212,6 +212,7 @@ type Watchers = Arc<Mutex<Option<Arc<dyn Listener>>>>;
 struct CutSnapshot {
     manual: bool,
     points: Vec<SplitPoint>,
+    end_ms: Option<u64>,
     album: Option<String>,
 }
 
@@ -220,6 +221,7 @@ impl CutSnapshot {
         Self {
             manual: job.hand_points,
             points: job.split_points,
+            end_ms: job.end_ms,
             album: job.release_id.filter(|_| job.album_timings),
         }
     }
@@ -831,16 +833,16 @@ impl Real {
     }
 
     fn split_view(&self, job_id: u64) -> Result<SplitView, BackendError> {
-        let (job, segments) = self.runner.split_snapshot(job_id)?;
+        let (job, segments, length_ms) = self.runner.split_snapshot(job_id)?;
         if job.kind != JobKind::SplitLongFile || job.files.is_empty() {
             return Err(invalid(InvalidCode::NotLongFile));
         }
-        let length_ms = segments.last().map_or(0, |s| s.start_ms + s.length_ms);
         let side = self.side();
         let e = side.edits.get(&job.id);
         Ok(SplitView {
             length_ms,
             points: job.split_points,
+            end_ms: job.end_ms,
             segments,
             can_undo: e.is_some_and(|e| !e.undo.is_empty()),
             can_redo: e.is_some_and(|e| !e.redo.is_empty()),
@@ -864,27 +866,56 @@ impl Real {
         job_id: u64,
         f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
     ) -> Result<SplitView, BackendError> {
+        self.change_points(job_id, true, f)
+    }
+
+    /// Detect Silence and Set Track Count replace every cut: the last track's typed End (§4) belonged to the old
+    /// cuts and goes with them, so the last track runs to the recording's end again.
+    fn replace_points(
+        &self,
+        job_id: u64,
+        f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
+    ) -> Result<SplitView, BackendError> {
+        self.change_points(job_id, false, f)
+    }
+
+    fn change_points(
+        &self,
+        job_id: u64,
+        keep_end: bool,
+        f: impl FnOnce(&Job, &mut Vec<SplitPoint>) -> Result<(), BackendError>,
+    ) -> Result<SplitView, BackendError> {
         let job = self.long_job(job_id)?;
         let mut points = job.split_points.clone();
         f(&job, &mut points)?;
         points.sort_by_key(|p| p.at_ms);
-        self.save_points(job, points, None)
+        let end_ms = job.end_ms.filter(|_| keep_end);
+        self.save_points(job, points, end_ms, None)
     }
 
     fn save_points(
         &self,
         job: Job,
         points: Vec<SplitPoint>,
+        end_ms: Option<u64>,
         original: Option<SplitView>,
     ) -> Result<SplitView, BackendError> {
         let job_id = job.id;
-        let changed = points != job.split_points || (original.is_some() && !job.hand_points);
+        let changed = points != job.split_points
+            || end_ms != job.end_ms
+            || (original.is_some() && !job.hand_points);
         // Confirming even an unchanged single track must suppress auto-splitting on restart.
         if let Some(original) = original {
-            self.runner
-                .apply_manual_cuts(job_id, points, &original.points, original.length_ms)?;
+            self.runner.apply_manual_cuts(
+                job_id,
+                points,
+                end_ms,
+                &original.points,
+                original.length_ms,
+            )?;
         } else if changed {
-            self.runner.set_split_points(job_id, points)?;
+            self.runner
+                .set_split_points_and_end(job_id, points, end_ms)?;
         }
         if changed {
             let mut side = self.side();
@@ -909,10 +940,13 @@ impl Real {
                 })
             })?
         };
-        if let Err(err) =
-            self.runner
-                .restore_splits(job_id, to.points.clone(), to.album.as_deref(), to.manual)
-        {
+        if let Err(err) = self.runner.restore_splits(
+            job_id,
+            to.points.clone(),
+            to.album.as_deref(),
+            to.manual,
+            to.end_ms,
+        ) {
             let mut side = self.side();
             let e = side.edits.entry(job_id).or_default();
             if undo { &mut e.undo } else { &mut e.redo }.push(to);
@@ -1384,17 +1418,22 @@ impl Backend for Real {
         job_id: u64,
         original: SplitView,
         cuts_ms: Vec<u64>,
+        ends_ms: Vec<Option<u64>>,
     ) -> Result<SplitView, BackendError> {
         let job = self.long_job(job_id)?;
         let length = self.analysis(&job)?.length_ms();
-        if job.split_points != original.points || length != original.length_ms {
+        if job.split_points != original.points
+            || job.end_ms != original.end_ms
+            || length != original.length_ms
+        {
             return Err(invalid(InvalidCode::CutsChanged));
         }
-        let points = crate::api::manual_points(&job, length, &cuts_ms, || self.new_id())?;
+        let (points, end_ms) =
+            crate::api::manual_points(&job, length, &cuts_ms, &ends_ms, || self.new_id())?;
         if !cfg!(target_os = "android") {
             self.runner.verify_timing_source(&job.files[0])?;
         }
-        self.save_points(job, points, Some(original))
+        self.save_points(job, points, end_ms, Some(original))
     }
 
     fn add_split_point(&self, job_id: u64, at_ms: u64) -> Result<SplitView, BackendError> {
@@ -1407,6 +1446,7 @@ impl Backend for Real {
                 at_ms,
                 check: false,
                 starts_side: false,
+                gap_from_ms: None,
             });
             Ok(())
         })
@@ -1497,7 +1537,7 @@ impl Backend for Real {
         let found = split::detect_silence(&a, threshold_db, min_silence_ms as u64);
         let ids: Vec<u64> = found.iter().map(|_| self.new_id()).collect();
         self.side().edits.entry(job_id).or_default().detect = Some((threshold_db, min_silence_ms));
-        self.edit_points(job_id, |_, points| {
+        self.replace_points(job_id, |_, points| {
             *points = found
                 .iter()
                 .zip(ids)
@@ -1506,6 +1546,7 @@ impl Backend for Real {
                     at_ms: p.at_ms,
                     check: p.check,
                     starts_side: p.starts_side,
+                    gap_from_ms: None,
                 })
                 .collect();
             Ok(())
@@ -1534,7 +1575,7 @@ impl Backend for Real {
             }));
         }
         let ids: Vec<u64> = kept.iter().map(|_| self.new_id()).collect();
-        self.edit_points(job_id, |_, points| {
+        self.replace_points(job_id, |_, points| {
             *points = kept
                 .iter()
                 .zip(ids)
@@ -1547,6 +1588,7 @@ impl Backend for Real {
                         check: false,
                         starts_side: old
                             .map_or(g.len_ms() >= split::SIDE_SILENCE_MS, |p| p.starts_side),
+                        gap_from_ms: None,
                     }
                 })
                 .collect();

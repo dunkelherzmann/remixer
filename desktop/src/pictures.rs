@@ -107,6 +107,11 @@ impl eframe::App for Tour {
             ("manual", Page::Job(2), Some(Step::Split)),
             ("manual-invalid", Page::Job(2), Some(Step::Split)),
             ("manual-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-ends", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-invalid", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-box-hover", Page::Job(2), Some(Step::Split)),
+            ("manual-ends-last", Page::Job(2), Some(Step::Split)),
             ("release", Page::Job(2), Some(Step::Release)),
             ("release-menu", Page::Job(2), Some(Step::Release)),
             ("release-album", Page::Job(2), Some(Step::Release)),
@@ -176,6 +181,12 @@ impl eframe::App for Tour {
         if self.frame == i as u32 * 4 {
             // A menu the screen before opened (edit-tags-job's Job menu) stays open otherwise.
             egui::Popup::close_all(ui.ctx());
+            if i == screens.len() {
+                // The dark run starts scrolled as the light run started, not where its last picture left each list.
+                ui.ctx()
+                    .data_mut(|d| d.remove_by_type::<egui::scroll_area::State>());
+                self.app.job.forget_scroll();
+            }
             self.app.excluded.clear();
             if name == "import-partial" {
                 self.app
@@ -261,7 +272,9 @@ impl eframe::App for Tour {
             })
         };
         self.hover = match name {
-            "manual-hover" => field("manual-end"),
+            "manual-hover" => field("manual-start"),
+            "manual-ends-hover" => field("manual-end"),
+            "manual-box-hover" => field("manual-ends-box"),
             "about-hover" => field("about-licences"),
             "edit-tags-hover" => field("edit-tags-file"),
             "edit-tags-hints-hover" => field("edit-tags-hints"),
@@ -294,7 +307,7 @@ impl eframe::App for Tour {
         self.app.job.manual_picture(
             name.starts_with("manual")
                 .then(|| self.app.backend.split(2).unwrap()),
-            name == "manual-invalid",
+            name,
         );
         self.app.job.album_sample = name == "release-album";
         self.app.job.detect_picture(

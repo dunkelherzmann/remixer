@@ -323,6 +323,17 @@ impl State {
 }
 
 /// The state a job's lookups put it in: what it waits for, or ready to write.
+/// Drops the ends (§4, Set end times) that no longer fall inside their tracks: a point's `gap_from_ms` must come after
+/// the point before it and before its own; the last track's end after the last point and before the recording's end.
+fn fit_ends(points: &mut [SplitPoint], end_ms: &mut Option<u64>, length_ms: Option<u64>) {
+    let mut prev = 0;
+    for p in points.iter_mut() {
+        p.gap_from_ms = p.gap_from_ms.filter(|&g| g > prev && g < p.at_ms);
+        prev = p.at_ms;
+    }
+    *end_ms = end_ms.filter(|&e| e > prev && length_ms.is_none_or(|l| e < l));
+}
+
 fn settled(job: &Job, w: &Work) -> JobState {
     if job.manual.is_some() {
         return manual::ready(job);
@@ -453,6 +464,7 @@ impl Shared {
             paths: job.files.iter().map(|f| path_of(&f.uri)).collect(),
             hints: job.hints.clone(),
             points: job.split_points.clone(),
+            end_ms: job.end_ms,
             hand_points: job.hand_points
                 || job.cue_titles.is_some()
                 || (w.restored_points && !job.split_points.is_empty()),
@@ -563,9 +575,12 @@ impl Shared {
                     at_ms: p.at_ms,
                     check: old.map_or(p.check, |o| o.check),
                     starts_side: p.starts_side,
+                    gap_from_ms: p.gap_from_ms,
                 });
             }
             job.split_points = kept;
+            let length = out.analysis.as_ref().map(|a| a.length_ms());
+            fit_ends(&mut job.split_points, &mut job.end_ms, length);
         }
         // Tracks of other albums become jobs of their own, right after this one.
         let mut more: Vec<(Job, Work)> = Vec::new();
@@ -969,6 +984,7 @@ impl Runner {
                                 at_ms: track.start_ms,
                                 check: false,
                                 starts_side: false,
+                                gap_from_ms: None,
                             });
                             key
                         };
@@ -994,6 +1010,7 @@ impl Runner {
                     split_points,
                     cue_titles,
                     manual: None,
+                    end_ms: None,
                     release_id: None,
                     album_timings: false,
                     hand_points: false,
@@ -1024,6 +1041,7 @@ impl Runner {
                     split_points: Vec::new(),
                     cue_titles: None,
                     manual: None,
+                    end_ms: None,
                     release_id: None,
                     album_timings: false,
                     hand_points: false,
@@ -1171,8 +1189,8 @@ impl Runner {
         Ok(self.split_snapshot(id)?.1)
     }
 
-    /// Take the cuts and the segments they delimit under one lock.
-    pub fn split_snapshot(&self, id: Id) -> Result<(Job, Vec<model::Segment>), JobError> {
+    /// Take the cuts, the segments they delimit and the recording's length under one lock.
+    pub fn split_snapshot(&self, id: Id) -> Result<(Job, Vec<model::Segment>, u64), JobError> {
         let mut st = self.lock();
         let job = st.job(id)?;
         let length = job.files.first().map_or(0, |f| f.length_ms);
@@ -1184,10 +1202,11 @@ impl Runner {
                 at_ms: p.at_ms,
                 check: p.check,
                 starts_side: p.starts_side,
+                gap_from_ms: p.gap_from_ms,
             })
             .collect();
         let length = w.analysis.as_ref().map_or(length, |a| a.length_ms());
-        let parts = crate::identify::segments_between(&points, length);
+        let parts = crate::identify::segments_until(&points, length, job.end_ms);
         let vinyl = job.hints.media == Some(MediaHint::Vinyl);
         let numbers = track_numbers(&job.split_points, vinyl);
         let flat = release_of(&job, w).map(write::flat).unwrap_or_default();
@@ -1217,7 +1236,7 @@ impl Runner {
                 }
             })
             .collect();
-        Ok((job, segments))
+        Ok((job, segments, length))
     }
 
     fn plan(&self, st: &mut State, job: &Job) -> Result<Plan, JobError> {
@@ -1528,10 +1547,13 @@ impl Runner {
                         id: st.new_id()?,
                         at_ms: p.at_ms,
                         starts_side: p.starts_side,
+                        gap_from_ms: None,
                         check: p.check,
                     })
                 })
                 .collect::<Result<_, JobError>>()?;
+            // The album's lengths replace every cut, and with them the last track's typed End (§4).
+            job.end_ms = None;
             job.album_timings = true;
             job.release_id = Some(release_id.to_owned());
             let w = st.work(id);
@@ -1561,7 +1583,17 @@ impl Runner {
     /// The Split step's split points, as the user left them. Moved or added points send the parts to be looked up
     /// again; only "checked" or Side B changes settle the job at once.
     pub fn set_split_points(&self, id: Id, points: Vec<SplitPoint>) -> Result<(), JobError> {
-        self.change_points(id, points, None)
+        self.change_points(id, points, None, None)
+    }
+
+    /// New cuts with the last track's end (§4): `None` lets it run to the recording's end.
+    pub fn set_split_points_and_end(
+        &self,
+        id: Id,
+        points: Vec<SplitPoint>,
+        end_ms: Option<u64>,
+    ) -> Result<(), JobError> {
+        self.change_points(id, points, Some(end_ms), None)
     }
 
     /// Commit only if this is still the draft the editor opened.
@@ -1569,19 +1601,22 @@ impl Runner {
         &self,
         id: Id,
         points: Vec<SplitPoint>,
+        end_ms: Option<u64>,
         original: &[SplitPoint],
         length_ms: u64,
     ) -> Result<(), JobError> {
-        self.change_points(id, points, Some((original, length_ms)))
+        self.change_points(id, points, Some(end_ms), Some((original, length_ms)))
     }
 
+    /// `end`: the last track's new end (§4), or `None` to keep it.
     fn change_points(
         &self,
         id: Id,
         points: Vec<SplitPoint>,
+        end: Option<Option<u64>>,
         draft: Option<(&[SplitPoint], u64)>,
     ) -> Result<(), JobError> {
-        self.update_splits(id, points, draft, true, |job, points| {
+        self.update_splits(id, points, end, draft, true, |job, points| {
             // Moving a cut keeps its identity. Detect Silence and Set Track Count
             // replace the cuts, even when they happen to find as many tracks.
             job.album_timings
@@ -1600,8 +1635,9 @@ impl Runner {
         points: Vec<SplitPoint>,
         album_release_id: Option<&str>,
         manual: bool,
+        end_ms: Option<u64>,
     ) -> Result<(), JobError> {
-        self.update_splits(id, points, None, manual, |job, _| {
+        self.update_splits(id, points, Some(end_ms), None, manual, |job, _| {
             job.cue_titles.is_none()
                 && album_release_id.is_some()
                 && job.release_id.as_deref() == album_release_id
@@ -1612,6 +1648,7 @@ impl Runner {
         &self,
         id: Id,
         points: Vec<SplitPoint>,
+        end: Option<Option<u64>>,
         draft: Option<(&[SplitPoint], u64)>,
         manual: bool,
         ordered: impl FnOnce(&Job, &[SplitPoint]) -> bool,
@@ -1634,16 +1671,27 @@ impl Runner {
                 {
                     return Err(invalid("Invalid track boundaries"));
                 }
-                if job.hand_points && job.split_points == points {
+                let mut fitted = points.clone();
+                let mut end_ms = end.flatten();
+                fit_ends(&mut fitted, &mut end_ms, Some(length_ms));
+                if fitted != points || end_ms != end.flatten() {
+                    return Err(invalid("Invalid track end"));
+                }
+                if job.hand_points && job.split_points == points && job.end_ms == end_ms {
                     return Ok(());
                 }
             }
             let mut points = points;
             points.sort_by_key(|p| p.at_ms);
+            let mut end_ms = end.unwrap_or(job.end_ms);
+            let length = st.work(id).analysis.as_ref().map(|a| a.length_ms());
+            fit_ends(&mut points, &mut end_ms, length);
             let moved = !points
                 .iter()
-                .map(|p| p.at_ms)
-                .eq(job.split_points.iter().map(|p| p.at_ms));
+                .map(|p| (p.at_ms, p.gap_from_ms))
+                .eq(job.split_points.iter().map(|p| (p.at_ms, p.gap_from_ms)))
+                || end_ms != job.end_ms;
+            job.end_ms = end_ms;
             let album_timings = ordered(job, &points);
             let order_changed = album_timings != job.album_timings;
             job.album_timings = album_timings;

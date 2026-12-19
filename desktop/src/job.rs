@@ -140,11 +140,26 @@ impl JobView {
     }
 
     #[cfg(feature = "pictures")]
-    pub(super) fn manual_picture(&mut self, view: Option<SplitView>, invalid: bool) {
+    pub(super) fn manual_picture(&mut self, view: Option<SplitView>, sample: &str) {
         self.manual = view.map(manual::Draft::new);
-        if invalid {
-            self.manual.as_mut().unwrap().invalid_sample();
+        if let Some(draft) = self.manual.as_mut() {
+            match sample {
+                "manual-invalid" => draft.invalid_sample(),
+                "manual-ends" | "manual-ends-hover" | "manual-box-hover" => {
+                    draft.ends_sample(false, false)
+                }
+                "manual-ends-last" => draft.ends_sample(false, true),
+                "manual-ends-invalid" => draft.ends_sample(true, false),
+                _ => {}
+            }
         }
+    }
+
+    /// The tour cleared every list's scroll: Split's table scrolls its row into view again, as on first opening.
+    #[cfg(feature = "pictures")]
+    pub(super) fn forget_scroll(&mut self) {
+        self.shown_row = None;
+        self.table_offset = 0.;
     }
 
     /// Edit Tags open on a job with the tour's sample draft, or closed.
@@ -183,26 +198,17 @@ impl JobView {
         }
     }
 
-    /// The width Find album's buttons take in the steps row.
-    fn find_album_width(&self) -> f32 {
-        let gap = 6.;
-        let mut w = 150. + gap + 110. + gap;
-        if self.edit_tags.is_some() {
-            w += 125. + gap + 115. + gap;
-        }
-        w
-    }
-
     /// Search MusicBrainz… and Edit Tags…, then Find album's own buttons greyed while the editor is open.
     fn find_album_buttons(
         &mut self,
         ui: &mut Ui,
         b: &dyn Backend,
         job: &Job,
+        wide: impl Fn(f32) -> f32,
     ) -> Result<(), BackendError> {
         let id = job.id;
         let searching = self.edit_tags.as_ref().and_then(|e| e.searching());
-        if search_button(ui, searching == Some("search"), editable(job)) {
+        if search_button(ui, searching == Some("search"), editable(job), wide(150.)) {
             if self.edit_tags.is_none() {
                 self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
             }
@@ -215,6 +221,7 @@ impl JobView {
             // Search Cover… is part of Edit Tags…, so Edit Tags… stays the open one.
             self.edit_tags.is_some() && searching != Some("search"),
             editable(job) && searching.is_none(),
+            wide(110.),
         ) {
             self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
         }
@@ -223,7 +230,7 @@ impl JobView {
             ui.visuals_mut().disabled_alpha = 0.83;
             for (name, width) in [("Other Releases…", 125.), ("Edit Hints…", 115.)] {
                 let greyed = ui
-                    .add_enabled(false, Button::new(name).min_size(vec2(width, 28.)))
+                    .add_enabled(false, Button::new(name).min_size(vec2(wide(width), 28.)))
                     .on_disabled_hover_text("Apply or cancel the tag edits first");
                 crate::theme::picture_field(ui, "edit-tags-hints", &greyed);
             }
@@ -483,8 +490,8 @@ impl JobView {
             && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. }))
         .then(|| b.candidates(id))
         .transpose()?;
-        let mut fold = false;
-        ui.horizontal(|ui| -> Result<(), BackendError> {
+        let current = *step;
+        let strip = |ui: &mut Ui, current: Step| {
             ui.spacing_mut().item_spacing.x = 6.;
             let mut number = 0;
             for (target, name) in [
@@ -499,7 +506,7 @@ impl JobView {
                 if number > 1 {
                     ui.weak("›");
                 }
-                let current = *step == target;
+                let current = current == target;
                 let label = format!("{number}   {name}");
                 if current {
                     egui::Frame::new()
@@ -517,104 +524,108 @@ impl JobView {
                     ui.label(label);
                 }
             }
+        };
+        // The strip's buttons, right-aligned beside the steps. When they don't fit there (Inter is wider than the
+        // Mac's font), they shrink to their words, and only then take a row of their own.
+        let mut tools = |ui: &mut Ui, tight: bool| -> Result<(), BackendError> {
+            ui.spacing_mut().item_spacing.x = 6.;
+            let wide = |width: f32| if tight { 0. } else { width };
             if long
                 && albums
                     .as_ref()
                     .is_some_and(|view| !view.candidates.is_empty())
             {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let label = if job.release_id.is_some() {
-                        "Review cuts"
-                    } else {
-                        "Check cuts first"
-                    };
-                    if ui
-                        .button(label)
-                        .on_hover_text("Review the current cuts without applying an album")
-                        .clicked()
-                    {
-                        *step = Step::Split;
-                    }
-                });
-            } else if !long && *step == Step::Release {
-                // The buttons fold to a row of their own when they would cover the step labels (compact window).
-                if ui.available_width() >= self.find_album_width() {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        self.find_album_buttons(ui, b, &job)
-                    })
-                    .inner?;
+                let label = if job.release_id.is_some() {
+                    "Review cuts"
                 } else {
-                    fold = true;
+                    "Check cuts first"
+                };
+                if ui
+                    .button(label)
+                    .on_hover_text("Review the current cuts without applying an album")
+                    .clicked()
+                {
+                    *step = Step::Split;
                 }
+            } else if !long && *step == Step::Release {
+                self.find_album_buttons(ui, b, &job, wide)?;
             } else if *step == Step::Split && !self.detect {
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| -> Result<(), BackendError> {
-                        if edit_tags_button(
-                            ui,
-                            self.edit_tags.is_some(),
-                            editable(&job) && self.manual.is_none(),
-                        ) {
-                            self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
-                        }
-                        let editing = self.manual.is_some() || self.edit_tags.is_some();
-                        ui.visuals_mut().disabled_alpha = 0.83;
-                        let why = if editing {
-                            "Apply or cancel the timing edits first"
-                        } else {
-                            "CUE sheets and jobs being written have fixed cuts"
-                        };
-                        let allowed = !editing
-                            && job.cue_titles.is_none()
-                            && !matches!(
-                                job.state,
-                                JobState::Writing { .. } | JobState::Done { .. }
-                            );
-                        if ui
-                            .add_enabled(
-                                allowed,
-                                Button::new("Manual timing…")
-                                    .selected(editing)
-                                    .min_size(vec2(135., 28.)),
-                            )
-                            .on_hover_text("Type the track count and exact start and end times")
-                            .on_disabled_hover_text(why)
-                            .clicked()
-                        {
-                            self.manual = Some(manual::Draft::new(b.manual_split(id)?));
-                        }
-                        if ui
-                            .add_enabled(
-                                allowed,
-                                Button::new("Detect Silence…").min_size(vec2(140., 28.)),
-                            )
-                            .on_hover_text("Review the silence settings before replacing cuts")
-                            .on_disabled_hover_text(why)
-                            .clicked()
-                        {
-                            *step = Step::Split;
-                            self.gap_count = job.split_points.len() as u32 + 1;
-                            self.detect = true;
-                        }
-                        Ok(())
-                    },
-                )
-                .inner?;
+                if edit_tags_button(
+                    ui,
+                    self.edit_tags.is_some(),
+                    editable(&job) && self.manual.is_none(),
+                    wide(110.),
+                ) {
+                    self.edit_tags = Some(edit_tags::Editor::open(b, id)?);
+                }
+                let editing = self.manual.is_some() || self.edit_tags.is_some();
+                ui.visuals_mut().disabled_alpha = 0.83;
+                let why = if editing {
+                    "Apply or cancel the timing edits first"
+                } else {
+                    "CUE sheets and jobs being written have fixed cuts"
+                };
+                let allowed = !editing
+                    && job.cue_titles.is_none()
+                    && !matches!(job.state, JobState::Writing { .. } | JobState::Done { .. });
+                if ui
+                    .add_enabled(
+                        allowed,
+                        Button::new("Manual timing…")
+                            .selected(editing)
+                            .min_size(vec2(wide(135.), 28.)),
+                    )
+                    .on_hover_text("Type the track count and exact start and end times")
+                    .on_disabled_hover_text(why)
+                    .clicked()
+                {
+                    self.manual = Some(manual::Draft::new(b.manual_split(id)?));
+                }
+                if ui
+                    .add_enabled(
+                        allowed,
+                        Button::new("Detect Silence…").min_size(vec2(wide(140.), 28.)),
+                    )
+                    .on_hover_text("Review the silence settings before replacing cuts")
+                    .on_disabled_hover_text(why)
+                    .clicked()
+                {
+                    *step = Step::Split;
+                    self.gap_count = job.split_points.len() as u32 + 1;
+                    self.detect = true;
+                }
             }
             Ok(())
+        };
+        let rtl = egui::Layout::right_to_left(egui::Align::Center);
+        let mut width = |tight: bool| -> Result<f32, BackendError> {
+            let mut probe = ui.new_child(
+                egui::UiBuilder::new()
+                    .id_salt(("step-tools-probe", tight))
+                    .layout(rtl)
+                    .sizing_pass()
+                    .invisible(),
+            );
+            tools(&mut probe, tight)?;
+            Ok(probe.min_rect().width() + 12.)
+        };
+        let (full, tight) = (width(false)?, width(true)?);
+        let mut below = false;
+        ui.horizontal(|ui| -> Result<(), BackendError> {
+            strip(ui, current);
+            let room = ui.available_width();
+            below = room < tight;
+            if below {
+                return Ok(());
+            }
+            ui.with_layout(rtl, |ui| tools(ui, room < full)).inner
         })
         .inner?;
-        self.step = Some(*step);
-        if fold {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.;
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    self.find_album_buttons(ui, b, &job)
-                })
-                .inner
-            })
-            .inner?;
+        if below {
+            ui.horizontal(|ui| ui.with_layout(rtl, |ui| tools(ui, false)).inner)
+                .inner?;
         }
+        self.step = Some(*step);
         ui.separator();
         if action.is_some() {
             return Ok(action);
@@ -963,7 +974,8 @@ impl JobView {
         let rows = (space / SEGMENT_ROW).floor().max(2.);
         let active_row = self.selected_segment(selected, points.len());
         let mut table = egui::ScrollArea::vertical()
-            .id_salt("segments")
+            // Each job keeps its own scroll, so coming back to one still shows its row (shown_row says it does).
+            .id_salt(("segments", id))
             .auto_shrink([false, false])
             .max_height(rows * SEGMENT_ROW);
         // A newly selected row comes fully into view, with a row's room beyond it when the table has three rows or
@@ -1572,12 +1584,12 @@ fn editable(job: &Job) -> bool {
 }
 
 /// Search MusicBrainz… in the steps row: true when clicked to open it.
-fn search_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
+fn search_button(ui: &mut Ui, open: bool, allowed: bool, width: f32) -> bool {
     ui.add_enabled(
         allowed,
         Button::new("Search MusicBrainz…")
             .selected(open)
-            .min_size(vec2(150., 28.)),
+            .min_size(vec2(width, 28.)),
     )
     .on_hover_text("Look up the album or a song on MusicBrainz by the terms you type")
     .on_disabled_hover_text("Finish the current edit first")
@@ -1586,12 +1598,12 @@ fn search_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
 }
 
 /// Edit Tags… in the steps row: true when clicked to open it.
-fn edit_tags_button(ui: &mut Ui, open: bool, allowed: bool) -> bool {
+fn edit_tags_button(ui: &mut Ui, open: bool, allowed: bool, width: f32) -> bool {
     ui.add_enabled(
         allowed,
         Button::new("Edit Tags…")
             .selected(open)
-            .min_size(vec2(110., 28.)),
+            .min_size(vec2(width, 28.)),
     )
     .on_hover_text("Enter the album details and each song’s title and number yourself")
     .on_disabled_hover_text("Finish the current edit first")
@@ -2136,7 +2148,8 @@ mod tests {
                 ..Default::default()
             };
             let mut output = ctx.run_ui(input, |ui| {
-                ui.set_max_size(vec2(680., 385.));
+                // The job view's room in the smallest window (760 by 520), as the compact pictures measure it.
+                ui.set_max_size(vec2(728., 420.));
                 assert!(view.show(ui, backend.as_ref(), None, 2).unwrap().is_none());
             });
             output.textures_delta.clear();
@@ -2156,7 +2169,7 @@ mod tests {
                     if text.galley.text() == button {
                         let bounds = text.visual_bounding_rect();
                         assert!(
-                            bounds.right() < 680. && bounds.bottom() < 385.,
+                            bounds.right() < 728. && bounds.bottom() < 420.,
                             "{button}: {bounds:?}"
                         );
                         found = true;
@@ -2167,6 +2180,112 @@ mod tests {
         }
     }
 
+    /// Coming back to a job shows the row it showed: another job's table must not move its scroll (the Reviewer
+    /// found both tables sharing one).
+    #[test]
+    fn each_job_keeps_its_split_table_scroll() {
+        let backend = hrx_ffi::api::fake_backend();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let last = backend.split(2).unwrap();
+        let title = last.segments.last().unwrap().title.clone();
+        let mut rumours = JobView {
+            step: Some(Step::Split),
+            selected: last.points.last().map(|p| p.id),
+            ..Default::default()
+        };
+        let mut other = JobView {
+            step: Some(Step::Split),
+            ..Default::default()
+        };
+        let shows = |view: &mut JobView, id: u64| {
+            let mut output = None;
+            for _ in 0..2 {
+                let mut o = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            vec2(760., 640.),
+                        )),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        ui.set_max_size(vec2(728., 480.));
+                        view.show(ui, backend.as_ref(), None, id).unwrap();
+                    },
+                );
+                o.textures_delta.clear();
+                output = Some(o);
+            }
+            output.unwrap().shapes.iter().any(|s| match &s.shape {
+                egui::Shape::Text(t) => {
+                    // Rows scrolled away are still drawn, clipped out of sight.
+                    t.galley.text() == title
+                        && s.clip_rect.contains(t.visual_bounding_rect().center())
+                }
+                _ => false,
+            })
+        };
+        let mut first = JobView {
+            step: Some(Step::Split),
+            selected: last.points.first().map(|p| p.id),
+            ..Default::default()
+        };
+        assert!(
+            !shows(&mut first, 2),
+            "at the top, the last row is out of view"
+        );
+        assert!(shows(&mut rumours, 2), "the last row scrolls into view");
+        shows(&mut other, 1);
+        assert!(
+            shows(&mut rumours, 2),
+            "back on the job, its last row still shows"
+        );
+    }
+
+    /// Check cuts' step strip and its buttons never overlap, however narrow the window (Linux's Inter ran
+    /// "3   Review & save" under Detect Silence… at 760 wide).
+    #[test]
+    fn step_strip_and_its_buttons_never_overlap() {
+        let backend = hrx_ffi::api::fake_backend();
+        let mut view = JobView::default();
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        for width in [900., 680., 600., 520.] {
+            view.step = Some(Step::Split);
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(width + 80., 640.),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    ui.set_max_size(vec2(width, 560.));
+                    view.show(ui, backend.as_ref(), None, 2).unwrap();
+                },
+            );
+            output.textures_delta.clear();
+            let rect = |label: &str| {
+                output.shapes.iter().find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text() == label => {
+                        Some(t.visual_bounding_rect())
+                    }
+                    _ => None,
+                })
+            };
+            let steps = rect("3   Review & save").expect("the strip is drawn");
+            for button in ["Edit Tags…", "Manual timing…", "Detect Silence…"] {
+                let at = rect(button).unwrap_or_else(|| panic!("{button} at {width}"));
+                assert!(
+                    at.right() <= width + 0.5 && !at.expand(3.).intersects(steps),
+                    "at {width}: {button} {at:?}, the strip ends {steps:?}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn both_tracks_can_be_selected_around_one_split_point() {
         let points = [SplitPoint {
@@ -2174,6 +2293,7 @@ mod tests {
             at_ms: 20_000,
             check: false,
             starts_side: false,
+            gap_from_ms: None,
         }];
         let mut job = JobView::default();
         for row in [0, 1, 0] {

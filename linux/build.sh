@@ -13,11 +13,13 @@ toolchain=$(rustc --print sysroot)
 registry=${CARGO_HOME:-$HOME/.cargo}/registry
 mkdir -p "$target/sdk-cargo"
 cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+# The sandbox can't run git in a worktree (.git points outside it), so count the version's commits here.
+version=$(sh scripts/version.sh)
 flatpak run --command=sh --filesystem="$PWD" --filesystem="$target" \
     --filesystem="$toolchain:ro" --filesystem="$registry:ro" \
     --env="CARGO_ENCODED_RUSTFLAGS=--remap-path-prefix=$HOME=/builder$(printf '\037')--remap-path-prefix=$PWD=/source" \
     --env=CARGO_HOME="$target/sdk-cargo" --env=CARGO_TARGET_DIR="$target/sdk" \
-    --env=HRX_TOOLCHAIN="$toolchain" --env=HRX_REGISTRY="$registry" \
+    --env=HRX_TOOLCHAIN="$toolchain" --env=HRX_REGISTRY="$registry" --env=HRX_VERSION_PATCH="${version##*.}" \
     "org.freedesktop.Sdk//$branch" -ec '
     export PATH="$HRX_TOOLCHAIN/bin:$PATH"
     if [ ! -e "$CARGO_HOME/registry" ]; then ln -s "$HRX_REGISTRY" "$CARGO_HOME/registry"; fi

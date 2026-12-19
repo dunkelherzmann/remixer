@@ -325,6 +325,14 @@ impl FakeJob {
         let mut bounds = vec![0];
         bounds.extend(self.job.split_points.iter().map(|p| p.at_ms));
         bounds.push(self.length_ms);
+        // Each track's end (Set end times, §4): its next point's gap, or the job's end for the last.
+        let ends: Vec<Option<u64>> = self
+            .job
+            .split_points
+            .iter()
+            .map(|p| p.gap_from_ms)
+            .chain([self.job.end_ms])
+            .collect();
         let rel_tracks = release
             .map(|r| &r.tracks)
             .filter(|t| t.len() == numbers.len());
@@ -337,7 +345,7 @@ impl FakeJob {
                     number: numbers[i].clone(),
                     title: track.map_or_else(|| format!("Track {}", i + 1), |t| t.title.clone()),
                     start_ms: w[0],
-                    length_ms: w[1] - w[0],
+                    length_ms: ends[i].filter(|&e| e > w[0] && e < w[1]).unwrap_or(w[1]) - w[0],
                     release_length_ms: track.map(|t| t.length_ms),
                 }
             })
@@ -348,6 +356,7 @@ impl FakeJob {
         SplitView {
             length_ms: self.length_ms,
             points: self.job.split_points.clone(),
+            end_ms: self.job.end_ms,
             segments: self.segments(),
             can_undo: !self.undo.is_empty(),
             can_redo: !self.redo.is_empty(),
@@ -636,6 +645,7 @@ fn job(
         state,
         paused: false,
         split_points: vec![],
+        end_ms: None,
         cue_titles: None,
         manual: None,
         album_timings: false,
@@ -900,6 +910,7 @@ fn rumours_job(id: u64, points_from: u64) -> FakeJob {
             at_ms: at,
             check: i == 2,
             starts_side: i == 5,
+            gap_from_ms: None,
         })
         .collect();
     let name = "Fleetwood Mac - Rumours (1977) [Vinyl Rip].mp3";
@@ -1118,6 +1129,7 @@ fn kind_of_blue_job(id: u64) -> FakeJob {
             at_ms: s * SEC,
             check: false,
             starts_side: i == 2,
+            gap_from_ms: None,
         })
         .collect();
     fj.gaps = starts.iter().map(|s| s * SEC).collect();
@@ -1921,13 +1933,17 @@ impl Backend for Fake {
         job_id: u64,
         original: SplitView,
         cuts_ms: Vec<u64>,
+        ends_ms: Vec<Option<u64>>,
     ) -> Result<SplitView, BackendError> {
         self.edit_split(job_id, |fj, next_id| {
-            if fj.job.split_points != original.points || fj.length_ms != original.length_ms {
+            if fj.job.split_points != original.points
+                || fj.job.end_ms != original.end_ms
+                || fj.length_ms != original.length_ms
+            {
                 return Err(coded(InvalidCode::CutsChanged));
             }
-            fj.job.split_points =
-                crate::api::manual_points(&fj.job, fj.length_ms, &cuts_ms, || {
+            (fj.job.split_points, fj.job.end_ms) =
+                crate::api::manual_points(&fj.job, fj.length_ms, &cuts_ms, &ends_ms, || {
                     *next_id += 1;
                     *next_id
                 })?;
@@ -1955,6 +1971,7 @@ impl Backend for Fake {
                 at_ms,
                 check: false,
                 starts_side: false,
+                gap_from_ms: None,
             });
             Ok(())
         })
@@ -2090,8 +2107,11 @@ impl Backend for Fake {
                     at_ms: at,
                     check: false,
                     starts_side: sides.contains(&at),
+                    gap_from_ms: None,
                 })
                 .collect();
+            // New cuts take the typed last end with them, as in the real backend.
+            fj.job.end_ms = None;
             Ok(())
         })
     }
@@ -2110,6 +2130,7 @@ impl Backend for Fake {
                 }));
             }
             fj.job.split_points.truncate(want);
+            fj.job.end_ms = None;
             Ok(())
         })
     }
@@ -3349,15 +3370,36 @@ mod tests {
         let before = f.split(RUMOURS_JOB).unwrap();
         let next = f.lock().next_id;
         assert!(f
-            .set_manual_cuts(RUMOURS_JOB, before.clone(), vec![1, 0])
+            .set_manual_cuts(RUMOURS_JOB, before.clone(), vec![1, 0], vec![])
             .is_err());
         assert_eq!(f.lock().next_id, next);
         let after = f
-            .set_manual_cuts(RUMOURS_JOB, before.clone(), vec![12345, 45678])
+            .set_manual_cuts(RUMOURS_JOB, before.clone(), vec![12345, 45678], vec![])
             .unwrap();
         assert_eq!(after.segments.len(), 3);
         assert_eq!(f.undo_split(RUMOURS_JOB).unwrap().points, before.points);
         assert_eq!(f.redo_split(RUMOURS_JOB).unwrap(), after);
+    }
+
+    /// As in the real backend, Detect Silence and Set Track Count drop the last track's typed End.
+    #[test]
+    fn replacing_the_cuts_drops_the_last_end() {
+        let f = Fake::new();
+        for replace in [true, false] {
+            let view = f.split(RUMOURS_JOB).unwrap();
+            let cut = view.length_ms / 2;
+            let end = view.length_ms - 1000;
+            let ended = f
+                .set_manual_cuts(RUMOURS_JOB, view, vec![cut], vec![None, Some(end)])
+                .unwrap();
+            assert_eq!(ended.end_ms, Some(end));
+            let v = if replace {
+                f.detect_silence(RUMOURS_JOB, -50, 1500).unwrap()
+            } else {
+                f.set_track_count(RUMOURS_JOB, 1).unwrap()
+            };
+            assert_eq!(v.end_ms, None);
+        }
     }
 
     #[test]

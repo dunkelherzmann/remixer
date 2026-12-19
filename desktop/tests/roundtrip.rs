@@ -207,7 +207,7 @@ fn replacing_a_recording_rejects_an_open_manual_draft() {
     let before = app.job(id).unwrap();
     fs::rename(&path, dir.join("old.wav")).unwrap();
     fs::write(&path, recording(20)).unwrap();
-    assert!(app.set_manual_cuts(id, draft, vec![30000]).is_err());
+    assert!(app.set_manual_cuts(id, draft, vec![30000], vec![]).is_err());
     assert_eq!(app.job(id).unwrap(), before);
     assert!(!app.split(id).unwrap().can_undo);
 }
