@@ -29,10 +29,18 @@ sys.exit(2)
 # mc-exec: the worker is a home folder here ($WORKER_HOME). It notes the machine and what it was asked: `put` copies a
 # file there, `run` prints $WORKER_SAYS, notes the commit the run's ref names and exits $WORKER_EXIT, and the clean-up
 # and the send's own commands really run there. The commands themselves go to $LOG.cmd. $FAIL fails the one it names.
+# On windows it stands for cmd: it refuses `~` and `test`, as cmd fails on them, and turns the cmd forms send-commit.sh
+# uses (%USERPROFILE%, backslashes, `if not exist`, `del /q`) into sh.
 MC_EXEC = """#!/bin/sh
 case "$2" in --put) kind=put;; *check-here.sh*) kind=run;; *"worktree remove"*) kind=clean;; *) kind=send;; esac
 echo "mc-exec $1 $kind" >>"$LOG"
 printf '%s\\n' "$2" >>"$LOG.cmd"
+cmd=$2
+if [ "$1" = windows ] && [ "$kind" != put ]; then
+    case "$2" in *'~'*|*'test '*) echo "'test' is not recognized as an internal or external command" >&2; exit 1;; esac
+    cmd=$(printf '%s' "$2" | sed -e 's/%USERPROFILE%/$HOME/g' -e 's|\\\\|/|g' \\
+        -e 's/if not exist \\("[^"]*"\\)/test -e \\1 ||/' -e 's|^del /q|rm -f|')
+fi
 if [ "$kind" = run ]; then
     git -C "$WORKER_HOME/Projects/herbs-remixer" for-each-ref '--format=ref %(refname) %(objectname)' refs/checks >>"$LOG"
     printf '%b' "${WORKER_SAYS:-}"; exit "${WORKER_EXIT:-0}"
@@ -43,7 +51,7 @@ if [ "$kind" = put ]; then
     if [ "${FAIL:-}" = put ]; then : >"$to"; exit 1; fi
     cp "$3" "$to"; exit
 fi
-cd "$WORKER_HOME" && HOME="$WORKER_HOME" exec sh -c "$2"
+cd "$WORKER_HOME" && HOME="$WORKER_HOME" exec sh -c "$cmd"
 """
 # mctl: no check job is running there.
 MCTL = """#!/bin/sh
@@ -264,8 +272,8 @@ class SendCommitTest(unittest.TestCase):
         self.r = Repo()
         self.addCleanup(self.r.close)
 
-    def send(self, sha, **extra):
-        run = subprocess.run(["sh", str(self.r.repo / "scripts/send-commit.sh"), "linux", sha, self.REF],
+    def send(self, sha, machine="linux", **extra):
+        run = subprocess.run(["sh", str(self.r.repo / "scripts/send-commit.sh"), machine, sha, self.REF],
                              capture_output=True, text=True, env=self.r.env(**extra), timeout=60)
         return run.returncode, run.stdout + run.stderr
 
@@ -296,6 +304,23 @@ class SendCommitTest(unittest.TestCase):
         tree = self.r.dir / "tree"
         self.r.git("-C", str(self.r.clone), "worktree", "add", "-q", "--detach", str(tree), self.r.head())
         self.assertTrue((tree / "new.txt").exists())
+
+    def test_on_windows_the_clone_is_made_in_the_home_folder_with_cmd_commands(self):
+        # cmd has no `test` and leaves `~` as is: a send there once made the clone in a folder named ~ (2026-12-18).
+        shutil.rmtree(self.r.clone)
+        code, out = self.send(self.r.head(), machine="windows")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.there(), self.r.head())
+        self.assertIn("%USERPROFILE%\\Projects\\herbs-remixer", self.r.commands())
+        self.assertEqual(self.r.left(), [self.REF])
+        self.assertFalse((self.r.worker / "~").exists())
+
+    def test_on_windows_a_clone_holding_the_commit_only_gets_its_ref(self):
+        base = self.r.git("-C", str(self.r.repo), "rev-parse", "main")
+        code, out = self.send(base, machine="windows")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.there(), base)
+        self.assertNotIn("mc-exec windows put", self.r.calls())
 
     def test_a_copy_cut_short_is_removed_there(self):
         code, out = self.send(self.r.head(), FAIL="put")
