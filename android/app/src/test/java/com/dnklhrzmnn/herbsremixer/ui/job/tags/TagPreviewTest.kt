@@ -410,7 +410,9 @@ class TagPreviewTest {
 
     @Test fun eachTrackSaysItsLyricsAndTheTopBarCountsTheUnsettled() {
         lyrics(); open()
-        compose.onNodeWithText("1 waits for lyrics · 2 still looking up").assertExists()
+        // Each part's words are held together by no-break spaces: the line wraps only at " · ".
+        compose.onNodeWithText("1 waits for lyrics · 2 still looking up".replace(" · ", "|").replace(' ', '\u00A0').replace("|", " · "))
+            .assertExists()
         listOf("Keeps its own lyrics", "Lyrics found").forEach { compose.onNodeWithText(it).assertExists() }
         button("Lyrics chosen").assertExists()
         button("Choose lyrics (2 songs)").assertExists()

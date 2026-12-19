@@ -77,8 +77,10 @@ internal fun LyricsView.isPill() = kind == LyricsKind.CHOOSE || kind == LyricsKi
 /** The job's top bar on the Tags step while any track is unsettled: "1 waits for lyrics · 2 still looking up". */
 @Composable
 fun lyricsLine(c: LyricsCount): String {
-    val waits = if (c.waits > 0) pluralStringResource(R.plurals.tags_lyrics_waits, c.waits, c.waits) else null
-    val looking = if (c.looking > 0) stringResource(R.string.tags_lyrics_still_looking, c.looking) else null
+    // Each part keeps its words together, so large text wraps the line only at the " · " between them.
+    fun whole(s: String) = s.replace(' ', '\u00A0')
+    val waits = if (c.waits > 0) whole(pluralStringResource(R.plurals.tags_lyrics_waits, c.waits, c.waits)) else null
+    val looking = if (c.looking > 0) whole(stringResource(R.string.tags_lyrics_still_looking, c.looking)) else null
     return if (waits != null && looking != null) stringResource(R.string.tags_lyrics_both, waits, looking)
     else waits ?: looking.orEmpty()
 }
@@ -259,8 +261,8 @@ private fun SongCard(s: LyricsChoice, trackMs: ULong, selected: Boolean, onPick:
                 Column {
                     lines.forEach {
                         Text(
+                            // Each line wraps rather than ending in "…": at large text the words still read whole.
                             it, fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = scheme.onSurface,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

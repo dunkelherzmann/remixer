@@ -20,7 +20,7 @@
  },
  {
   "role": "Text",
-  "text": "1 waits for lyrics · 2 still looking up",
+  "text": "1 waits for lyrics · 2 still looking up",
   "x": 56,
   "y": 32,
   "w": 303,
@@ -201,7 +201,7 @@
   "label": "Drag handle",
   "longPress": true,
   "x": 190,
-  "y": 272,
+  "y": 245,
   "w": 32,
   "h": 48,
   "touchW": 48,
@@ -211,7 +211,7 @@
   "role": "Text",
   "text": "Choose lyrics",
   "x": 20,
-  "y": 320,
+  "y": 293,
   "w": 161,
   "h": 29
  },
@@ -219,7 +219,7 @@
   "role": "Text",
   "text": "Here Comes the Sun · your track 3:05",
   "x": 20,
-  "y": 353,
+  "y": 326,
   "w": 330,
   "h": 27
  },
@@ -227,7 +227,7 @@
   "role": "RadioButton",
   "text": "Here Comes the Sun 3:05 The Beatles · Abbey Road Same length as your track Morning light across the yard, the coldest days are through",
   "x": 12,
-  "y": 392,
+  "y": 365,
   "w": 387,
   "h": 174,
   "touchW": 387,
@@ -237,11 +237,11 @@
   "role": "RadioButton",
   "text": "Here Comes the Sun 3:19 The Beatles · Anthology 3 14 s longer than your track Morning light across the yard, the coldest days are through (take 9)",
   "x": 12,
-  "y": 574,
+  "y": 547,
   "w": 387,
-  "h": 174,
+  "h": 201,
   "touchW": 387,
-  "touchH": 174
+  "touchH": 201
  },
  {
   "role": "RadioButton",
