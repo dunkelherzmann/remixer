@@ -269,17 +269,36 @@ impl TagValues {
     }
 }
 
-/// "1969", "1969-09" or "1969-09-26", as MusicBrainz gives dates.
+/// "1969", "1969-09" or "1969-09-26", as MusicBrainz gives dates, or a full day with a time as ID3v2.4 allows and
+/// other taggers write ("2009-08-05T17:32", "2009-08-05T17:32:17"): a file keeping its own date must stay writable.
 fn is_date(s: &str) -> bool {
-    let parts: Vec<&str> = s.split('-').collect();
     let digits = |p: &str, n: usize| p.len() == n && p.bytes().all(|b| b.is_ascii_digit());
+    let (day, time) = match s.split_once('T') {
+        Some((day, time)) => (day, Some(time)),
+        None => (s, None),
+    };
+    let parts: Vec<&str> = day.split('-').collect();
     let ok = match parts.as_slice() {
-        [y] => digits(y, 4),
-        [y, m] => digits(y, 4) && digits(m, 2),
+        [y] => digits(y, 4) && time.is_none(),
+        [y, m] => digits(y, 4) && digits(m, 2) && time.is_none(),
         [y, m, d] => digits(y, 4) && digits(m, 2) && digits(d, 2),
         _ => false,
     };
-    ok && s.len() >= 4
+    let time_ok = time.is_none_or(|t| {
+        let hms: Vec<&str> = t.split(':').collect();
+        (1..=3).contains(&hms.len()) && hms.iter().all(|p| digits(p, 2))
+    });
+    ok && time_ok
+}
+
+#[test]
+fn dates_with_an_id3_time_are_well_formed() {
+    for good in ["1969", "1969-09", "1969-09-26", "2009-08-05T17", "2009-08-05T17:32", "2009-08-05T17:32:17"] {
+        assert!(is_date(good), "{good}");
+    }
+    for bad in ["", "69", "1969-9", "1969-09T17", "1969T17", "2009-08-05T", "2009-08-05T7:32", "2009-08-05T17:32:17:00", "2009-08-05 17:32"] {
+        assert!(!is_date(bad), "{bad}");
+    }
 }
 
 fn year_of(date: &str) -> Option<u16> {
