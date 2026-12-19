@@ -1556,11 +1556,47 @@ impl JobView {
                     Ok(())
                 })
                 .inner?;
-                // The list shows whole rows: the heading, the two-line Lyrics row, then as many tag rows as fit.
+                // The Lyrics row's New text, laid out at its cell's width before the list: the row is as many lines
+                // tall as the text needs (the first line of the words is never cut), and the list's height counts it.
                 let row_h = ui.spacing().interact_size.y;
                 let gap = ui.spacing().item_spacing.y;
-                let lyrics_h = if t.lyrics.as_ref().and_then(lyrics::change).is_some() {
-                    row_h + ui.text_style_height(&egui::TextStyle::Body) + gap
+                let columns = [0.19, 0.14, 0.29, 0.38];
+                let found =
+                    t.lyrics
+                        .as_ref()
+                        .and_then(lyrics::change)
+                        .map(|(action, new, tone)| {
+                            let ink = match tone {
+                                Some(true) => ui.visuals().warn_fg_color,
+                                Some(false) => ui.visuals().weak_text_color(),
+                                None => ui.visuals().text_color(),
+                            };
+                            // The same widths as the list's: its scroll bar, the cover's 100 pt, the row's four gaps.
+                            let inner = (ui.available_width()
+                                - ui.spacing().scroll.allocated_width()
+                                - 100.)
+                                .max(225.);
+                            let cell = (inner - ui.spacing().item_spacing.x * 3.) * columns[3];
+                            let mut job = egui::text::LayoutJob::single_section(
+                                new.clone(),
+                                egui::TextFormat::simple(
+                                    egui::TextStyle::Body.resolve(ui.style()),
+                                    ink,
+                                ),
+                            );
+                            job.wrap = egui::text::TextWrapping {
+                                max_width: cell.max(1.),
+                                max_rows: 4,
+                                break_anywhere: false,
+                                overflow_character: Some('…'),
+                            };
+                            let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
+                            (action, new, galley)
+                        });
+                let lines = found.as_ref().map_or(0, |(_, _, g)| g.rows.len().max(1));
+                // The list shows whole rows: the heading, the Lyrics row, then as many tag rows as fit.
+                let lyrics_h = if found.is_some() {
+                    row_h + (lines - 1) as f32 * ui.text_style_height(&egui::TextStyle::Body) + gap
                 } else {
                     0.
                 };
@@ -1576,7 +1612,6 @@ impl JobView {
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
                                 ui.set_width((ui.available_width() - 100.).max(225.));
-                                let columns = [0.19, 0.14, 0.29, 0.38];
                                 row(
                                     ui,
                                     columns,
@@ -1585,14 +1620,7 @@ impl JobView {
                                     false,
                                 );
                                 // Lyrics come first, so the row shows without scrolling in a small window.
-                                if let Some((action, new, tone)) =
-                                    t.lyrics.as_ref().and_then(lyrics::change)
-                                {
-                                    let ink = match tone {
-                                        Some(true) => Some(ui.visuals().warn_fg_color),
-                                        Some(false) => Some(ui.visuals().weak_text_color()),
-                                        None => None,
-                                    };
+                                if let Some((action, new, galley)) = &found {
                                     row_lines(
                                         ui,
                                         [columns[0], columns[1], columns[2]],
@@ -1600,26 +1628,12 @@ impl JobView {
                                         false,
                                         false,
                                         Some((columns[3], &mut |ui: &mut Ui| {
-                                            // The first line of the words wraps to a second line
-                                            // rather than being cut short.
-                                            let font = egui::TextStyle::Body.resolve(ui.style());
-                                            let color = ink.unwrap_or(ui.visuals().text_color());
-                                            let mut job = egui::text::LayoutJob::single_section(
-                                                new.clone(),
-                                                egui::TextFormat::simple(font, color),
-                                            );
-                                            job.wrap = egui::text::TextWrapping {
-                                                max_width: ui.available_width(),
-                                                max_rows: 2,
-                                                break_anywhere: false,
-                                                overflow_character: Some('…'),
-                                            };
-                                            // A Label in the cell's row layout would lay the job out
-                                            // again on one line, so the galley is laid out here.
-                                            let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
-                                            ui.add(egui::Label::new(galley)).on_hover_text(&new);
+                                            // A Label in the cell's row layout would lay the text out again on one
+                                            // line, so it shows the galley laid out above.
+                                            ui.add(egui::Label::new(galley.clone()))
+                                                .on_hover_text(new);
                                         })),
-                                        2,
+                                        lines,
                                     );
                                 }
                                 if t.changes.is_empty() {

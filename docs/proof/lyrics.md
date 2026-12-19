@@ -123,4 +123,4 @@ Windows  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered 
 ```
 
 Android's pictures at 31d3e86: `./gradlew :app:verifyRoborazziDebug` passed (Roborazzi on the JVM, Robolectric, no
-device), so every committed picture matched that head's rendering; 1c0390a re-recorded them the same way.
+device), so every committed picture matched that head's rendering; 1c0390a re-recorded them the same way. At a94af09, after that re-record, `verifyRoborazziDebug` passed again.

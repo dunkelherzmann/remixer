@@ -279,7 +279,12 @@ fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
         .stroke(stroke)
         .fill(fill)
         .corner_radius(6.)
-        .inner_margin(egui::Margin::symmetric(10, 8))
+        // The selected card's border is a point thicker: a point less margin keeps its content in place.
+        .inner_margin(if selected {
+            egui::Margin::symmetric(9, 7)
+        } else {
+            egui::Margin::symmetric(10, 8)
+        })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_top(|ui| {
@@ -342,15 +347,26 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                 for s in &view.songs {
                     let picked = *pick == Some(s.id);
                     if card(ui, picked, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.strong(&s.title);
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    ui.label(time_s(s.duration_s as u64));
-                                },
-                            );
-                        });
+                        // Each line is a text line tall: a right-to-left layout would take all the height left.
+                        let line = vec2(
+                            ui.available_width(),
+                            ui.text_style_height(&egui::TextStyle::Body),
+                        );
+                        ui.allocate_ui_with_layout(
+                            line,
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                ui.strong(&s.title);
+                                let rest = vec2(ui.available_width(), line.y);
+                                ui.allocate_ui_with_layout(
+                                    rest,
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        ui.label(time_s(s.duration_s as u64));
+                                    },
+                                );
+                            },
+                        );
                         let mut by = vec![s.artist.clone()];
                         by.extend(s.album.clone());
                         let (note, differs) = length_note(s.duration_s, t.length_ms);
@@ -363,18 +379,17 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                             weak(ui)
                         };
                         // Artist · album, and the length against the track at the right, under the length.
-                        ui.horizontal(|ui| {
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    ui.label(RichText::new(note).color(ink));
-                                    ui.with_layout(
-                                        egui::Layout::left_to_right(egui::Align::Center),
-                                        |ui| ui.add(egui::Label::new(by.join(" · ")).truncate()),
-                                    );
-                                },
-                            );
-                        });
+                        ui.allocate_ui_with_layout(
+                            line,
+                            egui::Layout::right_to_left(egui::Align::Center),
+                            |ui| {
+                                ui.label(RichText::new(note).color(ink));
+                                ui.with_layout(
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| ui.add(egui::Label::new(by.join(" · ")).truncate()),
+                                );
+                            },
+                        );
                         if !s.preview.is_empty() {
                             egui::Frame::new()
                                 .inner_margin(egui::Margin {
@@ -420,21 +435,25 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
         // The buttons' row is only as tall as a button: a right-to-left layout would take the height the dialog
         // had on an earlier frame (taller with a note) and centre the buttons in it.
         let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y + 8.);
-        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if crate::primary(ui, "Use")
-                .on_hover_text("Write these lyrics with the other tags.")
-                .clicked()
-            {
-                answer = Answer::Use(*pick);
-            }
-            if ui
-                .button("Cancel")
-                .on_hover_text("Leave this track as it was.")
-                .clicked()
-            {
-                answer = Answer::Cancel;
-            }
-        });
+        ui.allocate_ui_with_layout(
+            size,
+            egui::Layout::right_to_left(egui::Align::Center),
+            |ui| {
+                if crate::primary(ui, "Use")
+                    .on_hover_text("Write these lyrics with the other tags.")
+                    .clicked()
+                {
+                    answer = Answer::Use(*pick);
+                }
+                if ui
+                    .button("Cancel")
+                    .on_hover_text("Leave this track as it was.")
+                    .clicked()
+                {
+                    answer = Answer::Cancel;
+                }
+            },
+        );
         if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             answer = Answer::Use(*pick);
         }
