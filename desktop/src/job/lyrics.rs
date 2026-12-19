@@ -7,17 +7,20 @@ use hrx_core::model::{LyricsChoice, LyricsKind, LyricsView, TagSet};
 /// The chooser, open for one Tags row: the song picked so far (None: No lyrics).
 pub(super) struct Chooser {
     pub(super) track: usize,
-    pick: Option<u64>,
+    /// None until first shown, then opened on the song chosen before, else the best (first) one.
+    pick: Option<Option<u64>>,
 }
 
 impl Chooser {
-    /// Opens on the song chosen before, else the best (first) one.
-    pub(super) fn open(track: usize, view: &LyricsView) -> Self {
-        let pick = match view.kind {
-            LyricsKind::NoLyrics => None,
-            _ => view.chosen.or(view.songs.first().map(|s| s.id)),
-        };
-        Self { track, pick }
+    pub(super) fn open(track: usize) -> Self {
+        Self { track, pick: None }
+    }
+}
+
+fn first_pick(view: &LyricsView) -> Option<u64> {
+    match view.kind {
+        LyricsKind::NoLyrics => None,
+        _ => view.chosen.or(view.songs.first().map(|s| s.id)),
     }
 }
 
@@ -69,7 +72,9 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView) -> bool {
         if let Some(ink) = ink {
             rich = rich.color(ink);
         }
-        ui.add(egui::Button::new(rich).small()).on_hover_text(hover).clicked()
+        let r = ui.add(egui::Button::new(rich).small());
+        crate::theme::picture_field(ui, "lyrics-button", &r);
+        r.on_hover_text(hover).clicked()
     };
     match view.kind {
         LyricsKind::Looking => {
@@ -89,11 +94,10 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView) -> bool {
         ),
         LyricsKind::Unreachable => {
             cloud_off(ui, grey);
-            plain(
-                ui,
-                "LRCLIB not reached",
-                Some("lrclib.net didn't answer. Remixer tries again by itself; Write Tags writes this track without new lyrics."),
-                Some(grey),
+            let r = ui.add(egui::Label::new(RichText::new("LRCLIB not reached").color(grey)).truncate());
+            crate::theme::picture_field(ui, "lyrics-unreachable", &r);
+            r.on_hover_text(
+                "lrclib.net didn't answer. Remixer tries again by itself; Write Tags writes this track without new lyrics.",
             );
         }
         LyricsKind::Choose => {
@@ -214,6 +218,7 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
         return Answer::Cancel;
     };
     let id = egui::Id::unique(("lyrics-chooser", open.track));
+    let pick = open.pick.get_or_insert_with(|| first_pick(view));
     let area = egui::Modal::default_area(id).anchor(egui::Align2::CENTER_TOP, [0., 60.]);
     let modal = egui::Modal::new(id).area(area).show(ctx, |ui| {
         ui.set_width(520.);
@@ -234,7 +239,7 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
         egui::ScrollArea::vertical().id_salt(id).max_height(tall).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.;
             for s in &view.songs {
-                let picked = open.pick == Some(s.id);
+                let picked = *pick == Some(s.id);
                 if card(ui, picked, |ui| {
                     ui.horizontal(|ui| {
                         ui.strong(&s.title);
@@ -265,14 +270,14 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                             });
                     }
                 }) {
-                    open.pick = Some(s.id);
+                    *pick = Some(s.id);
                 }
             }
-            if card(ui, open.pick.is_none(), |ui| {
+            if card(ui, pick.is_none(), |ui| {
                 ui.strong("No lyrics");
                 ui.label("Write this track without lyrics.");
             }) {
-                open.pick = None;
+                *pick = None;
             }
         });
         ui.add_space(6.);
@@ -282,14 +287,14 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                 .on_hover_text("Write these lyrics with the other tags.")
                 .clicked()
             {
-                answer = Answer::Use(open.pick);
+                answer = Answer::Use(*pick);
             }
             if ui.button("Cancel").on_hover_text("Leave this track as it was.").clicked() {
                 answer = Answer::Cancel;
             }
         });
         if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            answer = Answer::Use(open.pick);
+            answer = Answer::Use(*pick);
         }
         answer
     });

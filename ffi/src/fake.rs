@@ -3069,7 +3069,8 @@ fn preview(fj: &FakeJob, settings: &Settings) -> TagPreview {
 }
 
 /// The sample lyrics of a Tags row: the second row is unsure (a studio and a live take), the third has its own,
-/// the fourth isn't on LRCLIB and the rest are found.
+/// the fourth isn't on LRCLIB, the fifth didn't reach it, the sixth is still looking, the seventh is instrumental and
+/// the rest are found (with a long first line).
 fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsView {
     let artist = "The Beatles".to_string();
     let song = |id: u64, title: &str, album: &str, extra_s: u32, preview: &str| LyricsChoice {
@@ -3094,9 +3095,18 @@ fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsVi
         }
         2 => (LyricsKind::Kept, vec![], None),
         3 => (LyricsKind::NotFound, vec![], None),
+        4 => (LyricsKind::Unreachable, vec![], None),
+        5 => (LyricsKind::Looking, vec![], None),
+        6 => (LyricsKind::Instrumental, vec![], None),
         _ => (
             LyricsKind::Found,
-            vec![song(200 + u64::from(row), &t.title, "Abbey Road", 0, "")],
+            vec![song(
+                200 + u64::from(row),
+                &t.title,
+                "Abbey Road",
+                0,
+                "Made-up words for a test: a first line long enough to run past the New column's edge\nand a second",
+            )],
             None,
         ),
     };

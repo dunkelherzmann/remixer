@@ -117,6 +117,11 @@ impl eframe::App for Tour {
             ("release-album", Page::Job(2), Some(Step::Release)),
             ("release-hints", Page::Job(2), Some(Step::Release)),
             ("tags", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-hover", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-found", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-unreached-hover", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-chooser", Page::Job(2), Some(Step::Tags)),
             ("edit-tags", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
@@ -155,6 +160,7 @@ impl eframe::App for Tour {
             ("settings-audio", Page::Settings, None),
             ("settings-matching", Page::Settings, None),
             ("settings-network", Page::Settings, None),
+            ("settings-network-hover", Page::Settings, None),
             ("help", Page::Help, None),
             ("about", Page::About, None),
             ("about-hover", Page::About, None),
@@ -225,6 +231,20 @@ impl eframe::App for Tour {
                 &self.app.backend,
                 editing.then_some((songs, name)),
             );
+            // Look up lyrics is on only for the Tags step's lyrics screens.
+            let lyrics = name.starts_with("tags-lyrics");
+            let mut settings = self.app.backend.settings();
+            if settings.lyrics_lookup != lyrics {
+                settings.lyrics_lookup = lyrics;
+                let _ = self.app.backend.set_settings(settings);
+            }
+            self.app.job.lyrics_picture(match name {
+                "tags-lyrics" | "tags-lyrics-hover" => Some((1, false)),
+                "tags-lyrics-found" => Some((7, false)),
+                "tags-lyrics-unreached-hover" => Some((4, false)),
+                "tags-lyrics-chooser" => Some((1, true)),
+                _ => None,
+            });
             self.app.pending = None;
             self.app.selection = Default::default();
             if matches!(name, "queue-selected" | "queue-confirm") {
@@ -238,7 +258,7 @@ impl eframe::App for Tour {
             self.app.settings.section = match name {
                 "settings-audio" => 1,
                 "settings-matching" => 2,
-                "settings-network" => 3,
+                "settings-network" | "settings-network-hover" => 3,
                 _ => 0,
             };
         }
@@ -281,6 +301,9 @@ impl eframe::App for Tour {
             "search-hover" => field("search-cell"),
             "search-edition-hover" => field("search-combo"),
             "cover-hover" => field("cover-card"),
+            "tags-lyrics-hover" => field("lyrics-button"),
+            "tags-lyrics-unreached-hover" => field("lyrics-unreachable"),
+            "settings-network-hover" => field("lyrics-setting"),
             _ => None,
         }
         .map(|(_, rect)| rect.center());

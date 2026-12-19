@@ -168,6 +168,16 @@ impl JobView {
 
     /// Edit Tags open on a job with the tour's sample draft, or closed.
     #[cfg(feature = "pictures")]
+    /// The pictures' lyrics screens: the Tags row to select and whether its chooser is open.
+    #[cfg(feature = "pictures")]
+    pub(super) fn lyrics_picture(&mut self, sample: Option<(usize, bool)>) {
+        self.lyrics = None;
+        if let Some((track, chooser)) = sample {
+            self.track = track;
+            self.lyrics = chooser.then(|| lyrics::Chooser::open(track));
+        }
+    }
+
     pub(super) fn edit_tags_picture(
         &mut self,
         ctx: &egui::Context,
@@ -1460,9 +1470,7 @@ impl JobView {
                             self.track = i;
                         }
                         if choose {
-                            if let Some(view) = &t.lyrics {
-                                self.lyrics = Some(lyrics::Chooser::open(i, view));
-                            }
+                            self.lyrics = Some(lyrics::Chooser::open(i));
                         }
                     }
                 });
