@@ -1602,12 +1602,14 @@ impl JobView {
                 };
                 let room = (ui.available_height() - 62.).max(85.);
                 let first = row_h + gap + lyrics_h;
-                let fit = ((room - first + gap) / (row_h + gap)).floor().max(1.);
+                // No more than the room: a tall Lyrics row leaves fewer tag rows (none at worst), never pushing
+                // the buttons under the list out of the window.
+                let fit = ((room - first + gap) / (row_h + gap)).floor().max(0.);
                 egui::ScrollArea::vertical()
                     .id_salt("changes")
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                     .auto_shrink([false, false])
-                    .max_height(first + fit * (row_h + gap) - gap)
+                    .max_height((first + fit * (row_h + gap) - gap).min(room))
                     .show(ui, |ui| {
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
