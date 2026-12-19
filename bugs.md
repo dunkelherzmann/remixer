@@ -671,7 +671,7 @@ Bug reports, in order. Ticked once fixed.
   - [x] Linux
   - [x] Windows
   - [x] Android
-- [x] 2026-12-19 (Linux): **A song moved away and put back can't be written on Linux.** *Found in testing* (MT9's proof): with the file back where it was and unchanged, Write still said "… changed or cannot be verified. Import it again before writing." The source check ignored the file's status time only on the Mac, and moving a file away and back changes it. Every unix now ignores it for tagged copies. The checksum still refuses changed audio, and a shared core test covers both cases.
+- [x] 2026-12-19 (Linux): **A song moved away and put back can't be written on Linux.** *Found in testing* (MT9's proof): with the file back where it was and unchanged, Write still said "… changed or cannot be verified. Import it again before writing." The source check ignored the file's status time only on the Mac, and moving a file away and back changes it. Every unix now ignores it for tagged copies. The checksum still refuses changed audio, and a shared core test covers both cases. <!-- humanize: ok -->
   - [x] Linux
 - [ ] 2026-12-19 (Desktop): **Moving a song away after the preview gives a message that points the wrong way.** *Found in testing* (MT9's proof): Write says "… changed or was replaced. Keep the files to remove this job." The fix is to put the file back, and the draft is kept, so the message should say that.
   - [ ] Mac
