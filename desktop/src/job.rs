@@ -1557,9 +1557,7 @@ impl JobView {
                 })
                 .inner?;
                 // The Lyrics row's New text, laid out at its cell's width before the list: the row is as many lines
-                // tall as the text needs (the first line of the words is never cut), and the list's height counts it.
-                let row_h = ui.spacing().interact_size.y;
-                let gap = ui.spacing().item_spacing.y;
+                // tall as the text needs (the first line of the words is never cut).
                 let columns = [0.19, 0.14, 0.29, 0.38];
                 let found =
                     t.lyrics
@@ -1594,22 +1592,13 @@ impl JobView {
                             (action, new, galley)
                         });
                 let lines = found.as_ref().map_or(0, |(_, _, g)| g.rows.len().max(1));
-                // The list shows whole rows: the heading, the Lyrics row, then as many tag rows as fit.
-                let lyrics_h = if found.is_some() {
-                    row_h + (lines - 1) as f32 * ui.text_style_height(&egui::TextStyle::Body) + gap
-                } else {
-                    0.
-                };
-                let room = (ui.available_height() - 62.).max(85.);
-                let first = row_h + gap + lyrics_h;
-                // No more than the room: a tall Lyrics row leaves fewer tag rows (none at worst), never pushing
-                // the buttons under the list out of the window.
-                let fit = ((room - first + gap) / (row_h + gap)).floor().max(0.);
                 egui::ScrollArea::vertical()
                     .id_salt("changes")
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                     .auto_shrink([false, false])
-                    .max_height((first + fit * (row_h + gap) - gap).min(room))
+                    // The list keeps all its room in every state, so the buttons under it stay put from one
+                    // track to the next; a part of the next row shows that it scrolls.
+                    .max_height((ui.available_height() - 62.).max(85.))
                     .show(ui, |ui| {
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
