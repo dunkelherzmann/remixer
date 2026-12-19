@@ -22,17 +22,19 @@ struct Identity {
 
 impl Identity {
     fn matches_input(&self, opened: &Self, write: bool) -> bool {
-        // macOS may add com.apple.macl after the file picker returns. Only
-        // read-only use can tolerate a changed status time. The caller still
-        // checks the full checksum and a stable identity across that read.
-        #[cfg(target_os = "macos")]
+        // The status time moves without the audio changing: macOS adds
+        // com.apple.macl after the file picker returns, and a rename away and
+        // back changes it on every unix. Only read-only use can tolerate that.
+        // The caller still checks the full checksum and a stable identity
+        // across that read. tests.rs a_source_put_back_… covers it everywhere.
+        #[cfg(unix)]
         if !write {
             return self.unix.0 == opened.unix.0
                 && self.unix.1 == opened.unix.1
                 && self.len == opened.len
                 && self.modified == opened.modified;
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(unix))]
         let _ = write;
         self == opened
     }
