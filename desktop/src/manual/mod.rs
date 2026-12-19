@@ -1219,7 +1219,10 @@ impl Editor {
         let pitch = self.fit.row.max(1.);
         let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
-        let list = rows_in(room, pitch, gap);
+        // The rows start on the next whole pixel when the list's top is on half a point (a tuck can put it there): the
+        // clip reaches as far, or the last row loses its bottom edge.
+        let top = ui.cursor().top();
+        let list = rows_in(room, pitch, gap) + (top.round() - top).max(0.);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])

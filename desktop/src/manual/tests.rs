@@ -1275,3 +1275,39 @@ fn opened_by_hand_in_a_short_window_the_list_keeps_two_rows() {
     assert!(editor.fit.cap.is_some(), "the details stay open, capped");
 }
 
+
+#[test]
+fn a_song_list_starting_on_half_a_point_shows_its_rows_whole() {
+    // The few points taken from the space above the divider (Windows' taller lines) can leave the song list's top
+    // on half a point; its rows are drawn from the next whole pixel, so the list's clip must reach that far, or the
+    // last row loses its boxes' bottom edge (728 × 280 at text ×1.1 on Windows).
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    for height in (28..=50).map(|h| h as f32 * 10.) {
+        let size = egui::vec2(728., height);
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let mut draw = |ui: &mut Ui| {
+            ui.add_space(0.5);
+            editor.show(ui, backend.as_ref()).unwrap();
+        };
+        let mut texts = vec![];
+        for _ in 0..7 {
+            texts = whole_and_shown(&ctx, size, &mut draw);
+        }
+        let header = texts
+            .iter()
+            .find(|t| t.0 == "No.")
+            .expect("the song list's header is drawn")
+            .1
+            .top();
+        for (t, all, shown) in texts.iter().filter(|t| t.1.top() >= header - 0.5) {
+            assert!(
+                shown.height() < 0.5 || (all.height() - shown.height()).abs() < 0.5,
+                "“{t}” shows only in part at {size:?}: {all:?} shows {shown:?}"
+            );
+        }
+    }
+}
