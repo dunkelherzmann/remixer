@@ -76,4 +76,4 @@ the repo, a log or a test.
   your own row by its `android:id/expand_button` and scroll to each button (`scrollUntil`); on a miss dump the
   hierarchy to `additionalTestOutputDir`. Pictures of my shade show my other notifications: delete them once seen.
 - Gradle and adb need `. scripts/android/env.sh` first.
-- **egui rows:** a Grid places each row by the previous frame's heights, so a cell whose height changes (a wrapping combo) overlaps the next row and leaves a sliver. Lay variable-height rows out by hand from heights computed in the same frame; a size test that checks only text shapes misses a frame's sliver.
+- **egui rows:** a Grid places each row by the previous frame's heights, so a cell whose height changes (a wrapping combo) overlaps the next row and leaves a sliver. Lay variable-height rows out by hand from heights computed in the same frame; a size test that checks only text shapes misses a frame's sliver. Put each cell with `ui.new_child(UiBuilder::new().max_rect(cell))`: `scope_builder` and `put` move the parent's cursor to the cell's bottom, which shifts the next row.
