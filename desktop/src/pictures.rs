@@ -122,6 +122,7 @@ impl eframe::App for Tour {
             ("tags-lyrics-found", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-unreached-hover", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-chooser", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-later", Page::Job(2), Some(Step::Tags)),
             ("edit-tags", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
@@ -239,10 +240,12 @@ impl eframe::App for Tour {
                 let _ = self.app.backend.set_settings(settings);
             }
             self.app.job.lyrics_picture(match name {
-                "tags-lyrics" | "tags-lyrics-hover" => Some((1, false)),
-                "tags-lyrics-found" => Some((7, false)),
-                "tags-lyrics-unreached-hover" => Some((4, false)),
-                "tags-lyrics-chooser" => Some((1, true)),
+                "tags-lyrics" | "tags-lyrics-hover" => Some((1, false, None)),
+                "tags-lyrics-found" => Some((9, false, Some(9))),
+                "tags-lyrics-unreached-hover" => Some((4, false, None)),
+                "tags-lyrics-chooser" => Some((1, true, None)),
+                // Looking, Instrumental (selected: the secondary ink), Lyrics chosen and No lyrics (your choice).
+                "tags-lyrics-later" => Some((6, false, Some(8))),
                 _ => None,
             });
             self.app.pending = None;

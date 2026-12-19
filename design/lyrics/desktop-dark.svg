@@ -165,28 +165,27 @@
 <text x="330" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Original</text>
 <text x="570" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">New</text>
 <rect x="20" y="601" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
-<text x="210" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
-<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">here comes the sun</text>
-<text x="570" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Here Comes the Sun</text>
+<text x="34" y="592" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
+<text x="210" y="592" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Waits</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
+<text x="570" y="592" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Nothing until you choose (2 songs)</text>
+<text x="830" y="592" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">6</text>
 <rect x="20" y="631" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
-<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
-<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">here comes the sun</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Here Comes the Sun</text>
 <rect x="20" y="661" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="652" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
-<text x="210" y="652" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Waits</text>
+<text x="34" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
+<text x="210" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
 <text x="330" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="652" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Nothing until you choose (2 songs)</text>
-<text x="830" y="652" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">6</text>
+<text x="570" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
 <rect x="852" y="558" width="96" height="96" rx="4" fill="#3a4656"/>
 <circle cx="900" cy="606" r="26" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <circle cx="900" cy="606" r="5" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <rect x="0" y="702" width="980" height="1" rx="0" fill="#393939"/>
-<text x="20" y="727" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
-<text x="20" y="745" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">Write Tags writes them without new lyrics.</text>
-<text x="390" y="727" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">7</text>
+<text x="507.5" y="736" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 waits for lyrics · 2 still looking up</text>
+<text x="483.5" y="732" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">7</text>
 <rect x="720" y="716" width="90" height="30" rx="6" fill="#383838"/>
 <text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#eee" text-anchor="middle">‹ Back</text>
 <rect x="820" y="716" width="140" height="30" rx="6" fill="#0059d1"/>
@@ -303,26 +302,25 @@
 <text x="330" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Original</text>
 <text x="570" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">New</text>
 <rect x="20" y="601" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
-<text x="210" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
-<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">here comes the sun</text>
-<text x="570" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Here Comes the Sun</text>
+<text x="34" y="592" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
+<text x="210" y="592" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Waits</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
+<text x="570" y="592" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Nothing until you choose (2 songs)</text>
 <rect x="20" y="631" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
-<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
-<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">here comes the sun</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Here Comes the Sun</text>
 <rect x="20" y="661" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="652" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
-<text x="210" y="652" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Waits</text>
+<text x="34" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
+<text x="210" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
 <text x="330" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="652" font-size="13.5" font-weight="600" fill="#ffbe61" text-anchor="start">Nothing until you choose (2 songs)</text>
+<text x="570" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
 <rect x="852" y="558" width="96" height="96" rx="4" fill="#3a4656"/>
 <circle cx="900" cy="606" r="26" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <circle cx="900" cy="606" r="5" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <rect x="0" y="702" width="980" height="1" rx="0" fill="#393939"/>
-<text x="20" y="727" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
-<text x="20" y="745" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">Write Tags writes them without new lyrics.</text>
+<text x="507.5" y="736" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 waits for lyrics · 2 still looking up</text>
 <rect x="720" y="716" width="90" height="30" rx="6" fill="#383838"/>
 <text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#eee" text-anchor="middle">‹ Back</text>
 <rect x="820" y="716" width="140" height="30" rx="6" fill="#0059d1"/>
@@ -480,28 +478,27 @@
 <text x="330" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">Original</text>
 <text x="570" y="563" font-size="13" font-weight="600" fill="#ccc" text-anchor="start">New</text>
 <rect x="20" y="601" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
-<text x="210" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
-<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">mean mr. mustard</text>
-<text x="570" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Mean Mr. Mustard</text>
+<text x="34" y="592" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
+<text x="210" y="592" font-size="13.5" font-weight="400" fill="#9a9a9a" text-anchor="start">Waits</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
+<text x="570" y="592" font-size="13.5" font-weight="400" fill="#9a9a9a" text-anchor="start">Not reached yet, tries again</text>
+<text x="830" y="592" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">12</text>
 <rect x="20" y="631" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
-<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
-<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Title</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Change</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">mean mr. mustard</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Mean Mr. Mustard</text>
 <rect x="20" y="661" width="800" height="1" rx="0" fill="#393939"/>
-<text x="34" y="652" font-size="13.5" font-weight="600" fill="#eee" text-anchor="start">Lyrics</text>
-<text x="210" y="652" font-size="13.5" font-weight="400" fill="#9a9a9a" text-anchor="start">Waits</text>
+<text x="34" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Album</text>
+<text x="210" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Add</text>
 <text x="330" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">—</text>
-<text x="570" y="652" font-size="13.5" font-weight="400" fill="#9a9a9a" text-anchor="start">Not reached yet, tries again</text>
-<text x="830" y="652" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">12</text>
+<text x="570" y="652" font-size="13.5" font-weight="400" fill="#eee" text-anchor="start">Abbey Road</text>
 <rect x="852" y="558" width="96" height="96" rx="4" fill="#3a4656"/>
 <circle cx="900" cy="606" r="26" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <circle cx="900" cy="606" r="5" fill="none" stroke="#8fa3bd" stroke-width="2"/>
 <rect x="0" y="702" width="980" height="1" rx="0" fill="#393939"/>
-<text x="20" y="727" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
-<text x="20" y="745" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">Write Tags writes them without new lyrics.</text>
-<text x="390" y="727" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">7</text>
+<text x="507.5" y="736" font-size="13" font-weight="400" fill="#ccc" text-anchor="start">1 waits for lyrics · 2 still looking up</text>
+<text x="483.5" y="732" font-size="12" font-weight="600" fill="#edbc83" text-anchor="start">7</text>
 <rect x="720" y="716" width="90" height="30" rx="6" fill="#383838"/>
 <text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#eee" text-anchor="middle">‹ Back</text>
 <rect x="820" y="716" width="140" height="30" rx="6" fill="#0059d1"/>

@@ -9,11 +9,13 @@ pub(super) struct Chooser {
     pub(super) track: usize,
     /// None until first shown, then opened on the song chosen before, else the best (first) one.
     pick: Option<Option<u64>>,
+    /// Why the last Use was refused, shown above the buttons.
+    pub(super) error: Option<String>,
 }
 
 impl Chooser {
     pub(super) fn open(track: usize) -> Self {
-        Self { track, pick: None }
+        Self { track, pick: None, error: None }
     }
 }
 
@@ -55,8 +57,13 @@ fn cloud_off(ui: &mut Ui, ink: Color32) {
 }
 
 /// The Lyrics cell of a Tags row (rows 4, 5, 12): true when its button was clicked to open the chooser.
-pub(super) fn cell(ui: &mut Ui, view: &LyricsView) -> bool {
-    let grey = weak(ui);
+/// On the selected row the grey is the secondary ink, which keeps 4.5:1 on the selection fill (row 4).
+pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
+    let grey = if selected {
+        crate::theme::muted_on(ui.visuals(), ui.visuals().selection.bg_fill)
+    } else {
+        weak(ui)
+    };
     let plain = |ui: &mut Ui, text: &str, hover: Option<&str>, ink: Option<Color32>| {
         let mut rich = RichText::new(text);
         if let Some(ink) = ink {
@@ -72,7 +79,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView) -> bool {
         if let Some(ink) = ink {
             rich = rich.color(ink);
         }
-        let r = ui.add(egui::Button::new(rich).small());
+        let r = ui.add(egui::Button::new(rich).small().truncate());
         crate::theme::picture_field(ui, "lyrics-button", &r);
         r.on_hover_text(hover).clicked()
     };
@@ -145,26 +152,24 @@ pub(super) fn change(view: &LyricsView) -> Option<(&'static str, String, Option<
     }
 }
 
-/// The footer's two lines while any track is unsettled (row 7); `write` names the write button.
-pub(super) fn footer(tracks: &[TagSet], write: &str) -> Option<[String; 2]> {
+/// The count beside the buttons while any track is unsettled (row 7), as on Android's top bar, and its hover text;
+/// `write` names the write button.
+pub(super) fn footer(tracks: &[TagSet], write: &str) -> Option<(String, String)> {
     let kinds = || tracks.iter().filter_map(|t| t.lyrics.as_ref().map(|l| l.kind));
     let waits = kinds().filter(|k| *k == LyricsKind::Choose).count();
     let looking = kinds()
         .filter(|k| matches!(k, LyricsKind::Looking | LyricsKind::Unreachable))
         .count();
-    let track = |n: usize| format!("{n} track{}", if n == 1 { "" } else { "s" });
-    let first = match (waits, looking) {
+    let wait = |n: usize| format!("{n} {} for lyrics", if n == 1 { "waits" } else { "wait" });
+    let looks = |n: usize| format!("{n} still looking up");
+    let count = match (waits, looking) {
         (0, 0) => return None,
-        (w, 0) => format!("{} for your lyrics choice.", wait(track(w), w)),
-        (0, l) => format!("{} still looking up.", track(l)),
-        (w, l) => format!("{} for your lyrics choice, {l} still looking up.", wait(track(w), w)),
+        (w, 0) => wait(w),
+        (0, l) => looks(l),
+        (w, l) => format!("{} · {}", wait(w), looks(l)),
     };
     let them = if waits + looking == 1 { "it" } else { "them" };
-    Some([first, format!("{write} writes {them} without new lyrics.")])
-}
-
-fn wait(tracks: String, n: usize) -> String {
-    format!("{tracks} {}", if n == 1 { "waits" } else { "wait" })
+    Some((count, format!("{write} writes {them} without new lyrics.")))
 }
 
 fn tag<'a>(t: &'a TagSet, field: &str) -> Option<&'a str> {
@@ -190,7 +195,7 @@ pub(super) fn length_note(song_s: u32, track_ms: u64) -> (String, bool) {
 fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
     let v = ui.visuals();
     let stroke = if selected {
-        Stroke::new(2., v.selection.stroke.color)
+        Stroke::new(2., v.hyperlink_color)
     } else {
         v.widgets.noninteractive.bg_stroke
     };
@@ -235,9 +240,21 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             .color(weak(ui)),
         );
         ui.add_space(4.);
+        // The list ends on a whole card: when they don't all fit, its height stops at the last card that does
+        // (from the cards' ends in the frame before; a dialog draws several frames before it settles).
         let tall = (ui.ctx().content_rect().height() - 260.).clamp(160., 520.);
-        egui::ScrollArea::vertical().id_salt(id).max_height(tall).show(ui, |ui| {
+        let ends_id = id.with("card-ends");
+        let ends: Vec<f32> = ui.data(|d| d.get_temp(ends_id)).unwrap_or_default();
+        let height = match ends.last() {
+            Some(last) if *last > tall => {
+                ends.iter().copied().filter(|e| *e <= tall).fold(0., f32::max).max(tall.min(ends[0]))
+            }
+            _ => tall,
+        };
+        egui::ScrollArea::vertical().id_salt(id).max_height(height).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 6.;
+            let top = ui.min_rect().top();
+            let mut ends = Vec::new();
             for s in &view.songs {
                 let picked = *pick == Some(s.id);
                 if card(ui, picked, |ui| {
@@ -272,6 +289,7 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                 }) {
                     *pick = Some(s.id);
                 }
+                ends.push(ui.min_rect().bottom() - top);
             }
             if card(ui, pick.is_none(), |ui| {
                 ui.strong("No lyrics");
@@ -279,8 +297,13 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             }) {
                 *pick = None;
             }
+            ends.push(ui.min_rect().bottom() - top);
+            ui.data_mut(|d| d.insert_temp(ends_id, ends));
         });
         ui.add_space(6.);
+        if let Some(error) = &open.error {
+            ui.label(RichText::new(error).color(ui.visuals().error_fg_color));
+        }
         let mut answer = Answer::Open;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if crate::primary(ui, "Use")
@@ -331,16 +354,17 @@ mod tests {
         assert_eq!(footer(&set(&[Found, Kept]), "Write Tags"), None);
         assert_eq!(
             footer(&set(&[Choose, Looking, Unreachable]), "Write Tags").unwrap(),
-            [
-                "1 track waits for your lyrics choice, 2 still looking up.".to_string(),
-                "Write Tags writes them without new lyrics.".into()
-            ]
+            ("1 waits for lyrics · 2 still looking up".to_string(), "Write Tags writes them without new lyrics.".into())
         );
         assert_eq!(
             footer(&set(&[Looking, Looking]), "Split and Write Tags").unwrap(),
-            ["2 tracks still looking up.".to_string(), "Split and Write Tags writes them without new lyrics.".into()]
+            ("2 still looking up".to_string(), "Split and Write Tags writes them without new lyrics.".into())
         );
-        assert_eq!(footer(&set(&[Choose]), "Write Tags").unwrap()[0], "1 track waits for your lyrics choice.");
+        assert_eq!(
+            footer(&set(&[Choose, Choose]), "Write Tags").unwrap(),
+            ("2 wait for lyrics".to_string(), "Write Tags writes them without new lyrics.".into())
+        );
+        assert_eq!(footer(&set(&[Choose]), "Write Tags").unwrap().1, "Write Tags writes it without new lyrics.");
     }
 
     #[test]

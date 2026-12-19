@@ -213,7 +213,13 @@ impl SettingsView {
                         let lyrics = ui.checkbox(&mut s.lyrics_lookup, "Look up lyrics on LRCLIB");
                         crate::theme::picture_field(ui, "lyrics-setting", &lyrics);
                         lyrics.on_hover_text(crate::job::LYRICS_HOVER);
-                        ui.small("Sends each track’s title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.");
+                        // The note sits under the check box's label, wrapped to the section's width.
+                        let pad = ui.spacing().icon_width + ui.spacing().icon_spacing;
+                        egui::Frame::new()
+                            .inner_margin(egui::Margin { left: pad.round() as i8, ..Default::default() })
+                            .show(ui, |ui| {
+                                ui.add(egui::Label::new(egui::RichText::new("Sends each track’s title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.").small()).wrap());
+                            });
                         ui.separator();
                         let bytes = self.cache_bytes.get_or_insert_with(|| backend.cache_bytes());
                         ui.label(format!("Lookup cache   {:.2} MB", *bytes as f64 / 1e6));

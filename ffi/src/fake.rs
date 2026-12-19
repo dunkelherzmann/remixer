@@ -2666,7 +2666,7 @@ impl Backend for Fake {
             let rows = fj.preview_rows(settings);
             let row = rows.get(track as usize).ok_or_else(|| not_found("Track"))?;
             let view = sample_lyrics(track, row, None);
-            if view.kind != LyricsKind::Choose
+            if !choosable(track)
                 || song_id.is_some_and(|id| !view.songs.iter().any(|s| s.id == id))
             {
                 return Err(not_found("Lyrics to choose"));
@@ -3071,44 +3071,62 @@ fn preview(fj: &FakeJob, settings: &Settings) -> TagPreview {
 /// The sample lyrics of a Tags row: the second row is unsure (a studio and a live take), the third has its own,
 /// the fourth isn't on LRCLIB, the fifth didn't reach it, the sixth is still looking, the seventh is instrumental and
 /// the rest are found (with a long first line).
+/// Rows whose lyrics the user chooses: 1 waits for a choice, 7 starts with the best song chosen, 8 with No lyrics.
+fn choosable(row: u32) -> bool {
+    matches!(row, 1 | 7 | 8)
+}
+
+/// The fake's lyrics per Tags row: 1 Choose, 2 Kept, 3 NotFound, 4 Unreachable, 5 Looking, 6 Instrumental, 7 Chosen,
+/// 8 No lyrics (your choice), the rest Found. The songs carry the track's own artist and album, and their words are
+/// made up (real lyrics are under copyright).
 fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsView {
-    let artist = "The Beatles".to_string();
-    let song = |id: u64, title: &str, album: &str, extra_s: u32, preview: &str| LyricsChoice {
+    let tag = |field: &str| {
+        t.changes
+            .iter()
+            .find(|c| c.field == field)
+            .and_then(|c| c.new.clone().or(c.old.clone()))
+    };
+    let artist = tag("Artist").unwrap_or_else(|| "Unknown artist".into());
+    let album = tag("Album");
+    let song = |id: u64, album: Option<String>, extra_s: u32, preview: String| LyricsChoice {
         id,
         artist: artist.clone(),
-        title: title.to_string(),
-        album: Some(album.to_string()),
+        title: t.title.clone(),
+        album,
         duration_s: (t.length_ms / 1000) as u32 + extra_s,
-        preview: preview.to_string(),
+        preview,
     };
-    let (kind, songs, picked) = match row {
-        1 => {
-            let songs = vec![
-                song(101, &t.title, "Abbey Road", 0, "Here comes the sun, doo-doo-doo-doo\nHere comes the sun, and I say"),
-                song(102, &t.title, "Live at the BBC", 14, "Here comes the sun (live)\nLittle darling, it's been a long cold lonely winter"),
-            ];
-            match chosen {
-                None => (LyricsKind::Choose, songs, None),
-                Some(None) => (LyricsKind::NoLyrics, songs, None),
-                Some(Some(id)) => (LyricsKind::Chosen, songs, Some(*id)),
-            }
+    let words = |n: u64| {
+        format!(
+            "Made-up words for {} ({n}), the first line long enough to run past the New column\nand a second line under it",
+            t.title
+        )
+    };
+    let base = 100 * u64::from(row);
+    let (kind, songs, picked) = if choosable(row) {
+        let songs = vec![
+            song(base + 1, album.clone(), 0, words(1)),
+            song(base + 2, Some("Live recordings".into()), 14, words(2)),
+        ];
+        let default = match row {
+            7 => Some(Some(base + 1)),
+            8 => Some(None),
+            _ => None,
+        };
+        match chosen.copied().or(default) {
+            None => (LyricsKind::Choose, songs, None),
+            Some(None) => (LyricsKind::NoLyrics, songs, None),
+            Some(Some(id)) => (LyricsKind::Chosen, songs, Some(id)),
         }
-        2 => (LyricsKind::Kept, vec![], None),
-        3 => (LyricsKind::NotFound, vec![], None),
-        4 => (LyricsKind::Unreachable, vec![], None),
-        5 => (LyricsKind::Looking, vec![], None),
-        6 => (LyricsKind::Instrumental, vec![], None),
-        _ => (
-            LyricsKind::Found,
-            vec![song(
-                200 + u64::from(row),
-                &t.title,
-                "Abbey Road",
-                0,
-                "Made-up words for a test: a first line long enough to run past the New column's edge\nand a second",
-            )],
-            None,
-        ),
+    } else {
+        match row {
+            2 => (LyricsKind::Kept, vec![], None),
+            3 => (LyricsKind::NotFound, vec![], None),
+            4 => (LyricsKind::Unreachable, vec![], None),
+            5 => (LyricsKind::Looking, vec![], None),
+            6 => (LyricsKind::Instrumental, vec![], None),
+            _ => (LyricsKind::Found, vec![song(base + 1, album.clone(), 0, words(1))], None),
+        }
     };
     LyricsView {
         kind,

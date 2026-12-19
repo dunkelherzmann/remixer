@@ -243,9 +243,9 @@ def tags(p, badges=True, sel="7", hover=False):
         p.t(x, y + 19, lab, 13, c["ink2"], weight=600)
     y += 28
     ch, new, st = CHANGES[sel]
-    rows = [("Title", "Change", sel_title.lower(), sel_title, None),
-            ("Album", "Add", "—", "Abbey Road", None),
-            ("Lyrics", ch, "—", new, st)]
+    rows = [("Lyrics", ch, "—", new, st),
+            ("Title", "Change", sel_title.lower(), sel_title, None),
+            ("Album", "Add", "—", "Abbey Road", None)]
     for tag, ch, old, new, st in rows:
         col = c[st] if st else c["ink"]
         bold = 600 if st == "warn" else 400   # a wait for the user is amber and bold; an outage is grey, like a settled line
@@ -254,20 +254,21 @@ def tags(p, badges=True, sel="7", hover=False):
         p.t(210, y + 20, ch, 13.5, col, weight=bold)
         p.t(330, y + 20, old, 13.5, c["ink"])
         p.t(570, y + 20, new, 13.5, col, weight=bold)
+        if badges and tag == "Lyrics":
+            p.badge(830, y + 20, 6 if sel == "7" else 12)
         y += 30
-    if badges:
-        p.badge(830, y - 10, 6 if sel == "7" else 12)
     # the cover, at the right of the changes, as today
     cx, cy = 852, y - 104
     p.r(cx, cy, 96, 96, c["cover"], rx=4)
     p.circ(cx + 48, cy + 48, 26, "none", c["cover_ink"], 2)
     p.circ(cx + 48, cy + 48, 5, "none", c["cover_ink"], 2)
-    # the foot: what happens to an unchosen track, then Back and Write Tags
+    # the foot: one line counting the unsettled tracks beside Back and Write Tags (its hover text says they are written
+    # without new lyrics)
     p.r(0, H - 58, W, 1, c["line"], rx=0)
-    p.t(20, H - 33, "1 track waits for your lyrics choice, 2 still looking up.", 13, c["ink2"])
-    p.t(20, H - 15, "Write Tags writes them without new lyrics.", 13, c["ink2"])
+    count = "1 waits for lyrics · 2 still looking up"
+    p.t(W - 276 - tw(count, 13), H - 24, count, 13, c["ink2"])
     if badges:
-        p.badge(390, H - 33, 7)
+        p.badge(W - 300 - tw(count, 13), H - 28, 7)
     p.btn(W - 260, H - 44, 90, "‹ Back", h=30)
     p.btn(W - 160, H - 44, 140, "Write Tags", "primary", h=30)
     p.r(0, H - 12, W, 12, c["bg"], rx=10)

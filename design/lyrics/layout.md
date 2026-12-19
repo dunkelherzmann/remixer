@@ -22,13 +22,16 @@ redraw the SVGs. Render each to a PNG beside it with headless Edge, as `../rende
    secondary ink, for contrast.
 5. Three states open the chooser, so each is a small button with ›: Choose lyrics (2 songs) in amber, Lyrics chosen,
    and No lyrics (your choice). Clicking the button opens the chooser without changing the selected row.
-6. The selected track's changes list gains a Lyrics row. Found or chosen lyrics show as Add, with their first line
+6. The selected track's changes list gains a Lyrics row, first under its header, so it shows without scrolling in a
+   small window. Found or chosen lyrics show as Add, with their first line
    under New. An unsure track shows Waits and "Nothing until you choose (2 songs)" in amber. A track LRCLIB didn't
    answer for shows Waits and "Not reached yet, tries again" in grey (row 12), since there is nothing to do.
-7. While any track is unsettled, the footer counts them in two lines: "1 track waits for your lyrics choice, 2 still
-   looking up." then "Write Tags writes them without new lyrics." Still looking up counts the tracks with a spinner
-   and those LRCLIB didn't answer for, because the core is still trying both. A part with no tracks is left out
-   ("2 tracks still looking up."). Write Tags is never blocked.
+7. While any track is unsettled, one line beside ‹ Back counts them, as Android's top bar does: "1 waits for lyrics ·
+   2 still looking up". Its hover text says "Write Tags writes them without new lyrics." Still looking up counts the
+   tracks with a spinner and those LRCLIB didn't answer for, because the core is still trying both. A part with no
+   tracks is left out ("2 still looking up"). Write Tags is never blocked. One line, not two, keeps the buttons and
+   the changes list's Lyrics row on screen in a small window (decided with the Overlord after the built screens'
+   review).
 
 12\. When lrclib.net doesn't answer, the cell reads LRCLIB not reached, in grey, after a small static cloud-off
 icon: no spinner, not a button, never cut. The rest is its hover text. The core waits and tries again by itself, so
@@ -66,7 +69,7 @@ main-area view (convention 13).
 8. No lyrics, last.
 9. Cancel and Use in the bar at the thumb, as on the other phone screens. On the sheet the tonal Cancel takes a fill
    of its own (#4a4e52 in dark), because the dark sheet and the screens' tonal buttons share #3c4043.
-10. While any track is unsettled, the job's top bar counts them as the desktop footer does, in place of its usual
+10. While any track is unsettled, the job's top bar counts them as the desktop count beside the buttons does, in place of its usual
     line: "1 waits for lyrics · 2 still looking up". Write Tags is not blocked.
 11. LRCLIB not reached, tries again: grey, with a static cloud-off icon in place of the lyrics icon, like the
     other settled lines. Not a pill. A phone has no hover, so the line says the retry itself.

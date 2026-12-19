@@ -425,25 +425,51 @@ pub(super) fn destination(
     })
 }
 
+fn luminance(c: Color32) -> f32 {
+    let lin = |v: u8| {
+        let v = f32::from(v) / 255.;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+}
+
+/// WCAG's contrast ratio of two colours.
+pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
+    let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
+    a.max(b) / a.min(b)
+}
+
+/// The secondary ink on a fill: the muted grey, moved toward the body ink just enough to keep 4.5:1 (the selection
+/// fill is darker than the content, so plain grey falls under it there).
+pub(crate) fn muted_on(visuals: &egui::Visuals, fill: Color32) -> Color32 {
+    let (muted, ink) = (visuals.weak_text_color(), visuals.widgets.noninteractive.fg_stroke.color);
+    let mix = |t: f32| {
+        let m = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round() as u8;
+        Color32::from_rgb(m(muted.r(), ink.r()), m(muted.g(), ink.g()), m(muted.b(), ink.b()))
+    };
+    (0..=20).map(|i| mix(i as f32 / 20.)).find(|c| contrast(*c, fill) >= 4.5).unwrap_or(ink)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn luminance(c: Color32) -> f32 {
-        let lin = |v: u8| {
-            let v = f32::from(v) / 255.;
-            if v <= 0.04045 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
-    }
-
-    fn contrast(a: Color32, b: Color32) -> f32 {
-        let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
-        a.max(b) / a.min(b)
+    #[test]
+    fn secondary_ink_keeps_4_5_to_1_on_the_selection() {
+        for dark in [false, true] {
+            let mut style = egui::Style::default();
+            style.visuals = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+            apply(&mut style);
+            let v = &style.visuals;
+            let ink = muted_on(v, v.selection.bg_fill);
+            assert!(contrast(ink, v.selection.bg_fill) >= 4.5, "dark {dark}");
+            assert_ne!(ink, v.widgets.noninteractive.fg_stroke.color, "dark {dark}: still reads as secondary");
+            assert_eq!(muted_on(v, v.panel_fill), v.weak_text_color(), "dark {dark}: plain grey where it fits");
+        }
     }
 
     /// The frames painted exactly on `rect`.

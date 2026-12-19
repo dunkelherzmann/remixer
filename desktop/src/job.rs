@@ -113,6 +113,8 @@ pub struct JobView {
     track: usize,
     /// The lyrics chooser, open for one Tags row.
     lyrics: Option<lyrics::Chooser>,
+    /// The Tags row the pictures scroll to the table's bottom edge.
+    reveal: Option<usize>,
     moving: std::collections::BTreeSet<u64>,
 }
 
@@ -166,17 +168,20 @@ impl JobView {
         self.table_offset = 0.;
     }
 
-    /// Edit Tags open on a job with the tour's sample draft, or closed.
+    /// The pictures' lyrics screens: the Tags row to select, whether its chooser is open and the row to scroll to.
     #[cfg(feature = "pictures")]
-    /// The pictures' lyrics screens: the Tags row to select and whether its chooser is open.
-    #[cfg(feature = "pictures")]
-    pub(super) fn lyrics_picture(&mut self, sample: Option<(usize, bool)>) {
+    pub(super) fn lyrics_picture(&mut self, sample: Option<(usize, bool, Option<usize>)>) {
         self.lyrics = None;
-        if let Some((track, chooser)) = sample {
+        self.reveal = None;
+        if let Some((track, chooser, reveal)) = sample {
             self.track = track;
             self.lyrics = chooser.then(|| lyrics::Chooser::open(track));
+            self.reveal = reveal;
         }
     }
+
+    /// Edit Tags open on a job with the tour's sample draft, or closed.
+    #[cfg(feature = "pictures")]
 
     pub(super) fn edit_tags_picture(
         &mut self,
@@ -1442,15 +1447,15 @@ impl JobView {
                             egui::Frame::new()
                         };
                         let mut choose = false;
+                        let selected = i == self.track;
                         let mut draw = |ui: &mut Ui| {
                             if let Some(view) = &t.lyrics {
-                                choose = lyrics::cell(ui, view);
+                                choose = lyrics::cell(ui, view, selected);
                             }
                         };
                         let cell: Option<(f32, &mut dyn FnMut(&mut Ui))> =
                             t.lyrics.is_some().then_some((tail, &mut draw));
-                        if frame
-                            .show(ui, |ui| {
+                        let shown = frame.show(ui, |ui| {
                                 row_with(
                                     ui,
                                     columns,
@@ -1464,9 +1469,11 @@ impl JobView {
                                     true,
                                     cell,
                                 )
-                            })
-                            .inner
-                        {
+                            });
+                        if self.reveal == Some(i) {
+                            ui.scroll_to_rect(shown.response.rect, Some(egui::Align::BOTTOM));
+                        }
+                        if shown.inner {
                             self.track = i;
                         }
                         if choose {
@@ -1552,26 +1559,7 @@ impl JobView {
                                     true,
                                     false,
                                 );
-                                if t.changes.is_empty() {
-                                    ui.label("No tag changes.");
-                                }
-                                for change in &t.changes {
-                                    row(
-                                        ui,
-                                        columns,
-                                        [
-                                            &change.field,
-                                            tag_action(
-                                                change.old.as_deref(),
-                                                change.new.as_deref(),
-                                            ),
-                                            change.old.as_deref().unwrap_or("—"),
-                                            change.new.as_deref().unwrap_or("—"),
-                                        ],
-                                        false,
-                                        false,
-                                    );
-                                }
+                                // Lyrics come first, so the row shows without scrolling in a small window.
                                 if let Some((action, new, tone)) =
                                     t.lyrics.as_ref().and_then(lyrics::change)
                                 {
@@ -1596,6 +1584,26 @@ impl JobView {
                                         })),
                                     );
                                 }
+                                if t.changes.is_empty() {
+                                    ui.label("No tag changes.");
+                                }
+                                for change in &t.changes {
+                                    row(
+                                        ui,
+                                        columns,
+                                        [
+                                            &change.field,
+                                            tag_action(
+                                                change.old.as_deref(),
+                                                change.new.as_deref(),
+                                            ),
+                                            change.old.as_deref().unwrap_or("—"),
+                                            change.new.as_deref().unwrap_or("—"),
+                                        ],
+                                        false,
+                                        false,
+                                    );
+                                }
                             });
                             cover(ui, &preview);
                         });
@@ -1611,26 +1619,28 @@ impl JobView {
         };
         let unchecked = !job.tracklist_only && preview.split_points_to_check > 0;
         if let Some(open) = &mut self.lyrics {
-            match preview.tracks.get(open.track) {
+            // The chooser closes once its row no longer offers songs (the setting was turned off, or the job moved
+            // on); a refused Use stays open and says why.
+            let offers = |t: &&hrx_core::model::TagSet| {
+                t.lyrics.as_ref().is_some_and(|l| {
+                    use hrx_core::model::LyricsKind::*;
+                    matches!(l.kind, Choose | Chosen | NoLyrics)
+                })
+            };
+            match preview.tracks.get(open.track).filter(offers) {
                 Some(t) => match lyrics::chooser(ui.ctx(), open, t) {
                     lyrics::Answer::Open => {}
                     lyrics::Answer::Cancel => self.lyrics = None,
-                    lyrics::Answer::Use(song) => {
-                        let track = open.track as u32;
-                        self.lyrics = None;
-                        b.choose_lyrics(id, track, song)?;
-                    }
+                    lyrics::Answer::Use(song) => match b.choose_lyrics(id, open.track as u32, song) {
+                        Ok(()) => self.lyrics = None,
+                        Err(e) => open.error = Some(e.to_string()),
+                    },
                 },
                 None => self.lyrics = None,
             }
         }
         ui.separator();
-        if let Some([first, second]) =
-            (!job.tracklist_only).then(|| lyrics::footer(&preview.tracks, label)).flatten()
-        {
-            ui.label(first);
-            ui.label(second);
-        }
+        let count = (!job.tracklist_only).then(|| lyrics::footer(&preview.tracks, label)).flatten();
         Ok(ui
             .horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1638,6 +1648,11 @@ impl JobView {
                         .on_hover_text("Confirm before writing files")
                         .clicked();
                     self.back_button(ui, previous);
+                    if let Some((count, hover)) = &count {
+                        let r = ui.add(egui::Label::new(count.as_str()));
+                        crate::theme::picture_field(ui, "lyrics-count", &r);
+                        r.on_hover_text(hover.as_str());
+                    }
                     ui.add(
                         egui::Label::new(format!("Output folder   {}", preview.folder))
                             .truncate()
@@ -1883,13 +1898,16 @@ fn row_with<const N: usize>(
                 clicked |= response.clicked();
             }
             if let Some((ratio, draw)) = tail {
+                // The cell keeps exactly its share, whatever it draws (a button, a spinner): a wider or taller
+                // cell would move the columns of its row away from the others'. A child Ui doesn't move the
+                // row's cursor, and the clip keeps a long word inside the cell.
                 let size = vec2(width * ratio, ui.spacing().interact_size.y);
+                let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
                 let layout = egui::Layout::left_to_right(egui::Align::Center);
-                ui.allocate_ui_with_layout(size, layout, |ui| {
-                    ui.set_min_size(size);
-                    ui.spacing_mut().item_spacing.x = 4.;
-                    draw(ui);
-                });
+                let mut cell = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
+                cell.shrink_clip_rect(rect);
+                cell.spacing_mut().item_spacing.x = 4.;
+                draw(&mut cell);
             }
         });
     });
@@ -1925,6 +1943,53 @@ fn details(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_lyrics_state_keeps_the_rows_height_and_the_cells_place() {
+        use hrx_core::model::{LyricsChoice, LyricsKind::*, LyricsView};
+        let song = |id| LyricsChoice {
+            id,
+            artist: "A".into(),
+            title: "T".into(),
+            album: None,
+            duration_s: 185,
+            preview: String::new(),
+        };
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(760., 520.))),
+            ..Default::default()
+        };
+        let mut rows = Vec::new();
+        let mut out = ctx.run_ui(input, |ui| {
+            for kind in [Looking, Found, Kept, Instrumental, NotFound, Unreachable, Choose, Chosen, NoLyrics] {
+                let view = LyricsView { kind, songs: vec![song(1), song(2)], chosen: Some(1) };
+                for selected in [false, true] {
+                    let top = ui.cursor().top();
+                    let mut cell = egui::Rect::NOTHING;
+                    let mut draw = |ui: &mut Ui| {
+                        cell = ui.max_rect();
+                        lyrics::cell(ui, &view, selected);
+                    };
+                    row_with(
+                        ui,
+                        [0.28, 0.09, 0.28, 0.12],
+                        ["7  A long track title that runs on", "3:05", "07 A long file name.flac", "Matched"],
+                        false,
+                        true,
+                        Some((0.23, &mut draw)),
+                    );
+                    rows.push((kind, ui.cursor().top() - top, cell));
+                }
+            }
+        });
+        out.textures_delta.clear();
+        let (_, height, cell) = rows[0];
+        for (kind, h, c) in rows {
+            assert_eq!(h, height, "{kind:?}: the row's height");
+            assert_eq!((c.left(), c.width()), (cell.left(), cell.width()), "{kind:?}: the cell's place");
+        }
+    }
 
     #[test]
     fn identifying_shows_the_completed_count() {
