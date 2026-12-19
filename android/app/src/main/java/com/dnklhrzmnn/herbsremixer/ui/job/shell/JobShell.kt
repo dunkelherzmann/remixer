@@ -299,7 +299,8 @@ private fun TopBar(frame: JobFrame, step: JobStep, actions: JobActions, show: (O
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // Top, not centred: when large text wraps the line under the title, ← and the actions stay by the title.
+        verticalAlignment = Alignment.Top,
     ) {
         BarIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.job_back), stringResource(R.string.job_back_tip)) {
             actions.back()

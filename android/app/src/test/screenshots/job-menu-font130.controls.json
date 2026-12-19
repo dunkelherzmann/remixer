@@ -4,7 +4,7 @@
   "label": "Back: to the Queue; the job keeps its place",
   "longPress": true,
   "x": 4,
-  "y": 10,
+  "y": 4,
   "w": 48,
   "h": 48
  },
@@ -29,7 +29,7 @@
   "label": "This job: export it, pause it, cancel it; help",
   "longPress": true,
   "x": 359,
-  "y": 10,
+  "y": 4,
   "w": 48,
   "h": 48
  },
@@ -99,7 +99,7 @@
   "role": "Clickable",
   "text": "Edit Tags",
   "x": 167,
-  "y": 66,
+  "y": 60,
   "w": 240,
   "h": 48
  },
@@ -107,7 +107,7 @@
   "role": "Clickable",
   "text": "Search MusicBrainz",
   "x": 167,
-  "y": 114,
+  "y": 108,
   "w": 240,
   "h": 48
  },
@@ -115,7 +115,7 @@
   "role": "Clickable",
   "text": "Export Tracklist…",
   "x": 167,
-  "y": 163,
+  "y": 157,
   "w": 240,
   "h": 48
  },
@@ -123,7 +123,7 @@
   "role": "Clickable",
   "text": "Export Cue Sheet…",
   "x": 167,
-  "y": 211,
+  "y": 205,
   "w": 240,
   "h": 48
  },
@@ -131,7 +131,7 @@
   "role": "Clickable",
   "text": "Pause This Job",
   "x": 167,
-  "y": 260,
+  "y": 254,
   "w": 240,
   "h": 48
  },
@@ -139,7 +139,7 @@
   "role": "Clickable",
   "text": "Cancel Job…",
   "x": 167,
-  "y": 308,
+  "y": 302,
   "w": 240,
   "h": 48
  },
@@ -147,7 +147,7 @@
   "role": "Clickable",
   "text": "Help",
   "x": 167,
-  "y": 357,
+  "y": 351,
   "w": 240,
   "h": 48
  }
