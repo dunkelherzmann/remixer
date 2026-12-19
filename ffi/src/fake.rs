@@ -3097,7 +3097,7 @@ fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsVi
     };
     let words = |n: u64| {
         format!(
-            "Made-up words for {} ({n}), the first line long enough to run past the New column\nand a second line under it",
+            "Made-up words for {} ({n}), a first line that wraps once\nand a second line under it",
             t.title
         )
     };
