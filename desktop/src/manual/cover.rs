@@ -365,7 +365,9 @@ impl CoverSearch {
         let mut area = egui::ScrollArea::vertical()
             .id_salt(("cover-cards", self.job))
             .max_height(fit)
-            .auto_shrink([false, true]);
+            .auto_shrink([false, true])
+            // No glide after the reveal: the area's height follows the offset, so a glide would leave a sliver.
+            .animated(false);
         if let Some(y) = reveal {
             area = area.vertical_scroll_offset(y);
         }
@@ -454,10 +456,10 @@ impl CoverSearch {
         let failed =
             failed.and_then(|f| rows.iter().find(|r| r.0 <= f + 0.5 && f < r.1).map(|r| r.0));
         let offset = shown.state.clamped_offset().y;
-        // Done once this frame's layout put the failed card's row at the top, or the list can scroll no further
-        // (the last frame's rows may be another width's).
+        // Done once this frame's layout put the failed card's row where the list was scrolled to (the last frame's
+        // rows may be another width's; at the list's end the offset stops short of it).
         if let (Some(y), Some(f)) = (reveal, failed) {
-            if (y - f).abs() < 0.5 || offset < y - 0.5 {
+            if (y - f).abs() < 0.5 {
                 self.reveal = false;
             }
         }
