@@ -13,6 +13,7 @@ use lofty::file::{AudioFile, FileType};
 use lofty::flac::FlacFile;
 use lofty::id3::v2::{
     Frame, FrameId, Id3v2Tag, TextInformationFrame, TimestampFrame, UniqueFileIdentifierFrame,
+    UnsynchronizedTextFrame,
 };
 use lofty::iff::wav::{RiffInfoList, WavFile};
 use lofty::mp4::{Atom, AtomData, AtomIdent, Ilst, Mp4File};
@@ -358,12 +359,31 @@ fn write_id3(tag: &mut Id3v2Tag, values: &TagValues, picture: Option<Picture>, i
             )));
         }
     }
+    if let Some(text) = lyrics(values) {
+        tag.retain(|f| !matches!(f, Frame::UnsynchronizedText(_)));
+        // "XXX": the language isn't known (ID3v2's own word for that).
+        tag.insert(Frame::UnsynchronizedText(UnsynchronizedTextFrame::new(
+            TextEncoding::UTF8,
+            *b"XXX",
+            String::new(),
+            text.to_string(),
+        )));
+    }
     if let Some(picture) = picture {
         tag.remove_picture_type(PictureType::CoverFront);
         tag.insert_picture(picture);
     } else if values.remove_front_cover {
         tag.remove_picture_type(PictureType::CoverFront);
     }
+}
+
+/// The lyrics to write: only set, non-blank lyrics replace a file's own; nothing else touches them.
+fn lyrics(values: &TagValues) -> Option<&str> {
+    values.lyrics.as_deref().filter(|t| !t.trim().is_empty())
+}
+
+fn has_text(s: &str) -> Option<String> {
+    (!s.trim().is_empty()).then(|| s.to_string())
 }
 
 fn read_id3(tag: Option<&Id3v2Tag>) -> (TagValues, Option<Vec<u8>>) {
@@ -402,6 +422,10 @@ fn read_id3(tag: Option<&Id3v2Tag>) -> (TagValues, Option<Vec<u8>>) {
     };
     (values.track, values.track_total) = pair("TRCK");
     (values.disc, values.disc_total) = pair("TPOS");
+    values.lyrics = tag.into_iter().find_map(|f| match f {
+        Frame::UnsynchronizedText(u) => has_text(&u.content),
+        _ => None,
+    });
     let cover = tag.into_iter().find_map(|f| match f {
         Frame::Picture(p) if p.picture.pic_type() == PictureType::CoverFront => {
             Some(p.picture.data().to_vec())
@@ -517,7 +541,16 @@ fn write_vorbis(vc: &mut VorbisComments, values: &TagValues) {
     for key in ["TOTALTRACKS", "TOTALDISCS"] {
         let _ = vc.remove(key).count();
     }
+    if let Some(text) = lyrics(values) {
+        for key in VORBIS_LYRICS {
+            let _ = vc.remove(key).count();
+        }
+        vc.push(VORBIS_LYRICS[0].to_string(), text.to_string());
+    }
 }
+
+/// Picard's key first; foobar2000 writes the second.
+const VORBIS_LYRICS: [&str; 2] = ["LYRICS", "UNSYNCEDLYRICS"];
 
 fn read_vorbis(vc: &VorbisComments, values: &mut TagValues) {
     for field in FIELDS {
@@ -541,6 +574,9 @@ fn read_vorbis(vc: &VorbisComments, values: &mut TagValues) {
     values.disc = disc;
     values.track_total = number(&["TRACKTOTAL", "TOTALTRACKS"]).0.or(total_in_track);
     values.disc_total = number(&["DISCTOTAL", "TOTALDISCS"]).0.or(total_in_disc);
+    values.lyrics = VORBIS_LYRICS
+        .iter()
+        .find_map(|k| vc.get(k).and_then(has_text));
 }
 
 fn write_ogg(
@@ -611,6 +647,8 @@ fn same_ident(a: &AtomIdent<'_>, b: &AtomIdent<'_>) -> bool {
     }
 }
 
+const MP4_LYRICS: [u8; 4] = *b"\xa9lyr";
+
 fn write_mp4(ilst: &mut Ilst, values: &TagValues, picture: Option<Picture>) {
     for field in FIELDS {
         let ident = mp4_ident(field);
@@ -639,6 +677,11 @@ fn write_mp4(ilst: &mut Ilst, values: &TagValues, picture: Option<Picture>) {
         if let Some(t) = values.disc_total {
             ilst.set_disk_total(t);
         }
+    }
+    if let Some(text) = lyrics(values) {
+        let ident = AtomIdent::Fourcc(MP4_LYRICS);
+        ilst.retain(|atom| !same_ident(atom.ident(), &ident));
+        ilst.insert(Atom::new(ident, AtomData::UTF8(text.to_string())));
     }
     if let Some(picture) = picture {
         // MP4 covers have no picture type: the new one replaces them.
@@ -673,6 +716,13 @@ fn read_mp4(ilst: Option<&Ilst>) -> (TagValues, Option<Vec<u8>>) {
     values.track_total = ilst.track_total().filter(|n| *n > 0);
     values.disc = ilst.disk().filter(|n| *n > 0);
     values.disc_total = ilst.disk_total().filter(|n| *n > 0);
+    values.lyrics = ilst
+        .get(&AtomIdent::Fourcc(MP4_LYRICS))
+        .and_then(|atom| atom.data().next())
+        .and_then(|d| match d {
+            AtomData::UTF8(s) | AtomData::UTF16(s) => has_text(s),
+            _ => None,
+        });
     let cover = ilst
         .pictures()
         .and_then(|mut p| p.next())

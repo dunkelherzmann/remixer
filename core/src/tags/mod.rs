@@ -61,6 +61,9 @@ pub struct TagValues {
     pub mb_artist_ids: Vec<String>,
     pub mb_album_artist_ids: Vec<String>,
     pub acoustid_id: Option<String>,
+    /// Plain (untimed) lyrics. Written only when set and never removed, so lyrics a file already has stay (E145).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lyrics: Option<String>,
     /// Take the front cover out when no new one is given (a cover chosen by hand set to Remove).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub remove_front_cover: bool,

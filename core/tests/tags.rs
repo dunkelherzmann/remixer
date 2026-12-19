@@ -310,6 +310,7 @@ fn values() -> TagValues {
         mb_artist_ids: vec![ARTIST_1.into(), ARTIST_2.into()],
         mb_album_artist_ids: vec![ARTIST_1.into()],
         acoustid_id: Some(ACOUSTID.into()),
+        lyrics: None,
         remove_front_cover: false,
     }
 }
@@ -483,6 +484,66 @@ fn every_format_round_trips_in_picards_fields() {
             audio_md5(&file),
             audio_md5(&src),
             "{name}: same as the source"
+        );
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Plain lyrics (E145) in Picard's fields: ID3 USLT (MP3, WAV's ID3 chunk, v2.4 and v2.3), Vorbis LYRICS (FLAC,
+/// Ogg, Opus) and MP4 ©lyr. A write without lyrics keeps the file's own; new lyrics replace them, one copy only.
+#[test]
+fn lyrics_are_written_kept_and_replaced_in_every_format() {
+    const WORDS: &str = "Here comes the sun\nLittle darling, it's been a long cold lonely winter";
+    let dir = scratch();
+    let mut runs: Vec<(&str, Id3Version)> =
+        FORMATS.iter().map(|f| (f.0, Id3Version::V24)).collect();
+    runs.push(("mp3", Id3Version::V23));
+    runs.push(("wav", Id3Version::V23));
+    for (name, id3) in runs {
+        let file = copy_to(&tone(name), &dir);
+        let mut with = values();
+        with.lyrics = Some(WORDS.into());
+        write(&file, &with, None, id3).unwrap();
+        assert_eq!(
+            read(&file).unwrap().lyrics.as_deref(),
+            Some(WORDS),
+            "{name} {id3:?}: read back"
+        );
+        let lyrics_in = |file: &Path| -> Vec<String> {
+            let dump = mutagen(file);
+            ["USLT::XXX", "LYRICS", "UNSYNCEDLYRICS", "©lyr"]
+                .iter()
+                .filter_map(|k| dump.keys.get(*k))
+                // mutagen's USLT text is one string, which the dump lists by character.
+                .map(|v| {
+                    if v.len() > 1 && v.iter().all(|c| c.chars().count() == 1) {
+                        v.concat()
+                    } else {
+                        v.join("|")
+                    }
+                })
+                .collect()
+        };
+        assert_eq!(
+            lyrics_in(&file),
+            vec![WORDS.to_string()],
+            "{name} {id3:?}: Picard's field"
+        );
+
+        write(&file, &values(), None, id3).unwrap();
+        assert_eq!(
+            read(&file).unwrap().lyrics.as_deref(),
+            Some(WORDS),
+            "{name} {id3:?}: kept"
+        );
+
+        let mut other = values();
+        other.lyrics = Some("Sun, sun, sun, here it comes".into());
+        write(&file, &other, None, id3).unwrap();
+        assert_eq!(
+            lyrics_in(&file),
+            vec!["Sun, sun, sun, here it comes".to_string()],
+            "{name} {id3:?}: replaced"
         );
     }
     std::fs::remove_dir_all(dir).unwrap();
