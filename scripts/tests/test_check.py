@@ -67,6 +67,10 @@ echo "android: passed (unit tests, Roborazzi pictures, debug APK) on mac at x"
 OK = "#!/bin/sh\nexit 0\n"
 
 
+# A stand-in for scripts/mutants-test.mjs, mutants.sh's node tests: passes with "1", fails with "2".
+NODE_TEST = 'import test from "node:test";\nimport assert from "node:assert";\ntest("adds", () => assert.equal(1 + 1, %s + 1));\n'
+
+
 class Repo:
     def __init__(self):
         self.dir = Path(tempfile.mkdtemp(prefix="hrx-check-test-"))
@@ -80,6 +84,7 @@ class Repo:
         self.write(self.repo / "scripts" / "check-here.sh", HERE)
         self.write(self.repo / ".gitignore", ".build/\n")
         self.write(self.repo / "scripts/tests/test_nothing.py", "import unittest\nclass T(unittest.TestCase):\n    def test(self): pass\n")
+        self.write(self.repo / "scripts/mutants-test.mjs", NODE_TEST % "1")
         for name in ("gitleaks", "cargo"):
             self.write(self.bin / name, OK)
         self.write(self.bin / "mc-exec", MC_EXEC)
@@ -208,6 +213,14 @@ class CheckTest(unittest.TestCase):
         self.assertRegex(out, r"(?m)^android: FAILED")
         self.assertRegex(out, r"(?m)^    > Task :app:verifyRoborazziDebug FAILED")
         self.assertRegex(out, r"(?m)^linux: FAILED \(exit 1\) at \w+; see .*\.build/check/failed/linux-")
+
+    def test_a_failing_mutants_node_test_fails_the_scripts_line(self):
+        self.r.write(self.r.repo / "scripts/mutants-test.mjs", NODE_TEST % "2")
+        self.r.commit("mutants test broken")
+        code, out = self.r.check(WORKER_SAYS=PASSED)
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^scripts: FAILED \(exit 1\) at \w+; see .*\.build/check/failed/scripts-")
+        self.assertRegex(out, r"(?m)^    not ok 1 - adds")
 
     def test_a_worker_that_does_not_answer_fails_without_running_on_the_mac(self):
         code, out = self.r.check(WORKER_SAYS="mc-exec: linux: can't reach it\\n", WORKER_EXIT="255")

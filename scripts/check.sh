@@ -7,7 +7,8 @@
 #
 # - Security (Mac): `gitleaks detect` scans the git history for secrets (a false positive goes in .gitleaksignore, with
 #   a comment) and `cargo audit` checks Cargo.lock against the RustSec advisories.
-# - Scripts (Mac): `python3 -m unittest discover -s scripts/tests`, this script's own tests.
+# - Scripts (Mac): `python3 -m unittest discover -s scripts/tests`, this script's own tests, and
+#   `node --test scripts/mutants-test.mjs`, scripts/mutants.sh's.
 # - Rust and Android (Linux, through Master Control's mc-exec, in slot.py's `linux` slot): scripts/check-here.sh in a
 #   throwaway worktree of this commit (/tmp/hrx-check-BRANCH) of the Linux clone (~/Projects/herbs-remixer), so that
 #   clone stays on main. The Mac sends the commit there over the local network (scripts/send-commit.sh, which makes the
@@ -71,8 +72,8 @@ fi
     && cargo audit 2>&1) >"$LOGS/security.log" 2>&1
 report security $? "gitleaks, cargo audit" 'leaks found|^(RuleID|File|Commit|Crate|ID):|^error|not found'
 
-python3 -m unittest discover -s scripts/tests >"$LOGS/scripts.log" 2>&1
-report scripts $? "scripts/tests" '^(FAIL|ERROR):|Error|Ran '
+(python3 -m unittest discover -s scripts/tests 2>&1 && node --test --test-reporter=tap scripts/mutants-test.mjs 2>&1) >"$LOGS/scripts.log" 2>&1
+report scripts $? "scripts/tests, mutants-test.mjs" '^(FAIL|ERROR):|Error|Ran |^not ok|^# fail '
 
 if [ "$LINUX" = 1 ]; then
     MACHINE=linux
