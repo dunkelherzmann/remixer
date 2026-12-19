@@ -121,6 +121,8 @@ pub enum LyricsKind {
     NoLyrics,
     Instrumental,
     NotFound,
+    /// LRCLIB couldn't be reached: the lookup tries again by itself.
+    Unreachable,
 }
 
 /// One LRCLIB song as the chooser lists it.

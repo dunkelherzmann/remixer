@@ -802,6 +802,7 @@ impl Shared {
         };
         let outcome = self.outside.lyrics(&query);
         let mut st = self.lock();
+        st.work(id).lyrics_retry_at = None;
         let state = match outcome {
             Ok(o) => crate::lyrics::LyricsState::from(o),
             Err(e) if e.retries() => {
@@ -1445,9 +1446,18 @@ impl Runner {
         let mut tracks = write::tag_sets(&plan)?;
         if settings.lyrics_lookup {
             let saved = lyrics::load(&st.root, id);
+            let unreachable = st
+                .work
+                .get(&id)
+                .and_then(|w| w.lyrics_retry_at)
+                .is_some_and(|t| t > Instant::now());
             for (n, t) in tracks.iter_mut().enumerate() {
                 let key = lyrics::query(&plan, n).key();
-                t.lyrics = Some(lyrics::view(lyrics::current(&saved, n, &key)));
+                let mut view = lyrics::view(lyrics::current(&saved, n, &key));
+                if unreachable && view.kind == model::LyricsKind::Looking {
+                    view.kind = model::LyricsKind::Unreachable;
+                }
+                t.lyrics = Some(view);
             }
         }
         let w = st.work(id);

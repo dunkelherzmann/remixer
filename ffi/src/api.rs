@@ -521,6 +521,7 @@ pub enum LyricsKind {
     NoLyrics,
     Instrumental,
     NotFound,
+    Unreachable,
 }
 
 #[uniffi::remote(Record)]

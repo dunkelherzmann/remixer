@@ -146,6 +146,8 @@ struct Fake {
     /// LRCLIB's answer, and how many times it was asked.
     lyrics: Mutex<crate::lyrics::Outcome>,
     lyrics_asked: AtomicU32,
+    /// Lyrics lookups left to fail for want of network.
+    lyrics_offline: AtomicU32,
 }
 
 impl Fake {
@@ -172,6 +174,7 @@ impl Fake {
             release_offline: AtomicU32::new(0),
             lyrics: Mutex::new(crate::lyrics::Outcome::NotFound),
             lyrics_asked: AtomicU32::new(0),
+            lyrics_offline: AtomicU32::new(0),
         }
     }
 }
@@ -223,6 +226,10 @@ impl Outside for Fake {
         _: &crate::lyrics::Query,
     ) -> Result<crate::lyrics::Outcome, crate::lyrics::LyricsError> {
         self.lyrics_asked.fetch_add(1, Ordering::SeqCst);
+        if self.lyrics_offline.load(Ordering::SeqCst) > 0 {
+            self.lyrics_offline.fetch_sub(1, Ordering::SeqCst);
+            return Err(crate::lyrics::LyricsError::Net(NetError::Offline));
+        }
         Ok(self.lyrics.lock().unwrap().clone())
     }
     fn front_cover(&self, _: &str, size: CoverSize) -> Result<Option<Vec<u8>>, IdentifyError> {
@@ -4047,4 +4054,32 @@ fn a_changed_title_asks_again() {
         ..old
     };
     assert!(lyrics::current(&saved, 0, &moved.key()).is_none());
+}
+
+/// No network: the track says LRCLIB wasn't reached and is asked again later, not written as having no lyrics.
+#[test]
+fn lyrics_wait_for_lrclib_when_it_cant_be_reached() {
+    let mut env = Env::new("lyrics-offline");
+    env.fake.lyrics_offline.store(1, Ordering::SeqCst);
+    let mut cfg_retry = env.config();
+    cfg_retry.retry_after = Duration::from_secs(3600);
+    *env.fake.lyrics.lock().unwrap() = crate::lyrics::Outcome::Found(song(1, "la"));
+    let r = Runner::open(cfg_retry, env.fake.clone()).unwrap();
+    let a = env.track("a", 300., 21.);
+    let mut settings = r.settings();
+    settings.lyrics_lookup = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        lyrics_kind(&r, id),
+        Some(crate::model::LyricsKind::Unreachable)
+    );
+    // It waits: the idle worker doesn't ask again before the retry time.
+    idle(&r);
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+    r.lock().work(id).lyrics_retry_at = None;
+    idle(&r);
+    assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Found));
 }
