@@ -42,12 +42,52 @@ struct Song {
 
 const ALBUM: &str = "TEST Two Discs";
 const SONGS: [Song; 5] = [
-    Song { item: "nine_inch_nails_the_slip", file: "01_999999", folder: "CD1", title: "TEST 999,999", artist: "Nine Inch Nails", disc: 1, track: 1 },
-    Song { item: "nine_inch_nails_the_slip", file: "02_1000000", folder: "CD1", title: "TEST 1,000,000", artist: "Nine Inch Nails", disc: 1, track: 2 },
-    Song { item: "Out_Of_It-3406", file: "Brad_Sucks_-_04_-_Bad_Sign", folder: "CD1", title: "TEST Bad Sign", artist: "Brad Sucks", disc: 1, track: 3 },
-    Song { item: "nine_inch_nails_the_slip", file: "03_letting_you", folder: "CD2", title: "TEST Letting You", artist: "Nine Inch Nails", disc: 2, track: 1 },
+    Song {
+        item: "nine_inch_nails_the_slip",
+        file: "01_999999",
+        folder: "CD1",
+        title: "TEST 999,999",
+        artist: "Nine Inch Nails",
+        disc: 1,
+        track: 1,
+    },
+    Song {
+        item: "nine_inch_nails_the_slip",
+        file: "02_1000000",
+        folder: "CD1",
+        title: "TEST 1,000,000",
+        artist: "Nine Inch Nails",
+        disc: 1,
+        track: 2,
+    },
+    Song {
+        item: "Out_Of_It-3406",
+        file: "Brad_Sucks_-_04_-_Bad_Sign",
+        folder: "CD1",
+        title: "TEST Bad Sign",
+        artist: "Brad Sucks",
+        disc: 1,
+        track: 3,
+    },
+    Song {
+        item: "nine_inch_nails_the_slip",
+        file: "03_letting_you",
+        folder: "CD2",
+        title: "TEST Letting You",
+        artist: "Nine Inch Nails",
+        disc: 2,
+        track: 1,
+    },
     // Track 2 of disc 2 is the song we don't have.
-    Song { item: "Out_Of_It-3406", file: "Brad_Sucks_-_07_-_Total_Breakdown", folder: "CD2", title: "TEST Total Breakdown", artist: "Brad Sucks", disc: 2, track: 3 },
+    Song {
+        item: "Out_Of_It-3406",
+        file: "Brad_Sucks_-_07_-_Total_Breakdown",
+        folder: "CD2",
+        title: "TEST Total Breakdown",
+        artist: "Brad Sucks",
+        disc: 2,
+        track: 3,
+    },
 ];
 
 /// The shared test-audio cache (~/Library/Caches/herbs-remixer/test-audio on the Mac), as core's tests use it.
@@ -81,7 +121,10 @@ fn audio(song: &Song) -> PathBuf {
         let out = Command::new("curl")
             .args(["-sfL", "-A", "HerbsRemixerTests/0.1", "-o"])
             .arg(&tmp)
-            .arg(format!("https://archive.org/download/{}/{}.mp3", song.item, song.file))
+            .arg(format!(
+                "https://archive.org/download/{}/{}.mp3",
+                song.item, song.file
+            ))
             .output()
             .expect("curl");
         assert!(out.status.success(), "fetching {}: {:?}", song.file, out);
@@ -119,9 +162,11 @@ struct Throttle {
 impl Throttle {
     fn refused(&self, _call: &str) -> Result<(), BackendError> {
         if self.switches.throttled.load(Ordering::SeqCst) {
-            Err(BackendError::from(MusicBrainzError::Net(NetError::Unavailable {
-                host: "musicbrainz.org".into(),
-            })))
+            Err(BackendError::from(MusicBrainzError::Net(
+                NetError::Unavailable {
+                    host: "musicbrainz.org".into(),
+                },
+            )))
         } else {
             Ok(())
         }
@@ -129,7 +174,7 @@ impl Throttle {
 }
 
 impl Backend for Throttle {
-    fn set_listener(&self, listener: Option<Arc<dyn Listener>>)  {
+    fn set_listener(&self, listener: Option<Arc<dyn Listener>>) {
         Backend::set_listener(self.inner.as_ref(), listener)
     }
     fn add(&self, uris: Vec<String>, way: AddWay) -> Result<Vec<AddedItem>, BackendError> {
@@ -141,7 +186,7 @@ impl Backend for Throttle {
     fn remove_added(&self, id: u64) -> Result<(), BackendError> {
         Backend::remove_added(self.inner.as_ref(), id)
     }
-    fn clear_added(&self)  {
+    fn clear_added(&self) {
         Backend::clear_added(self.inner.as_ref())
     }
     fn start(&self) -> Result<Vec<u64>, BackendError> {
@@ -165,10 +210,10 @@ impl Backend for Throttle {
     fn job(&self, id: u64) -> Result<Job, BackendError> {
         Backend::job(self.inner.as_ref(), id)
     }
-    fn pause_all(&self)  {
+    fn pause_all(&self) {
         Backend::pause_all(self.inner.as_ref())
     }
-    fn resume_all(&self)  {
+    fn resume_all(&self) {
         Backend::resume_all(self.inner.as_ref())
     }
     fn pause_job(&self, id: u64) -> Result<(), BackendError> {
@@ -195,10 +240,22 @@ impl Backend for Throttle {
     fn manual_split(&self, job_id: u64) -> Result<SplitView, BackendError> {
         Backend::manual_split(self.inner.as_ref(), job_id)
     }
-    fn waveform(&self, job_id: u64, from_ms: u64, to_ms: u64, buckets: u32) -> Result<Waveform, BackendError> {
+    fn waveform(
+        &self,
+        job_id: u64,
+        from_ms: u64,
+        to_ms: u64,
+        buckets: u32,
+    ) -> Result<Waveform, BackendError> {
         Backend::waveform(self.inner.as_ref(), job_id, from_ms, to_ms, buckets)
     }
-    fn set_manual_cuts(&self, job_id: u64, original: SplitView, cuts_ms: Vec<u64>, ends_ms: Vec<Option<u64>>) -> Result<SplitView, BackendError> {
+    fn set_manual_cuts(
+        &self,
+        job_id: u64,
+        original: SplitView,
+        cuts_ms: Vec<u64>,
+        ends_ms: Vec<Option<u64>>,
+    ) -> Result<SplitView, BackendError> {
         Backend::set_manual_cuts(self.inner.as_ref(), job_id, original, cuts_ms, ends_ms)
     }
     fn add_split_point(&self, job_id: u64, at_ms: u64) -> Result<SplitView, BackendError> {
@@ -207,19 +264,34 @@ impl Backend for Throttle {
     fn remove_split_point(&self, job_id: u64, point_id: u64) -> Result<SplitView, BackendError> {
         Backend::remove_split_point(self.inner.as_ref(), job_id, point_id)
     }
-    fn move_split_point(&self, job_id: u64, point_id: u64, at_ms: u64) -> Result<SplitView, BackendError> {
+    fn move_split_point(
+        &self,
+        job_id: u64,
+        point_id: u64,
+        at_ms: u64,
+    ) -> Result<SplitView, BackendError> {
         Backend::move_split_point(self.inner.as_ref(), job_id, point_id, at_ms)
     }
     fn snap_to_silence(&self, job_id: u64, point_id: u64) -> Result<SplitView, BackendError> {
         Backend::snap_to_silence(self.inner.as_ref(), job_id, point_id)
     }
-    fn set_side_start(&self, job_id: u64, point_id: u64, on: bool) -> Result<SplitView, BackendError> {
+    fn set_side_start(
+        &self,
+        job_id: u64,
+        point_id: u64,
+        on: bool,
+    ) -> Result<SplitView, BackendError> {
         Backend::set_side_start(self.inner.as_ref(), job_id, point_id, on)
     }
     fn mark_checked(&self, job_id: u64, point_id: u64) -> Result<SplitView, BackendError> {
         Backend::mark_checked(self.inner.as_ref(), job_id, point_id)
     }
-    fn detect_silence(&self, job_id: u64, threshold_db: i16, min_silence_ms: u32) -> Result<SplitView, BackendError> {
+    fn detect_silence(
+        &self,
+        job_id: u64,
+        threshold_db: i16,
+        min_silence_ms: u32,
+    ) -> Result<SplitView, BackendError> {
         Backend::detect_silence(self.inner.as_ref(), job_id, threshold_db, min_silence_ms)
     }
     fn set_track_count(&self, job_id: u64, count: u32) -> Result<SplitView, BackendError> {
@@ -237,10 +309,19 @@ impl Backend for Throttle {
     fn candidates(&self, job_id: u64) -> Result<CandidatesView, BackendError> {
         Backend::candidates(self.inner.as_ref(), job_id)
     }
-    fn set_hints(&self, job_id: u64, artist: Option<String>, album: Option<String>) -> Result<CandidatesView, BackendError> {
+    fn set_hints(
+        &self,
+        job_id: u64,
+        artist: Option<String>,
+        album: Option<String>,
+    ) -> Result<CandidatesView, BackendError> {
         Backend::set_hints(self.inner.as_ref(), job_id, artist, album)
     }
-    fn compare_lengths(&self, job_id: u64, release_id: String) -> Result<Vec<LengthPair>, BackendError> {
+    fn compare_lengths(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Vec<LengthPair>, BackendError> {
         Backend::compare_lengths(self.inner.as_ref(), job_id, release_id)
     }
     fn use_release(&self, job_id: u64, release_id: String) -> Result<(), BackendError> {
@@ -258,7 +339,11 @@ impl Backend for Throttle {
     fn manual_values(&self, job_id: u64) -> Result<ManualValues, BackendError> {
         Backend::manual_values(self.inner.as_ref(), job_id)
     }
-    fn manual_cover(&self, job_id: u64, file_id: Option<u64>) -> Result<Option<Vec<u8>>, BackendError> {
+    fn manual_cover(
+        &self,
+        job_id: u64,
+        file_id: Option<u64>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
         Backend::manual_cover(self.inner.as_ref(), job_id, file_id)
     }
     fn set_manual_cover(&self, job_id: u64, picture: Vec<u8>) -> Result<(), BackendError> {
@@ -267,36 +352,83 @@ impl Backend for Throttle {
     fn discard_manual(&self, job_id: u64) -> Result<(), BackendError> {
         Backend::discard_manual(self.inner.as_ref(), job_id)
     }
-    fn manual_search(&self, job_id: u64, query: Query, offset: u32) -> Result<Option<SearchPage>, BackendError> {
+    fn manual_search(
+        &self,
+        job_id: u64,
+        query: Query,
+        offset: u32,
+    ) -> Result<Option<SearchPage>, BackendError> {
         self.refused("manual_search")?;
         Backend::manual_search(self.inner.as_ref(), job_id, query, offset)
     }
-    fn manual_edition(&self, job_id: u64, release_id: String) -> Result<Option<EditionView>, BackendError> {
+    fn manual_edition(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<EditionView>, BackendError> {
         self.refused("manual_edition")?;
         Backend::manual_edition(self.inner.as_ref(), job_id, release_id)
     }
-    fn manual_pair(&self, job_id: u64, source: RowSource, track: Option<TrackRef>) -> Result<TrackPairing, BackendError> {
+    fn manual_pair(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        track: Option<TrackRef>,
+    ) -> Result<TrackPairing, BackendError> {
         Backend::manual_pair(self.inner.as_ref(), job_id, source, track)
     }
     fn manual_import(&self, job_id: u64, fields: ImportFields) -> Result<Imported, BackendError> {
         Backend::manual_import(self.inner.as_ref(), job_id, fields)
     }
-    fn manual_import_song(&self, job_id: u64, source: RowSource, artist: String, appearance: Appearance, fields: ImportFields) -> Result<Imported, BackendError> {
-        Backend::manual_import_song(self.inner.as_ref(), job_id, source, artist, appearance, fields)
+    fn manual_import_song(
+        &self,
+        job_id: u64,
+        source: RowSource,
+        artist: String,
+        appearance: Appearance,
+        fields: ImportFields,
+    ) -> Result<Imported, BackendError> {
+        Backend::manual_import_song(
+            self.inner.as_ref(),
+            job_id,
+            source,
+            artist,
+            appearance,
+            fields,
+        )
     }
-    fn manual_cover_images(&self, job_id: u64, release_id: String) -> Result<Option<Vec<CoverImage>>, BackendError> {
+    fn manual_cover_images(
+        &self,
+        job_id: u64,
+        release_id: String,
+    ) -> Result<Option<Vec<CoverImage>>, BackendError> {
         self.refused("manual_cover_images")?;
         Backend::manual_cover_images(self.inner.as_ref(), job_id, release_id)
     }
-    fn manual_cover_thumbnail(&self, job_id: u64, release_id: String, image: Option<CoverImage>) -> Result<Option<Vec<u8>>, BackendError> {
+    fn manual_cover_thumbnail(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<Option<Vec<u8>>, BackendError> {
         self.refused("manual_cover_thumbnail")?;
         Backend::manual_cover_thumbnail(self.inner.as_ref(), job_id, release_id, image)
     }
-    fn take_manual_cover(&self, job_id: u64, release_id: String, image: Option<CoverImage>) -> Result<bool, BackendError> {
+    fn take_manual_cover(
+        &self,
+        job_id: u64,
+        release_id: String,
+        image: Option<CoverImage>,
+    ) -> Result<bool, BackendError> {
         self.refused("take_manual_cover")?;
         Backend::take_manual_cover(self.inner.as_ref(), job_id, release_id, image)
     }
-    fn match_to_track(&self, job_id: u64, index: u32, track_number: Option<String>) -> Result<TagPreview, BackendError> {
+    fn match_to_track(
+        &self,
+        job_id: u64,
+        index: u32,
+        track_number: Option<String>,
+    ) -> Result<TagPreview, BackendError> {
         Backend::match_to_track(self.inner.as_ref(), job_id, index, track_number)
     }
     fn write(&self, job_id: u64, split_anyway: bool) -> Result<WriteOutcome, BackendError> {
@@ -335,7 +467,7 @@ impl Backend for Throttle {
     fn cache_bytes(&self) -> u64 {
         Backend::cache_bytes(self.inner.as_ref())
     }
-    fn clear_cache(&self)  {
+    fn clear_cache(&self) {
         Backend::clear_cache(self.inner.as_ref())
     }
 }
@@ -373,11 +505,17 @@ impl Proof {
     fn new(name: &str, online: bool) -> Proof {
         // The real path: on the Mac the temp folder is under the /var symlink, and the app never offers to delete
         // originals reached through a symlink, so the proof would skip that question there.
-        let dir = std::env::temp_dir().canonicalize().unwrap().join(format!("hrx-proof-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .canonicalize()
+            .unwrap()
+            .join(format!("hrx-proof-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut sources = Vec::new();
         for song in &SONGS {
-            let to = dir.join("in").join(song.folder).join(format!("{}.mp3", song.file));
+            let to = dir
+                .join("in")
+                .join(song.folder)
+                .join(format!("{}.mp3", song.file));
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
             std::fs::copy(audio(song), &to).unwrap();
             sources.push(to);
@@ -388,7 +526,8 @@ impl Proof {
         let mut config = hrx_core::jobs::Config::new(dir.join("data"), &dir);
         config.music_dir = Some(dir.join("Music"));
         let real = Arc::new(
-            Real::open_config(config, "", Arc::new(Net(switches.clone()))).expect("the backend opens"),
+            Real::open_config(config, "", Arc::new(Net(switches.clone())))
+                .expect("the backend opens"),
         );
         let backend: Arc<dyn Backend> = Arc::new(Throttle {
             inner: real.clone(),
@@ -398,7 +537,17 @@ impl Proof {
         app.real = Some(real.clone());
         let ctx = Context::default();
         crate::theme::configure(&ctx);
-        Proof { dir, switches, real, backend, app, ctx, sources, before, offered: 0 }
+        Proof {
+            dir,
+            switches,
+            real,
+            backend,
+            app,
+            ctx,
+            sources,
+            before,
+            offered: 0,
+        }
     }
 
     fn draw(&mut self) -> egui::FullOutput {
@@ -434,9 +583,11 @@ impl Proof {
                 modifiers: Default::default(),
             };
             let app = &mut self.app;
-            frame(&self.ctx, vec![Event::PointerMoved(pos), event], &mut |ui: &mut Ui| {
-                eframe::App::ui(app, ui, &mut eframe::Frame::_new_kittest())
-            });
+            frame(
+                &self.ctx,
+                vec![Event::PointerMoved(pos), event],
+                &mut |ui: &mut Ui| eframe::App::ui(app, ui, &mut eframe::Frame::_new_kittest()),
+            );
         }
     }
 
@@ -447,7 +598,11 @@ impl Proof {
             if let Some(t) = self.texts().into_iter().find(|t| t.contains(part)) {
                 return t.trim_start_matches(['⚠', ' ']).to_string();
             }
-            assert!(Instant::now() < until, "“{part}” never showed: {:?}", self.texts());
+            assert!(
+                Instant::now() < until,
+                "“{part}” never showed: {:?}",
+                self.texts()
+            );
             std::thread::sleep(Duration::from_millis(20));
         }
     }
@@ -466,7 +621,11 @@ impl Proof {
 
     /// Import: the five songs added under Tag Tracks, all checked, then Edit Tags… keeps them as one album.
     fn start_by_hand(&mut self) -> u64 {
-        let paths = self.sources.iter().map(|p| p.display().to_string()).collect();
+        let paths = self
+            .sources
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect();
         self.backend.add(paths, AddWay::TagTracks).unwrap();
         self.wait_for("5 checked songs, kept together as one album:", 5);
         self.click("Edit Tags…");
@@ -476,7 +635,11 @@ impl Proof {
         };
         let until = Instant::now() + Duration::from_secs(10);
         while self.editor().is_none() {
-            assert!(Instant::now() < until, "the job opens in Edit Tags…: {:?}", self.texts());
+            assert!(
+                Instant::now() < until,
+                "the job opens in Edit Tags…: {:?}",
+                self.texts()
+            );
             std::thread::sleep(Duration::from_millis(20));
             self.draw();
         }
@@ -540,7 +703,12 @@ impl Proof {
         let backend = self.backend.clone();
         let editor = self.editor().unwrap();
         editor.pick(backend.as_ref(), &png);
-        assert_eq!(editor.draft.cover, CoverEdit::Picked, "{:?}", editor.message);
+        assert_eq!(
+            editor.draft.cover,
+            CoverEdit::Picked,
+            "{:?}",
+            editor.message
+        );
     }
 
     /// Apply in Edit Tags…, then the preview in Review & save shows every song.
@@ -609,10 +777,18 @@ impl Proof {
             assert_eq!(tag("genre"), "TEST", "{out:?}");
             assert_eq!(tag("disc"), format!("{}/2", song.disc), "{out:?}");
             assert_eq!(tag("track"), format!("{}/3", song.track), "{out:?}");
-            assert_eq!(t.get("attached_pic").map(String::as_str), Some("1"), "the cover: {out:?}");
-            let source = self.sources[SONGS.iter().position(|s| s.title == song.title).unwrap()].clone();
+            assert_eq!(
+                t.get("attached_pic").map(String::as_str),
+                Some("1"),
+                "the cover: {out:?}"
+            );
+            let source =
+                self.sources[SONGS.iter().position(|s| s.title == song.title).unwrap()].clone();
             let ids = |m: &std::collections::BTreeMap<String, String>| -> Vec<String> {
-                m.keys().filter(|k| k.contains("musicbrainz") || k.contains("acoustid")).cloned().collect()
+                m.keys()
+                    .filter(|k| k.contains("musicbrainz") || k.contains("acoustid"))
+                    .cloned()
+                    .collect()
             };
             let had = probe(&source);
             assert_eq!(ids(&t), ids(&had), "no ID is made up: {out:?}");
@@ -635,7 +811,10 @@ impl Proof {
         let after: Vec<String> = self.sources.iter().map(|p| sha(p)).collect();
         assert_eq!(after, self.before, "the originals are untouched");
         assert!(self.offered > 0, "the app offered to delete the originals");
-        report.push(format!("originals: offered for deletion {} time(s), kept", self.offered));
+        report.push(format!(
+            "originals: offered for deletion {} time(s), kept",
+            self.offered
+        ));
         report
     }
 }
@@ -643,14 +822,23 @@ impl Proof {
 /// A file's tags as ffprobe reads them (keys lowercased), with "attached_pic" = "1" when it holds a picture.
 fn probe(path: &Path) -> std::collections::BTreeMap<String, String> {
     let out = Command::new("ffprobe")
-        .args(["-v", "error", "-show_entries", "format_tags:stream_disposition=attached_pic", "-of", "default=noprint_wrappers=1"])
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format_tags:stream_disposition=attached_pic",
+            "-of",
+            "default=noprint_wrappers=1",
+        ])
         .arg(path)
         .output()
         .expect("ffprobe, the independent reader, is installed");
     assert!(out.status.success(), "ffprobe {path:?}: {out:?}");
     let mut tags = std::collections::BTreeMap::new();
     for line in String::from_utf8_lossy(&out.stdout).lines() {
-        let Some((k, v)) = line.split_once('=') else { continue };
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
         let k = k.trim_start_matches("TAG:").to_lowercase();
         if k.ends_with("attached_pic") {
             if v == "1" {
@@ -665,7 +853,11 @@ fn probe(path: &Path) -> std::collections::BTreeMap<String, String> {
 
 /// What each run found, printed for docs/proof/manual-tagging.md.
 fn say(run: &str, lines: &[String]) {
-    println!("PROOF {run} ({} {})", std::env::consts::OS, std::env::consts::ARCH);
+    println!(
+        "PROOF {run} ({} {})",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
     for l in lines {
         println!("PROOF   {l}");
     }
@@ -710,7 +902,11 @@ fn proof_throttled_musicbrainz_still_lets_the_album_be_finished() {
     p.click("Search Cover…");
     let cover = p.wait_for("musicbrainz.org isn't answering.", 10);
     p.cancel_search();
-    assert_eq!(p.editor().unwrap().draft.cover, CoverEdit::Keep, "a failed cover search keeps the cover");
+    assert_eq!(
+        p.editor().unwrap().draft.cover,
+        CoverEdit::Keep,
+        "a failed cover search keeps the cover"
+    );
     p.pick_cover();
     p.apply_and_review();
     let message = p.write();
@@ -737,7 +933,10 @@ fn proof_a_source_moved_away_after_the_preview_stops_the_write_and_the_draft_sur
     std::fs::rename(&gone, &away).unwrap();
     let refused = p.write();
     let left = p.written();
-    assert!(p.backend.job(id).unwrap().manual.is_some(), "the draft survives: {refused}");
+    assert!(
+        p.backend.job(id).unwrap().manual.is_some(),
+        "the draft survives: {refused}"
+    );
     std::fs::rename(&away, &gone).unwrap();
     // Back where it was: the user opens the job again and writes.
     p.app.page = Page::Job(id);
@@ -787,10 +986,16 @@ fn proof_the_network_lost_between_preview_and_write_doesnt_stop_the_write() {
     let message = p.write();
     let took = started.elapsed();
     assert!(message.starts_with("Wrote 5"), "{message}");
-    assert!(took < Duration::from_secs(20), "the write waited for the network: {took:?}");
+    assert!(
+        took < Duration::from_secs(20),
+        "the write waited for the network: {took:?}"
+    );
     let mut lines = vec![
         format!("online search: {said}"),
-        format!("network lost, Write: {message} ({:.1} s)", took.as_secs_f32()),
+        format!(
+            "network lost, Write: {message} ({:.1} s)",
+            took.as_secs_f32()
+        ),
     ];
     lines.extend(p.check_album());
     say("network lost", &lines);
