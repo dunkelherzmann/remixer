@@ -1275,7 +1275,6 @@ fn opened_by_hand_in_a_short_window_the_list_keeps_two_rows() {
     assert!(editor.fit.cap.is_some(), "the details stay open, capped");
 }
 
-
 #[test]
 fn a_song_list_starting_on_half_a_point_shows_its_rows_whole() {
     // The few points taken from the space above the divider (Windows' taller lines) can leave the song list's top
