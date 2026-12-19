@@ -3833,10 +3833,22 @@ fn a_source_put_back_unchanged_is_written_and_a_changed_one_refused() {
     let mut bytes = std::fs::read(&b).unwrap();
     let last = bytes.len() - 1;
     bytes[last] ^= 1;
+    let modified = std::fs::metadata(&b).unwrap().modified().unwrap();
     let away = b.with_extension("moved");
     std::fs::rename(&b, &away).unwrap();
     std::fs::write(&away, &bytes).unwrap();
+    // Same size and modification time as before: only the checksum can tell the audio changed.
+    std::fs::File::options()
+        .write(true)
+        .open(&away)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
     std::fs::rename(&away, &b).unwrap();
+    assert_eq!(std::fs::metadata(&b).unwrap().modified().unwrap(), modified);
     let refused = r.write_verified(id, false).unwrap_err().to_string();
-    assert!(refused.contains("changed or cannot be verified"), "{refused}");
+    assert!(
+        refused.contains("changed or cannot be verified"),
+        "{refused}"
+    );
 }

@@ -601,3 +601,40 @@ pub(super) fn keep_digests(root: &Path, ids: impl Iterator<Item = Id>) -> Result
     crate::store::write_atomic(&root.join("outputs/generated.json"), &bytes)
         .map_err(|e| JobError::Io(e.to_string()))
 }
+
+/// SV1: on unix a status-time change alone passes a read-only check but not an in-place write, and a size or
+/// modification-time change fails both.
+#[cfg(all(test, unix))]
+#[test]
+fn only_read_only_use_tolerates_a_new_status_time() {
+    let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+    let opened = Identity {
+        len: 10,
+        modified: at,
+        unix: (1, 2, 100, 0),
+    };
+    let status_moved = Identity {
+        unix: (1, 2, 200, 5),
+        ..opened
+    };
+    assert!(status_moved.matches_input(&opened, false));
+    assert!(!status_moved.matches_input(&opened, true));
+    for other in [
+        Identity {
+            len: 11,
+            ..status_moved
+        },
+        Identity {
+            modified: at + std::time::Duration::from_secs(1),
+            ..status_moved
+        },
+        Identity {
+            unix: (1, 3, 100, 0),
+            ..opened
+        },
+    ] {
+        assert!(!other.matches_input(&opened, false));
+        assert!(!other.matches_input(&opened, true));
+    }
+    assert!(opened.matches_input(&opened, true));
+}
