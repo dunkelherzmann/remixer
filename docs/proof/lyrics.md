@@ -83,6 +83,28 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 Same answers and written tags as the Mac.
 
-## Windows
+## Windows (2026-12-19, commit 6fe7f8e)
 
-Not run yet.
+The same command on the Windows worker (Windows 10.0.28000, ffmpeg from WinGet). The first run, at 9f75849, gave
+the same answers and tags but its second pass looked for the written song by "Abbey Road/", which a Windows path
+never contains; 6fe7f8e finds it by the folder's name:
+
+```
+running 2 tests
+live lookups: studio and live found, shifted to choose, instrumental
+test lookups_answer_live ... ok
+studio.mp3         Found ["The Beatles / Here Comes the Sun / Some(\"Abbey Road\") / 186s"]
+live.flac          Found ["George Harrison / Here Comes the Sun / Some(\"Live in Japan\") / 211s"]
+shifted.m4a        Choose ["The Beatles / Here Comes The Sun / Some(\"Blue Album 1967-1970\") / 186s", "The Beatles / Here Comes The Sun / Some(\"Abbey Road (2019 Stereo Mix)\") / 186s", "The Beatles / Here Comes The Sun / Some(\"Abbey Road (MFSL SuperVinyl 24/96)\") / 186s", "The Beatles / Here Comes the Sun / Some(\"The Beatles Collection\") / 186s", "The Beatles / Here Comes the Sun / Some(\"Abbey Road [Toshiba Black Triangle]\") / 186s", "The Beatles / Here Comes The Sun / Some(\"The Beatles' Ballads\") / 186s", "The Beatles / Here Comes The Sun / Some(\"1967-1970 (Blue Album) (Vinyl)\") / 186s", "The Beatles / Here Comes The Sun / Some(\"Abbey Road 2019\") / 186s"]
+instrumental.flac  Instrumental []
+own.mp3            Kept []
+…\out\Music\George Harrison\Live in Japan\Here Comes the Sun.flac → Some("Here comes the sun, doo 'n' doo doo.")
+…\out\Music\The Beatles\Abbey Road\Here Comes the Sun.mp3 → Some("Here comes the sun, doo-doo-doo-doo")
+…\out\Music\The Beatles\Abbey Road 2019\Here Comes the Sun.mp3 → Some("My own words")
+…\out\Music\The Beatles\Here Comes the Sun.m4a → None
+…\out\Music\The Beatles\Magical Mystery Tour\Flying.flac → None
+…\out\Music\The Beatles\Magical Mystery Tour\Flying.flac → None
+second pass …\out\Music\The Beatles\Abbey Road\Here Comes the Sun (2).mp3 kept its words
+test the_studys_checklist_against_live_lrclib ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.46s
+```
