@@ -328,10 +328,15 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    unmatched tracks marked, with Match to Track… to match them by hand, the cover at the chosen size, the file names that will be
    written; **Split and Write Tags** for a long file (nothing is written before it), **Write Tags** for tracks. While a
    split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
-   first, Check Split Point beside it). With Look up lyrics on LRCLIB on, each track shows a lyrics line: Looking up
-   lyrics…, Lyrics found, Keeps its own lyrics, Instrumental, No lyrics on LRCLIB, or for an unsure match Choose
-   lyrics…, which opens a chooser of LRCLIB's songs (artist, title, album, length beside the track's own, the first
-   two lines of words) with No lyrics; the choice can be changed until written.
+   first, Check Split Point beside it). With Look up lyrics on LRCLIB on, each track shows its lyrics state (a
+   Lyrics column on the desktop, a third line on the phone): Looking up lyrics…, Lyrics found, Keeps its own lyrics,
+   Instrumental, No lyrics on LRCLIB, LRCLIB not reached (it tries again by itself; an outage never reads as no
+   lyrics), and for an unsure match Choose lyrics (2 songs) ›, Lyrics chosen › or No lyrics (your choice) ›, which
+   open a chooser of LRCLIB's songs, best first and preselected (artist, title, album, length against the track's
+   own, the first two lines of words) with No lyrics last, Cancel and Use: a dialog on the desktop, a bottom sheet
+   on the phone. The choice can be changed until written. The footer (the job bar on the phone) counts tracks still
+   waiting for a choice or a lookup; Write Tags is never blocked and writes them without new lyrics
+   (design/lyrics/).
    **Edit Tags** (§7, tags entered by hand) is a full screen with ←. It opens from Import (a long press checks a song,
    taps check more, and the bar offers Edit Tags; ✕ brings Start back), from the Release step when no release is
    found, and from the job's ⋮. The album fields come first, each at Keep, typed or Removed, with ▾ listing the songs'

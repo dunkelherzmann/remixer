@@ -93,7 +93,7 @@ def tags_tab(p, X, Y, scrolled=False):
         m.steps(p, X, y, 1, items=("Release", "Tags"))
         y += 38 + 14
         y = m.tags_head(p, X, y, "Abbey Road", "The Beatles · 1969 · GB · 12″ Vinyl",
-                        "8 of 17 tracks · tagged as copies", "Music/The Beatles/Abbey Road (1969)/")
+                        "9 of 17 tracks · tagged as copies", "Music/The Beatles/Abbey Road (1969)/")
         rows = TRACKS[:5]
     else:
         y -= 40                      # scrolled: track 7's lyrics line runs under the top bar
