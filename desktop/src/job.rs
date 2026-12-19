@@ -1,6 +1,8 @@
 mod album;
 #[path = "manual/mod.rs"]
 pub(super) mod edit_tags;
+mod lyrics;
+pub(crate) use lyrics::HOVER_SETTING as LYRICS_HOVER;
 mod manual;
 use crate::{Action, Real};
 use egui::{pos2, vec2, Button, Color32, RichText, Ui};
@@ -109,6 +111,8 @@ pub struct JobView {
     /// Find album automatically asks first when the draft holds typed values: how many.
     drop_typed: Option<usize>,
     track: usize,
+    /// The lyrics chooser, open for one Tags row.
+    lyrics: Option<lyrics::Chooser>,
     moving: std::collections::BTreeSet<u64>,
 }
 
@@ -1402,13 +1406,23 @@ impl JobView {
                 .auto_shrink([false, false])
                 .max_height(rows * stride - ui.spacing().item_spacing.y)
                 .show(ui, |ui| {
-                    let columns = [0.35, 0.13, 0.37, 0.15];
-                    row(
+                    let with_lyrics = preview.tracks.iter().any(|t| t.lyrics.is_some());
+                    let (columns, tail) = if with_lyrics {
+                        ([0.28, 0.09, 0.28, 0.12], 0.23)
+                    } else {
+                        ([0.35, 0.13, 0.37, 0.15], 0.)
+                    };
+                    row_with(
                         ui,
                         columns,
                         ["Track", "Length", "Output file", "Status"],
                         true,
                         false,
+                        with_lyrics.then_some((tail, &mut |ui: &mut Ui| {
+                            ui.add(egui::Label::new(
+                                RichText::new("Lyrics").family(crate::emphasis()).strong(),
+                            ));
+                        })),
                     );
                     for (i, t) in preview.tracks.iter().enumerate() {
                         let state = if t.unmatched { "Unmatched" } else { "Matched" };
@@ -1417,9 +1431,17 @@ impl JobView {
                         } else {
                             egui::Frame::new()
                         };
+                        let mut choose = false;
+                        let mut draw = |ui: &mut Ui| {
+                            if let Some(view) = &t.lyrics {
+                                choose = lyrics::cell(ui, view);
+                            }
+                        };
+                        let cell: Option<(f32, &mut dyn FnMut(&mut Ui))> =
+                            t.lyrics.is_some().then_some((tail, &mut draw));
                         if frame
                             .show(ui, |ui| {
-                                row(
+                                row_with(
                                     ui,
                                     columns,
                                     [
@@ -1430,11 +1452,17 @@ impl JobView {
                                     ],
                                     false,
                                     true,
+                                    cell,
                                 )
                             })
                             .inner
                         {
                             self.track = i;
+                        }
+                        if choose {
+                            if let Some(view) = &t.lyrics {
+                                self.lyrics = Some(lyrics::Chooser::open(i, view));
+                            }
                         }
                     }
                 });
@@ -1536,6 +1564,30 @@ impl JobView {
                                         false,
                                     );
                                 }
+                                if let Some((action, new, tone)) =
+                                    t.lyrics.as_ref().and_then(lyrics::change)
+                                {
+                                    let ink = match tone {
+                                        Some(true) => Some(ui.visuals().warn_fg_color),
+                                        Some(false) => Some(ui.visuals().weak_text_color()),
+                                        None => None,
+                                    };
+                                    row_with(
+                                        ui,
+                                        [columns[0], columns[1], columns[2]],
+                                        ["Lyrics", action, "—"],
+                                        false,
+                                        false,
+                                        Some((columns[3], &mut |ui: &mut Ui| {
+                                            let mut text = RichText::new(&new);
+                                            if let Some(ink) = ink {
+                                                text = text.color(ink);
+                                            }
+                                            ui.add(egui::Label::new(text).truncate())
+                                                .on_hover_text(&new);
+                                        })),
+                                    );
+                                }
                             });
                             cover(ui, &preview);
                         });
@@ -1550,7 +1602,27 @@ impl JobView {
             "Write Tags"
         };
         let unchecked = !job.tracklist_only && preview.split_points_to_check > 0;
+        if let Some(open) = &mut self.lyrics {
+            match preview.tracks.get(open.track) {
+                Some(t) => match lyrics::chooser(ui.ctx(), open, t) {
+                    lyrics::Answer::Open => {}
+                    lyrics::Answer::Cancel => self.lyrics = None,
+                    lyrics::Answer::Use(song) => {
+                        let track = open.track as u32;
+                        self.lyrics = None;
+                        b.choose_lyrics(id, track, song)?;
+                    }
+                },
+                None => self.lyrics = None,
+            }
+        }
         ui.separator();
+        if let Some([first, second]) =
+            (!job.tracklist_only).then(|| lyrics::footer(&preview.tracks, label)).flatten()
+        {
+            ui.label(first);
+            ui.label(second);
+        }
         Ok(ui
             .horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1758,14 +1830,27 @@ fn row<const N: usize>(
     header: bool,
     selectable: bool,
 ) -> bool {
+    row_with(ui, widths, values, header, selectable, None)
+}
+
+/// A table row whose last cell (`tail`: its share of the width and what it draws) isn't plain text.
+fn row_with<const N: usize>(
+    ui: &mut Ui,
+    widths: [f32; N],
+    values: [&str; N],
+    header: bool,
+    selectable: bool,
+    tail: Option<(f32, &mut dyn FnMut(&mut Ui))>,
+) -> bool {
     let mut clicked = false;
+    let gaps = N - 1 + usize::from(tail.is_some());
     let mut frame = egui::Frame::new();
     if header {
         frame = frame.fill(ui.visuals().faint_bg_color);
     }
     frame.show(ui, |ui| {
         ui.horizontal(|ui| {
-            let width = ui.available_width() - ui.spacing().item_spacing.x * (N - 1) as f32;
+            let width = ui.available_width() - ui.spacing().item_spacing.x * gaps as f32;
             for (i, (ratio, text)) in widths.into_iter().zip(values).enumerate() {
                 let mut value = egui::RichText::new(text);
                 if header || i == 0 {
@@ -1788,6 +1873,15 @@ fn row<const N: usize>(
                     .inner
                     .on_hover_text(text);
                 clicked |= response.clicked();
+            }
+            if let Some((ratio, draw)) = tail {
+                let size = vec2(width * ratio, ui.spacing().interact_size.y);
+                let layout = egui::Layout::left_to_right(egui::Align::Center);
+                ui.allocate_ui_with_layout(size, layout, |ui| {
+                    ui.set_min_size(size);
+                    ui.spacing_mut().item_spacing.x = 4.;
+                    draw(ui);
+                });
             }
         });
     });

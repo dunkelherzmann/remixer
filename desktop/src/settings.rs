@@ -210,6 +210,9 @@ impl SettingsView {
                         ui.small("Stored in this app’s settings.");
                         ui.checkbox(&mut s.wifi_only, "Look up music only on Wi-Fi")
                             .on_hover_text("Wait when the default connection is not recognised as Wi-Fi.");
+                        ui.checkbox(&mut s.lyrics_lookup, "Look up lyrics on LRCLIB")
+                            .on_hover_text(crate::job::LYRICS_HOVER);
+                        ui.small("Sends each track’s title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.");
                         ui.separator();
                         let bytes = self.cache_bytes.get_or_insert_with(|| backend.cache_bytes());
                         ui.label(format!("Lookup cache   {:.2} MB", *bytes as f64 / 1e6));
