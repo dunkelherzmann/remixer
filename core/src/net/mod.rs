@@ -1,8 +1,8 @@
 //! The rate-limited request queue and answer cache (R05; SPECIFICATION.md §5.4). Every lookup (AcoustID,
 //! MusicBrainz, the Cover Art Archive, LRCLIB) goes through one [`Net`]: it keeps each host's limit, times out every
-//! request, retries a timeout, a 503 or a lost connection with growing waits, waits when there is no network (or no Wi-Fi with
-//! Wi-Fi only on), names the app and its version in the User-Agent, and keeps answers on disk so the same release is
-//! never fetched twice.
+//! request, retries a timeout, a 503 or a lost connection with growing waits, waits when there is no network (or no
+//! Wi-Fi with Wi-Fi only on), names the app and its version in the User-Agent, and keeps answers on disk so the same
+//! release is never fetched twice.
 
 mod cache;
 mod limiter;
