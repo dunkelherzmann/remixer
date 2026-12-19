@@ -266,7 +266,7 @@ private fun SongCard(s: LyricsChoice, trackMs: ULong, selected: Boolean, onPick:
                             // Each line wraps rather than ending in "…": at large text the words still read whole.
                             it, fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = scheme.onSurface,
                             // Balanced breaks: a wrapped line never leaves one short word alone.
-                            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Paragraph),
+                            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading),
                         )
                     }
                 }

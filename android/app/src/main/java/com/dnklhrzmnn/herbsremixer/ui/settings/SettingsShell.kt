@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -363,7 +365,11 @@ private fun Words(name: String, value: String, enabled: Boolean = true, modifier
     val scheme = MaterialTheme.colorScheme
     Column(modifier.padding(vertical = 10.dp)) {
         Text(name, fontSize = 16.sp, color = if (enabled) scheme.onSurface else Remixer.colors.faint)
-        Text(value, fontSize = 14.sp, lineHeight = 20.sp, color = if (enabled) scheme.onSurfaceVariant else Remixer.colors.faint)
+        // Balanced breaks: a wrapped summary never leaves one short word alone on its last line.
+        Text(
+            value, fontSize = 14.sp, lineHeight = 20.sp, color = if (enabled) scheme.onSurfaceVariant else Remixer.colors.faint,
+            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading),
+        )
     }
 }
 

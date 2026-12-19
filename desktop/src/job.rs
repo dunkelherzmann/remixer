@@ -179,6 +179,8 @@ impl JobView {
         self.lyrics = None;
         self.reveal = None;
         if let Some((track, chooser, reveal)) = sample {
+            // No row to reveal still sets the scroll, to the top: the screen before may have left it scrolled.
+            let reveal = Some(reveal.unwrap_or(0));
             self.track = track;
             self.lyrics = chooser.then(|| {
                 let mut open = lyrics::Chooser::open(track);
@@ -1554,11 +1556,22 @@ impl JobView {
                     Ok(())
                 })
                 .inner?;
+                // The list shows whole rows: the heading, the two-line Lyrics row, then as many tag rows as fit.
+                let row_h = ui.spacing().interact_size.y;
+                let gap = ui.spacing().item_spacing.y;
+                let lyrics_h = if t.lyrics.as_ref().and_then(lyrics::change).is_some() {
+                    row_h + ui.text_style_height(&egui::TextStyle::Body) + gap
+                } else {
+                    0.
+                };
+                let room = (ui.available_height() - 62.).max(85.);
+                let first = row_h + gap + lyrics_h;
+                let fit = ((room - first + gap) / (row_h + gap)).floor().max(1.);
                 egui::ScrollArea::vertical()
                     .id_salt("changes")
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                     .auto_shrink([false, false])
-                    .max_height((ui.available_height() - 62.).max(85.))
+                    .max_height(first + fit * (row_h + gap) - gap)
                     .show(ui, |ui| {
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
@@ -1601,7 +1614,10 @@ impl JobView {
                                                 break_anywhere: false,
                                                 overflow_character: Some('…'),
                                             };
-                                            ui.label(job).on_hover_text(&new);
+                                            // A Label in the cell's row layout would lay the job out
+                                            // again on one line, so the galley is laid out here.
+                                            let galley = ui.ctx().fonts_mut(|f| f.layout_job(job));
+                                            ui.add(egui::Label::new(galley)).on_hover_text(&new);
                                         })),
                                         2,
                                     );

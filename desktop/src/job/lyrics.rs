@@ -291,13 +291,16 @@ fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
                 } else {
                     weak(ui)
                 };
-                let w = &mut ui.visuals_mut().widgets;
-                for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
-                    state.fg_stroke.color = ring;
-                    state.bg_fill = Color32::TRANSPARENT;
-                    state.bg_stroke = Stroke::new(1.5, ring);
-                }
-                ui.radio_value(&mut on, true, "");
+                // Only the radio takes the ring's colours: the card's text keeps the normal inks.
+                ui.scope(|ui| {
+                    let w = &mut ui.visuals_mut().widgets;
+                    for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+                        state.fg_stroke.color = ring;
+                        state.bg_fill = Color32::TRANSPARENT;
+                        state.bg_stroke = Stroke::new(1.5, ring);
+                    }
+                    ui.radio_value(&mut on, true, "");
+                });
                 ui.vertical(body);
             });
         });
@@ -406,15 +409,18 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             });
         ui.add_space(6.);
         if let Some(error) = &open.error {
+            // Plain words in the dialog; what the core said is in the hover text.
             ui.label(
-                RichText::new(format!(
-                    "This choice can't be used now ({error}). Choose another song, or No lyrics."
-                ))
-                .color(ui.visuals().error_fg_color),
-            );
+                RichText::new("This choice can't be used now. Choose another song, or No lyrics.")
+                    .color(ui.visuals().error_fg_color),
+            )
+            .on_hover_text(error);
         }
         let mut answer = Answer::Open;
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        // The buttons' row is only as tall as a button: a right-to-left layout would take the height the dialog
+        // had on an earlier frame (taller with a note) and centre the buttons in it.
+        let size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y + 8.);
+        ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if crate::primary(ui, "Use")
                 .on_hover_text("Write these lyrics with the other tags.")
                 .clicked()
