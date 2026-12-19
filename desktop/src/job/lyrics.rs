@@ -48,27 +48,36 @@ fn weak(ui: &Ui) -> Color32 {
     ui.visuals().weak_text_color()
 }
 
-/// A small cloud with a slash: LRCLIB didn't answer.
-fn cloud_off(ui: &mut Ui, ink: Color32) {
+/// A small cloud, crossed out: LRCLIB didn't answer. Filled, so it reads as a cloud at 14 pt; the slash is cut
+/// out of it in the row's fill (`under`) and drawn again in the ink.
+fn cloud_off(ui: &mut Ui, ink: Color32, under: Color32) {
     let (rect, _) = ui.allocate_exact_size(vec2(14., 14.), Sense::hover());
     let p = ui.painter();
-    let stroke = Stroke::new(1.2, ink);
-    let c = rect.center();
-    p.circle_stroke(c + vec2(-3., 1.5), 3., stroke);
-    p.circle_stroke(c + vec2(1., -1.), 4., stroke);
-    p.circle_stroke(c + vec2(4., 2.), 2.5, stroke);
-    p.line_segment(
-        [
-            rect.left_top() + vec2(1., 1.),
-            rect.right_bottom() - vec2(1., 1.),
-        ],
-        stroke,
+    let c = rect.center() + vec2(0., 1.);
+    p.circle_filled(c + vec2(-3.5, 1.), 2.8, ink);
+    p.circle_filled(c + vec2(0.5, -1.5), 3.8, ink);
+    p.circle_filled(c + vec2(4., 1.2), 2.6, ink);
+    p.rect_filled(
+        egui::Rect::from_min_max(c + vec2(-3.5, 0.5), c + vec2(4., 3.8)),
+        1.,
+        ink,
     );
+    let slash = [
+        rect.left_top() + vec2(1.5, 1.5),
+        rect.right_bottom() - vec2(1.5, 1.5),
+    ];
+    p.line_segment(slash, Stroke::new(3., under));
+    p.line_segment(slash, Stroke::new(1.2, ink));
 }
 
 /// The Lyrics cell of a Tags row (rows 4, 5, 12): true when its button was clicked to open the chooser.
 /// On the selected row the grey is the secondary ink, which keeps 4.5:1 on the selection fill (row 4).
 pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
+    let under = if selected {
+        ui.visuals().selection.bg_fill
+    } else {
+        ui.visuals().panel_fill
+    };
     let grey = if selected {
         crate::theme::muted_on(ui.visuals(), ui.visuals().selection.bg_fill)
     } else {
@@ -84,18 +93,19 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             r.on_hover_text(hover);
         }
     };
-    let button = |ui: &mut Ui, text: String, hover: &str, ink: Option<Color32>| {
-        let mut rich = RichText::new(text);
-        if let Some(ink) = ink {
-            rich = rich.color(ink);
-        }
-        let r = ui.add(egui::Button::new(rich).small().truncate());
-        crate::theme::picture_field(ui, "lyrics-button", &r);
-        r.on_hover_text(hover).clicked()
-    };
+    let button =
+        |ui: &mut Ui, key: &'static str, text: String, hover: &str, ink: Option<Color32>| {
+            let mut rich = RichText::new(text);
+            if let Some(ink) = ink {
+                rich = rich.color(ink);
+            }
+            let r = ui.add(egui::Button::new(rich).small().truncate());
+            crate::theme::picture_field(ui, key, &r);
+            r.on_hover_text(hover).clicked()
+        };
     match view.kind {
         LyricsKind::Looking => {
-            ui.add(egui::Spinner::new().size(12.));
+            ui.add(egui::Spinner::new().size(12.).color(grey));
             plain(ui, "Looking up lyrics…", None, Some(grey));
         }
         LyricsKind::Found => plain(ui, "Lyrics found", None, None),
@@ -118,7 +128,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             Some(grey),
         ),
         LyricsKind::Unreachable => {
-            cloud_off(ui, grey);
+            cloud_off(ui, grey, under);
             let r = ui
                 .add(egui::Label::new(RichText::new("LRCLIB not reached").color(grey)).truncate());
             crate::theme::picture_field(ui, "lyrics-unreachable", &r);
@@ -130,6 +140,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             let amber = ui.visuals().warn_fg_color;
             return button(
                 ui,
+                "lyrics-button",
                 format!("Choose lyrics ({}) ›", songs(view.songs.len())),
                 "LRCLIB has more than one song that may fit. Choose one, or No lyrics.",
                 Some(amber),
@@ -138,6 +149,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
         LyricsKind::Chosen => {
             return button(
                 ui,
+                "lyrics-chosen",
                 "Lyrics chosen ›".into(),
                 "Change the lyrics chosen for this track.",
                 None,
@@ -146,6 +158,7 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
         LyricsKind::NoLyrics => {
             return button(
                 ui,
+                "lyrics-none",
                 "No lyrics (your choice) ›".into(),
                 "You chose no lyrics for this track. Click to change.",
                 None,
@@ -244,6 +257,15 @@ fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
             ui.set_width(ui.available_width());
             ui.horizontal_top(|ui| {
                 let mut on = selected;
+                if selected {
+                    // The chosen card's radio is in the accent blue, as its outline.
+                    let blue = ui.visuals().hyperlink_color;
+                    let w = &mut ui.visuals_mut().widgets;
+                    for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+                        state.fg_stroke.color = blue;
+                        state.bg_stroke = Stroke::new(1.5, blue);
+                    }
+                }
                 ui.radio_value(&mut on, true, "");
                 ui.vertical(body);
             });
@@ -275,27 +297,14 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             .color(weak(ui)),
         );
         ui.add_space(4.);
-        // The list ends on a whole card: when they don't all fit, its height stops at the last card that does
-        // (from the cards' ends in the frame before; a dialog draws several frames before it settles).
-        let tall = (ui.ctx().content_rect().height() - 260.).clamp(160., 520.);
-        let ends_id = id.with("card-ends");
-        let ends: Vec<f32> = ui.data(|d| d.get_temp(ends_id)).unwrap_or_default();
-        let height = match ends.last() {
-            Some(last) if *last > tall => ends
-                .iter()
-                .copied()
-                .filter(|e| *e <= tall)
-                .fold(0., f32::max)
-                .max(tall.min(ends[0])),
-            _ => tall,
-        };
+        // The list takes the room down to Cancel and Use; when the cards don't all fit, a part of the next card
+        // shows that it scrolls.
+        let height = (ui.ctx().content_rect().height() - 300.).clamp(140., 560.);
         egui::ScrollArea::vertical()
             .id_salt(id)
             .max_height(height)
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 6.;
-                let top = ui.min_rect().top();
-                let mut ends = Vec::new();
                 for s in &view.songs {
                     let picked = *pick == Some(s.id);
                     if card(ui, picked, |ui| {
@@ -310,14 +319,25 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                         });
                         let mut by = vec![s.artist.clone()];
                         by.extend(s.album.clone());
-                        ui.label(by.join(" · "));
                         let (note, differs) = length_note(s.duration_s, t.length_ms);
                         let ink = if differs {
                             ui.visuals().warn_fg_color
                         } else {
                             weak(ui)
                         };
-                        ui.label(RichText::new(note).color(ink));
+                        // Artist · album, and the length against the track at the right, under the length.
+                        ui.horizontal(|ui| {
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(RichText::new(note).color(ink));
+                                    ui.with_layout(
+                                        egui::Layout::left_to_right(egui::Align::Center),
+                                        |ui| ui.add(egui::Label::new(by.join(" · ")).truncate()),
+                                    );
+                                },
+                            );
+                        });
                         if !s.preview.is_empty() {
                             egui::Frame::new()
                                 .inner_margin(egui::Margin {
@@ -328,8 +348,7 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                                     let top = ui.cursor().min;
                                     for line in s.preview.lines().take(2) {
                                         ui.add(
-                                            egui::Label::new(RichText::new(line).italics())
-                                                .truncate(),
+                                            egui::Label::new(RichText::new(line).italics()).wrap(),
                                         );
                                     }
                                     let bottom = ui.min_rect().bottom();
@@ -343,7 +362,6 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                     }) {
                         *pick = Some(s.id);
                     }
-                    ends.push(ui.min_rect().bottom() - top);
                 }
                 if card(ui, pick.is_none(), |ui| {
                     ui.strong("No lyrics");
@@ -351,8 +369,6 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
                 }) {
                     *pick = None;
                 }
-                ends.push(ui.min_rect().bottom() - top);
-                ui.data_mut(|d| d.insert_temp(ends_id, ends));
             });
         ui.add_space(6.);
         if let Some(error) = &open.error {

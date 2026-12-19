@@ -127,6 +127,9 @@ impl eframe::App for Tour {
             ),
             ("tags-lyrics-chooser", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-later", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-chosen-hover", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-count-hover", Page::Job(2), Some(Step::Tags)),
+            ("tags-lyrics-chooser-error", Page::Job(2), Some(Step::Tags)),
             ("edit-tags", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-error", Page::Job(songs), Some(Step::Release)),
             ("edit-tags-folded", Page::Job(songs), Some(Step::Release)),
@@ -243,15 +246,26 @@ impl eframe::App for Tour {
                 settings.lyrics_lookup = lyrics;
                 let _ = self.app.backend.set_settings(settings);
             }
-            self.app.job.lyrics_picture(match name {
-                "tags-lyrics" | "tags-lyrics-hover" => Some((1, false, None)),
-                "tags-lyrics-found" => Some((9, false, Some(9))),
-                "tags-lyrics-unreached-hover" => Some((4, false, None)),
-                "tags-lyrics-chooser" => Some((1, true, None)),
-                // Looking, Instrumental (selected: the secondary ink), Lyrics chosen and No lyrics (your choice).
-                "tags-lyrics-later" => Some((6, false, Some(8))),
-                _ => None,
-            });
+            // A refused Use: the fake's own answer for a row that has nothing to choose.
+            let refused = (name == "tags-lyrics-chooser-error")
+                .then(|| self.app.backend.choose_lyrics(2, 2, None).err())
+                .flatten()
+                .map(|e| e.to_string());
+            self.app.job.lyrics_picture(
+                match name {
+                    "tags-lyrics" | "tags-lyrics-hover" | "tags-lyrics-count-hover" => {
+                        Some((1, false, None))
+                    }
+                    "tags-lyrics-found" => Some((9, false, Some(9))),
+                    "tags-lyrics-unreached-hover" => Some((4, false, Some(4))),
+                    "tags-lyrics-chooser" | "tags-lyrics-chooser-error" => Some((1, true, None)),
+                    // Looking, Instrumental (selected: the secondary ink), Lyrics chosen and No lyrics (your
+                    // choice).
+                    "tags-lyrics-later" | "tags-lyrics-chosen-hover" => Some((6, false, Some(8))),
+                    _ => None,
+                },
+                refused,
+            );
             self.app.pending = None;
             self.app.selection = Default::default();
             if matches!(name, "queue-selected" | "queue-confirm") {
@@ -310,6 +324,8 @@ impl eframe::App for Tour {
             "cover-hover" => field("cover-card"),
             "tags-lyrics-hover" => field("lyrics-button"),
             "tags-lyrics-unreached-hover" => field("lyrics-unreachable"),
+            "tags-lyrics-chosen-hover" => field("lyrics-chosen"),
+            "tags-lyrics-count-hover" => field("lyrics-count"),
             "settings-network-hover" => field("lyrics-setting"),
             _ => None,
         }

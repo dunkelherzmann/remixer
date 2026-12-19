@@ -218,6 +218,8 @@ impl SettingsView {
                         egui::Frame::new()
                             .inner_margin(egui::Margin { left: pad.round() as i8, ..Default::default() })
                             .show(ui, |ui| {
+                                // Wrapped at about the fields' width, as the mockup draws it.
+                                ui.set_max_width(440.);
                                 ui.add(egui::Label::new(egui::RichText::new("Sends each track’s title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.").small()).wrap());
                             });
                         ui.separator();

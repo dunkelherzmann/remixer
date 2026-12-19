@@ -170,12 +170,21 @@ impl JobView {
 
     /// The pictures' lyrics screens: the Tags row to select, whether its chooser is open and the row to scroll to.
     #[cfg(feature = "pictures")]
-    pub(super) fn lyrics_picture(&mut self, sample: Option<(usize, bool, Option<usize>)>) {
+    /// `error` is the note of a refused Use.
+    pub(super) fn lyrics_picture(
+        &mut self,
+        sample: Option<(usize, bool, Option<usize>)>,
+        error: Option<String>,
+    ) {
         self.lyrics = None;
         self.reveal = None;
         if let Some((track, chooser, reveal)) = sample {
             self.track = track;
-            self.lyrics = chooser.then(|| lyrics::Chooser::open(track));
+            self.lyrics = chooser.then(|| {
+                let mut open = lyrics::Chooser::open(track);
+                open.error = error;
+                open
+            });
             self.reveal = reveal;
         }
     }
@@ -1414,31 +1423,42 @@ impl JobView {
                 });
         } else {
             let stride = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
-            let rows = (ui.available_height() * 0.43 / stride).floor().max(2.);
+            let rows = (ui.available_height() * 0.43 / stride).floor().max(3.);
+            let bar = ui.spacing().scroll.allocated_width();
+            let with_lyrics = preview.tracks.iter().any(|t| t.lyrics.is_some());
+            let gaps = if with_lyrics { 4. } else { 3. };
+            let inner = (ui.available_width() - bar - gaps * ui.spacing().item_spacing.x).max(1.);
+            let (columns, tail) = if with_lyrics {
+                // Length and Status get what their words need and Lyrics what its widest button needs, so the
+                // states always show whole; Track and Output file share the rest.
+                let tail = (190. / inner).max(0.23);
+                let (length, status) = (52. / inner, 80. / inner);
+                let rest = ((1. - tail - length - status) / 2.).max(0.);
+                ([rest, length, rest, status], tail)
+            } else {
+                ([0.35, 0.13, 0.37, 0.15], 0.)
+            };
+            // The header stays above the scrolling rows, as wide as they are.
+            ui.allocate_ui(vec2(ui.available_width() - bar, stride), |ui| {
+                row_with(
+                    ui,
+                    columns,
+                    ["Track", "Length", "Output file", "Status"],
+                    true,
+                    false,
+                    with_lyrics.then_some((tail, &mut |ui: &mut Ui| {
+                        ui.add(egui::Label::new(
+                            RichText::new("Lyrics").family(crate::emphasis()).strong(),
+                        ));
+                    })),
+                );
+            });
             egui::ScrollArea::vertical()
                 .id_salt("tags")
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
                 .auto_shrink([false, false])
-                .max_height(rows * stride - ui.spacing().item_spacing.y)
+                .max_height((rows - 1.) * stride - ui.spacing().item_spacing.y)
                 .show(ui, |ui| {
-                    let with_lyrics = preview.tracks.iter().any(|t| t.lyrics.is_some());
-                    let (columns, tail) = if with_lyrics {
-                        ([0.28, 0.09, 0.28, 0.12], 0.23)
-                    } else {
-                        ([0.35, 0.13, 0.37, 0.15], 0.)
-                    };
-                    row_with(
-                        ui,
-                        columns,
-                        ["Track", "Length", "Output file", "Status"],
-                        true,
-                        false,
-                        with_lyrics.then_some((tail, &mut |ui: &mut Ui| {
-                            ui.add(egui::Label::new(
-                                RichText::new("Lyrics").family(crate::emphasis()).strong(),
-                            ));
-                        })),
-                    );
                     for (i, t) in preview.tracks.iter().enumerate() {
                         let state = if t.unmatched { "Unmatched" } else { "Matched" };
                         let frame = if i == self.track {
@@ -1551,7 +1571,7 @@ impl JobView {
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
                                 ui.set_width((ui.available_width() - 100.).max(225.));
-                                let columns = [0.23, 0.16, 0.305, 0.305];
+                                let columns = [0.19, 0.14, 0.29, 0.38];
                                 row(
                                     ui,
                                     columns,
@@ -1653,6 +1673,8 @@ impl JobView {
                     self.back_button(ui, previous);
                     if let Some((count, hover)) = &count {
                         let r = ui.add(egui::Label::new(count.as_str()));
+                        // A rule between the count and the output folder, so the two never read as one line.
+                        ui.separator();
                         crate::theme::picture_field(ui, "lyrics-count", &r);
                         r.on_hover_text(hover.as_str());
                     }
