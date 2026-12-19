@@ -108,3 +108,19 @@ second pass …\out\Music\The Beatles\Abbey Road\Here Comes the Sun (2).mp3 kept
 test the_studys_checklist_against_live_lrclib ... ok
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.46s
 ```
+
+## Rerun at 31d3e86 (2026-12-19), after the Write path's last change (480046c)
+
+`cargo test -p hrx-core --test lyrics_live -- --ignored --nocapture` at commit 31d3e86 on each desktop system.
+1c0390a, which follows, changes only the desktop and Android screens, not `core/`. All three printed the same
+lookups and written tags as the Mac run above (studio and live found, shifted to choose with no lyrics written,
+Flying instrumental, own words kept, a second pass keeps its words), ending:
+
+```
+Mac      test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.17s
+Linux    test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.90s
+Windows  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.02s
+```
+
+Android's pictures at 31d3e86: `./gradlew :app:verifyRoborazziDebug` passed (Roborazzi on the JVM, Robolectric, no
+device), so every committed picture matched that head's rendering; 1c0390a re-recorded them the same way.
