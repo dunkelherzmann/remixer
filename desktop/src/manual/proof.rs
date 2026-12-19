@@ -352,6 +352,8 @@ struct Proof {
     ctx: Context,
     sources: Vec<PathBuf>,
     before: Vec<String>,
+    /// How many times a write offered to delete the originals (the proof keeps them).
+    offered: u32,
 }
 
 impl Drop for Proof {
@@ -369,7 +371,9 @@ fn sha(path: &Path) -> String {
 
 impl Proof {
     fn new(name: &str, online: bool) -> Proof {
-        let dir = std::env::temp_dir().join(format!("hrx-proof-{name}-{}", std::process::id()));
+        // The real path: on the Mac the temp folder is under the /var symlink, and the app never offers to delete
+        // originals reached through a symlink, so the proof would skip that question there.
+        let dir = std::env::temp_dir().canonicalize().unwrap().join(format!("hrx-proof-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut sources = Vec::new();
         for song in &SONGS {
@@ -394,7 +398,7 @@ impl Proof {
         app.real = Some(real.clone());
         let ctx = Context::default();
         crate::theme::configure(&ctx);
-        Proof { dir, switches, real, backend, app, ctx, sources, before }
+        Proof { dir, switches, real, backend, app, ctx, sources, before, offered: 0 }
     }
 
     fn draw(&mut self) -> egui::FullOutput {
@@ -555,6 +559,16 @@ impl Proof {
         self.click("Write Tags");
         self.wait_for("Write the files shown in the preview?", 5);
         self.click("Write");
+        // After writing copies the app offers to delete the originals and waits up to 60 s: keep them.
+        let until = Instant::now() + Duration::from_secs(120);
+        while self.app.running.is_some() {
+            if self.texts().iter().any(|t| t == "Keep originals") {
+                self.offered += 1;
+                self.click("Keep originals");
+            }
+            assert!(Instant::now() < until, "still busy: {}", self.app.message);
+            std::thread::sleep(Duration::from_millis(20));
+        }
         self.settle();
         self.app.message.clone()
     }
@@ -620,6 +634,8 @@ impl Proof {
         }
         let after: Vec<String> = self.sources.iter().map(|p| sha(p)).collect();
         assert_eq!(after, self.before, "the originals are untouched");
+        assert!(self.offered > 0, "the app offered to delete the originals");
+        report.push(format!("originals: offered for deletion {} time(s), kept", self.offered));
         report
     }
 }
