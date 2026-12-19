@@ -353,17 +353,28 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
         let before = editor.fit.cap;
         let output = draw(&mut editor);
         let apply = find(&output, "Apply").expect("Apply is drawn");
-        assert!(apply.y + 14. <= height + 0.5, "{width}x{height}: Apply at {}", apply.y);
+        assert!(
+            apply.y + 14. <= height + 0.5,
+            "{width}x{height}: Apply at {}",
+            apply.y
+        );
         assert_eq!(before, editor.fit.cap, "{width}x{height}: still measuring");
         let fit = &editor.fit;
-        assert_eq!(editor.album_open, Some(true), "{width}x{height}: a click opened them");
+        assert_eq!(
+            editor.album_open,
+            Some(true),
+            "{width}x{height}: a click opened them"
+        );
         if let Some(cap) = fit.cap {
             if fit.stops.iter().any(|s| (s - cap).abs() < 0.5) {
                 capped += 1;
             } else {
                 short += 1;
                 assert!(
-                    fit.cover > 0. && cap > 0. && cap < fit.stops[0],
+                    fit.cover > 0.
+                        && fit.heading > 20.
+                        && cap + 0.5 >= fit.heading
+                        && cap < fit.stops[0],
                     "{width}x{height}: cap {cap}, cover ends at {}, rows {:?}",
                     fit.cover,
                     fit.stops
@@ -1050,3 +1061,36 @@ fn search_views_whole_with(fonts: fn(&egui::Context)) {
     }
 }
 
+#[test]
+fn details_opened_by_hand_after_folding_for_room_settle() {
+    // The compact window's editor: the first view folds the details, then a click opens them.
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+    let ctx = egui::Context::default();
+    crate::theme::configure(&ctx);
+    // Whether the frame asks for the next one at once (a measuring pass), from its own output.
+    let mut draw = |editor: &mut Editor| {
+        let output = frame(&ctx, vec![], &mut |ui| {
+            ui.allocate_ui(egui::vec2(728., 300.), |ui| {
+                editor.show(ui, backend.as_ref()).unwrap();
+            });
+        });
+        output
+            .viewport_output
+            .values()
+            .any(|v| v.repaint_delay.is_zero())
+    };
+    // egui asks for a dozen frames of its own at the start.
+    for _ in 0..20 {
+        draw(&mut editor);
+    }
+    assert!(editor.fit.too_short, "the first view folds them");
+    assert!(!draw(&mut editor), "folded, the editor settles");
+    editor.album_open = Some(true);
+    for _ in 0..20 {
+        draw(&mut editor);
+    }
+    assert!(editor.fit.cap.is_some(), "opened, they are capped");
+    assert!(!draw(&mut editor), "opened by hand, the editor settles");
+}

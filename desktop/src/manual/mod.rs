@@ -68,6 +68,8 @@ struct Fit {
     /// Where the cover square ends, from the top of the details: opened by hand, they cap below it where the
     /// song list's least rows and the footer leave room.
     cover: f32,
+    /// The Album details heading's height: a cap never hides it, so they can always be folded.
+    heading: f32,
     /// The warning lines, Changes line and buttons under the rows.
     footer: f32,
     /// The footer's height when the rest was measured: a message line that comes or goes measures again.
@@ -457,7 +459,10 @@ impl Editor {
             {
                 Some(&stop) => Some(stop),
                 None if self.album_open.is_none() => {
-                    self.fit.too_short = true;
+                    if !self.fit.too_short {
+                        self.fit.too_short = true;
+                        ui.ctx().request_repaint();
+                    }
                     None
                 }
                 // The list's own spacing under it is not in `room`: leave it, or the footer slips past the bottom.
@@ -466,11 +471,18 @@ impl Editor {
                     let spacing = ui.spacing().item_spacing.y;
                     let least = ((72. / self.fit.row).floor() * self.fit.row).max(self.fit.row);
                     let most = shown + list - least - spacing;
-                    Some((room - spacing).max(self.fit.cover).min(most).max(0.))
+                    Some(
+                        (room - spacing)
+                            .max(self.fit.cover)
+                            .min(most)
+                            .max(self.fit.heading),
+                    )
                 }
             };
-            if self.fit.too_short || cap.is_some_and(|c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5)) {
-                self.fit.cap = cap.or(self.fit.cap);
+            // Measure again only when the cap moves, so an editor that can't reach three rows settles.
+            if let Some(cap) = cap.filter(|&c| self.fit.cap.is_none_or(|old| (old - c).abs() > 0.5))
+            {
+                self.fit.cap = Some(cap);
                 ui.ctx().request_repaint();
             }
         }
@@ -584,41 +596,45 @@ impl Editor {
     fn album(&mut self, ui: &mut Ui, b: &dyn Backend, open: bool) -> Result<(), BackendError> {
         let total = self.values.songs.len();
         let n = self.ticked().len();
-        ui.horizontal(|ui| {
-            let fold = if open { "▾" } else { "▸" };
-            if ui
-                .add(
-                    Button::new(
-                        RichText::new(format!("{fold}  Album details"))
-                            .size(15.)
-                            .strong(),
+        self.fit.heading = ui
+            .horizontal(|ui| {
+                let fold = if open { "▾" } else { "▸" };
+                if ui
+                    .add(
+                        Button::new(
+                            RichText::new(format!("{fold}  Album details"))
+                                .size(15.)
+                                .strong(),
+                        )
+                        .frame(false),
                     )
-                    .frame(false),
-                )
-                .on_hover_text(if open {
-                    "Fold the album details, to see more songs"
+                    .on_hover_text(if open {
+                        "Fold the album details, to see more songs"
+                    } else {
+                        "Show the album details"
+                    })
+                    .clicked()
+                {
+                    self.album_open = Some(!open);
+                }
+                let line = if self.tickable() {
+                    format!(
+                        "Applies to {n} of {}: untick a song below to leave it out",
+                        model::songs(total)
+                    )
                 } else {
-                    "Show the album details"
-                })
-                .clicked()
-            {
-                self.album_open = Some(!open);
-            }
-            let line = if self.tickable() {
-                format!(
-                    "Applies to {n} of {}: untick a song below to leave it out",
-                    model::songs(total)
+                    format!("Applies to all {}", model::songs(total))
+                };
+                ui.add(
+                    egui::Label::new(RichText::new(&line).weak())
+                        .truncate()
+                        .show_tooltip_when_elided(false),
                 )
-            } else {
-                format!("Applies to all {}", model::songs(total))
-            };
-            ui.add(
-                egui::Label::new(RichText::new(&line).weak())
-                    .truncate()
-                    .show_tooltip_when_elided(false),
-            )
-            .on_hover_text(line);
-        });
+                .on_hover_text(line);
+            })
+            .response
+            .rect
+            .height();
         if !open {
             return Ok(());
         }
