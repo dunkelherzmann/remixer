@@ -65,7 +65,7 @@ class SettingsShellTest {
         /** The core's defaults (core/src/model/settings.rs), as design/settings.png shows them. */
         val DEFAULTS = Settings(
             Language.FOLLOW_PHONE, "Music", "Artist/Album (Year)/NN Title", false, Id3Version.V24, CoverSize.PX500,
-            false, true, 300u, -50, 1500u, true, 85u, 10u, 60u, false, null, false,
+            false, true, 300u, -50, 1500u, true, 85u, 10u, 60u, false, null, false, false,
         )
         const val CACHE = 214_000_000L
     }

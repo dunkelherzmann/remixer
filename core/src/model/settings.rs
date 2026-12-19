@@ -72,6 +72,8 @@ pub struct Settings {
     pub acoustid_api_key: Option<String>,
     /// Lookups only on Wi-Fi.
     pub wifi_only: bool,
+    /// Look up missing plain lyrics on LRCLIB (E145); off until turned on, since song names leave the device.
+    pub lyrics_lookup: bool,
 }
 
 impl Default for Settings {
@@ -95,6 +97,7 @@ impl Default for Settings {
             click_removal: false,
             acoustid_api_key: None,
             wifi_only: false,
+            lyrics_lookup: false,
         }
     }
 }

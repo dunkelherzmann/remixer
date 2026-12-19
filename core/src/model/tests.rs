@@ -51,6 +51,7 @@ fn settings_defaults_follow_the_spec() {
     assert_eq!((s.best_match_level, s.best_match_lead), (85, 10));
     assert_eq!(s.match_threshold, 60);
     assert!(!s.click_removal, "click removal is off until turned on");
+    assert!(!s.lyrics_lookup, "lyrics lookups are off until turned on (E145)");
     assert_eq!(s.acoustid_api_key, None);
     assert!(!s.wifi_only);
     assert_eq!(s.validate(), Ok(()));

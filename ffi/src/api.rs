@@ -581,6 +581,7 @@ pub struct Settings {
     pub click_removal: bool,
     pub acoustid_api_key: Option<String>,
     pub wifi_only: bool,
+    pub lyrics_lookup: bool,
 }
 
 /// The settings a fresh install starts with (spec §12).

@@ -20,7 +20,7 @@ class SettingsWorkTest {
     private val start = Settings(
         com.dnklhrzmnn.herbsremixer.core.Language.FOLLOW_PHONE, "Music", "Artist/Album (Year)/NN Title", false,
         com.dnklhrzmnn.herbsremixer.core.Id3Version.V24, com.dnklhrzmnn.herbsremixer.core.CoverSize.PX500,
-        false, true, 300u, -50, 1500u, true, 85u, 10u, 60u, false, null, false,
+        false, true, 300u, -50, 1500u, true, 85u, 10u, 60u, false, null, false, false,
     )
     private val backend: BackendInterface = Proxy.newProxyInstance(
         BackendInterface::class.java.classLoader, arrayOf(BackendInterface::class.java),
