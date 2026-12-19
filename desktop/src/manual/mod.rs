@@ -65,8 +65,8 @@ struct Fit {
     row: f32,
     /// Where each row of album fields ends, from the top of the details: the cap stops there, never mid-row.
     stops: Vec<f32>,
-    /// Where the cover square ends, from the top of the details: opened by hand, they cap below it where the
-    /// song list's least rows and the footer leave room.
+    /// Where the cover square and Choose Picture… end, from the top of the details: opened by hand, they cap below
+    /// both where the song list's least rows and the footer leave room.
     cover: f32,
     /// The Album details heading's height: a cap never hides it, so they can always be folded.
     heading: f32,
@@ -937,8 +937,10 @@ impl Editor {
                     ui.label(RichText::new(d).small().weak());
                 }
                 ui.add_space(4.);
-                if ui
-                    .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
+                let choose = ui.add(Button::new("Choose Picture…").min_size(vec2(140., 26.)));
+                // Taller lines (Windows' fonts) put the button's bottom below the square's: the cap reaches both.
+                self.fit.cover = self.fit.cover.max(choose.rect.bottom());
+                if choose
                     .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
                     .clicked()
                 {
@@ -1147,14 +1149,16 @@ impl Editor {
                 };
                 ui.allocate_ui_with_layout(vec2(*w, 20.), layout, |ui| {
                     ui.set_min_width(*w);
+                    if label == "Length" {
+                        ui.add_space(LENGTH_INSET);
+                    }
                     ui.label(RichText::new(label).strong());
                 });
             }
         });
         ui.separator();
         let mut drop_at = None;
-        // Whole rows only, ending on the last one's bottom edge: never on half a row, nor on the frame a selected
-        // row below draws a point outside itself.
+        // Whole rows only, ending on the last one's bottom edge: never on half a row.
         let pitch = self.fit.row.max(1.);
         let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
@@ -1242,6 +1246,7 @@ impl Editor {
                             egui::Layout::right_to_left(egui::Align::Center),
                             |ui| {
                                 ui.set_min_width(widths[7]);
+                                ui.add_space(LENGTH_INSET);
                                 ui.label(length(song.length_ms));
                             },
                         );
@@ -1250,11 +1255,13 @@ impl Editor {
                         self.fit.row = row.response.rect.height() + ui.spacing().item_spacing.y;
                     }
                     if self.selected == Some(pos) {
+                        // Inside the row, in the room its cells leave: drawn outside, the list's clip cut its
+                        // top on the first row and its right side on every row.
                         ui.painter().rect_stroke(
-                            row.response.rect.expand(1.),
+                            row.response.rect,
                             4.,
                             egui::Stroke::new(1., ui.visuals().selection.stroke.color),
-                            egui::StrokeKind::Outside,
+                            egui::StrokeKind::Inside,
                         );
                     }
                     if let Some(from) = row.response.dnd_release_payload::<usize>() {
@@ -1364,6 +1371,10 @@ impl Editor {
 mod tests;
 
 /// Title, Artist and File widths out of `flex`, from what each needs (see the song rows).
+/// Room kept at the right end of the Length column: a digit's ink reaches past its advance, and the list's clip
+/// ends where the column does, so "4:20" would lose its last pixel.
+const LENGTH_INSET: f32 = 2.;
+
 fn share(flex: f32, title: f32, artist: f32, file: f32) -> (f32, f32, f32) {
     let need = title + artist + file;
     if need <= flex {

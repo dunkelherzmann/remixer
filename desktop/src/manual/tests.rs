@@ -340,7 +340,7 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
         editor.album_open = Some(true);
         let ctx = egui::Context::default();
         crate::theme::configure(&ctx);
-        let mut draw = |editor: &mut Editor| {
+        let draw = |editor: &mut Editor| {
             frame(&ctx, vec![], &mut |ui| {
                 ui.allocate_ui(egui::vec2(width, height), |ui| {
                     editor.show(ui, backend.as_ref()).unwrap();
@@ -404,15 +404,21 @@ fn the_least_list_is_what_the_list_takes_at_any_pitch() {
 
 #[test]
 fn the_song_list_ends_on_a_whole_row_with_the_details_opened_by_hand() {
-    // The compact window's editor, details opened by a click and the third song selected: its frame, drawn a
-    // point outside the row, must not show as a line under the second.
+    // The compact window's editor, details opened by a click: the third song's frame must not show as a line
+    // under the second, and the first song's frame shows whole.
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
-    for height in [280., 300., 320.] {
-        let size = egui::vec2(728., height);
+    for (width, height, selected) in [
+        (728., 280., 2),
+        (728., 300., 2),
+        (728., 320., 2),
+        (728., 280., 0),
+        (820., 320., 0),
+    ] {
+        let size = egui::vec2(width, height);
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = Some(true);
-        editor.selected = Some(2);
+        editor.selected = Some(selected);
         let ctx = egui::Context::default();
         crate::theme::configure(&ctx);
         let mut draw = |ui: &mut Ui| {
@@ -434,8 +440,57 @@ fn the_song_list_ends_on_a_whole_row_with_the_details_opened_by_hand() {
                 shown.height() < 0.5 || (all.height() - shown.height()).abs() < 0.5,
                 "“{t}” shows only in part at {size:?}: {all:?} shows {shown:?}"
             );
+            // Nor cut at the side: a row's text, the Length at its right end too, stays inside the list.
+            assert!(
+                shown.width() < 0.5
+                    || shown.height() < 0.5
+                    || (all.width() - shown.width()).abs() < 0.5,
+                "“{t}” is cut at the side at {size:?}: {all:?} shows {shown:?}"
+            );
         }
         whole(&texts, "Apply", size);
+    }
+}
+
+#[test]
+fn choose_picture_shows_whole_with_the_details_opened_by_hand_and_taller_text() {
+    // Windows' fonts set the lines beside the cover taller, so Choose Picture… ends below the square (here at 1.2
+    // times the text, 4 points below): where the details' cap stops at the cover (opened by hand where three song
+    // rows don't fit), it reaches the button's bottom too.
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for (scale, height) in [(1.0, 340.), (1.2, 330.), (1.2, 360.)] {
+        let size = egui::vec2(728., height);
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        ctx.all_styles_mut(|s| {
+            for font in s.text_styles.values_mut() {
+                font.size *= scale;
+            }
+        });
+        let mut draw = |ui: &mut Ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        };
+        for _ in 0..6 {
+            whole_and_shown(&ctx, size, &mut draw);
+        }
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        let label = texts
+            .iter()
+            .find(|t| t.0 == "Choose Picture…")
+            .expect("Choose Picture… is drawn")
+            .1;
+        let (_, all, shown) = texts
+            .iter()
+            .filter(|t| t.0 == "▭" && t.1.contains_rect(label))
+            .min_by(|a, b| a.1.area().total_cmp(&b.1.area()))
+            .expect("Choose Picture…'s button is drawn");
+        assert!(
+            (all.height() - shown.height()).abs() < 0.5,
+            "Choose Picture…'s button is cut at {size:?}: {all:?} shows {shown:?}"
+        );
     }
 }
 
@@ -1123,7 +1178,7 @@ fn details_opened_by_hand_after_folding_for_room_settle() {
     let ctx = egui::Context::default();
     crate::theme::configure(&ctx);
     // Whether the frame asks for the next one at once (a measuring pass), from its own output.
-    let mut draw = |editor: &mut Editor| {
+    let draw = |editor: &mut Editor| {
         let output = frame(&ctx, vec![], &mut |ui| {
             ui.allocate_ui(egui::vec2(728., 300.), |ui| {
                 editor.show(ui, backend.as_ref()).unwrap();

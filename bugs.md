@@ -648,3 +648,17 @@ Bug reports, in order. Ticked once fixed.
   - [x] Windows
 - [x] 2026-12-18 (Windows): **Sending a commit to the Windows worker fails.** *Found in testing* (TS1 tour): `scripts/send-commit.sh` wrote sh commands, but Master Control runs cmd on Windows, which has no `test` and leaves `~` as is. The fetch failed with "fatal: too large to be a .git file", and an earlier run had made an empty clone in a folder named `~` under Master Control's work folder. On Windows the script now uses `%USERPROFILE%` paths and cmd's own commands. A commit sent from the Mac reaches the Windows clone, and the stray folder is removed. The `SendCommitTest` cases for Windows check both.
   - [x] Windows
+- [x] 2026-12-19 (Desktop): **A song's length lost its last pixel in Edit Tags….** *Found in testing* (MT4c's song-list test, 728 wide): the Length column ends where the list's clip does, and the "0" of "4:20" inks a pixel past its own box, so the list cut it. The Length column now keeps 2 points free at its right end, its header too, and a song row's text shows whole at 728 and 820 wide.
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
+- [x] 2026-12-19 (Desktop): **The selected song's frame lost its right side and, on the first row, its top.** *Found in testing* (LC2): the frame was drawn a point outside the row, past the song list's clip. It is now drawn inside the row, in the room the row's boxes leave.
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
+- [x] 2026-12-19 (Windows): **Choose Picture… lost 1.5 points of its bottom edge with the details opened in a compact window.** *Found in testing* (MT4c's Designer review, 760 × 520): Windows' fonts set the lines beside the cover taller, so the button ends below the cover square, and the details' cap stopped at the square. The cap now reaches the button's bottom too where the song list's two rows leave room.
+  - [x] Windows
+- [ ] 2026-12-19 (Desktop): **Edit Tags… can cut Choose Picture… mid-way at a middle window height.** *Found in testing* (LC2): with Album details opened by hand and the cover beside the fields, a cap that stops at the end of a row of fields can fall inside the cover's button column (728 × 360 in the editor test: the button shows 13 of its 26 points). The cap should end on a line that cuts neither column.
+  - [ ] Mac
+  - [ ] Linux
+  - [ ] Windows
