@@ -211,10 +211,13 @@ impl CoverSearch {
                     return Some(match r {
                         Ok(true) => Outcome::Taken,
                         Ok(false) => {
-                            Outcome::Failed("Download failed. The cover is kept as it was.".into())
+                            Outcome::Failed(
+                                "Download failed. The cover is kept as it was. Try Search Cover… again."
+                                    .into(),
+                            )
                         }
                         Err(e) => Outcome::Failed(format!(
-                            "Download failed: {}. The cover is kept as it was.",
+                            "Download failed: {}. The cover is kept as it was. Try Search Cover… again.",
                             super::search::said(&e)
                         )),
                     });

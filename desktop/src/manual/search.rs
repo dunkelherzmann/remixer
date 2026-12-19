@@ -229,6 +229,16 @@ fn whole_rows(fit: &(Vec<f32>, f32), room: f32) -> f32 {
 }
 
 const IMPORT_COLUMN: f32 = 220.;
+
+/// A short fact ("No barcode", "Warner Bros. Records") with non-breaking spaces, so a wrapped line moves it whole;
+/// a long one may still break.
+fn whole_fact(fact: &str) -> String {
+    if fact.chars().count() <= 24 {
+        fact.replace(' ', "\u{a0}")
+    } else {
+        fact.to_owned()
+    }
+}
 /// The room Show (or Hide) takes beside the Replaces lines in the Import column.
 const SHOW_BUTTON: f32 = 64.;
 
@@ -315,6 +325,8 @@ pub struct Search {
     /// Where the track rows and the Import column's rows ended last frame, and how far each was scrolled: their
     /// lists end on a whole row.
     fit_tracks: (Vec<f32>, f32),
+    /// How far the result list was scrolled last frame.
+    results_offset: f32,
     fit_ticks: (Vec<f32>, f32),
     error: Option<String>,
     status: String,
@@ -350,6 +362,7 @@ impl Search {
             preview: None,
             show_replaced: false,
             fit_tracks: (Vec::new(), 0.),
+            results_offset: 0.,
             fit_ticks: (Vec::new(), 0.),
             error: None,
             status: String::new(),
@@ -919,8 +932,8 @@ impl Search {
         }
     }
 
-    /// The results: nine columns fitted to the width (a long value is cut short, whole on hover), one band per row,
-    /// the selected row highlighted across. The row double-clicked, if any.
+    /// The results: nine columns fitted to the width (a long value wraps), one band per row, the selected row
+    /// highlighted across, the list ending on a whole row. The row double-clicked, if any.
     fn results_table(&mut self, ui: &mut Ui) -> Option<usize> {
         // How each column may give way when the table is short of room: Year, Country and Discs · tracks never;
         // Artist, Title and Label first; the rest only once those are down to their least.
@@ -963,37 +976,75 @@ impl Search {
         }
         let gives: Vec<Give> = COLUMNS.iter().map(|c| c.1).collect();
         let widths = share(&natural, &gives, width);
-        // Returns the first cell, which the pictures tour hovers.
-        let cells = |ui: &mut Ui, rect: egui::Rect, texts: &[RichText]| {
+        let inner = |w: f32| (w - 2. * pad).max(8.);
+        // Each row as tall as its most wrapped value.
+        let heights: Vec<f32> = self
+            .results
+            .iter()
+            .map(|r| {
+                row_texts(r)
+                    .iter()
+                    .zip(&widths)
+                    .map(|(t, w)| {
+                        egui::WidgetText::from(RichText::new(t))
+                            .into_galley(
+                                ui,
+                                Some(egui::TextWrapMode::Wrap),
+                                inner(*w),
+                                egui::TextStyle::Body,
+                            )
+                            .size()
+                            .y
+                            + 2. * pad
+                    })
+                    .fold(row_h, f32::max)
+                    .ceil()
+            })
+            .collect();
+        // Returns the first cell, which the pictures tour hovers. Headings stay on one line; values wrap.
+        let cells = |ui: &mut Ui, rect: egui::Rect, texts: &[RichText], wrap: bool| {
             let mut x = rect.left();
             let mut first = None;
             for (t, w) in texts.iter().zip(&widths) {
                 let cell = egui::Rect::from_min_size(
                     egui::pos2(x + pad, rect.top()),
-                    vec2((w - 2. * pad).max(8.), rect.height()),
+                    vec2(inner(*w), rect.height()),
                 );
-                let r = ui.put(
-                    cell,
-                    egui::Label::new(t.clone()).truncate().selectable(false),
-                );
+                let label = egui::Label::new(t.clone()).selectable(false);
+                let r = ui.put(cell, if wrap { label.wrap() } else { label.truncate() });
                 first.get_or_insert(r);
                 x += w;
             }
             first
         };
         let (head, _) = ui.allocate_exact_size(vec2(width, row_h), egui::Sense::hover());
-        cells(ui, head, &COLUMNS.map(|c| RichText::new(c.0).strong()));
+        cells(
+            ui,
+            head,
+            &COLUMNS.map(|c| RichText::new(c.0).strong()),
+            false,
+        );
         let line = ui.visuals().widgets.noninteractive.bg_stroke;
         ui.painter().hline(head.x_range(), head.bottom(), line);
         let mut open = None;
-        egui::ScrollArea::vertical()
+        let gap = 2.;
+        let mut bottoms = Vec::new();
+        let mut end = 0.;
+        for h in &heights {
+            end += h;
+            bottoms.push(end);
+            end += gap;
+        }
+        let room = ui.available_height();
+        let shown = egui::ScrollArea::vertical()
             .id_salt(("mb-results", self.job))
+            .max_height(whole_rows(&(bottoms, self.results_offset), room))
             .auto_shrink([false, true])
             .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 2.;
+                ui.spacing_mut().item_spacing.y = gap;
                 for (i, r) in self.results.iter().enumerate() {
                     let (rect, resp) =
-                        ui.allocate_exact_size(vec2(width, row_h), egui::Sense::click());
+                        ui.allocate_exact_size(vec2(width, heights[i]), egui::Sense::click());
                     let on = self.selected == Some(i);
                     let v = ui.visuals();
                     let fill = if on {
@@ -1016,7 +1067,7 @@ impl Search {
                             None => t,
                         }
                     });
-                    if let Some(r) = cells(ui, rect, &texts).filter(|_| i == 0) {
+                    if let Some(r) = cells(ui, rect, &texts, true).filter(|_| i == 0) {
                         crate::theme::picture_field(ui, "search-cell", &r);
                     }
                     if resp.clicked() {
@@ -1027,6 +1078,7 @@ impl Search {
                     }
                 }
             });
+        self.results_offset = shown.state.clamped_offset().y;
         open
     }
 
@@ -1070,7 +1122,12 @@ impl Search {
                         .length_ms
                         .zip(mine.map(|s| s.length_ms))
                         .map(|(t, m)| t as i64 - m as i64);
-                    ui.label(d.map(gap).unwrap_or_else(|| "—".into()));
+                    // Amber past the same limit as view B's flagged pairs.
+                    let far = d.is_some_and(|d| {
+                        d.unsigned_abs() > hrx_core::musicbrainz::pairing::CLOSE_MS
+                    });
+                    let text = RichText::new(d.map(gap).unwrap_or_else(|| "—".into()));
+                    ui.label(if far { text.color(warn) } else { text });
                     ui.end_row();
                 });
         } else if let Some(view) = &self.edition {
@@ -1097,16 +1154,21 @@ impl Search {
             let ui = &mut ui;
             ui.add(
                 egui::Label::new(
-                    RichText::new(format!(
-                        "{} · {} · {} · {} · {} · {} · {}",
-                        e.title,
-                        e.artist,
-                        e.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
-                        or(&e.country, "—"),
-                        or(&e.format, "—"),
-                        or(&e.label, "—"),
-                        or(&e.barcode, "No barcode")
-                    ))
+                    RichText::new(
+                        [
+                            e.title.clone(),
+                            e.artist.clone(),
+                            e.year.map(|y| y.to_string()).unwrap_or_else(|| "—".into()),
+                            or(&e.country, "—").to_owned(),
+                            or(&e.format, "—").to_owned(),
+                            or(&e.label, "—").to_owned(),
+                            or(&e.barcode, "No barcode").to_owned(),
+                        ]
+                        .iter()
+                        .map(|f| whole_fact(f))
+                        .collect::<Vec<_>>()
+                        .join(" · "),
+                    )
                     .strong(),
                 )
                 .wrap(),

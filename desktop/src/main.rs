@@ -463,17 +463,21 @@ fn time(ms: u64) -> String {
 mod pictures;
 
 fn primary(ui: &mut Ui, label: &str) -> egui::Response {
-    let response = ui.add(
-        egui::Button::new(
-            egui::RichText::new(label)
-                .family(emphasis())
-                .variation("wght", 680.)
-                .color(egui::Color32::WHITE),
+    let text = egui::RichText::new(label)
+        .family(emphasis())
+        .variation("wght", 680.);
+    // Disabled, it is drawn as an ordinary button: faded white on faded blue fell to 2.3:1 (light) and 4.2:1 (dark),
+    // while a plain button's faded label keeps 4.5:1, as macOS greys a default button it can't use.
+    let response = if ui.is_enabled() {
+        ui.add(
+            egui::Button::new(text.color(egui::Color32::WHITE))
+                .min_size(egui::vec2(125., 28.))
+                .fill(theme::primary_color(ui.visuals().dark_mode))
+                .stroke(egui::Stroke::NONE),
         )
-        .min_size(egui::vec2(125., 28.))
-        .fill(theme::primary_color(ui.visuals().dark_mode))
-        .stroke(egui::Stroke::NONE),
-    );
+    } else {
+        ui.add(egui::Button::new(text).min_size(egui::vec2(125., 28.)))
+    };
     if response.hovered() || response.has_focus() {
         ui.painter().rect_stroke(
             response.rect.expand(2.),

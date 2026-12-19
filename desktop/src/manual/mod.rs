@@ -184,7 +184,9 @@ impl Editor {
         }
         self.save(b.as_ref());
         if screen == "cover-kept" {
-            self.message = Some("Download failed. The cover is kept as it was.".into());
+            self.message = Some(
+                "Download failed. The cover is kept as it was. Try Search Cover… again.".into(),
+            );
             return;
         }
         if screen.starts_with("cover") {
@@ -302,6 +304,9 @@ impl Editor {
     /// Opens Search Cover… for the draft's artist and album.
     pub fn open_cover(&mut self, ctx: &egui::Context) {
         let Some(b) = self.shared.clone() else { return };
+        // Opened before Edit Tags… drew its square (a picture tour), the card still shows the cover; a failed read
+        // leaves the card's "Not loaded".
+        let _ = self.load_cover(ctx, b.as_ref(), self.shown_cover());
         let current = self.cover.as_ref().and_then(|c| c.1.clone());
         let songs = self.ticked();
         let n = songs.len();
@@ -785,6 +790,55 @@ impl Editor {
         .on_hover_text(note);
     }
 
+    /// The cover the square shows: the picked one (`Some(None)`), the ticked songs' most common one (the file of the
+    /// first song that has it), or none.
+    fn shown_cover(&self) -> Option<Option<u64>> {
+        match self.draft.cover {
+            CoverEdit::Picked => Some(None),
+            CoverEdit::Remove => None,
+            CoverEdit::Keep => {
+                let songs = self.ticked();
+                let mut kinds: Vec<(&CoverFacts, usize, u64)> = Vec::new();
+                for s in &songs {
+                    let Some(c) = s.cover.as_ref() else { continue };
+                    match kinds.iter_mut().find(|(k, _, _)| *k == c) {
+                        Some((_, k, _)) => *k += 1,
+                        None => kinds.push((c, 1, s.file_id)),
+                    }
+                }
+                kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
+                kinds.first().map(|k| Some(k.2))
+            }
+        }
+    }
+
+    /// Decodes the cover the square shows (`shown`: a song's file, or `None` inside for the picked one) unless it is
+    /// the one already loaded.
+    fn load_cover(
+        &mut self,
+        ctx: &egui::Context,
+        b: &dyn Backend,
+        shown: Option<Option<u64>>,
+    ) -> Result<(), BackendError> {
+        if self.cover.as_ref().map(|c| c.0) != shown {
+            let texture = match shown {
+                Some(file) => b
+                    .manual_cover(self.job, file)?
+                    .and_then(crate::artwork::decode)
+                    .map(|image| {
+                        ctx.load_texture(
+                            format!("edit-tags-cover-{}-{file:?}", self.job),
+                            image,
+                            Default::default(),
+                        )
+                    }),
+                None => None,
+            };
+            self.cover = shown.map(|file| (file, texture));
+        }
+        Ok(())
+    }
+
     fn cover(&mut self, ui: &mut Ui, b: &dyn Backend) -> Result<(), BackendError> {
         let songs = self.ticked();
         let n = songs.len();
@@ -817,22 +871,7 @@ impl Editor {
                 None => (None, "No cover on these songs".into(), None),
             },
         };
-        if self.cover.as_ref().map(|c| c.0) != shown {
-            let texture = match shown {
-                Some(file) => b
-                    .manual_cover(self.job, file)?
-                    .and_then(crate::artwork::decode)
-                    .map(|image| {
-                        ui.ctx().load_texture(
-                            format!("edit-tags-cover-{}-{file:?}", self.job),
-                            image,
-                            Default::default(),
-                        )
-                    }),
-                None => None,
-            };
-            self.cover = shown.map(|file| (file, texture));
-        }
+        self.load_cover(ui.ctx(), b, shown)?;
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 8.;
             let (rect, _) = ui.allocate_exact_size(vec2(96., 96.), egui::Sense::hover());
