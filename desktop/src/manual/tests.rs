@@ -387,6 +387,43 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
 }
 
 #[test]
+fn the_song_list_ends_on_a_whole_row_with_the_details_opened_by_hand() {
+    // The compact window's editor, details opened by a click and the third song selected: its frame, drawn a
+    // point outside the row, must not show as a line under the second.
+    let backend = hrx_ffi::api::fake_backend_without_matches();
+    let id = songs_job(backend.as_ref());
+    for height in [280., 300., 320.] {
+        let size = egui::vec2(728., height);
+        let mut editor = Editor::open(backend.as_ref(), id).unwrap();
+        editor.album_open = Some(true);
+        editor.selected = Some(2);
+        let ctx = egui::Context::default();
+        crate::theme::configure(&ctx);
+        let mut draw = |ui: &mut Ui| {
+            editor.show(ui, backend.as_ref()).unwrap();
+        };
+        for _ in 0..6 {
+            whole_and_shown(&ctx, size, &mut draw);
+        }
+        let texts = whole_and_shown(&ctx, size, &mut draw);
+        // Everything from the song list's header down: the details above may scroll in part (ruling A).
+        let header = texts
+            .iter()
+            .find(|t| t.0 == "No.")
+            .expect("the song list's header is drawn")
+            .1
+            .top();
+        for (t, all, shown) in texts.iter().filter(|t| t.1.top() >= header - 0.5) {
+            assert!(
+                shown.height() < 0.5 || (all.height() - shown.height()).abs() < 0.5,
+                "“{t}” shows only in part at {size:?}: {all:?} shows {shown:?}"
+            );
+        }
+        whole(&texts, "Apply", size);
+    }
+}
+
+#[test]
 fn file_names_show_whole_in_a_full_or_compact_window() {
     // 728 is the editor's width in the compact window (760 wide, no sidebar).
     for width in [820., 728.] {
