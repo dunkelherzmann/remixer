@@ -24,7 +24,7 @@
   "x": 56,
   "y": 32,
   "w": 186,
-  "h": 32
+  "h": 24
  },
  {
   "role": "Button",
@@ -42,7 +42,7 @@
   "label": "Release step",
   "text": "Release",
   "x": 16,
-  "y": 69,
+  "y": 61,
   "w": 126,
   "h": 48,
   "touchW": 126,
@@ -53,7 +53,7 @@
   "label": "Split step, a split point to check",
   "text": "Split",
   "x": 142,
-  "y": 69,
+  "y": 61,
   "w": 126,
   "h": 48,
   "touchW": 126,
@@ -64,7 +64,7 @@
   "label": "Tags step",
   "text": "Tags",
   "x": 269,
-  "y": 69,
+  "y": 61,
   "w": 126,
   "h": 48,
   "touchW": 126,
@@ -74,7 +74,7 @@
   "role": "Button",
   "text": "Queue",
   "x": 12,
-  "y": 125,
+  "y": 117,
   "w": 79,
   "h": 48,
   "touchW": 79,
@@ -84,7 +84,7 @@
   "role": "Text",
   "text": "1 of 3",
   "x": 148,
-  "y": 134,
+  "y": 126,
   "w": 55,
   "h": 30
  },
@@ -92,7 +92,7 @@
   "role": "Button",
   "text": "Next: Split",
   "x": 259,
-  "y": 125,
+  "y": 117,
   "w": 136,
   "h": 48,
   "touchW": 136,
@@ -102,7 +102,7 @@
   "role": "Text",
   "label": "Cover of Rumours",
   "x": 131,
-  "y": 193,
+  "y": 185,
   "w": 150,
   "h": 150
  },
@@ -110,7 +110,7 @@
   "role": "Text",
   "text": "Rumours",
   "x": 148,
-  "y": 361,
+  "y": 353,
   "w": 115,
   "h": 32
  },
@@ -118,7 +118,7 @@
   "role": "Text",
   "text": "Fleetwood Mac · 1977",
   "x": 98,
-  "y": 397,
+  "y": 389,
   "w": 215,
   "h": 30
  },
@@ -126,7 +126,7 @@
   "role": "Text",
   "text": "United Kingdom · Warner Bros. K 56344 · 12″ Vinyl · 11 tracks",
   "x": 24,
-  "y": 431,
+  "y": 423,
   "w": 363,
   "h": 94
  },
@@ -135,7 +135,7 @@
   "text": "Best match · score 96, ahead by 25",
   "longPress": true,
   "x": 24,
-  "y": 539,
+  "y": 531,
   "w": 363,
   "h": 79
  },
@@ -143,7 +143,7 @@
   "role": "Text",
   "text": "Other releases · 3",
   "x": 24,
-  "y": 645,
+  "y": 637,
   "w": 163,
   "h": 31
  },
@@ -152,7 +152,7 @@
   "label": "Rumours (Super Deluxe), Fleetwood Mac, 2013, 3 CD + DVD + 12-inch, 38 tracks, score 71 of 100",
   "text": "Rumours (Super Deluxe) 2013 · 3 CD + DVD + 12″ · 38 tracks 71",
   "x": 0,
-  "y": 683,
+  "y": 675,
   "w": 411,
   "h": 113,
   "touchW": 411,
@@ -163,11 +163,11 @@
   "label": "Greatest Hits, Fleetwood Mac, 1988, CD, 16 tracks, score 34 of 100",
   "text": "Greatest Hits 1988 · CD · 16 tracks 34",
   "x": 0,
-  "y": 796,
+  "y": 788,
   "w": 411,
   "h": 81,
   "touchW": 411,
-  "touchH": 48
+  "touchH": 49
  },
  {
   "role": "Button",

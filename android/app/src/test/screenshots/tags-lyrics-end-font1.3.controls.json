@@ -24,7 +24,7 @@
   "x": 56,
   "y": 32,
   "w": 303,
-  "h": 65
+  "h": 49
  },
  {
   "role": "Button",
@@ -42,7 +42,7 @@
   "label": "Release step",
   "text": "Release",
   "x": 16,
-  "y": 101,
+  "y": 85,
   "w": 189,
   "h": 48,
   "touchW": 189,
@@ -53,7 +53,7 @@
   "label": "Tags step",
   "text": "Tags",
   "x": 205,
-  "y": 101,
+  "y": 85,
   "w": 190,
   "h": 48,
   "touchW": 190,
@@ -63,7 +63,7 @@
   "role": "Button",
   "text": "Back",
   "x": 12,
-  "y": 157,
+  "y": 141,
   "w": 66,
   "h": 48,
   "touchW": 66,
@@ -73,7 +73,7 @@
   "role": "Text",
   "text": "2 of 2",
   "x": 177,
-  "y": 166,
+  "y": 150,
   "w": 55,
   "h": 30
  },
@@ -97,7 +97,7 @@
   "w": 411,
   "h": 48,
   "touchW": 411,
-  "touchH": 33
+  "touchH": 48
  },
  {
   "role": "Clickable",

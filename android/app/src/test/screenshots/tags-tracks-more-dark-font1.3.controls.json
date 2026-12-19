@@ -24,7 +24,7 @@
   "x": 56,
   "y": 32,
   "w": 192,
-  "h": 32
+  "h": 24
  },
  {
   "role": "Button",
@@ -42,7 +42,7 @@
   "label": "Release step",
   "text": "Release",
   "x": 16,
-  "y": 69,
+  "y": 61,
   "w": 189,
   "h": 48,
   "touchW": 189,
@@ -53,7 +53,7 @@
   "label": "Tags step",
   "text": "Tags",
   "x": 205,
-  "y": 69,
+  "y": 61,
   "w": 190,
   "h": 48,
   "touchW": 190,
@@ -63,7 +63,7 @@
   "role": "Button",
   "text": "Back",
   "x": 12,
-  "y": 125,
+  "y": 117,
   "w": 66,
   "h": 48,
   "touchW": 66,
@@ -73,7 +73,7 @@
   "role": "Text",
   "text": "2 of 2",
   "x": 177,
-  "y": 134,
+  "y": 126,
   "w": 55,
   "h": 30
  },
@@ -81,7 +81,7 @@
   "role": "Text",
   "label": "Cover of Abbey Road",
   "x": 16,
-  "y": 189,
+  "y": 181,
   "w": 92,
   "h": 92
  },
@@ -89,7 +89,7 @@
   "role": "Text",
   "text": "Abbey Road",
   "x": 124,
-  "y": 189,
+  "y": 181,
   "w": 141,
   "h": 29
  },
@@ -97,7 +97,7 @@
   "role": "Text",
   "text": "The Beatles · 1969 · GB · 12″ Vinyl",
   "x": 124,
-  "y": 222,
+  "y": 214,
   "w": 271,
   "h": 55
  },
@@ -105,7 +105,7 @@
   "role": "Text",
   "text": "6 of 17 tracks · tagged as copies",
   "x": 124,
-  "y": 277,
+  "y": 269,
   "w": 271,
   "h": 55
  },
@@ -114,7 +114,7 @@
   "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
   "text": "Cover 500 px",
   "x": 124,
-  "y": 339,
+  "y": 331,
   "w": 159,
   "h": 48,
   "touchW": 159,
@@ -126,7 +126,7 @@
   "text": "Music\/The Beatles\/Abbey Road (1969)\/",
   "longPress": true,
   "x": 0,
-  "y": 395,
+  "y": 387,
   "w": 411,
   "h": 79
  },
@@ -135,7 +135,7 @@
   "text": "1 Come Together 01 Come Together.mp3 4:20",
   "longPress": true,
   "x": 12,
-  "y": 478,
+  "y": 470,
   "w": 387,
   "h": 82,
   "touchW": 387,
@@ -146,7 +146,7 @@
   "label": "Title: come together → Come Together",
   "text": "Title come together  →  Come Together",
   "x": 72,
-  "y": 565,
+  "y": 557,
   "w": 315,
   "h": 52
  },
@@ -155,7 +155,7 @@
   "label": "Artist: Beatles → The Beatles",
   "text": "Artist Beatles  →  The Beatles",
   "x": 72,
-  "y": 627,
+  "y": 619,
   "w": 315,
   "h": 31
  },
@@ -164,7 +164,7 @@
   "label": "Album: none → Abbey Road",
   "text": "Album none  →  Abbey Road",
   "x": 72,
-  "y": 669,
+  "y": 661,
   "w": 315,
   "h": 31
  },
@@ -173,7 +173,7 @@
   "label": "Track: 01 → 1 of 17",
   "text": "Track 01  →  1 of 17",
   "x": 72,
-  "y": 710,
+  "y": 702,
   "w": 315,
   "h": 31
  },
@@ -182,7 +182,7 @@
   "label": "Date: 2009 → 1969-09-26",
   "text": "Date 2009  →  1969-09-26",
   "x": 72,
-  "y": 751,
+  "y": 743,
   "w": 315,
   "h": 31
  },
@@ -191,7 +191,7 @@
   "label": "Cover: none → 500 px, from the release",
   "text": "Cover none  →  500 px, from the release",
   "x": 72,
-  "y": 793,
+  "y": 785,
   "w": 315,
   "h": 52
  },
@@ -200,7 +200,7 @@
   "label": "MusicBrainz IDs: none → 6 IDs",
   "text": "MusicBrainz IDs none  →  6 IDs",
   "x": 72,
-  "y": 855,
+  "y": 847,
   "w": 315,
   "h": 58
  },
@@ -209,7 +209,7 @@
   "label": "Label: none → Warner Bros.",
   "text": "Label none  →  Warner Bros.",
   "x": 72,
-  "y": 923,
+  "y": 915,
   "w": 315,
   "h": 31
  },
@@ -218,7 +218,7 @@
   "label": "ISRC: none → USWB10000001",
   "text": "ISRC none  →  USWB10000001",
   "x": 72,
-  "y": 964,
+  "y": 956,
   "w": 315,
   "h": 52
  },
@@ -227,7 +227,7 @@
   "label": "Album artist: none → The Beatles",
   "text": "Album artist none  →  The Beatles",
   "x": 72,
-  "y": 1026,
+  "y": 1018,
   "w": 315,
   "h": 58
  },
@@ -236,7 +236,7 @@
   "label": "Disc: none → 1 of 1",
   "text": "Disc none  →  1 of 1",
   "x": 72,
-  "y": 1094,
+  "y": 1086,
   "w": 315,
   "h": 31
  },
@@ -245,7 +245,7 @@
   "label": "Original date: none → 1977",
   "text": "Original date none  →  1977",
   "x": 72,
-  "y": 1135,
+  "y": 1127,
   "w": 315,
   "h": 58
  },
@@ -254,7 +254,7 @@
   "label": "Catalogue number: none → K 56344",
   "text": "Catalogue number none  →  K 56344",
   "x": 72,
-  "y": 1203,
+  "y": 1195,
   "w": 315,
   "h": 58
  },
@@ -263,7 +263,7 @@
   "label": "Barcode: none → 075992731324",
   "text": "Barcode none  →  075992731324",
   "x": 72,
-  "y": 1271,
+  "y": 1263,
   "w": 315,
   "h": 31
  },
@@ -272,7 +272,7 @@
   "label": "Media: none → 12″ Vinyl",
   "text": "Media none  →  12″ Vinyl",
   "x": 72,
-  "y": 1312,
+  "y": 1304,
   "w": 315,
   "h": 31
  },
@@ -281,7 +281,7 @@
   "label": "Release country: none → GB",
   "text": "Release country none  →  GB",
   "x": 72,
-  "y": 1353,
+  "y": 1345,
   "w": 315,
   "h": 58
  },
@@ -290,7 +290,7 @@
   "label": "Genre: none → Rock",
   "text": "Genre none  →  Rock",
   "x": 72,
-  "y": 1421,
+  "y": 1413,
   "w": 315,
   "h": 31
  },

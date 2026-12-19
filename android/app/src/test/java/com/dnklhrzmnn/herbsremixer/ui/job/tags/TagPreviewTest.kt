@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -565,6 +567,17 @@ class TagPreviewTest {
     @Test fun picturesLyricsChooser() { lyrics(); open(lyricsFor = 3); shot("tags-lyrics-chooser") }
 
     @Test fun picturesLyricsChooserDark() { lyrics(); open(dark = true, lyricsFor = 3); shot("tags-lyrics-chooser-dark") }
+
+    private fun chooseTip(dark: Boolean, name: String) {
+        lyrics(); open(dark = dark)
+        button("Choose lyrics (2 songs)").performTouchInput { longClick() }
+        compose.onNodeWithText("LRCLIB has more than one song that may fit. Choose one, or No lyrics.").assertExists()
+        shot(name)
+    }
+
+    @Test fun picturesLyricsChooseTip() = chooseTip(false, "tags-lyrics-choose-tooltip")
+
+    @Test fun picturesLyricsChooseTipDark() = chooseTip(true, "tags-lyrics-choose-tooltip-dark")
 
     @Test fun picturesLyricsLargeFont() { lyrics(); open(font = 1.3f); shot("tags-lyrics-font1.3") }
 
