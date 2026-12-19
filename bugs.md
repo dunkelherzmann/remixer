@@ -666,3 +666,8 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Mac
   - [ ] Linux
   - [ ] Windows
+- [ ] 2026-12-19 (Mac, Linux, Windows, Android): **A song dated with a time can't be tagged.** *Found in testing* (MT9's proof): Brad Sucks' "Bad Sign" from archive.org carries the date 2009-08-05T17:32:17, as ID3v2.4 allows. Edit Tags didn't open ("Date can't be written as …"), and any write that kept that date failed the same way. The core now accepts a full day with a time.
+  - [ ] Mac
+  - [ ] Linux
+  - [ ] Windows
+  - [ ] Android
