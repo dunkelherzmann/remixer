@@ -656,9 +656,9 @@ Bug reports, in order. Ticked once fixed.
   - [x] Mac
   - [x] Linux
   - [ ] Windows (owed: shared desktop code, not yet run there)
-- [ ] 2026-12-19 (Windows): **Choose Picture… loses 1.5 points of its bottom edge with the details opened in a compact window.** *Found in testing* (MT4c's Designer review, 760 × 520): the details' cap there is set by the room the song list's two rows and the footer leave, and it cuts the cover square (as ruling A allows) and the button beside it on the same line. Mac and Linux happen to end just below the button. Showing it whole needs a choice: end the cap above the button (a blank band under the song list) or give the details room from the list.
-  - [ ] Windows
-- [ ] 2026-12-19 (Desktop): **Edit Tags… can cut Choose Picture… mid-way at a middle window height.** *Found in testing* (LC2): with Album details opened by hand and the cover beside the fields, a cap that stops at the end of a row of fields can fall inside the cover's button column (728 × 360 in the editor test: the button shows 13 of its 26 points). The cap should end on a line that cuts neither column.
-  - [ ] Mac
-  - [ ] Linux
-  - [ ] Windows
+- [x] 2026-12-19 (Windows): **Choose Picture… loses 1.5 points of its bottom edge with the details opened in a compact window.** *Found in testing* (MT4c's Designer review, 760 × 520): the details' cap there is set by the room the song list's two rows and the footer leave, and it cuts the cover square (as ruling A allows) and the button beside it on the same line. Mac and Linux happen to end just below the button. Showing it whole needs a choice: end the cap above the button (a blank band under the song list) or give the details room from the list. The details now take the room from the list (the Overlord's call): a cap that would end inside a button reaches its bottom, the list keeping one whole row at least.
+  - [x] Windows
+- [x] 2026-12-19 (Desktop): **Edit Tags… can cut Choose Picture… mid-way at a middle window height.** *Found in testing* (LC2): with Album details opened by hand and the cover beside the fields, a cap that stops at the end of a row of fields can fall inside the cover's button column (728 × 360 in the editor test: the button shows 13 of its 26 points). The cap should end on a line that cuts neither column. It does now, judged in each frame's own layout, so a cap measured before the details' scroll bar showed no longer cuts the button.
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
