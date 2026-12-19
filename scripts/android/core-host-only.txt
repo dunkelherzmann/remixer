@@ -37,3 +37,4 @@ declick a_real_record_loses_most_of_its_clicks_and_keeps_its_bitrate_and_tags  #
 declick a_vbr_source_gets_its_average_bitrate  # ffmpeg or host audio cache
 declick other_formats_are_refused_and_nothing_is_written  # ffmpeg or host audio cache
 tags an_unsynchronised_tag_is_written_and_read_back  # ffmpeg and Python (mutagen)
+tags an_album_with_no_release_tagged_by_hand_reads_back_in_every_format  # Python (mutagen)
