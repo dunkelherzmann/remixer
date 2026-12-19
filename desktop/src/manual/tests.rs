@@ -690,8 +690,19 @@ fn texts_at(
 /// keeps its height with nothing of the tracks or ticks over it.
 #[test]
 fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
+    steps_row_and_footer_with(crate::theme::configure);
+}
+
+/// The same in Inter, Linux's and Windows's type, which is wider than the Mac's.
+#[test]
+fn the_steps_row_and_view_b_footer_keep_clear_in_inter() {
+    steps_row_and_footer_with(crate::theme::configure_inter);
+}
+
+fn steps_row_and_footer_with(fonts: fn(&egui::Context)) {
     let (backend, id, mut view) = searchable();
     let ctx = egui::Context::default();
+    fonts(&ctx);
     let b = backend.clone();
     let mut draw = |ui: &mut Ui| {
         view.show(ui, b.as_ref(), None, id).unwrap();
@@ -722,6 +733,11 @@ fn the_steps_row_and_view_b_footer_keep_clear_at_every_size() {
             assert!(
                 !at(button).intersects(steps),
                 "{button} covers the step labels at {size:?}"
+            );
+            // A row of its own would take its height from view B's tracks.
+            assert!(
+                at(button).y_range().intersects(steps.y_range()),
+                "{button} drops below the steps at {size:?}"
             );
         }
         let apply = at("Apply");
@@ -875,13 +891,23 @@ fn none_cut(texts: &[(String, egui::Rect, egui::Rect)], size: egui::Vec2) {
 /// view B's Import column and the cover cards' text whole.
 #[test]
 fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
+    search_views_whole_with(crate::theme::configure);
+}
+
+/// The same in Inter, Linux's and Windows's type.
+#[test]
+fn search_views_keep_their_edges_and_footers_whole_in_inter() {
+    search_views_whole_with(crate::theme::configure_inter);
+}
+
+fn search_views_whole_with(fonts: fn(&egui::Context)) {
     let (backend, id, mut view) = searchable();
     // A typed year the edition replaces, so the Import column shows its Replaces line.
     let mut draft = backend.job(id).unwrap().manual.unwrap();
     draft.shared.date = FieldEdit::Set("1975".into());
     backend.set_manual(id, draft).unwrap();
     let ctx = egui::Context::default();
-    crate::theme::configure(&ctx);
+    fonts(&ctx);
     let b = backend.clone();
     let mut draw = |ui: &mut Ui| {
         view.show(ui, b.as_ref(), None, id).unwrap();
@@ -916,6 +942,15 @@ fn search_views_keep_their_edges_and_footers_whole_at_every_size() {
                     && digits.len() < 4
                     && digits.chars().all(|c| c.is_ascii_digit())),
                 "a year is cut to “{t}” at {size:?}"
+            );
+        }
+        // The list ends on a whole row, and no word is split.
+        no_slivers(&texts, size);
+        let line = texts.iter().find(|t| t.0 == "Year").unwrap().1.height();
+        for (t, all, _) in &texts {
+            assert!(
+                t == "▭" || t.contains(char::is_whitespace) || all.height() < 1.5 * line,
+                "“{t}” splits over two lines at {size:?}"
             );
         }
         if size.x > 1000. {

@@ -6,6 +6,26 @@ use egui::{pos2, vec2, Color32, Stroke};
 
 // Keep the installed sans faces and egui's symbols as fallbacks for track names.
 pub(super) fn configure(ctx: &egui::Context) {
+    #[cfg(target_os = "macos")]
+    let primary = std::fs::read("/System/Library/Fonts/SFNS.ttf")
+        .ok()
+        .map(egui::FontData::from_owned);
+    #[cfg(not(target_os = "macos"))]
+    let primary = Some(inter());
+    configure_with(ctx, primary);
+}
+
+fn inter() -> egui::FontData {
+    egui::FontData::from_static(include_bytes!("../assets/Inter-Variable.ttf"))
+}
+
+/// Linux's and Windows's type on any system, so a test sees the wider face.
+#[cfg(test)]
+pub(crate) fn configure_inter(ctx: &egui::Context) {
+    configure_with(ctx, Some(inter()));
+}
+
+fn configure_with(ctx: &egui::Context, primary: Option<egui::FontData>) {
     use fontique::{
         Attributes, Collection, FontWeight, GenericFamily, QueryFamily, QueryStatus, SourceCache,
     };
@@ -64,14 +84,6 @@ pub(super) fn configure(ctx: &egui::Context) {
         QueryStatus::Stop
     });
 
-    #[cfg(target_os = "macos")]
-    let primary = std::fs::read("/System/Library/Fonts/SFNS.ttf")
-        .ok()
-        .map(egui::FontData::from_owned);
-    #[cfg(not(target_os = "macos"))]
-    let primary = Some(egui::FontData::from_static(include_bytes!(
-        "../assets/Inter-Variable.ttf"
-    )));
     if let Some(data) = primary {
         fonts.font_data.insert("Primary".into(), data.into());
         for family in [egui::FontFamily::Proportional, emphasis()] {
@@ -270,7 +282,8 @@ fn apply(style: &mut egui::Style) {
     style.spacing.scroll.fade.strength = 0.;
     let v = &mut style.visuals;
     let p = palette(v.dark_mode);
-    v.disabled_alpha = if v.dark_mode { 0.55 } else { 0.70 };
+    // Greyed text keeps 4.5:1 on every fill it sits on (the Mac's dark buttons need the most).
+    v.disabled_alpha = if v.dark_mode { 0.65 } else { 0.70 };
     v.panel_fill = p.content;
     v.window_fill = p.sheet;
     v.window_stroke = Stroke::new(1., p.separator);
@@ -585,6 +598,38 @@ mod tests {
             let v = &style.visuals;
             let ratio = contrast(selected_section(v), v.selection.bg_fill);
             assert!(ratio >= 4.5, "dark {dark}: {ratio:.2}:1");
+        }
+    }
+
+    #[test]
+    fn greyed_text_keeps_4_5_to_1_on_every_fill() {
+        for dark in [false, true] {
+            let p = palette(dark);
+            let mut style = egui::Style::default();
+            style.visuals = if dark {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            apply(&mut style);
+            let a = style.visuals.disabled_alpha;
+            let ink = style.visuals.widgets.noninteractive.fg_stroke.color;
+            for (name, bg) in [
+                ("content", p.content),
+                ("sheet", p.sheet),
+                ("button", p.button),
+                ("field", p.field),
+                ("bar", p.bar),
+            ] {
+                let mix = |i: u8, b: u8| (f32::from(i) * a + f32::from(b) * (1. - a)).round() as u8;
+                let greyed = Color32::from_rgb(
+                    mix(ink.r(), bg.r()),
+                    mix(ink.g(), bg.g()),
+                    mix(ink.b(), bg.b()),
+                );
+                let ratio = contrast(greyed, bg);
+                assert!(ratio >= 4.5, "dark {dark}, greyed on {name}: {ratio:.2}:1");
+            }
         }
     }
 

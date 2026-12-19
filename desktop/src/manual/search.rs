@@ -168,8 +168,9 @@ fn text_width(ui: &Ui, t: RichText) -> f32 {
 }
 
 /// Shares `width` among columns that want `natural`: room to spare goes to the columns that give way first, in
-/// proportion; a shortfall is taken from them down to `LEAST`, then from the `Then` columns, then from all alike.
-fn share(natural: &[f32], gives: &[Give], width: f32) -> Vec<f32> {
+/// proportion; a shortfall is taken from them down to their `least` (their longest word, so a word never splits),
+/// then from the `Then` columns, then from all alike.
+fn share(natural: &[f32], gives: &[Give], least: &[f32], width: f32) -> Vec<f32> {
     let mut w = natural.to_vec();
     let total: f32 = w.iter().sum();
     if total <= width {
@@ -193,16 +194,17 @@ fn share(natural: &[f32], gives: &[Give], width: f32) -> Vec<f32> {
         let room: f32 = w
             .iter()
             .zip(gives)
-            .filter(|c| *c.1 == stage)
-            .map(|c| (c.0 - LEAST).max(0.))
+            .zip(least)
+            .filter(|c| *c.0 .1 == stage)
+            .map(|c| (c.0 .0 - c.1).max(0.))
             .sum();
         if room <= 0. || short <= 0. {
             continue;
         }
         let take = short.min(room);
-        for (x, g) in w.iter_mut().zip(gives) {
+        for ((x, g), l) in w.iter_mut().zip(gives).zip(least) {
             if *g == stage {
-                *x -= take * (*x - LEAST).max(0.) / room;
+                *x -= take * (*x - l).max(0.) / room;
             }
         }
         short -= take;
@@ -950,7 +952,8 @@ impl Search {
         ];
         let pad = 6.;
         let row_h = 26.;
-        let width = ui.available_width();
+        // The rows stop short of the scroll bar's lane, so it never cuts a stripe or the last column.
+        let width = ui.available_width() - ui.spacing().scroll.allocated_width();
         let row_texts = |r: &Row| -> [String; 9] {
             [
                 r.artist.clone(),
@@ -974,8 +977,17 @@ impl Search {
                 *n = n.max(text_width(ui, RichText::new(t)) + 2. * pad + 1.);
             }
         }
+        // A column gives way no further than its longest word, so "Rumours" never breaks into "Rumour / s".
+        let mut least: Vec<f32> = natural.iter().map(|n| n.min(LEAST)).collect();
+        for r in &self.results {
+            for ((l, n), t) in least.iter_mut().zip(&natural).zip(row_texts(r)) {
+                for word in t.split_whitespace() {
+                    *l = l.max((text_width(ui, RichText::new(word)) + 2. * pad + 1.).min(*n));
+                }
+            }
+        }
         let gives: Vec<Give> = COLUMNS.iter().map(|c| c.1).collect();
-        let widths = share(&natural, &gives, width);
+        let widths = share(&natural, &gives, &least, width);
         let inner = |w: f32| (w - 2. * pad).max(8.);
         // Each row as tall as its most wrapped value.
         let heights: Vec<f32> = self
@@ -1011,7 +1023,27 @@ impl Search {
                     vec2(inner(*w), rect.height()),
                 );
                 let label = egui::Label::new(t.clone()).selectable(false);
-                let r = ui.put(cell, if wrap { label.wrap() } else { label.truncate() });
+                // Left-aligned in a child centred on the row, as view B: `put` justifies a wrapped value, spacing
+                // its letters apart.
+                let mode = if wrap {
+                    egui::TextWrapMode::Wrap
+                } else {
+                    egui::TextWrapMode::Truncate
+                };
+                let h = egui::WidgetText::from(t.clone())
+                    .into_galley(ui, Some(mode), cell.width(), egui::TextStyle::Body)
+                    .size()
+                    .y;
+                let r = ui
+                    .new_child(
+                        egui::UiBuilder::new()
+                            .max_rect(egui::Rect::from_center_size(
+                                cell.center(),
+                                vec2(cell.width(), h),
+                            ))
+                            .layout(egui::Layout::top_down(egui::Align::Min)),
+                    )
+                    .add(if wrap { label.wrap() } else { label.truncate() });
                 first.get_or_insert(r);
                 x += w;
             }
@@ -1036,9 +1068,12 @@ impl Search {
             end += gap;
         }
         let room = ui.available_height();
+        let fit = whole_rows(&(bottoms, self.results_offset), room);
         let shown = egui::ScrollArea::vertical()
             .id_salt(("mb-results", self.job))
-            .max_height(whole_rows(&(bottoms, self.results_offset), room))
+            .max_height(fit)
+            // egui raises a list under 64 points to 64, which cut the second of two tall rows.
+            .min_scrolled_height(fit)
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = gap;
@@ -1306,9 +1341,11 @@ impl Search {
                 bottoms.push(end);
             }
             let room = ui.available_height();
+            let fit_tracks = whole_rows(&(bottoms, self.tracks_offset), room);
             let shown = egui::ScrollArea::vertical()
                 .id_salt(("mb-tracks", self.job))
-                .max_height(whole_rows(&(bottoms, self.tracks_offset), room))
+                .max_height(fit_tracks)
+                .min_scrolled_height(fit_tracks)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.;
@@ -1535,9 +1572,11 @@ impl Search {
             ui.label(RichText::new("Import").strong());
             let room = ui.available_height();
             let mut bottoms = Vec::new();
+            let fit_ticks = whole_rows(&self.fit_ticks, room);
             let shown = egui::ScrollArea::vertical()
                 .id_salt(("mb-import", self.job))
-                .max_height(whole_rows(&self.fit_ticks, room))
+                .max_height(fit_ticks)
+                .min_scrolled_height(fit_ticks)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
                     let top = ui.min_rect().top();

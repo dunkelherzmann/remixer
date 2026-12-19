@@ -528,7 +528,12 @@ impl JobView {
         // The strip's buttons, right-aligned beside the steps. When they don't fit there (Inter is wider than the
         // Mac's font), they shrink to their words, and only then take a row of their own.
         let mut tools = |ui: &mut Ui, tight: bool| -> Result<(), BackendError> {
-            ui.spacing_mut().item_spacing.x = 6.;
+            // Tight: narrower padding and gaps too, so Inter's four buttons stay beside the steps in a compact
+            // window; a row of their own takes its height from view B's tracks.
+            ui.spacing_mut().item_spacing.x = if tight { 4. } else { 6. };
+            if tight {
+                ui.spacing_mut().button_padding.x = 6.;
+            }
             let wide = |width: f32| if tight { 0. } else { width };
             if long
                 && albums

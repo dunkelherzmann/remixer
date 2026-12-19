@@ -57,7 +57,8 @@ pub struct CoverSearch {
     searching: bool,
     taking: bool,
     error: Option<String>,
-    /// The tour scrolls its failed thumbnail into view once.
+    /// The tour scrolls its failed thumbnail's row to the top and keeps it there, while the other thumbnails load
+    /// and change the rows' heights, until the cards are scrolled by hand.
     reveal: bool,
     /// Where each row of cards ended last frame (from the top of the cards), where the failed card's row began,
     /// and how far the cards are scrolled: the area ends on a whole row.
@@ -365,6 +366,7 @@ impl CoverSearch {
         let mut area = egui::ScrollArea::vertical()
             .id_salt(("cover-cards", self.job))
             .max_height(fit)
+            .min_scrolled_height(fit)
             .auto_shrink([false, true])
             // No glide after the reveal: the area's height follows the offset, so a glide would leave a sliver.
             .animated(false);
@@ -449,19 +451,29 @@ impl CoverSearch {
         let mut rows: Vec<(f32, f32)> = Vec::new();
         for r in &rects {
             match rows.last_mut() {
-                Some(last) if r.min < last.1 => last.1 = last.1.max(r.max),
+                Some(last) if r.min < last.1 => {
+                    // A taller card beside a shorter one starts above it: the row starts at its highest card.
+                    last.0 = last.0.min(r.min);
+                    last.1 = last.1.max(r.max);
+                }
                 _ => rows.push((r.min, r.max)),
             }
         }
         let failed =
             failed.and_then(|f| rows.iter().find(|r| r.0 <= f + 0.5 && f < r.1).map(|r| r.0));
         let offset = shown.state.clamped_offset().y;
-        // Done once this frame's layout put the failed card's row where the list was scrolled to (the last frame's
-        // rows may be another width's; at the list's end the offset stops short of it).
-        if let (Some(y), Some(f)) = (reveal, failed) {
-            if (y - f).abs() < 0.5 {
-                self.reveal = false;
-            }
+        // Held until the cards are scrolled by hand: a one-time scroll left a sliver of the row above once a later
+        // thumbnail changed the rows' heights.
+        let by_hand =
+            ui.input(|i| i.smooth_scroll_delta.y != 0. || i.pointer.is_decidedly_dragging());
+        if reveal.is_some()
+            && (failed.is_none()
+                || (by_hand
+                    && shown
+                        .inner_rect
+                        .contains(ui.input(|i| i.pointer.hover_pos()).unwrap_or_default())))
+        {
+            self.reveal = false;
         }
         self.card_rows = (rows.iter().map(|r| r.1).collect(), failed, offset);
         if let Some(i) = retry {
