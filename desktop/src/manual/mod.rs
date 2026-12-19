@@ -444,9 +444,9 @@ impl Editor {
         ui.add_space(2.);
         ui.separator();
         let list = self.songs(ui, footer);
-        // A list of n rows ends on the last one's bottom edge: n pitches less the spacing after the last.
+        // `list` is the songs' room: three rows need three pitches of it (the spacing after the last stays under them).
         let gap = ui.spacing().item_spacing.y;
-        let three = 3. * self.fit.row - gap;
+        let three = 3. * self.fit.row;
         if open && self.fit.row > 0. && list + 0.5 < three {
             // One test for the first view and for opening by hand: the details show down to the last whole row of
             // fields that leaves three song rows. Where not even one row fits, the first view folds them; a click
@@ -1376,9 +1376,9 @@ fn share(flex: f32, title: f32, artist: f32, file: f32) -> (f32, f32, f32) {
 }
 
 /// The song list's height in `room`: whole rows only (at least the 72 points that hold two), ending on the last
-/// row's bottom edge, before the spacing after it.
+/// row's bottom edge. The spacing after the last row stays in `room`, under the list, so the footer keeps its place.
 fn rows_in(room: f32, pitch: f32, gap: f32) -> f32 {
-    (((room.max(72.) + gap) / pitch).floor() * pitch).max(pitch) - gap
+    ((room.max(72.) / pitch).floor() * pitch).max(pitch) - gap
 }
 
 /// The least song list the details opened by hand leave: what `rows_in` gives the smallest room.

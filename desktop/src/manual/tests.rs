@@ -388,15 +388,18 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
 
 #[test]
 fn the_least_list_is_what_the_list_takes_at_any_pitch() {
-    // A zoomed interface changes the pitch: at 26 with a gap of 6 three rows end at 72, where 72 alone counts two.
+    // A zoomed interface changes the pitch: the least list the opened details leave (with the spacing under it) is
+    // the list the songs take in that room, at any pitch.
     for pitch in [24., 26., 30., 32., 40.] {
-        assert_eq!(super::least_rows(pitch, 6.), super::rows_in(0., pitch, 6.));
+        let least = super::least_rows(pitch, 6.);
         assert_eq!(
-            super::rows_in(super::least_rows(pitch, 6.), pitch, 6.),
-            super::least_rows(pitch, 6.)
+            super::rows_in(least + 6., pitch, 6.),
+            least,
+            "pitch {pitch}"
         );
+        assert!(super::rows_in(0., pitch, 6.) + 6. <= 72f32.max(pitch) + 0.5);
     }
-    assert_eq!(super::least_rows(26., 6.), 72.);
+    assert_eq!(super::least_rows(26., 6.), 46.);
 }
 
 #[test]
