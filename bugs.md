@@ -646,3 +646,5 @@ Bug reports, in order. Ticked once fixed.
   - [x] Mac
   - [x] Linux
   - [x] Windows
+- [x] 2026-12-18 (Windows): **Sending a commit to the Windows worker fails.** *Found in testing* (TS1 tour): `scripts/send-commit.sh` wrote sh commands, but Master Control runs cmd on Windows, which has no `test` and leaves `~` as is. The fetch failed with "fatal: too large to be a .git file", and an earlier run had made an empty clone in a folder named `~` under Master Control's work folder. On Windows the script now uses `%USERPROFILE%` paths and cmd's own commands. A commit sent from the Mac reaches the Windows clone, and the stray folder is removed. The `SendCommitTest` cases for Windows check both.
+  - [x] Windows
