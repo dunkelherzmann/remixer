@@ -95,6 +95,10 @@ On a Mac with the Android SDK, the NDK, a JDK 21, Rust with the `aarch64-linux-a
 
 Gradle builds the Rust core first (`scripts/android/build-core.sh`). `scripts/check.sh` runs every check.
 
+To try a desktop build without touching your own queue or Music folder, start it with `HRX_DATA_DIR` (its queue and
+settings) and `HRX_MUSIC_DIR` (where it writes) set to absolute paths of scratch folders. The manual tagging proof
+(`docs/proof/manual-tagging.md`) runs this way.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE): use it, change it, share it. By dunkelherzmann; contact through my GitHub profile

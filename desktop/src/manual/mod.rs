@@ -1429,6 +1429,8 @@ impl Editor {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod proof;
 
 /// Room kept at the right end of the Length column: a digit's ink reaches past its advance, and the list's clip
 /// ends where the column does, so "4:20" would lose its last pixel.
