@@ -390,7 +390,7 @@ fn details_opened_by_hand_stay_open_ending_on_a_whole_row_of_fields_or_below_the
 fn the_least_list_is_what_the_list_takes_at_any_pitch() {
     // A zoomed interface changes the pitch: the least list the opened details leave (with the spacing under it) is
     // the list the songs take in that room, at any pitch.
-    for pitch in [24., 26., 30., 32., 40.] {
+    for pitch in [24., 25.6, 26., 26.3, 30., 31.7, 32., 40.] {
         let least = super::least_rows(pitch, 6.);
         assert_eq!(
             super::rows_in(least + 6., pitch, 6.),
