@@ -2,7 +2,8 @@
 
 Step 4 of `docs/studies/manual-tagging.md` asks for one album to be finished by hand on the Mac, Linux, Windows and
 Android: with no service, with MusicBrainz throttled, with a source moved away between the preview and the write, and
-with the network lost between them. Every run passed. The album is two discs by two artists, built from real songs on
+with the network lost between them. Every run passed. Windows' network-lost run passed on a rerun, after a first
+run failed at the same time as Linux's (see below). The album is two discs by two artists, built from real songs on
 archive.org (Nine Inch Nails' "The Slip" and Brad Sucks' "Out of It"). Disc 2 is missing its track 2. Every title
 starts with "TEST". ffprobe reads back what was written, not the app's own tag reader.
 
@@ -30,7 +31,11 @@ with the album, album artist, disc 1/2 or 2/2, track and title as typed.
 - **Android:** `ManualProofTest.kt` runs the same four scenarios through the UniFFI backend, on the Mac's emulator
   (the phone was locked). 4 passed.
 - **Live passes:** a release build of this branch on each desktop, started as a test copy with `HRX_DATA_DIR` and
-  `HRX_MUSIC_DIR` in a scratch folder (none of my own data or my installed copy was touched). Master Control pressed
+  `HRX_MUSIC_DIR` in a scratch folder. None of my own data or my installed copy was touched: the Mac copy's
+  scratch data folder held `running.lock`, `window.ron`, `data/queue.json`, `data/ids.json` and its answer cache, and on
+  Windows the window's process was `%USERPROFILE%\.cache\hrx-mt9-target\release\herbs-remixer.exe` with its lock in
+  the scratch folder. A set value that isn't an absolute path now stops the app from starting (the Reviewer's
+  finding), so a typo can't fall back to my own queue. Master Control pressed
   Tag Folder…, picked the album folder in the system's own folder dialog, opened Edit Tags…, typed the album,
   album artist, year, disc count and each song's number, title, artist and disc, then pressed Apply, Write Tags and
   Write. ffprobe read the written files. Tracks on disc was left alone, so it kept each song's own value (1/10 on
@@ -48,8 +53,9 @@ with the album, album artist, disc 1/2 or 2/2, track and title as typed.
   `2009-08-05T17:32:17`, an ID3v2.4 timestamp. Edit Tags refused to open. The core now accepts a day with a time.
 - **A song moved away and put back couldn't be written on Linux** (bugs.md, fixed in b39537f). The source check
   ignored the file's status-change time only on the Mac, and a move changes it. Every unix now ignores it for tagged
-  copies; the checksum still refuses changed audio. The core test that covers it runs on every platform: it failed on
-  Linux at 10f2a9e and passes at b39537f.
+  copies; the checksum still refuses changed audio, even with the size and modification time put back, and an
+  in-place write still refuses a new status time (`only_read_only_use_tolerates_a_new_status_time`). The core test
+  that covers it runs on every platform: it fails on Linux at 10f2a9e (quoted below) and passes at b39537f.
 - **Linux's write took 61 s offline.** The cause was not the network: after a write of copies the app offers to
   delete the originals and waits 60 s for an answer. The proof never answered it. The Mac had skipped the offer
   because its temp folder sits behind the `/var` symlink, and the app never offers originals reached through a
@@ -283,4 +289,14 @@ TAG:album=The Slip
 TAG:MusicBrainz Release Track Id=311f950d-9954-35ff-904c-636a2a06c276
 TAG:MusicBrainz Album Id=12b57d46-a192-499e-a91f-7da66790a1c1
 TAG:Acoustid Id=a9b004fe-e161-417c-9f9e-443e4525334d
+```
+
+### SV1 red on Linux at 10f2a9e (core test before the fix)
+
+```
+10f2a9e test(core): a source put back unchanged is written on every platform
+test jobs::tests::a_source_put_back_unchanged_is_written_and_a_changed_one_refused ... FAILED
+thread 'jobs::tests::a_source_put_back_unchanged_is_written_and_a_changed_one_refused' panicked at core/src/jobs/tests.rs:3827:33:
+called `Result::unwrap()` on an `Err` value: Invalid("<temp>/in/a.wav changed or cannot be verified. Import it again before writing.")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.23s
 ```
