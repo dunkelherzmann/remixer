@@ -666,13 +666,13 @@ Bug reports, in order. Ticked once fixed.
   - [ ] Mac
   - [ ] Linux
   - [ ] Windows
-- [ ] 2026-12-19 (Mac, Linux, Windows, Android): **A song dated with a time can't be tagged.** *Found in testing* (MT9's proof): Brad Sucks' "Bad Sign" from archive.org carries the date 2009-08-05T17:32:17, as ID3v2.4 allows. Edit Tags didn't open ("Date can't be written as …"), and any write that kept that date failed the same way. The core now accepts a full day with a time.
-  - [ ] Mac
-  - [ ] Linux
-  - [ ] Windows
-  - [ ] Android
-- [ ] 2026-12-19 (Linux): **A song moved away and put back can't be written on Linux.** *Found in testing* (MT9's proof): with the file back where it was and unchanged, Write still said "… changed or cannot be verified. Import it again before writing." The source check ignored the file's status time only on the Mac, and moving a file away and back changes it. Every unix now ignores it for tagged copies. The checksum still refuses changed audio, and a shared core test covers both cases.
-  - [ ] Linux
+- [x] 2026-12-19 (Mac, Linux, Windows, Android): **A song dated with a time can't be tagged.** *Found in testing* (MT9's proof): Brad Sucks' "Bad Sign" from archive.org carries the date 2009-08-05T17:32:17, as ID3v2.4 allows. Edit Tags didn't open ("Date can't be written as …"), and any write that kept that date failed the same way. The core now accepts a full day with a time.
+  - [x] Mac
+  - [x] Linux
+  - [x] Windows
+  - [x] Android
+- [x] 2026-12-19 (Linux): **A song moved away and put back can't be written on Linux.** *Found in testing* (MT9's proof): with the file back where it was and unchanged, Write still said "… changed or cannot be verified. Import it again before writing." The source check ignored the file's status time only on the Mac, and moving a file away and back changes it. Every unix now ignores it for tagged copies. The checksum still refuses changed audio, and a shared core test covers both cases.
+  - [x] Linux
 - [ ] 2026-12-19 (Desktop): **Moving a song away after the preview gives a message that points the wrong way.** *Found in testing* (MT9's proof): Write says "… changed or was replaced. Keep the files to remove this job." The fix is to put the file back, and the draft is kept, so the message should say that.
   - [ ] Mac
   - [ ] Linux
