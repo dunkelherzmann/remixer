@@ -455,11 +455,15 @@ fn the_song_list_ends_on_a_whole_row_with_the_details_opened_by_hand() {
 #[test]
 fn choose_picture_shows_whole_with_the_details_opened_by_hand_and_taller_text() {
     // Windows' fonts set the lines beside the cover taller, so Choose Picture… ends below the square (here at 1.2
-    // times the text, 4 points below): where the details' cap stops at the cover (opened by hand where three song
-    // rows don't fit), it reaches the button's bottom too.
+    // times the text): wherever the details opened by hand show the cover square whole, the button shows whole too.
+    // The heights where that happens depend on the system's fonts, so the test sweeps them.
     let backend = hrx_ffi::api::fake_backend_without_matches();
     let id = songs_job(backend.as_ref());
-    for (scale, height) in [(1.0, 340.), (1.2, 330.), (1.2, 360.)] {
+    let mut judged = 0;
+    for (scale, height) in [1.0f32, 1.2]
+        .iter()
+        .flat_map(|k| (28..=46).map(move |h| (*k, h as f32 * 10.)))
+    {
         let size = egui::vec2(728., height);
         let mut editor = Editor::open(backend.as_ref(), id).unwrap();
         editor.album_open = Some(true);
@@ -477,21 +481,38 @@ fn choose_picture_shows_whole_with_the_details_opened_by_hand_and_taller_text() 
             whole_and_shown(&ctx, size, &mut draw);
         }
         let texts = whole_and_shown(&ctx, size, &mut draw);
-        let label = texts
+        // The cover square: the fake songs have a cover, drawn as a 96-point textured rect.
+        let square = texts
+            .iter()
+            .find(|t| {
+                t.0 == "▭" && (t.1.width() - 96.).abs() < 0.5 && (t.1.height() - 96.).abs() < 0.5
+            })
+            .map(|t| (t.1, t.2));
+        // The button: the smallest frame around Choose Picture…'s text.
+        let button = texts
             .iter()
             .find(|t| t.0 == "Choose Picture…")
-            .expect("Choose Picture… is drawn")
-            .1;
-        let (_, all, shown) = texts
-            .iter()
-            .filter(|t| t.0 == "▭" && t.1.contains_rect(label))
-            .min_by(|a, b| a.1.area().total_cmp(&b.1.area()))
-            .expect("Choose Picture…'s button is drawn");
-        assert!(
-            (all.height() - shown.height()).abs() < 0.5,
-            "Choose Picture…'s button is cut at {size:?}: {all:?} shows {shown:?}"
-        );
+            .and_then(|label| {
+                texts
+                    .iter()
+                    .filter(|t| t.0 == "▭" && t.1.contains_rect(label.1))
+                    .min_by(|a, b| a.1.area().total_cmp(&b.1.area()))
+            })
+            .map(|t| (t.1, t.2));
+        let whole =
+            |(all, shown): (egui::Rect, egui::Rect)| (all.height() - shown.height()).abs() < 0.5;
+        if square.is_some_and(whole) {
+            judged += 1;
+            let button = button.expect("Choose Picture…'s button is drawn");
+            assert!(
+                whole(button),
+                "Choose Picture…'s button is cut at {size:?} ×{scale}: {:?} shows {:?}",
+                button.0,
+                button.1
+            );
+        }
     }
+    assert!(judged >= 4, "the square shows whole at only {judged} sizes");
 }
 
 #[test]
