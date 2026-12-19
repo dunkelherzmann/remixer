@@ -84,9 +84,14 @@ pub enum LyricsError {
 }
 
 impl LyricsError {
-    /// True when the lookup should wait and try again (no network, LRCLIB not answering).
+    /// True when the lookup should wait and try again: no network, LRCLIB not answering, a server error (5xx), a
+    /// failed connection or an answer that isn't LRCLIB's (a proxy's page). Only a 4xx is LRCLIB's own refusal.
     pub fn retries(&self) -> bool {
-        matches!(self, LyricsError::Net(e) if e.retries())
+        match self {
+            LyricsError::Net(NetError::Status { status }) => *status >= 500,
+            LyricsError::Net(NetError::Failed { .. }) | LyricsError::Unreadable { .. } => true,
+            LyricsError::Net(e) => e.retries(),
+        }
     }
 }
 

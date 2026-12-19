@@ -2333,9 +2333,19 @@ impl Runner {
         });
         let cover = picked.unwrap_or(cover);
         // Only a certain match is written without the user's choice; anything else leaves the track as it is.
-        for (n, q) in ask {
-            if let Ok(crate::lyrics::Outcome::Found(song)) = self.shared.outside.lyrics(&q) {
-                plan.files[n].values.lyrics = Some(song.plain).filter(|t| !t.trim().is_empty());
+        // Not while LRCLIB is known not to answer, and no more after the first outage: Write never waits on it.
+        let waiting = self
+            .lock()
+            .work(id)
+            .lyrics_retry_at
+            .is_some_and(|t| t > Instant::now());
+        for (n, q) in ask.into_iter().filter(|_| !waiting) {
+            match self.shared.outside.lyrics(&q) {
+                Ok(crate::lyrics::Outcome::Found(song)) => {
+                    plan.files[n].values.lyrics = Some(song.plain).filter(|t| !t.trim().is_empty());
+                }
+                Err(e) if e.retries() => break,
+                _ => {}
             }
         }
         let root = self.shared.cfg.root.clone();

@@ -403,5 +403,20 @@ fn an_answer_that_isnt_lrclibs_is_an_error_not_lyrics() {
     let server = Server::start(|_, _| (200, "", "<html>hello</html>".into()));
     let net = test_net("garbage", Network::Wifi);
     let err = client(&net, &server).look_up(&sun(185)).unwrap_err();
-    assert!(!err.retries());
+    // A proxy's or portal's page in place of LRCLIB's: not lyrics, and asked again later, as an outage is.
+    assert!(err.retries(), "{err}");
+}
+
+#[test]
+fn server_errors_and_foreign_pages_wait_to_retry_and_a_refusal_does_not() {
+    for (status, body, retries) in [
+        (500, String::new(), true),
+        (200, "<html>Gateway</html>".to_string(), true),
+        (400, String::new(), false),
+    ] {
+        let server = Server::start(move |_, _| (status, "", body.clone()));
+        let net = test_net(&format!("err-{status}"), Network::Wifi);
+        let err = client(&net, &server).look_up(&sun(185)).unwrap_err();
+        assert_eq!(err.retries(), retries, "{status}: {err}");
+    }
 }

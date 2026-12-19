@@ -148,6 +148,8 @@ struct Fake {
     lyrics_asked: AtomicU32,
     /// Lyrics lookups left to fail for want of network.
     lyrics_offline: AtomicU32,
+    /// With lyrics_offline: LRCLIB answers 500 instead of there being no network.
+    lyrics_500: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -175,6 +177,7 @@ impl Fake {
             lyrics: Mutex::new(crate::lyrics::Outcome::NotFound),
             lyrics_asked: AtomicU32::new(0),
             lyrics_offline: AtomicU32::new(0),
+            lyrics_500: std::sync::atomic::AtomicBool::new(false),
         }
     }
 }
@@ -228,6 +231,9 @@ impl Outside for Fake {
         self.lyrics_asked.fetch_add(1, Ordering::SeqCst);
         if self.lyrics_offline.load(Ordering::SeqCst) > 0 {
             self.lyrics_offline.fetch_sub(1, Ordering::SeqCst);
+            if self.lyrics_500.load(Ordering::SeqCst) {
+                return Err(crate::lyrics::LyricsError::Net(NetError::Status { status: 500 }));
+            }
             return Err(crate::lyrics::LyricsError::Net(NetError::Offline));
         }
         Ok(self.lyrics.lock().unwrap().clone())
@@ -4082,4 +4088,29 @@ fn lyrics_wait_for_lrclib_when_it_cant_be_reached() {
     r.lock().work(id).lyrics_retry_at = None;
     idle(&r);
     assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Found));
+}
+
+/// A server error is an outage too: LRCLIB not reached, asked again later, never No lyrics on LRCLIB; and Write
+/// doesn't ask while the retry waits.
+#[test]
+fn a_server_error_waits_like_an_outage_and_write_does_not_wait_on_it() {
+    let mut env = Env::new("lyrics-500");
+    env.fake.lyrics_500.store(true, Ordering::SeqCst);
+    env.fake.lyrics_offline.store(u32::MAX, Ordering::SeqCst);
+    let mut cfg = env.config();
+    cfg.retry_after = Duration::from_secs(3600);
+    *env.fake.lyrics.lock().unwrap() = crate::lyrics::Outcome::Found(song(1, "la"));
+    let r = Runner::open(cfg, env.fake.clone()).unwrap();
+    let a = env.track("a", 300., 21.);
+    let mut settings = r.settings();
+    settings.lyrics_lookup = true;
+    r.set_settings(settings).unwrap();
+    let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
+    idle(&r);
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
+    assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Unreachable));
+    r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
+    r.write_verified(id, false).unwrap();
+    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1, "Write asks nothing while the retry waits");
+    assert_eq!(written_lyrics(&env), None);
 }
