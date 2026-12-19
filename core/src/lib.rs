@@ -20,6 +20,7 @@ pub mod hints;
 pub mod identify;
 /// The job runner (R16).
 pub mod jobs;
+pub mod lyrics;
 /// The app's data model and its defaults (R02).
 pub mod model;
 /// The MusicBrainz and Cover Art Archive clients (R07).

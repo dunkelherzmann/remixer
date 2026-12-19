@@ -1,6 +1,6 @@
 //! The rate-limited request queue and answer cache (R05; SPECIFICATION.md §5.4). Every lookup (AcoustID,
-//! MusicBrainz, the Cover Art Archive) goes through one [`Net`]: it keeps each host's limit, times out every request,
-//! retries a timeout, a 503 or a lost connection with growing waits, waits when there is no network (or no Wi-Fi with
+//! MusicBrainz, the Cover Art Archive, LRCLIB) goes through one [`Net`]: it keeps each host's limit, times out every
+//! request, retries a timeout, a 503 or a lost connection with growing waits, waits when there is no network (or no Wi-Fi with
 //! Wi-Fi only on), names the app and its version in the User-Agent, and keeps answers on disk so the same release is
 //! never fetched twice.
 
@@ -96,6 +96,8 @@ impl NetConfig {
                 // 3 a second (§5.4), rounded up so a burst never makes four.
                 ("api.acoustid.org".into(), Duration::from_millis(334)),
                 ("musicbrainz.org".into(), Duration::from_secs(1)),
+                // LRCLIB asks for no limit; the lyrics study keeps 200-500 ms between lookups (E145).
+                ("lrclib.net".into(), Duration::from_millis(300)),
             ],
             timeout: Duration::from_secs(30),
             first_retry_wait: Duration::from_secs(1),
@@ -306,6 +308,11 @@ fn form_body(fields: &[(&str, &str)]) -> Vec<u8> {
         .collect::<Vec<_>>()
         .join("&")
         .into_bytes()
+}
+
+/// A URL's query from `fields`, encoded as a form is (LRCLIB's lookups).
+pub(crate) fn query(fields: &[(&str, &str)]) -> String {
+    String::from_utf8(form_body(fields)).expect("form encoding is ASCII")
 }
 
 /// application/x-www-form-urlencoded: letters, digits and `*-._` stay, a space becomes `+`, the rest `%XX`.
