@@ -62,4 +62,24 @@ class TagsModelTest {
         assertEquals("3 and 5", numbers(listOf(3, 5), " and "))
         assertEquals("2, 3 and 5", numbers(listOf(2, 3, 5), " and "))
     }
+
+    @Test fun lookingUpAndNotReachedCountAsStillLookingUp() {
+        val tracks = RumoursTags.abbeyRoadLyrics().tracks
+        assertEquals(LyricsCount(1, 2), lyricsCount(tracks))
+        assertEquals(LyricsCount(0, 0), lyricsCount(RumoursTags.abbeyRoad().tracks))
+        assertEquals(false, LyricsCount(0, 0).any)
+    }
+
+    @Test fun theChooserOpensOnTheChosenSongElseTheBestAndNoLyricsStaysNone() {
+        val tracks = RumoursTags.abbeyRoadLyrics().tracks
+        assertEquals(302uL, firstLyricsPick(tracks[2].lyrics!!))
+        assertEquals(401uL, firstLyricsPick(tracks[3].lyrics!!))
+        assertNull(firstLyricsPick(tracks[4].lyrics!!))
+    }
+
+    @Test fun lengthsCompareInRoundedSeconds() {
+        assertEquals(0L, lengthDiff(185u, 184_600uL))
+        assertEquals(14L, lengthDiff(199u, 185_000uL))
+        assertEquals(-3L, lengthDiff(182u, 185_400uL))
+    }
 }

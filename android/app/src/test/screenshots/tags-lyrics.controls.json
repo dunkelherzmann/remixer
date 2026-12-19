@@ -1,0 +1,233 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 113,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "text": "1 waits for lyrics · 2 still looking up",
+  "x": 56,
+  "y": 28,
+  "w": 233,
+  "h": 24
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 4,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 56,
+  "w": 189,
+  "h": 48,
+  "touchW": 189,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 205,
+  "y": 56,
+  "w": 190,
+  "h": 48,
+  "touchW": 190,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 112,
+  "w": 58,
+  "h": 48,
+  "touchW": 58,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 179,
+  "y": 124,
+  "w": 44,
+  "h": 24
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Abbey Road",
+  "x": 16,
+  "y": 176,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 124,
+  "y": 176,
+  "w": 123,
+  "h": 26
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 1969 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 206,
+  "w": 240,
+  "h": 21
+ },
+ {
+  "role": "Text",
+  "text": "9 of 17 tracks · tagged as copies",
+  "x": 124,
+  "y": 227,
+  "w": 232,
+  "h": 21
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 256,
+  "w": 132,
+  "h": 48,
+  "touchW": 132,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/The Beatles\/Abbey Road (1969)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/The Beatles\/Abbey Road (1969)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 312,
+  "w": 411,
+  "h": 40
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Come Together 01 Come Together.mp3 Keeps its own lyrics 4:20",
+  "longPress": true,
+  "x": 0,
+  "y": 352,
+  "w": 411,
+  "h": 91,
+  "touchW": 411,
+  "touchH": 91
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Something 02 Something.mp3 Lyrics found 3:03",
+  "longPress": true,
+  "x": 0,
+  "y": 444,
+  "w": 411,
+  "h": 91,
+  "touchW": 411,
+  "touchH": 91
+ },
+ {
+  "role": "Clickable",
+  "text": "3 Maxwell's Silver Hammer 03 Maxwell's Silver Hammer.mp3 3:27",
+  "longPress": true,
+  "x": 0,
+  "y": 536,
+  "w": 411,
+  "h": 60,
+  "touchW": 411,
+  "touchH": 60
+ },
+ {
+  "role": "Button",
+  "label": "Lyrics chosen: Change the lyrics chosen for this track.",
+  "text": "Lyrics chosen",
+  "x": 0,
+  "y": 596,
+  "w": 411,
+  "h": 48,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Here Comes the Sun 07 Here Comes the Sun.mp3 3:05",
+  "longPress": true,
+  "x": 0,
+  "y": 649,
+  "w": 411,
+  "h": 60,
+  "touchW": 411,
+  "touchH": 60
+ },
+ {
+  "role": "Button",
+  "label": "Choose lyrics (2 songs): LRCLIB has more than one song that may fit. Choose one, or No lyrics.",
+  "text": "Choose lyrics (2 songs)",
+  "x": 0,
+  "y": 709,
+  "w": 411,
+  "h": 48,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Because 08 Because.mp3 2:45",
+  "longPress": true,
+  "x": 0,
+  "y": 762,
+  "w": 411,
+  "h": 60,
+  "touchW": 411,
+  "touchH": 60
+ },
+ {
+  "role": "Button",
+  "label": "No lyrics (your choice): You chose no lyrics for this track. Tap to change.",
+  "text": "No lyrics (your choice)",
+  "x": 0,
+  "y": 822,
+  "w": 411,
+  "h": 48,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Write Tags: writes the tags shown here into the files. You cannot undo this",
+  "text": "Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

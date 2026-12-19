@@ -193,10 +193,18 @@
   "h": 64
  },
  {
+  "role": "Switch",
+  "text": "Look up lyrics on LRCLIB Sends each track's title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.",
+  "x": 0,
+  "y": 1288,
+  "w": 411,
+  "h": 124
+ },
+ {
   "role": "Clickable",
   "text": "Clear Cache… 214 MB of releases and covers",
   "x": 0,
-  "y": 1288,
+  "y": 1412,
   "w": 411,
   "h": 64
  },
@@ -204,7 +212,7 @@
   "role": "Text",
   "text": "AcoustID",
   "x": 20,
-  "y": 1368,
+  "y": 1492,
   "w": 371,
   "h": 24
  },
@@ -212,7 +220,7 @@
   "role": "Clickable",
   "text": "API key Your own key",
   "x": 0,
-  "y": 1396,
+  "y": 1520,
   "w": 411,
   "h": 64
  },

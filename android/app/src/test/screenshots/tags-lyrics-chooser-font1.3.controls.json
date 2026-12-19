@@ -1,0 +1,280 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 27,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 132,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 waits for lyrics · 2 still looking up",
+  "x": 56,
+  "y": 32,
+  "w": 303,
+  "h": 65
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 27,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 101,
+  "w": 189,
+  "h": 48,
+  "touchW": 189,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 205,
+  "y": 101,
+  "w": 190,
+  "h": 48,
+  "touchW": 190,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 157,
+  "w": 66,
+  "h": 48,
+  "touchW": 66,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 177,
+  "y": 166,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Text",
+  "label": "Cover of Abbey Road",
+  "x": 16,
+  "y": 221,
+  "w": 92,
+  "h": 92
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 124,
+  "y": 221,
+  "w": 141,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "The Beatles · 1969 · GB · 12″ Vinyl",
+  "x": 124,
+  "y": 254,
+  "w": 271,
+  "h": 55
+ },
+ {
+  "role": "Text",
+  "text": "9 of 17 tracks · tagged as copies",
+  "x": 124,
+  "y": 309,
+  "w": 271,
+  "h": 55
+ },
+ {
+  "role": "DropdownList",
+  "label": "Cover 500 px: the size the release's front cover is embedded at: 250, 500 or 1200 px, or as it is. It is Settings' cover size, so it counts for every job not yet written",
+  "text": "Cover 500 px",
+  "x": 124,
+  "y": 372,
+  "w": 159,
+  "h": 48,
+  "touchW": 159,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "label": "Music\/The Beatles\/Abbey Road (1969)\/: the folder the files are written to (Settings: output folder and file naming)",
+  "text": "Music\/The Beatles\/Abbey Road (1969)\/",
+  "longPress": true,
+  "x": 0,
+  "y": 428,
+  "w": 411,
+  "h": 79
+ },
+ {
+  "role": "Clickable",
+  "text": "1 Come Together 01 Come Together.mp3 Keeps its own lyrics 4:20",
+  "longPress": true,
+  "x": 0,
+  "y": 506,
+  "w": 411,
+  "h": 112,
+  "touchW": 411,
+  "touchH": 112
+ },
+ {
+  "role": "Clickable",
+  "text": "2 Something 02 Something.mp3 Lyrics found 3:03",
+  "longPress": true,
+  "x": 0,
+  "y": 619,
+  "w": 411,
+  "h": 112,
+  "touchW": 411,
+  "touchH": 112
+ },
+ {
+  "role": "Clickable",
+  "text": "3 Maxwell's Silver Hammer 03 Maxwell's Silver Hammer.mp3 3:27",
+  "longPress": true,
+  "x": 0,
+  "y": 732,
+  "w": 411,
+  "h": 106,
+  "touchW": 411,
+  "touchH": 105
+ },
+ {
+  "role": "Button",
+  "label": "Lyrics chosen: Change the lyrics chosen for this track.",
+  "text": "Lyrics chosen",
+  "x": 0,
+  "y": 838,
+  "w": 411,
+  "h": 48,
+  "touchW": 0,
+  "touchH": 0
+ },
+ {
+  "role": "Button",
+  "label": "Write Tags: writes the tags shown here into the files. You cannot undo this",
+  "text": "Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ },
+ {
+  "role": "Clickable",
+  "label": "Close sheet",
+  "x": 0,
+  "y": 0,
+  "w": 411,
+  "h": 914,
+  "touchW": 411,
+  "touchH": 914
+ },
+ {
+  "role": "Clickable",
+  "label": "Drag handle",
+  "longPress": true,
+  "x": 190,
+  "y": 272,
+  "w": 32,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Choose lyrics",
+  "x": 20,
+  "y": 320,
+  "w": 161,
+  "h": 29
+ },
+ {
+  "role": "Text",
+  "text": "Here Comes the Sun · your track 3:05",
+  "x": 20,
+  "y": 353,
+  "w": 330,
+  "h": 27
+ },
+ {
+  "role": "RadioButton",
+  "text": "Here Comes the Sun 3:05 The Beatles · Abbey Road Same length as your track Morning light across the yard, the coldest days are through",
+  "x": 12,
+  "y": 392,
+  "w": 387,
+  "h": 174,
+  "touchW": 387,
+  "touchH": 174
+ },
+ {
+  "role": "RadioButton",
+  "text": "Here Comes the Sun 3:19 The Beatles · Anthology 3 14 s longer than your track Morning light across the yard, the coldest days are through (take 9)",
+  "x": 12,
+  "y": 574,
+  "w": 387,
+  "h": 174,
+  "touchW": 387,
+  "touchH": 174
+ },
+ {
+  "role": "RadioButton",
+  "text": "No lyrics Write this track without lyrics.",
+  "x": 12,
+  "y": 757,
+  "w": 387,
+  "h": 85,
+  "touchW": 387,
+  "touchH": 85
+ },
+ {
+  "role": "Button",
+  "label": "Cancel: Leave this track as it was.",
+  "text": "Cancel",
+  "longPress": true,
+  "x": 16,
+  "y": 854,
+  "w": 110,
+  "h": 48,
+  "touchW": 110,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "label": "Use: Write these lyrics with the other tags.",
+  "text": "Use",
+  "longPress": true,
+  "x": 136,
+  "y": 854,
+  "w": 259,
+  "h": 48,
+  "touchW": 259,
+  "touchH": 48
+ }
+]

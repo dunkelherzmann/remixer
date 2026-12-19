@@ -1,5 +1,8 @@
 package com.dnklhrzmnn.herbsremixer.ui.job.tags
 
+import com.dnklhrzmnn.herbsremixer.core.LyricsChoice
+import com.dnklhrzmnn.herbsremixer.core.LyricsKind
+import com.dnklhrzmnn.herbsremixer.core.LyricsView
 import com.dnklhrzmnn.herbsremixer.core.TagChange
 import com.dnklhrzmnn.herbsremixer.core.TagPreview
 import com.dnklhrzmnn.herbsremixer.core.TagSet
@@ -78,4 +81,45 @@ object RumoursTags {
         val t = BEATLES.firstOrNull { it.first == "$i" }
         Track("b$i", "rb$i", "$i", t?.second ?: "Track $i", "The Beatles", ((t?.third ?: 180).toULong()) * 1000uL, 1u)
     }
+
+    /** Number, title, the file's length in seconds and its lyrics state: design/lyrics/android.svg's nine tracks. */
+    private val LYRICS = listOf(
+        Triple("1", "Come Together", 260) to LyricsKind.KEPT,
+        Triple("2", "Something", 183) to LyricsKind.FOUND,
+        Triple("3", "Maxwell's Silver Hammer", 207) to LyricsKind.CHOSEN,
+        Triple("7", "Here Comes the Sun", 185) to LyricsKind.CHOOSE,
+        Triple("8", "Because", 165) to LyricsKind.NO_LYRICS,
+        Triple("10", "Sun King", 146) to LyricsKind.LOOKING,
+        Triple("11", "Mean Mr. Mustard", 66) to LyricsKind.UNREACHABLE,
+        Triple("15", "Her Majesty", 23) to LyricsKind.NOT_FOUND,
+        Triple("16", "The End", 140) to LyricsKind.INSTRUMENTAL,
+    )
+
+    /** LRCLIB's songs for a track: the studio take at its own length and a longer one. The words are made up. */
+    fun songs(title: String, s: Int, base: ULong): List<LyricsChoice> = listOf(
+        LyricsChoice(base + 1uL, "The Beatles", title, "Abbey Road", s.toUInt(),
+            "Morning light across the yard,\nthe coldest days are through"),
+        LyricsChoice(base + 2uL, "The Beatles", title, "Anthology 3", (s + 14).toUInt(),
+            "Morning light across the yard,\nthe coldest days are through (take 9)"),
+    )
+
+    /** Abbey Road with Look up lyrics on: one track in each lyrics state, as the mockup orders them. */
+    fun abbeyRoadLyrics(): TagPreview = TagPreview(
+        album = "Abbey Road", subtitle = "The Beatles · 1969 · GB · 12″ Vinyl",
+        folder = "Music/The Beatles/Abbey Road (1969)/", coverUrl = null, coverPx = 500u,
+        tracks = LYRICS.mapIndexed { i, (t, kind) ->
+            val (n, title, s) = t
+            val songs = when (kind) {
+                LyricsKind.CHOOSE, LyricsKind.CHOSEN, LyricsKind.NO_LYRICS -> songs(title, s, 100uL * (i + 1).toULong())
+                LyricsKind.FOUND -> songs(title, s, 100uL * (i + 1).toULong()).take(1)
+                else -> emptyList()
+            }
+            TagSet(
+                n, title, s.toULong() * 1000uL, "%02d %s.mp3".format(n.toInt(), title), false,
+                changes(title, artist = "The Beatles", album = "Abbey Road", track = "$n of 17", date = "1969-09-26"),
+                lyrics = LyricsView(kind, songs, if (kind == LyricsKind.CHOSEN) songs[1].id else null),
+            )
+        },
+        splitPointsToCheck = 0u, splits = false, inPlace = false,
+    )
 }

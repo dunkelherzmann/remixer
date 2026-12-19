@@ -1,0 +1,180 @@
+[
+ {
+  "role": "Button",
+  "label": "Back: to the Queue; the job keeps its place",
+  "longPress": true,
+  "x": 4,
+  "y": 27,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "Abbey Road",
+  "x": 56,
+  "y": 4,
+  "w": 132,
+  "h": 28
+ },
+ {
+  "role": "Text",
+  "text": "1 waits for lyrics · 2 still looking up",
+  "x": 56,
+  "y": 32,
+  "w": 303,
+  "h": 65
+ },
+ {
+  "role": "Button",
+  "label": "This job: export it, pause it, cancel it; help",
+  "longPress": true,
+  "x": 359,
+  "y": 27,
+  "w": 48,
+  "h": 48,
+  "touchW": 48,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Release step",
+  "text": "Release",
+  "x": 16,
+  "y": 101,
+  "w": 189,
+  "h": 48,
+  "touchW": 189,
+  "touchH": 48
+ },
+ {
+  "role": "RadioButton",
+  "label": "Tags step",
+  "text": "Tags",
+  "x": 205,
+  "y": 101,
+  "w": 190,
+  "h": 48,
+  "touchW": 190,
+  "touchH": 48
+ },
+ {
+  "role": "Button",
+  "text": "Back",
+  "x": 12,
+  "y": 157,
+  "w": 66,
+  "h": 48,
+  "touchW": 66,
+  "touchH": 48
+ },
+ {
+  "role": "Text",
+  "text": "2 of 2",
+  "x": 177,
+  "y": 166,
+  "w": 55,
+  "h": 30
+ },
+ {
+  "role": "Clickable",
+  "text": "7 Here Comes the Sun 07 Here Comes the Sun.mp3 3:05",
+  "longPress": true,
+  "x": 0,
+  "y": 92,
+  "w": 411,
+  "h": 74,
+  "touchW": 0,
+  "touchH": 0
+ },
+ {
+  "role": "Button",
+  "label": "Choose lyrics (2 songs): LRCLIB has more than one song that may fit. Choose one, or No lyrics.",
+  "text": "Choose lyrics (2 songs)",
+  "x": 0,
+  "y": 166,
+  "w": 411,
+  "h": 48,
+  "touchW": 411,
+  "touchH": 33
+ },
+ {
+  "role": "Clickable",
+  "text": "8 Because 08 Because.mp3 2:45",
+  "longPress": true,
+  "x": 0,
+  "y": 219,
+  "w": 411,
+  "h": 74,
+  "touchW": 411,
+  "touchH": 74
+ },
+ {
+  "role": "Button",
+  "label": "No lyrics (your choice): You chose no lyrics for this track. Tap to change.",
+  "text": "No lyrics (your choice)",
+  "x": 0,
+  "y": 293,
+  "w": 411,
+  "h": 48,
+  "touchW": 411,
+  "touchH": 48
+ },
+ {
+  "role": "Clickable",
+  "text": "10 Sun King 10 Sun King.mp3 Looking up lyrics… 2:26",
+  "longPress": true,
+  "x": 0,
+  "y": 346,
+  "w": 411,
+  "h": 112,
+  "touchW": 411,
+  "touchH": 112
+ },
+ {
+  "role": "Clickable",
+  "text": "11 Mean Mr. Mustard 11 Mean Mr. Mustard.mp3 LRCLIB not reached, tries again 1:06",
+  "longPress": true,
+  "x": 0,
+  "y": 458,
+  "w": 411,
+  "h": 137,
+  "touchW": 411,
+  "touchH": 137
+ },
+ {
+  "role": "Clickable",
+  "text": "15 Her Majesty 15 Her Majesty.mp3 No lyrics on LRCLIB 0:23",
+  "longPress": true,
+  "x": 0,
+  "y": 597,
+  "w": 411,
+  "h": 112,
+  "touchW": 411,
+  "touchH": 112
+ },
+ {
+  "role": "Clickable",
+  "text": "16 The End 16 The End.mp3 Instrumental 2:20",
+  "longPress": true,
+  "x": 0,
+  "y": 709,
+  "w": 411,
+  "h": 112,
+  "touchW": 411,
+  "touchH": 112
+ },
+ {
+  "role": "Button",
+  "label": "Write Tags: writes the tags shown here into the files. You cannot undo this",
+  "text": "Write Tags",
+  "longPress": true,
+  "x": 16,
+  "y": 850,
+  "w": 379,
+  "h": 52,
+  "touchW": 379,
+  "touchH": 52
+ }
+]

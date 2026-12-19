@@ -26,6 +26,7 @@ import com.dnklhrzmnn.herbsremixer.ui.job.release.RumoursReleases
 import com.dnklhrzmnn.herbsremixer.ui.job.shell.tagsBlocker
 import com.dnklhrzmnn.herbsremixer.core.BackendException
 import com.dnklhrzmnn.herbsremixer.core.InvalidCode
+import com.dnklhrzmnn.herbsremixer.core.LyricsKind
 import com.dnklhrzmnn.herbsremixer.core.CoverSize
 import com.dnklhrzmnn.herbsremixer.core.TagPreview
 import com.dnklhrzmnn.herbsremixer.core.Track
@@ -98,6 +99,15 @@ class TagPreviewTest {
             view = view.copy(coverPx = when (size) { CoverSize.PX250 -> 250u; CoverSize.PX500 -> 500u; CoverSize.PX1200 -> 1200u; CoverSize.ORIGINAL -> null })
             return view
         }
+        override fun chooseLyrics(index: Int, songId: ULong?): TagPreview {
+            log += "lyrics $index $songId"
+            view = view.copy(tracks = view.tracks.mapIndexed { i, t ->
+                val l = t.lyrics
+                if (i != index || l == null) t
+                else t.copy(lyrics = l.copy(kind = if (songId == null) LyricsKind.NO_LYRICS else LyricsKind.CHOSEN, chosen = songId))
+            })
+            return view
+        }
     }
 
     private object NoActions : JobActions {
@@ -120,10 +130,11 @@ class TagPreviewTest {
     private var written: WriteOutcome? = null
 
     private fun abbeyRoad() { source = Tags(RumoursTags.abbeyRoad(), RumoursTags.abbeyRoadRelease(), emptyList()) }
+    private fun lyrics() { source = Tags(RumoursTags.abbeyRoadLyrics(), RumoursTags.abbeyRoadRelease(), emptyList()) }
 
     private fun open(
         dark: Boolean = false, font: Float = 1f, openRow: Int? = null, more: Boolean = false, matchFor: Int? = null,
-        ask: Boolean = false, tip: Boolean = false,
+        ask: Boolean = false, tip: Boolean = false, lyricsFor: Int? = null,
     ) {
         val long = source.view.splits
         compose.setContent {
@@ -137,11 +148,13 @@ class TagPreviewTest {
                     ) else JobFrame(
                         title = "Abbey Road", subtitle = "The Beatles · 6 tracks", longFile = false,
                         toCheck = 0, paused = false, failed = null, canUndo = false, canRedo = false, tracklistOnly = false,
+                        lyrics = lyricsCount(source.view.tracks),
                     )
                     JobShell(frame, JobStep.Tags, {}, NoActions) {
                         TagPreview(
                             source, onCheckSplitPoint = { checks++ }, onWritten = { written = it },
                             openRow = openRow, moreOpen = more, matchFor = matchFor, askOpen = ask, tipOpen = tip,
+                            lyricsFor = lyricsFor,
                         )
                     }
                 }
@@ -393,6 +406,72 @@ class TagPreviewTest {
         compose.onNodeWithText("Can't show the tags: the job's file can't be read").assertExists()
     }
 
+    // ---- lyrics (design/lyrics/layout.md, Android)
+
+    @Test fun eachTrackSaysItsLyricsAndTheTopBarCountsTheUnsettled() {
+        lyrics(); open()
+        compose.onNodeWithText("1 waits for lyrics · 2 still looking up").assertExists()
+        listOf("Keeps its own lyrics", "Lyrics found").forEach { compose.onNodeWithText(it).assertExists() }
+        button("Lyrics chosen").assertExists()
+        button("Choose lyrics (2 songs)").assertExists()
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollAction())
+        list.performScrollToNode(hasText("Instrumental"))
+        button("No lyrics (your choice)").assertExists()
+        listOf("Looking up lyrics…", "LRCLIB not reached, tries again", "No lyrics on LRCLIB", "Instrumental")
+            .forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test fun withTheLookupOffTheRowsHaveNoLyricsAndTheBarItsUsualLine() {
+        abbeyRoad(); open()
+        compose.onNodeWithText("The Beatles · 6 tracks").assertExists()
+        compose.onNodeWithText("Lyrics", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun chooseOpensTheChooserOnTheBestSongAndUseChoosesIt() {
+        lyrics(); open()
+        button("Choose lyrics (2 songs)").performClick()
+        compose.onNodeWithText("Here Comes the Sun · your track 3:05").assertExists()
+        compose.onNodeWithText("Same length as your track").assertExists()
+        compose.onNodeWithText("14 s longer than your track").assertExists()
+        compose.onNodeWithText("Write this track without lyrics.").assertExists()
+        compose.onNodeWithText("Anthology 3", substring = true).performClick()
+        button("Use").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("lyrics 3 402"), source.log)
+        compose.onNodeWithText("Here Comes the Sun · your track 3:05").assertDoesNotExist()
+        button("Choose lyrics (2 songs)").assertDoesNotExist()
+    }
+
+    @Test fun theChooserOpensOnTheSongChosenBefore() {
+        lyrics(); open(lyricsFor = 2)
+        button("Use").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("lyrics 2 302"), source.log)
+    }
+
+    @Test fun noLyricsIsAChoiceToo() {
+        lyrics(); open(lyricsFor = 3)
+        compose.onNodeWithText("Write this track without lyrics.").performClick()
+        button("Use").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("lyrics 3 null"), source.log)
+    }
+
+    @Test fun cancelLeavesTheLyricsAsTheyWere() {
+        lyrics(); open(lyricsFor = 3)
+        button("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Here Comes the Sun · your track 3:05").assertDoesNotExist()
+        assertEquals(emptyList<String>(), source.log)
+    }
+
+    @Test fun writeTagsIsNeverBlockedByLyrics() {
+        lyrics(); open()
+        button("Write Tags").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("write false"), source.log)
+    }
+
     // ---- pictures (design/tag-preview.png)
 
     @Test fun picturesLongFile() {
@@ -465,5 +544,36 @@ class TagPreviewTest {
         open()
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasText("Gold Dust Woman"))
         shot("tags-long-end")
+    }
+
+    // ---- lyrics pictures (design/lyrics/android.svg)
+
+    private fun toTheEnd() {
+        compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasText("Instrumental"))
+    }
+
+    @Test fun picturesLyrics() { lyrics(); open(); shot("tags-lyrics") }
+
+    @Test fun picturesLyricsDark() { lyrics(); open(dark = true); shot("tags-lyrics-dark") }
+
+    @Test fun picturesLyricsEnd() { lyrics(); open(); toTheEnd(); shot("tags-lyrics-end") }
+
+    @Test fun picturesLyricsEndDark() { lyrics(); open(dark = true); toTheEnd(); shot("tags-lyrics-end-dark") }
+
+    @Test fun picturesLyricsChooser() { lyrics(); open(lyricsFor = 3); shot("tags-lyrics-chooser") }
+
+    @Test fun picturesLyricsChooserDark() { lyrics(); open(dark = true, lyricsFor = 3); shot("tags-lyrics-chooser-dark") }
+
+    @Test fun picturesLyricsLargeFont() { lyrics(); open(font = 1.3f); shot("tags-lyrics-font1.3") }
+
+    @Test fun picturesLyricsEndLargeFont() { lyrics(); open(font = 1.3f); toTheEnd(); shot("tags-lyrics-end-font1.3") }
+
+    /** The sheet is a window of its own, which a LocalDensity override doesn't reach: the whole test runs at 1.3. */
+    @Config(fontScale = 1.3f)
+    @Test fun picturesLyricsChooserLargeFont() {
+        lyrics(); open(font = 1.3f, lyricsFor = 3)
+        compose.onNodeWithText("Choose lyrics").assertExists()
+        assertEquals(1.3f, RuntimeEnvironment.getApplication().resources.configuration.fontScale, 0.01f)
+        shot("tags-lyrics-chooser-font1.3")
     }
 }

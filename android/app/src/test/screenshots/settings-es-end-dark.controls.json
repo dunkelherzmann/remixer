@@ -20,7 +20,7 @@
   "role": "Clickable",
   "text": "Idioma El del teléfono (Español)",
   "x": 0,
-  "y": -582,
+  "y": -706,
   "w": 411,
   "h": 64
  },
@@ -28,7 +28,7 @@
   "role": "Text",
   "text": "Archivos",
   "x": 20,
-  "y": -502,
+  "y": -626,
   "w": 371,
   "h": 24
  },
@@ -36,7 +36,7 @@
   "role": "Clickable",
   "text": "Carpeta de salida Music",
   "x": 0,
-  "y": -474,
+  "y": -598,
   "w": 411,
   "h": 64
  },
@@ -44,7 +44,7 @@
   "role": "Clickable",
   "text": "Nombres de archivo Artist\/Album (Year)\/NN Title",
   "x": 0,
-  "y": -410,
+  "y": -534,
   "w": 411,
   "h": 64
  },
@@ -52,7 +52,7 @@
   "role": "Clickable",
   "text": "Pistas sueltas Se etiquetan copias; los originales quedan",
   "x": 0,
-  "y": -346,
+  "y": -470,
   "w": 411,
   "h": 64
  },
@@ -60,7 +60,7 @@
   "role": "Clickable",
   "text": "Versión de ID3 ID3v2.4",
   "x": 0,
-  "y": -282,
+  "y": -406,
   "w": 411,
   "h": 64
  },
@@ -68,7 +68,7 @@
   "role": "Text",
   "text": "Portada",
   "x": 20,
-  "y": -202,
+  "y": -326,
   "w": 371,
   "h": 24
  },
@@ -76,7 +76,7 @@
   "role": "Clickable",
   "text": "Tamaño de la portada 500 px",
   "x": 0,
-  "y": -174,
+  "y": -298,
   "w": 411,
   "h": 64
  },
@@ -84,7 +84,7 @@
   "role": "Switch",
   "text": "Guardar cover.jpg También como archivo en la carpeta del álbum",
   "x": 0,
-  "y": -110,
+  "y": -234,
   "w": 411,
   "h": 84
  },
@@ -92,7 +92,7 @@
   "role": "Text",
   "text": "División",
   "x": 20,
-  "y": -10,
+  "y": -134,
   "w": 371,
   "h": 24
  },
@@ -100,7 +100,7 @@
   "role": "Switch",
   "text": "Recortar silencio Al principio y al final de cada pista",
   "x": 0,
-  "y": 18,
+  "y": -106,
   "w": 411,
   "h": 64
  },
@@ -108,7 +108,7 @@
   "role": "Clickable",
   "text": "Margen Se conservan 0,3 s de silencio",
   "x": 0,
-  "y": 82,
+  "y": -42,
   "w": 411,
   "h": 64
  },
@@ -116,7 +116,7 @@
   "role": "Clickable",
   "text": "Umbral de silencio −50 dB",
   "x": 0,
-  "y": 146,
+  "y": 22,
   "w": 411,
   "h": 64
  },
@@ -124,7 +124,7 @@
   "role": "Clickable",
   "text": "Duración mínima del silencio 1,5 s",
   "x": 0,
-  "y": 210,
+  "y": 86,
   "w": 411,
   "h": 64
  },
@@ -132,7 +132,7 @@
   "role": "Text",
   "text": "Coincidencias",
   "x": 20,
-  "y": 290,
+  "y": 166,
   "w": 371,
   "h": 24
  },
@@ -140,7 +140,7 @@
   "role": "Clickable",
   "text": "Usar la mejor coincidencia automáticamente Puntuación por encima de 85 y 10 por delante de la siguiente",
   "x": 0,
-  "y": 318,
+  "y": 194,
   "w": 330,
   "h": 108
  },
@@ -148,7 +148,7 @@
   "role": "Switch",
   "label": "Usar la mejor coincidencia automáticamente",
   "x": 331,
-  "y": 340,
+  "y": 216,
   "w": 80,
   "h": 64
  },
@@ -156,7 +156,7 @@
   "role": "Clickable",
   "text": "Umbral de coincidencia 60: por debajo, la pista queda Sin coincidencia",
   "x": 0,
-  "y": 426,
+  "y": 302,
   "w": 411,
   "h": 64
  },
@@ -164,7 +164,7 @@
   "role": "Text",
   "text": "Vinilo",
   "x": 20,
-  "y": 506,
+  "y": 382,
   "w": 371,
   "h": 24
  },
@@ -172,7 +172,7 @@
   "role": "Switch",
   "text": "Quitar clics Solo recodifica los MP3 al dividirlos",
   "x": 0,
-  "y": 534,
+  "y": 410,
   "w": 411,
   "h": 64
  },
@@ -180,7 +180,7 @@
   "role": "Text",
   "text": "Búsquedas",
   "x": 20,
-  "y": 614,
+  "y": 490,
   "w": 371,
   "h": 24
  },
@@ -188,9 +188,17 @@
   "role": "Switch",
   "text": "Solo con Wi-Fi Las búsquedas esperan mientras uses datos móviles",
   "x": 0,
-  "y": 642,
+  "y": 518,
   "w": 411,
   "h": 84
+ },
+ {
+  "role": "Switch",
+  "text": "Buscar letras en LRCLIB Envía a lrclib.net el título, el artista, el álbum y la duración de cada pista, nunca el audio. Se conserva la letra que ya tenga un archivo. Desactivado hasta que lo actives.",
+  "x": 0,
+  "y": 602,
+  "w": 411,
+  "h": 124
  },
  {
   "role": "Clickable",

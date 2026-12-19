@@ -151,6 +151,16 @@ class SettingsShellTest {
         row("Trim silence").assertIsOn()
         row("Click removal").assertIsOff()
         row("Only on Wi-Fi").assertIsOff()
+        row("Look up lyrics on LRCLIB").assertIsOff()
+    }
+
+    @Test fun theLyricsLookupSaysWhatGoesToLrclibAndSavesAtOnce() {
+        val calls = open()
+        text("Sends each track's title, artist, album and length to lrclib.net, never the audio. Lyrics a file already has are kept. Off until you turn it on.")
+            .performScrollTo().assertExists()
+        row("Look up lyrics on LRCLIB").performClick()
+        assertEquals(true, calls.settings.lyricsLookup)
+        row("Look up lyrics on LRCLIB").assertIsOn()
     }
 
     @Test fun aPickedFolderShowsItsPath() {
@@ -329,4 +339,8 @@ class SettingsShellTest {
     @Test fun pictureEndLargeTextDark() { open(dark = true, font = 1.3f, end = true); shot("settings-end-font130-dark") }
     @Test fun pictureLargeText() { open(font = 1.3f); shot("settings-font130") }
     @Test fun pictureLargeTextDark() { open(dark = true, font = 1.3f); shot("settings-font130-dark") }
+    private val LYRICS = DEFAULTS.copy(lyricsLookup = true)
+    @Test fun pictureLyrics() { open(LYRICS, end = true); shot("settings-lyrics") }
+    @Test fun pictureLyricsDark() { open(LYRICS, dark = true, end = true); shot("settings-lyrics-dark") }
+    @Test fun pictureLyricsLargeText() { open(LYRICS, font = 1.3f, end = true); shot("settings-lyrics-font130") }
 }
