@@ -444,7 +444,9 @@ impl Editor {
         ui.add_space(2.);
         ui.separator();
         let list = self.songs(ui, footer);
-        let three = 3. * self.fit.row;
+        // A list of n rows ends on the last one's bottom edge: n pitches less the spacing after the last.
+        let gap = ui.spacing().item_spacing.y;
+        let three = 3. * self.fit.row - gap;
         if open && self.fit.row > 0. && list + 0.5 < three {
             // One test for the first view and for opening by hand: the details show down to the last whole row of
             // fields that leaves three song rows. Where not even one row fits, the first view folds them; a click
@@ -469,7 +471,8 @@ impl Editor {
                 // The list keeps its least rows (two, as `songs` draws them) and the footer stays in view first.
                 None => {
                     let spacing = ui.spacing().item_spacing.y;
-                    let least = ((72. / self.fit.row).floor() * self.fit.row).max(self.fit.row);
+                    let least =
+                        ((72. / self.fit.row).floor() * self.fit.row).max(self.fit.row) - gap;
                     let most = shown + list - least - spacing;
                     Some(
                         (room - spacing)
@@ -1151,13 +1154,17 @@ impl Editor {
         });
         ui.separator();
         let mut drop_at = None;
-        // Whole rows only, so the list never ends on half a row.
+        // Whole rows only, ending on the last one's bottom edge: never on half a row, nor on the frame a selected
+        // row below draws a point outside itself.
         let pitch = self.fit.row.max(1.);
+        let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
-        let list = ((room.max(72.) / pitch).floor() * pitch).max(pitch);
+        let list = (((room.max(72.) + gap) / pitch).floor() * pitch).max(pitch) - gap;
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])
+            // egui's own floor is 64 points, which would show a sliver of the next row under two.
+            .min_scrolled_height(list)
             .max_height(list)
             .show(ui, |ui| {
                 for pos in 0..self.order.len() {
