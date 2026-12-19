@@ -11,7 +11,7 @@ import os
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-W, H = 980, 720
+W, H = 980, 760
 GAP = 70
 
 # design/manual-timing/end-time-options.py's palettes, plus theme.rs's warn, selected, stripe and sheet colours
@@ -113,7 +113,7 @@ def chrome(p, job=True):
     if job:
         p.btn(20, 90, 84, "‹  Queue", h=30)
         p.t(122, 111, "The Beatles   /   Abbey Road", 17, c["ink"], weight=600)
-        p.t(W - 20, 111, "8 single tracks · tagged as copies", 13, c["muted"], "end")
+        p.t(W - 20, 111, "9 single tracks · tagged as copies", 13, c["muted"], "end")
         p.btn(20, 136, 168, "1   Find album", "step", h=30)
         p.btn(195, 136, 168, "2   Review & save", "on", h=30)
 
@@ -163,17 +163,26 @@ TRACKS = [  # no., title, length, file, lyrics state, label
     ("2", "Something", "3:03", "02 Something.mp3", "found", "Lyrics found"),
     ("3", "Maxwell’s Silver Hammer", "3:27", "03 Maxwell’s Silver Hammer.mp3", "chosen", "Lyrics chosen"),
     ("7", "Here Comes the Sun", "3:05", "07 Here Comes the Sun.mp3", "choose", "Choose lyrics (2 songs)"),
-    ("8", "Because", "2:45", "08 Because.mp3", "nolyrics", "No lyrics"),
+    ("8", "Because", "2:45", "08 Because.mp3", "nolyrics", "No lyrics (your choice)"),
     ("10", "Sun King", "2:26", "10 Sun King.mp3", "looking", "Looking up lyrics…"),
+    ("11", "Mean Mr. Mustard", "1:06", "11 Mean Mr. Mustard.mp3", "unreached", "LRCLIB not reached"),
     ("15", "Her Majesty", "0:23", "15 Her Majesty.mp3", "notfound", "No lyrics on LRCLIB"),
     ("16", "The End", "2:20", "16 The End.mp3", "instrumental", "Instrumental"),
 ]
 COLS = [(34, "Track"), (318, "Length"), (392, "Output file"), (650, "Status"), (744, "Lyrics")]
 
 
-def lyrics_cell(p, x, y, kind, label):
-    """Plain words for a settled state; a small button for the three that open the chooser [4, 5]."""
+def cloud_off(p, x, y, col):
+    """A cloud struck through, 14 px: a stand-in for the system's "not reachable" symbol."""
+    p.path(x, y, "M4 11h7.5a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 4.3 4.6 3.2 3.2 0 0 0 4 11Z", col, 1.3)
+    p.path(x, y, "M1 1l13 12", col, 1.4)
+
+
+def lyrics_cell(p, x, y, kind, label, sel=False):
+    """Plain words for a settled state; a small button for the three that open the chooser [4, 5]. On the selected
+    row the grey is the secondary ink: the muted grey measures 4.0:1 (light) and 3.3:1 (dark) on its fill."""
     c = p.c
+    grey = c["ink2"] if sel else c["muted"]
     if kind in ("choose", "chosen", "nolyrics"):
         w = tw(label, 13) * 1.12 + 34
         warn = kind == "choose"
@@ -183,12 +192,22 @@ def lyrics_cell(p, x, y, kind, label):
         return
     if kind == "looking":
         p.spinner(x + 6, y - 5)
-        p.t(x + 20, y, label, 13, c["muted"])
+        p.t(x + 20, y, label, 13, grey)
         return
-    p.t(x, y, label, 13, c["ink"] if kind == "found" else c["muted"])
+    if kind == "unreached":   # static, grey, not a button: the core waits and tries again by itself [12]
+        cloud_off(p, x, y - 11, grey)
+        p.t(x + 20, y, label, 13, grey)
+        return
+    p.t(x, y, label, 13, c["ink"] if kind == "found" else grey)
 
 
-def tags(p, badges=True):
+CHANGES = {  # the selected track's Title, Album and Lyrics rows: (change, new, style)
+    "7": ("Waits", "Nothing until you choose (2 songs)", "warn"),
+    "11": ("Waits", "Not reached yet, tries again", "muted"),
+}
+
+
+def tags(p, badges=True, sel="7", hover=False):
     c = p.c
     chrome(p)
     y = 184
@@ -199,40 +218,45 @@ def tags(p, badges=True):
         p.badge(796, y + 20, 3)
     y += 30
     for i, (n, title, ln, fn, kind, label) in enumerate(TRACKS):
-        if i == 3:
+        if n == sel:
             p.r(20, y, W - 40, 32, c["on"], rx=0)
+            sel_title, sel_y = title, y
         p.r(20, y + 31, W - 40, 1, c["line"], rx=0)
-        p.t(34, y + 21, f"{n}   {title}", 13.5, c["ink"], weight=600 if i == 3 else 400)
+        p.t(34, y + 21, f"{n}   {title}", 13.5, c["ink"], weight=600 if n == sel else 400)
         p.t(318, y + 21, ln, 13.5, c["ink"])
         p.t(392, y + 21, fn, 13.5, c["ink"])
         p.t(650, y + 21, "Matched", 13.5, c["ink"])
-        lyrics_cell(p, 744, y + 21, kind, label)
+        lyrics_cell(p, 744, y + 21, kind, label, n == sel)
         y += 32
     if badges:
         p.badge(944, 214 + 21, 4)
         p.badge(944, 214 + 32 * 3 + 21, 5)
         p.badge(944, 214 + 32 * 5 + 21, 4)
+        p.badge(944, 214 + 32 * 6 + 21, 12)
     # the selected track's changes
     y += 22
-    p.t(20, y + 4, "Changes to track 7", 14, c["ink"], weight=600)
+    p.t(20, y + 4, f"Changes to track {sel}", 14, c["ink"], weight=600)
     p.btn(170, y - 14, 128, "Match to Track ▾", h=26)
     y += 20
     p.r(20, y, 800, 28, c["stripe"], rx=0)
     for x, lab in ((34, "Tag"), (210, "Change"), (330, "Original"), (570, "New")):
         p.t(x, y + 19, lab, 13, c["ink2"], weight=600)
     y += 28
-    rows = [("Title", "Change", "here comes the sun", "Here Comes the Sun", None),
+    ch, new, st = CHANGES[sel]
+    rows = [("Title", "Change", sel_title.lower(), sel_title, None),
             ("Album", "Add", "—", "Abbey Road", None),
-            ("Lyrics", "Waits", "—", "Nothing until you choose (2 songs)", "warn")]
+            ("Lyrics", ch, "—", new, st)]
     for tag, ch, old, new, st in rows:
+        col = c[st] if st else c["ink"]
+        bold = 600 if st == "warn" else 400   # a wait for the user is amber and bold; an outage is grey, like a settled line
         p.r(20, y + 29, 800, 1, c["line"], rx=0)
         p.t(34, y + 20, tag, 13.5, c["ink"], weight=600 if st else 400)
-        p.t(210, y + 20, ch, 13.5, c["warn"] if st else c["ink"], weight=600 if st else 400)
+        p.t(210, y + 20, ch, 13.5, col, weight=bold)
         p.t(330, y + 20, old, 13.5, c["ink"])
-        p.t(570, y + 20, new, 13.5, c["warn"] if st else c["ink"], weight=600 if st else 400)
+        p.t(570, y + 20, new, 13.5, col, weight=bold)
         y += 30
     if badges:
-        p.badge(830, y - 10, 6)
+        p.badge(830, y - 10, 6 if sel == "7" else 12)
     # the cover, at the right of the changes, as today
     cx, cy = 852, y - 104
     p.r(cx, cy, 96, 96, c["cover"], rx=4)
@@ -240,13 +264,22 @@ def tags(p, badges=True):
     p.circ(cx + 48, cy + 48, 5, "none", c["cover_ink"], 2)
     # the foot: what happens to an unchosen track, then Back and Write Tags
     p.r(0, H - 58, W, 1, c["line"], rx=0)
-    p.t(20, H - 24, "1 track waits for your lyrics choice. Write Tags writes it without new lyrics.", 13,
-        c["ink2"])
+    p.t(20, H - 33, "1 track waits for your lyrics choice, 2 still looking up.", 13, c["ink2"])
+    p.t(20, H - 15, "Write Tags writes them without new lyrics.", 13, c["ink2"])
     if badges:
-        p.badge(554, H - 24, 7)
+        p.badge(390, H - 33, 7)
     p.btn(W - 260, H - 44, 90, "‹ Back", h=30)
     p.btn(W - 160, H - 44, 140, "Write Tags", "primary", h=30)
     p.r(0, H - 12, W, 12, c["bg"], rx=10)
+    if hover:   # the hover text of the not-reached cell, under the pointer [12]
+        hy = sel_y + 30
+        p.path(906, sel_y + 12, "M0 0v13l3.5-3.2 2.4 5 2-1-2.4-4.8H10Z", c["ink"], 1.2)
+        tip = ("lrclib.net didn’t answer. Remixer tries again by itself;",
+               "Write Tags writes this track without new lyrics.")
+        tw_ = max(tw(t, 12) for t in tip) * 1.15 + 24
+        p.r(W - 20 - tw_, hy, tw_, 46, c["sheet"], c["line"], rx=5)
+        for i, t in enumerate(tip):
+            p.t(W - 20 - tw_ + 12, hy + 19 + 17 * i, t, 12, c["ink"])
 
 
 # ------------------------------------------------------------------------------------------------ chooser
@@ -298,10 +331,15 @@ def chooser(p):
     p.badge(dx + dw - 252, y + 20, 11)
 
 
+def unreached(p):
+    tags(p, sel="11", hover=True)
+
+
 def main():
     views = [("Settings ▸ Network and cache: Look up lyrics on LRCLIB, off by default", settings),
              ("Review & save with lookup on: a Lyrics column, track 7 selected and waiting for a choice", tags),
-             ("Choose lyrics (2 songs) on track 7: LRCLIB’s songs, best first, then No lyrics", chooser)]
+             ("Choose lyrics (2 songs) on track 7: LRCLIB’s songs, best first, then No lyrics", chooser),
+             ("LRCLIB not reached: track 11 selected, the pointer on its Lyrics cell", unreached)]
     for c in (LIGHT, DARK):
         PW_, PH_ = 2 * W + GAP + 60, 2 * (H + GAP) + 20
         o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{PW_}" height="{PH_}">',

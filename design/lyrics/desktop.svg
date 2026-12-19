@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2090" height="1600">
+<svg xmlns="http://www.w3.org/2000/svg" width="2090" height="1680">
 <style>text{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}</style>
-<rect x="0" y="0" width="2090" height="1600" fill="#e9e9e9"/>
+<rect x="0" y="0" width="2090" height="1680" fill="#e9e9e9"/>
 <g transform="translate(30 50)"><text x="0" y="-16" font-size="15" font-weight="500" fill="#444" text-anchor="start">Settings ▸ Network and cache: Look up lyrics on LRCLIB, off by default</text>
-<rect x="0" y="0" width="980" height="720" rx="10" fill="#ffffff"/>
+<rect x="0" y="0" width="980" height="760" rx="10" fill="#ffffff"/>
 <rect x="0" y="0" width="980" height="30" rx="10" fill="#e3e3e3"/>
 <rect x="0" y="20" width="980" height="10" rx="0" fill="#e3e3e3"/>
 <circle cx="16" cy="15" r="6" fill="#ff6059"/>
@@ -27,7 +27,7 @@
 <text x="34" y="243" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matching</text>
 <rect x="20" y="260" width="165" height="36" rx="6" fill="#d6e6fb"/>
 <text x="34" y="283" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Network and cache</text>
-<rect x="200" y="140" width="1" height="510" rx="0" fill="#e6e6e6"/>
+<rect x="200" y="140" width="1" height="550" rx="0" fill="#e6e6e6"/>
 <text x="222" y="162" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Personal AcoustID API key (optional)</text>
 <rect x="222" y="172" width="440" height="28" rx="5" fill="#ffffff" stroke="#d0d0d0" stroke-width="1"/>
 <text x="222" y="218" font-size="11" font-weight="400" fill="#6e6e6e" text-anchor="start">Stored in this app’s settings.</text>
@@ -43,14 +43,14 @@
 <text x="222" y="370" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Lookup cache   0.21 MB</text>
 <rect x="222" y="382" width="104" height="28" rx="6" fill="#ececec"/>
 <text x="274.0" y="400.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Clear cache…</text>
-<rect x="0" y="662" width="980" height="1" rx="0" fill="#e6e6e6"/>
-<rect x="684" y="676" width="100" height="30" rx="6" fill="#ececec"/>
-<text x="734.0" y="695.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Cancel</text>
-<rect x="794" y="676" width="166" height="30" rx="6" fill="#0064e1"/>
-<text x="877.0" y="695.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Save and Close</text>
-<rect x="0" y="708" width="980" height="12" rx="10" fill="#ffffff"/></g>
+<rect x="0" y="702" width="980" height="1" rx="0" fill="#e6e6e6"/>
+<rect x="684" y="716" width="100" height="30" rx="6" fill="#ececec"/>
+<text x="734.0" y="735.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Cancel</text>
+<rect x="794" y="716" width="166" height="30" rx="6" fill="#0064e1"/>
+<text x="877.0" y="735.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Save and Close</text>
+<rect x="0" y="748" width="980" height="12" rx="10" fill="#ffffff"/></g>
 <g transform="translate(1080 50)"><text x="0" y="-16" font-size="15" font-weight="500" fill="#444" text-anchor="start">Review &amp; save with lookup on: a Lyrics column, track 7 selected and waiting for a choice</text>
-<rect x="0" y="0" width="980" height="720" rx="10" fill="#ffffff"/>
+<rect x="0" y="0" width="980" height="760" rx="10" fill="#ffffff"/>
 <rect x="0" y="0" width="980" height="30" rx="10" fill="#e3e3e3"/>
 <rect x="0" y="20" width="980" height="10" rx="0" fill="#e3e3e3"/>
 <circle cx="16" cy="15" r="6" fill="#ff6059"/>
@@ -72,7 +72,7 @@
 <rect x="20" y="90" width="84" height="30" rx="6" fill="#ececec"/>
 <text x="62.0" y="109.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹  Queue</text>
 <text x="122" y="111" font-size="17" font-weight="600" fill="#262626" text-anchor="start">The Beatles   /   Abbey Road</text>
-<text x="960" y="111" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="end">8 single tracks · tagged as copies</text>
+<text x="960" y="111" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="end">9 single tracks · tagged as copies</text>
 <rect x="20" y="136" width="168" height="30" rx="6" fill="#ececec"/>
 <text x="104.0" y="155.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">1   Find album</text>
 <rect x="195" y="136" width="168" height="30" rx="6" fill="#d6e6fb"/>
@@ -120,10 +120,10 @@
 <text x="318" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:45</text>
 <text x="392" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">08 Because.mp3</text>
 <text x="650" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<rect x="738" y="346" width="90.44800000000001" height="24" rx="6" fill="#ececec"/>
-<text x="783.224" y="362.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
-<text x="748" y="363" font-size="13" font-weight="500" fill="#262626" text-anchor="start">No lyrics</text>
-<path transform="translate(812.448 354)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="738" y="346" width="176.46400000000006" height="24" rx="6" fill="#ececec"/>
+<text x="826.232" y="362.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
+<text x="748" y="363" font-size="13" font-weight="500" fill="#262626" text-anchor="start">No lyrics (your choice)</text>
+<path transform="translate(898.464 354)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <rect x="20" y="405" width="940" height="1" rx="0" fill="#e6e6e6"/>
 <text x="34" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">10   Sun King</text>
 <text x="318" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:26</text>
@@ -133,57 +133,67 @@
 <path d="M750 384 A6 6 0 0 1 756 390" stroke="#6e6e6e" stroke-width="2" fill="none" stroke-linecap="round"/>
 <text x="764" y="395" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Looking up lyrics…</text>
 <rect x="20" y="437" width="940" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15   Her Majesty</text>
-<text x="318" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">0:23</text>
-<text x="392" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15 Her Majesty.mp3</text>
+<text x="34" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">11   Mean Mr. Mustard</text>
+<text x="318" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">1:06</text>
+<text x="392" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">11 Mean Mr. Mustard.mp3</text>
 <text x="650" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<text x="744" y="427" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">No lyrics on LRCLIB</text>
+<path transform="translate(744 416)" d="M4 11h7.5a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 4.3 4.6 3.2 3.2 0 0 0 4 11Z" stroke="#6e6e6e" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path transform="translate(744 416)" d="M1 1l13 12" stroke="#6e6e6e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="764" y="427" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">LRCLIB not reached</text>
 <rect x="20" y="469" width="940" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16   The End</text>
-<text x="318" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:20</text>
-<text x="392" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16 The End.mp3</text>
+<text x="34" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15   Her Majesty</text>
+<text x="318" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">0:23</text>
+<text x="392" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15 Her Majesty.mp3</text>
 <text x="650" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<text x="744" y="459" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Instrumental</text>
+<text x="744" y="459" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">No lyrics on LRCLIB</text>
+<rect x="20" y="501" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16   The End</text>
+<text x="318" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:20</text>
+<text x="392" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16 The End.mp3</text>
+<text x="650" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="491" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Instrumental</text>
 <text x="944" y="235" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">4</text>
 <text x="944" y="331" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">5</text>
 <text x="944" y="395" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">4</text>
-<text x="20" y="496" font-size="14" font-weight="600" fill="#262626" text-anchor="start">Changes to track 7</text>
-<rect x="170" y="478" width="128" height="26" rx="6" fill="#ececec"/>
-<text x="234.0" y="495.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Match to Track ▾</text>
-<rect x="20" y="512" width="800" height="28" rx="0" fill="#f4f5f5"/>
-<text x="34" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Tag</text>
-<text x="210" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Change</text>
-<text x="330" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Original</text>
-<text x="570" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">New</text>
-<rect x="20" y="569" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Title</text>
-<text x="210" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Change</text>
-<text x="330" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">here comes the sun</text>
-<text x="570" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Here Comes the Sun</text>
-<rect x="20" y="599" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Album</text>
-<text x="210" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Add</text>
-<text x="330" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
-<text x="570" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Abbey Road</text>
-<rect x="20" y="629" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="620" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Lyrics</text>
-<text x="210" y="620" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Waits</text>
-<text x="330" y="620" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
-<text x="570" y="620" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Nothing until you choose (2 songs)</text>
-<text x="830" y="620" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">6</text>
-<rect x="852" y="526" width="96" height="96" rx="4" fill="#dfe7f1"/>
-<circle cx="900" cy="574" r="26" fill="none" stroke="#6d84a3" stroke-width="2"/>
-<circle cx="900" cy="574" r="5" fill="none" stroke="#6d84a3" stroke-width="2"/>
-<rect x="0" y="662" width="980" height="1" rx="0" fill="#e6e6e6"/>
-<text x="20" y="696" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">1 track waits for your lyrics choice. Write Tags writes it without new lyrics.</text>
-<text x="554" y="696" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">7</text>
-<rect x="720" y="676" width="90" height="30" rx="6" fill="#ececec"/>
-<text x="765.0" y="695.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹ Back</text>
-<rect x="820" y="676" width="140" height="30" rx="6" fill="#0064e1"/>
-<text x="890.0" y="695.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Write Tags</text>
-<rect x="0" y="708" width="980" height="12" rx="10" fill="#ffffff"/></g>
-<g transform="translate(30 840)"><text x="0" y="-16" font-size="15" font-weight="500" fill="#444" text-anchor="start">Choose lyrics (2 songs) on track 7: LRCLIB’s songs, best first, then No lyrics</text>
-<rect x="0" y="0" width="980" height="720" rx="10" fill="#ffffff"/>
+<text x="944" y="427" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">12</text>
+<text x="20" y="528" font-size="14" font-weight="600" fill="#262626" text-anchor="start">Changes to track 7</text>
+<rect x="170" y="510" width="128" height="26" rx="6" fill="#ececec"/>
+<text x="234.0" y="527.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Match to Track ▾</text>
+<rect x="20" y="544" width="800" height="28" rx="0" fill="#f4f5f5"/>
+<text x="34" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Tag</text>
+<text x="210" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Change</text>
+<text x="330" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Original</text>
+<text x="570" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">New</text>
+<rect x="20" y="601" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Title</text>
+<text x="210" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Change</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">here comes the sun</text>
+<text x="570" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Here Comes the Sun</text>
+<rect x="20" y="631" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Album</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Add</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Abbey Road</text>
+<rect x="20" y="661" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="652" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Lyrics</text>
+<text x="210" y="652" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Waits</text>
+<text x="330" y="652" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="652" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Nothing until you choose (2 songs)</text>
+<text x="830" y="652" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">6</text>
+<rect x="852" y="558" width="96" height="96" rx="4" fill="#dfe7f1"/>
+<circle cx="900" cy="606" r="26" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<circle cx="900" cy="606" r="5" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<rect x="0" y="702" width="980" height="1" rx="0" fill="#e6e6e6"/>
+<text x="20" y="727" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
+<text x="20" y="745" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">Write Tags writes them without new lyrics.</text>
+<text x="390" y="727" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">7</text>
+<rect x="720" y="716" width="90" height="30" rx="6" fill="#ececec"/>
+<text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹ Back</text>
+<rect x="820" y="716" width="140" height="30" rx="6" fill="#0064e1"/>
+<text x="890.0" y="735.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Write Tags</text>
+<rect x="0" y="748" width="980" height="12" rx="10" fill="#ffffff"/></g>
+<g transform="translate(30 880)"><text x="0" y="-16" font-size="15" font-weight="500" fill="#444" text-anchor="start">Choose lyrics (2 songs) on track 7: LRCLIB’s songs, best first, then No lyrics</text>
+<rect x="0" y="0" width="980" height="760" rx="10" fill="#ffffff"/>
 <rect x="0" y="0" width="980" height="30" rx="10" fill="#e3e3e3"/>
 <rect x="0" y="20" width="980" height="10" rx="0" fill="#e3e3e3"/>
 <circle cx="16" cy="15" r="6" fill="#ff6059"/>
@@ -205,7 +215,7 @@
 <rect x="20" y="90" width="84" height="30" rx="6" fill="#ececec"/>
 <text x="62.0" y="109.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹  Queue</text>
 <text x="122" y="111" font-size="17" font-weight="600" fill="#262626" text-anchor="start">The Beatles   /   Abbey Road</text>
-<text x="960" y="111" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="end">8 single tracks · tagged as copies</text>
+<text x="960" y="111" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="end">9 single tracks · tagged as copies</text>
 <rect x="20" y="136" width="168" height="30" rx="6" fill="#ececec"/>
 <text x="104.0" y="155.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">1   Find album</text>
 <rect x="195" y="136" width="168" height="30" rx="6" fill="#d6e6fb"/>
@@ -252,10 +262,10 @@
 <text x="318" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:45</text>
 <text x="392" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">08 Because.mp3</text>
 <text x="650" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<rect x="738" y="346" width="90.44800000000001" height="24" rx="6" fill="#ececec"/>
-<text x="783.224" y="362.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
-<text x="748" y="363" font-size="13" font-weight="500" fill="#262626" text-anchor="start">No lyrics</text>
-<path transform="translate(812.448 354)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="738" y="346" width="176.46400000000006" height="24" rx="6" fill="#ececec"/>
+<text x="826.232" y="362.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
+<text x="748" y="363" font-size="13" font-weight="500" fill="#262626" text-anchor="start">No lyrics (your choice)</text>
+<path transform="translate(898.464 354)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 <rect x="20" y="405" width="940" height="1" rx="0" fill="#e6e6e6"/>
 <text x="34" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">10   Sun King</text>
 <text x="318" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:26</text>
@@ -265,51 +275,60 @@
 <path d="M750 384 A6 6 0 0 1 756 390" stroke="#6e6e6e" stroke-width="2" fill="none" stroke-linecap="round"/>
 <text x="764" y="395" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Looking up lyrics…</text>
 <rect x="20" y="437" width="940" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15   Her Majesty</text>
-<text x="318" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">0:23</text>
-<text x="392" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15 Her Majesty.mp3</text>
+<text x="34" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">11   Mean Mr. Mustard</text>
+<text x="318" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">1:06</text>
+<text x="392" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">11 Mean Mr. Mustard.mp3</text>
 <text x="650" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<text x="744" y="427" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">No lyrics on LRCLIB</text>
+<path transform="translate(744 416)" d="M4 11h7.5a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 4.3 4.6 3.2 3.2 0 0 0 4 11Z" stroke="#6e6e6e" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path transform="translate(744 416)" d="M1 1l13 12" stroke="#6e6e6e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="764" y="427" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">LRCLIB not reached</text>
 <rect x="20" y="469" width="940" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16   The End</text>
-<text x="318" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:20</text>
-<text x="392" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16 The End.mp3</text>
+<text x="34" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15   Her Majesty</text>
+<text x="318" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">0:23</text>
+<text x="392" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15 Her Majesty.mp3</text>
 <text x="650" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
-<text x="744" y="459" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Instrumental</text>
-<text x="20" y="496" font-size="14" font-weight="600" fill="#262626" text-anchor="start">Changes to track 7</text>
-<rect x="170" y="478" width="128" height="26" rx="6" fill="#ececec"/>
-<text x="234.0" y="495.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Match to Track ▾</text>
-<rect x="20" y="512" width="800" height="28" rx="0" fill="#f4f5f5"/>
-<text x="34" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Tag</text>
-<text x="210" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Change</text>
-<text x="330" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Original</text>
-<text x="570" y="531" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">New</text>
-<rect x="20" y="569" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Title</text>
-<text x="210" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Change</text>
-<text x="330" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">here comes the sun</text>
-<text x="570" y="560" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Here Comes the Sun</text>
-<rect x="20" y="599" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Album</text>
-<text x="210" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Add</text>
-<text x="330" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
-<text x="570" y="590" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Abbey Road</text>
-<rect x="20" y="629" width="800" height="1" rx="0" fill="#e6e6e6"/>
-<text x="34" y="620" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Lyrics</text>
-<text x="210" y="620" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Waits</text>
-<text x="330" y="620" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
-<text x="570" y="620" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Nothing until you choose (2 songs)</text>
-<rect x="852" y="526" width="96" height="96" rx="4" fill="#dfe7f1"/>
-<circle cx="900" cy="574" r="26" fill="none" stroke="#6d84a3" stroke-width="2"/>
-<circle cx="900" cy="574" r="5" fill="none" stroke="#6d84a3" stroke-width="2"/>
-<rect x="0" y="662" width="980" height="1" rx="0" fill="#e6e6e6"/>
-<text x="20" y="696" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">1 track waits for your lyrics choice. Write Tags writes it without new lyrics.</text>
-<rect x="720" y="676" width="90" height="30" rx="6" fill="#ececec"/>
-<text x="765.0" y="695.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹ Back</text>
-<rect x="820" y="676" width="140" height="30" rx="6" fill="#0064e1"/>
-<text x="890.0" y="695.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Write Tags</text>
-<rect x="0" y="708" width="980" height="12" rx="10" fill="#ffffff"/>
-<rect x="0" y="0" width="980" height="720" rx="10" fill="#00000055"/>
+<text x="744" y="459" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">No lyrics on LRCLIB</text>
+<rect x="20" y="501" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16   The End</text>
+<text x="318" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:20</text>
+<text x="392" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16 The End.mp3</text>
+<text x="650" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="491" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Instrumental</text>
+<text x="20" y="528" font-size="14" font-weight="600" fill="#262626" text-anchor="start">Changes to track 7</text>
+<rect x="170" y="510" width="128" height="26" rx="6" fill="#ececec"/>
+<text x="234.0" y="527.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Match to Track ▾</text>
+<rect x="20" y="544" width="800" height="28" rx="0" fill="#f4f5f5"/>
+<text x="34" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Tag</text>
+<text x="210" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Change</text>
+<text x="330" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Original</text>
+<text x="570" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">New</text>
+<rect x="20" y="601" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Title</text>
+<text x="210" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Change</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">here comes the sun</text>
+<text x="570" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Here Comes the Sun</text>
+<rect x="20" y="631" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Album</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Add</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Abbey Road</text>
+<rect x="20" y="661" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="652" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Lyrics</text>
+<text x="210" y="652" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Waits</text>
+<text x="330" y="652" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="652" font-size="13.5" font-weight="600" fill="#864500" text-anchor="start">Nothing until you choose (2 songs)</text>
+<rect x="852" y="558" width="96" height="96" rx="4" fill="#dfe7f1"/>
+<circle cx="900" cy="606" r="26" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<circle cx="900" cy="606" r="5" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<rect x="0" y="702" width="980" height="1" rx="0" fill="#e6e6e6"/>
+<text x="20" y="727" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
+<text x="20" y="745" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">Write Tags writes them without new lyrics.</text>
+<rect x="720" y="716" width="90" height="30" rx="6" fill="#ececec"/>
+<text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹ Back</text>
+<rect x="820" y="716" width="140" height="30" rx="6" fill="#0064e1"/>
+<text x="890.0" y="735.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Write Tags</text>
+<rect x="0" y="748" width="980" height="12" rx="10" fill="#ffffff"/>
+<rect x="0" y="0" width="980" height="760" rx="10" fill="#00000055"/>
 <rect x="190.0" y="70" width="600" height="464" rx="12" fill="#f6f6f6" stroke="#e6e6e6" stroke-width="1"/>
 <text x="214.0" y="106" font-size="16" font-weight="600" fill="#262626" text-anchor="start">Choose lyrics for 7 Here Comes the Sun</text>
 <text x="214.0" y="130" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Your track: 3:05 · The Beatles · Abbey Road</text>
@@ -344,4 +363,151 @@
 <text x="614.0" y="501.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Cancel</text>
 <rect x="670.0" y="482" width="96" height="30" rx="6" fill="#0064e1"/>
 <text x="718.0" y="501.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Use</text>
-<text x="538.0" y="502" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">11</text></g></svg>
+<text x="538.0" y="502" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">11</text></g>
+<g transform="translate(1080 880)"><text x="0" y="-16" font-size="15" font-weight="500" fill="#444" text-anchor="start">LRCLIB not reached: track 11 selected, the pointer on its Lyrics cell</text>
+<rect x="0" y="0" width="980" height="760" rx="10" fill="#ffffff"/>
+<rect x="0" y="0" width="980" height="30" rx="10" fill="#e3e3e3"/>
+<rect x="0" y="20" width="980" height="10" rx="0" fill="#e3e3e3"/>
+<circle cx="16" cy="15" r="6" fill="#ff6059"/>
+<circle cx="36" cy="15" r="6" fill="#ffbd44"/>
+<circle cx="56" cy="15" r="6" fill="#28ca41"/>
+<text x="490.0" y="20" font-size="13" font-weight="600" fill="#262626" text-anchor="middle">Herb’s Remixer</text>
+<rect x="0" y="30" width="980" height="46" rx="0" fill="#f9f9f9"/>
+<rect x="0" y="75" width="980" height="1" rx="0" fill="#e6e6e6"/>
+<rect x="12" y="39" width="111" height="28" rx="7" fill="#ececec"/>
+<text x="44" y="58" font-size="13" font-weight="500" fill="#262626" text-anchor="start">Add Files…</text>
+<path transform="translate(23 46)" d="M7 1v12 M1 7h12" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="130" y="39" width="124" height="28" rx="7" fill="#ececec"/>
+<text x="164" y="58" font-size="13" font-weight="500" fill="#262626" text-anchor="start">Add Folder…</text>
+<path transform="translate(141 46)" d="M0 2h6l2 2h8v9H0Z" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="894" y="39" width="34" height="28" rx="7" fill="#ececec"/>
+<path transform="translate(903 45)" d="M6 2h8M7 3v5l-3 3h12l-3-3V3M10 11v5" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="934" y="39" width="34" height="28" rx="7" fill="#ececec"/>
+<path transform="translate(943 45)" d="M1 3h14M1 8h14M1 13h14" stroke="#262626" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="20" y="90" width="84" height="30" rx="6" fill="#ececec"/>
+<text x="62.0" y="109.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹  Queue</text>
+<text x="122" y="111" font-size="17" font-weight="600" fill="#262626" text-anchor="start">The Beatles   /   Abbey Road</text>
+<text x="960" y="111" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="end">9 single tracks · tagged as copies</text>
+<rect x="20" y="136" width="168" height="30" rx="6" fill="#ececec"/>
+<text x="104.0" y="155.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">1   Find album</text>
+<rect x="195" y="136" width="168" height="30" rx="6" fill="#d6e6fb"/>
+<text x="279.0" y="155.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">2   Review &amp; save</text>
+<rect x="20" y="184" width="940" height="30" rx="0" fill="#f4f5f5"/>
+<text x="34" y="204" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Track</text>
+<text x="318" y="204" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Length</text>
+<text x="392" y="204" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Output file</text>
+<text x="650" y="204" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Status</text>
+<text x="744" y="204" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Lyrics</text>
+<text x="796" y="204" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">3</text>
+<rect x="20" y="245" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="235" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">1   Come Together</text>
+<text x="318" y="235" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">4:20</text>
+<text x="392" y="235" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">01 Come Together.mp3</text>
+<text x="650" y="235" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="235" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Keeps its own lyrics</text>
+<rect x="20" y="277" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="267" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2   Something</text>
+<text x="318" y="267" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">3:03</text>
+<text x="392" y="267" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">02 Something.mp3</text>
+<text x="650" y="267" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="267" font-size="13" font-weight="400" fill="#262626" text-anchor="start">Lyrics found</text>
+<rect x="20" y="309" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="299" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">3   Maxwell’s Silver Hammer</text>
+<text x="318" y="299" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">3:27</text>
+<text x="392" y="299" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">03 Maxwell’s Silver Hammer.mp3</text>
+<text x="650" y="299" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<rect x="738" y="282" width="125.05600000000003" height="24" rx="6" fill="#ececec"/>
+<text x="800.528" y="298.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
+<text x="748" y="299" font-size="13" font-weight="500" fill="#262626" text-anchor="start">Lyrics chosen</text>
+<path transform="translate(847.056 290)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="20" y="341" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="331" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">7   Here Comes the Sun</text>
+<text x="318" y="331" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">3:05</text>
+<text x="392" y="331" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">07 Here Comes the Sun.mp3</text>
+<text x="650" y="331" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<rect x="738" y="314" width="183.85600000000002" height="24" rx="6" fill="#ececec"/>
+<text x="829.928" y="330.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
+<text x="748" y="331" font-size="13" font-weight="600" fill="#864500" text-anchor="start">Choose lyrics (2 songs)</text>
+<path transform="translate(905.856 322)" d="M0 0l3.5 3.5L0 7" stroke="#864500" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="20" y="373" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">8   Because</text>
+<text x="318" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:45</text>
+<text x="392" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">08 Because.mp3</text>
+<text x="650" y="363" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<rect x="738" y="346" width="176.46400000000006" height="24" rx="6" fill="#ececec"/>
+<text x="826.232" y="362.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle"></text>
+<text x="748" y="363" font-size="13" font-weight="500" fill="#262626" text-anchor="start">No lyrics (your choice)</text>
+<path transform="translate(898.464 354)" d="M0 0l3.5 3.5L0 7" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="20" y="405" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">10   Sun King</text>
+<text x="318" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:26</text>
+<text x="392" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">10 Sun King.mp3</text>
+<text x="650" y="395" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<circle cx="750" cy="390" r="6" fill="none" stroke="#e6e6e6" stroke-width="2"/>
+<path d="M750 384 A6 6 0 0 1 756 390" stroke="#6e6e6e" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="764" y="395" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Looking up lyrics…</text>
+<rect x="20" y="406" width="940" height="32" rx="0" fill="#d6e6fb"/>
+<rect x="20" y="437" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="427" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">11   Mean Mr. Mustard</text>
+<text x="318" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">1:06</text>
+<text x="392" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">11 Mean Mr. Mustard.mp3</text>
+<text x="650" y="427" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<path transform="translate(744 416)" d="M4 11h7.5a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 4.3 4.6 3.2 3.2 0 0 0 4 11Z" stroke="#4a4a4a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path transform="translate(744 416)" d="M1 1l13 12" stroke="#4a4a4a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="764" y="427" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">LRCLIB not reached</text>
+<rect x="20" y="469" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15   Her Majesty</text>
+<text x="318" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">0:23</text>
+<text x="392" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">15 Her Majesty.mp3</text>
+<text x="650" y="459" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="459" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">No lyrics on LRCLIB</text>
+<rect x="20" y="501" width="940" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16   The End</text>
+<text x="318" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">2:20</text>
+<text x="392" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">16 The End.mp3</text>
+<text x="650" y="491" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Matched</text>
+<text x="744" y="491" font-size="13" font-weight="400" fill="#6e6e6e" text-anchor="start">Instrumental</text>
+<text x="944" y="235" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">4</text>
+<text x="944" y="331" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">5</text>
+<text x="944" y="395" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">4</text>
+<text x="944" y="427" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">12</text>
+<text x="20" y="528" font-size="14" font-weight="600" fill="#262626" text-anchor="start">Changes to track 11</text>
+<rect x="170" y="510" width="128" height="26" rx="6" fill="#ececec"/>
+<text x="234.0" y="527.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">Match to Track ▾</text>
+<rect x="20" y="544" width="800" height="28" rx="0" fill="#f4f5f5"/>
+<text x="34" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Tag</text>
+<text x="210" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Change</text>
+<text x="330" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">Original</text>
+<text x="570" y="563" font-size="13" font-weight="600" fill="#4a4a4a" text-anchor="start">New</text>
+<rect x="20" y="601" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Title</text>
+<text x="210" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Change</text>
+<text x="330" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">mean mr. mustard</text>
+<text x="570" y="592" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Mean Mr. Mustard</text>
+<rect x="20" y="631" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Album</text>
+<text x="210" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Add</text>
+<text x="330" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="622" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">Abbey Road</text>
+<rect x="20" y="661" width="800" height="1" rx="0" fill="#e6e6e6"/>
+<text x="34" y="652" font-size="13.5" font-weight="600" fill="#262626" text-anchor="start">Lyrics</text>
+<text x="210" y="652" font-size="13.5" font-weight="400" fill="#6e6e6e" text-anchor="start">Waits</text>
+<text x="330" y="652" font-size="13.5" font-weight="400" fill="#262626" text-anchor="start">—</text>
+<text x="570" y="652" font-size="13.5" font-weight="400" fill="#6e6e6e" text-anchor="start">Not reached yet, tries again</text>
+<text x="830" y="652" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">12</text>
+<rect x="852" y="558" width="96" height="96" rx="4" fill="#dfe7f1"/>
+<circle cx="900" cy="606" r="26" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<circle cx="900" cy="606" r="5" fill="none" stroke="#6d84a3" stroke-width="2"/>
+<rect x="0" y="702" width="980" height="1" rx="0" fill="#e6e6e6"/>
+<text x="20" y="727" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">1 track waits for your lyrics choice, 2 still looking up.</text>
+<text x="20" y="745" font-size="13" font-weight="400" fill="#4a4a4a" text-anchor="start">Write Tags writes them without new lyrics.</text>
+<text x="390" y="727" font-size="12" font-weight="600" fill="#a8600a" text-anchor="start">7</text>
+<rect x="720" y="716" width="90" height="30" rx="6" fill="#ececec"/>
+<text x="765.0" y="735.5" font-size="13" font-weight="500" fill="#262626" text-anchor="middle">‹ Back</text>
+<rect x="820" y="716" width="140" height="30" rx="6" fill="#0064e1"/>
+<text x="890.0" y="735.5" font-size="13" font-weight="500" fill="#fff" text-anchor="middle">Write Tags</text>
+<rect x="0" y="748" width="980" height="12" rx="10" fill="#ffffff"/>
+<path transform="translate(906 418)" d="M0 0v13l3.5-3.2 2.4 5 2-1-2.4-4.8H10Z" stroke="#262626" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="611.8061538461538" y="436" width="348.19384615384615" height="46" rx="5" fill="#f6f6f6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="623.8061538461538" y="455" font-size="12" font-weight="400" fill="#262626" text-anchor="start">lrclib.net didn’t answer. Remixer tries again by itself;</text>
+<text x="623.8061538461538" y="472" font-size="12" font-weight="400" fill="#262626" text-anchor="start">Write Tags writes this track without new lyrics.</text></g></svg>

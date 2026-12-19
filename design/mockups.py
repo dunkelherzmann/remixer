@@ -707,8 +707,9 @@ def cap(c, s):
 # Herb's Remixer from here on
 import math
 
-LIGHT.update(cnt="#b3261e", cntfg="#ffffff", warn="#b06400", warnbg="#fcefdc", wave="#a9b0b8", wavesel="#5a9fe8", band="#e3f2fd")
-DARK.update(cnt="#f2b8b5", cntfg="#601410", warn="#f0a43c", warnbg="#3b2d16", wave="#5f6368", wavesel="#8ab4f8", band="#394456")
+# sheetbtn: a tonal button on a sheet; dark's sheet is #3c4043, the same as btn, so a sheet's tonal button needs its own fill
+LIGHT.update(sheetbtn="#eceef0", cnt="#b3261e", cntfg="#ffffff", warn="#b06400", warnbg="#fcefdc", wave="#a9b0b8", wavesel="#5a9fe8", band="#e3f2fd")
+DARK.update(sheetbtn="#4a4e52", cnt="#f2b8b5", cntfg="#601410", warn="#f0a43c", warnbg="#3b2d16", wave="#5f6368", wavesel="#8ab4f8", band="#394456")
 TITLE = 56                 # the top app bar (Material's 56 dp)
 TOP = SB + TITLE
 
@@ -877,9 +878,10 @@ def nav_bar(p, X, Y, sel=0, waiting=WAITING):
     return dict(row=row_y, cx=cx, cy=cy)
 
 
-def bar_buttons(p, X, y, items, h=64):
+def bar_buttons(p, X, y, items, h=64, on_sheet=False):
     """A bottom action bar of buttons [9, 27, 32]: one fills the width; with two, the first fits its word and the
-    second (filled) takes the rest. items = [(glyph or None, label, kind)]."""
+    second (filled) takes the rest. items = [(glyph or None, label, kind)]. on_sheet: the tonal buttons take
+    sheetbtn, so they stand out from a dark sheet."""
     c = p.c
     xs = []
     if len(items) == 1:
@@ -892,7 +894,7 @@ def bar_buttons(p, X, y, items, h=64):
         filled = kind == "filled"
         dim = kind == "dim"
         col = c["onacc"] if filled else c["off"] if dim else c["text"]
-        p.r(x, y + 10, w, 44, c["accfill"] if filled else c["btn"], rx=22)
+        p.r(x, y + 10, w, 44, c["accfill"] if filled else c["sheetbtn"] if on_sheet else c["btn"], rx=22)
         lw = tw(lab, 14.5) * 1.06 + (26 if g else 0)
         lx = x + w / 2 - lw / 2
         if g:

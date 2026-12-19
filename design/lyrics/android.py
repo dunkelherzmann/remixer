@@ -22,8 +22,9 @@ TRACKS = [  # no., title, length, file, state, label
     ("2", "Something", "3:03", "02 Something.mp3", "found", "Lyrics found"),
     ("3", "Maxwell's Silver Hammer", "3:27", "03 Maxwell's Silver Hammer.mp3", "chosen", "Lyrics chosen"),
     ("7", "Here Comes the Sun", "3:05", "07 Here Comes the Sun.mp3", "choose", "Choose lyrics (2 songs)"),
-    ("8", "Because", "2:45", "08 Because.mp3", "nolyrics", "No lyrics"),
+    ("8", "Because", "2:45", "08 Because.mp3", "nolyrics", "No lyrics (your choice)"),
     ("10", "Sun King", "2:26", "10 Sun King.mp3", "looking", "Looking up lyrics…"),
+    ("11", "Mean Mr. Mustard", "1:06", "11 Mean Mr. Mustard.mp3", "unreached", "LRCLIB not reached, tries again"),
     ("15", "Her Majesty", "0:23", "15 Her Majesty.mp3", "notfound", "No lyrics on LRCLIB"),
     ("16", "The End", "2:20", "16 The End.mp3", "instrumental", "Instrumental"),
 ]
@@ -34,6 +35,14 @@ def lyrics_glyph(p, cx, cy, col):
     """Three short lines of words: a stand-in for Material Symbols' lyrics icon."""
     for dy, w in ((-4, 10), (0, 12), (4, 7)):
         p.l(cx - 6, cy + dy, cx - 6 + w, cy + dy, col, 1.6, "round")
+
+
+def cloud_off(p, cx, cy, col):
+    """A cloud struck through: a stand-in for Material Symbols' cloud_off, static and grey."""
+    x, y = cx - 7, cy - 6
+    p.path(f"M{x + 4} {y + 11}h7.5a2.8 2.8 0 0 0 .3-5.6A4 4 0 0 0 {x + 4.3} {y + 4.6} 3.2 3.2 0 0 0 {x + 4} {y + 11}Z",
+           stroke=col, sw=1.3)
+    p.path(f"M{x + 1} {y + 1}l13 12", stroke=col, sw=1.4)
 
 
 def spinner(p, cx, cy):
@@ -64,6 +73,8 @@ def lyr_row(p, X, y, n, title, length, fname, kind, label):
     else:
         if kind == "looking":
             spinner(p, X + 70, ly + 9)
+        elif kind == "unreached":
+            cloud_off(p, X + 70, ly + 9, c["dim"])
         else:
             lyrics_glyph(p, X + 70, ly + 9, c["text"] if kind == "found" else c["dim"])
         p.t(X + 84, ly + 14, label, 12.5, c["text"] if kind == "found" else c["dim"])
@@ -85,13 +96,13 @@ def tags_tab(p, X, Y, scrolled=False):
                         "8 of 17 tracks · tagged as copies", "Music/The Beatles/Abbey Road (1969)/")
         rows = TRACKS[:5]
     else:
-        y -= 40                      # scrolled: track 3's lyrics line runs under the top bar
-        rows = TRACKS[2:]
+        y -= 40                      # scrolled: track 7's lyrics line runs under the top bar
+        rows = TRACKS[3:]
     for r in rows:
         o["rows"][r[4]] = y
         y = lyr_row(p, X, y, *r)
     m.status_bar(p, X, Y)
-    m.job_bar(p, X, Y, "The Beatles · 8 tracks · 1 waits for lyrics", title="Abbey Road")
+    m.job_bar(p, X, Y, "1 waits for lyrics · 2 still looking up", title="Abbey Road")
     o["b"] = m.screen_bottom(p, X, Y, bar=("buttons", [("tag", "Write Tags", "filled")]))
     return o
 
@@ -172,7 +183,7 @@ def chooser_sheet(p, X, Y):
     p.t(X + 60, y + 44, "Write this track without lyrics", 12.5, c["dim"])
     y += 64
     o["bar"] = y
-    m.bar_buttons(p, X, y - 6, [(None, "Cancel", "tonal"), ("check", "Use", "filled")])
+    m.bar_buttons(p, X, y - 6, [(None, "Cancel", "tonal"), ("check", "Use", "filled")], on_sheet=True)
     return o
 
 
@@ -197,12 +208,13 @@ def draw(c):
     m.gesture_bar(p, X, Y)
     # 3 Tags, scrolled
     X = m.px(2)
-    m.phone(p, X, Y, m.cap(c, "Scrolled: No lyrics (your choice), Looking up, No lyrics on LRCLIB, Instrumental"))
+    m.phone(p, X, Y, m.cap(c, "Scrolled: No lyrics (your choice), Looking up, LRCLIB not reached, No lyrics on LRCLIB"))
     o = tags_tab(p, X, Y, scrolled=True)
     r = o["rows"]
     m.vb(p, X + PW - 30, r["nolyrics"] + 76, 4)
     m.vb(p, X + PW - 30, r["looking"] + 66, 5)
-    m.vb(p, X + PW - 30, r["instrumental"] + 66, 2)
+    m.vb(p, X + PW - 30, r["unreached"] + 66, 11)
+    m.vb(p, X + PW - 30, r["notfound"] + 66, 2)
     p.badge(X + PW - 62, Y + m.SB + 40, 10)
     m.gesture_bar(p, X, Y)
     # 4 the chooser
