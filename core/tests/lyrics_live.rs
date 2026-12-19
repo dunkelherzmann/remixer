@@ -300,7 +300,7 @@ fn the_studys_checklist_against_live_lrclib() {
     // A second pass over the written studio song keeps its words as they are and asks nothing.
     let first = written
         .iter()
-        .find(|(p, _)| p.to_string_lossy().contains("Abbey Road/"))
+        .find(|(p, _)| p.parent().and_then(|d| d.file_name()) == Some("Abbey Road".as_ref()))
         .unwrap()
         .clone();
     let again = r
