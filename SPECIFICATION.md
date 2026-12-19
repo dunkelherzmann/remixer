@@ -330,11 +330,12 @@ lists each screen's parts in order, the ☰ menu, and the way back for each acti
    split point is still flagged, Split and Write Tags asks first ("1 split point not checked. Split anyway?", Cancel
    first, Check Split Point beside it). With Look up lyrics on LRCLIB on, each track shows its lyrics state (a
    Lyrics column on the desktop, a third line on the phone): Looking up lyrics…, Lyrics found, Keeps its own lyrics,
-   Instrumental, No lyrics on LRCLIB, LRCLIB not reached (it tries again by itself; an outage never reads as no
-   lyrics), and for an unsure match Choose lyrics (2 songs) ›, Lyrics chosen › or No lyrics (your choice) ›, which
+   Instrumental, No lyrics on LRCLIB, LRCLIB not reached (on the phone: LRCLIB not reached, tries again; it tries again by itself, and an outage
+   never reads as no lyrics), and for an unsure match Choose lyrics (2 songs) ›, counting LRCLIB's songs, Lyrics chosen › or No lyrics (your choice) ›, which
    open a chooser of LRCLIB's songs, best first and preselected (artist, title, album, length against the track's
    own, the first two lines of words) with No lyrics last, Cancel and Use: a dialog on the desktop, a bottom sheet
-   on the phone. The choice can be changed until written. The footer (the job bar on the phone) counts tracks still
+   on the phone. The choice can be changed until written. The changes list gains a Lyrics row: Add, or Waits until chosen. The footer (the
+   job's top bar on the phone, in place of its usual line) counts tracks still
    waiting for a choice or a lookup; Write Tags is never blocked and writes them without new lyrics
    (design/lyrics/).
    **Edit Tags** (§7, tags entered by hand) is a full screen with ←. It opens from Import (a long press checks a song,
