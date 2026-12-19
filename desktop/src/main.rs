@@ -112,10 +112,23 @@ fn settings_and_intermediate_audio_stay_in_a_private_directory() {
     assert!(private_data(&alias).is_err());
 }
 
-/// A test copy's own folder (`HRX_DATA_DIR` for its queue and settings, `HRX_MUSIC_DIR` for what it writes), so a
-/// test never opens or writes the user's own. Only an absolute path counts.
-fn test_copy_dir(var: &str) -> Option<PathBuf> {
-    absolute(std::env::var_os(var)?)
+/// A test copy's own folders (`HRX_DATA_DIR` for its queue and settings, `HRX_MUSIC_DIR` for what it writes), so a
+/// test never opens or writes the user's own. A variable that is set must hold an absolute path, or the app refuses
+/// to start: a typo never falls back to the user's queue or Music. With only `HRX_DATA_DIR` set, the copy writes to
+/// `Music` inside it.
+fn test_copy_dirs(
+    data: Option<std::ffi::OsString>,
+    music: Option<std::ffi::OsString>,
+) -> Result<(Option<PathBuf>, Option<PathBuf>), String> {
+    let check = |name: &str, value: Option<std::ffi::OsString>| match value {
+        None => Ok(None),
+        Some(value) => absolute(value)
+            .map(Some)
+            .ok_or(format!("{name} must be an absolute folder path.")),
+    };
+    let data = check("HRX_DATA_DIR", data)?;
+    let music = check("HRX_MUSIC_DIR", music)?.or_else(|| data.as_ref().map(|d| d.join("Music")));
+    Ok((data, music))
 }
 
 fn absolute(value: std::ffi::OsString) -> Option<PathBuf> {
@@ -125,9 +138,24 @@ fn absolute(value: std::ffi::OsString) -> Option<PathBuf> {
 #[test]
 fn a_test_copy_folder_must_be_absolute() {
     let here = std::env::temp_dir().join("hrx-test-copy");
-    assert_eq!(absolute(here.clone().into()), Some(here));
-    assert_eq!(absolute("relative/data".into()), None);
-    assert_eq!(absolute("".into()), None);
+    let music = std::env::temp_dir().join("hrx-test-music");
+    assert_eq!(test_copy_dirs(None, None), Ok((None, None)));
+    assert_eq!(
+        test_copy_dirs(Some(here.clone().into()), Some(music.clone().into())),
+        Ok((Some(here.clone()), Some(music.clone())))
+    );
+    assert_eq!(
+        test_copy_dirs(Some(here.clone().into()), None),
+        Ok((Some(here.clone()), Some(here.join("Music"))))
+    );
+    assert_eq!(
+        test_copy_dirs(None, Some(music.clone().into())),
+        Ok((None, Some(music)))
+    );
+    for bad in ["relative/data", ""] {
+        assert!(test_copy_dirs(Some(bad.into()), None).is_err());
+        assert!(test_copy_dirs(Some(here.clone().into()), Some(bad.into())).is_err());
+    }
 }
 
 fn music_dir() -> Option<PathBuf> {
@@ -143,8 +171,11 @@ fn launch() -> Result<(), Box<dyn std::error::Error>> {
         return pictures::run(path.into());
     }
     let base = directories::BaseDirs::new().ok_or("Could not find your home folder.")?;
-    let data = test_copy_dir("HRX_DATA_DIR")
-        .unwrap_or_else(|| base.data_local_dir().join("herbs-remixer"));
+    let (test_data, test_music) = test_copy_dirs(
+        std::env::var_os("HRX_DATA_DIR"),
+        std::env::var_os("HRX_MUSIC_DIR"),
+    )?;
+    let data = test_data.unwrap_or_else(|| base.data_local_dir().join("herbs-remixer"));
     private_data(&data)?;
     let guard = std::fs::File::options()
         .create(true)
@@ -157,7 +188,7 @@ fn launch() -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|_| "Could not lock the queue. Close any other copy of Remixer and try again.")?;
     let key = client_key();
     let mut config = hrx_core::jobs::Config::new(&data, base.home_dir());
-    config.music_dir = test_copy_dir("HRX_MUSIC_DIR").or_else(music_dir);
+    config.music_dir = test_music.or_else(music_dir);
     let backend = Arc::new(Real::open_config(config, &key, Arc::new(Network))?);
     let viewport = egui::ViewportBuilder::default()
         .with_app_id("com.dnklhrzmnn.herbsremixer")
