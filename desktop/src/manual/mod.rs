@@ -65,8 +65,8 @@ struct Fit {
     row: f32,
     /// Where each row of album fields ends, from the top of the details: the cap stops there, never mid-row.
     stops: Vec<f32>,
-    /// Where the cover square and Choose Picture… end, from the top of the details: opened by hand, they cap below
-    /// both where the song list's least rows and the footer leave room.
+    /// Where the cover square ends, from the top of the details: opened by hand, they cap below it where the
+    /// song list's least rows and the footer leave room.
     cover: f32,
     /// The Album details heading's height: a cap never hides it, so they can always be folded.
     heading: f32,
@@ -937,10 +937,8 @@ impl Editor {
                     ui.label(RichText::new(d).small().weak());
                 }
                 ui.add_space(4.);
-                let choose = ui.add(Button::new("Choose Picture…").min_size(vec2(140., 26.)));
-                // Taller lines (Windows' fonts) put the button's bottom below the square's: the cap reaches both.
-                self.fit.cover = self.fit.cover.max(choose.rect.bottom());
-                if choose
+                if ui
+                    .add(Button::new("Choose Picture…").min_size(vec2(140., 26.)))
                     .on_hover_text("A JPEG or PNG of up to 20 MB for every ticked song")
                     .clicked()
                 {
