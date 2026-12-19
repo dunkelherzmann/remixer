@@ -15,7 +15,11 @@ pub(super) struct Chooser {
 
 impl Chooser {
     pub(super) fn open(track: usize) -> Self {
-        Self { track, pick: None, error: None }
+        Self {
+            track,
+            pick: None,
+            error: None,
+        }
     }
 }
 
@@ -53,7 +57,13 @@ fn cloud_off(ui: &mut Ui, ink: Color32) {
     p.circle_stroke(c + vec2(-3., 1.5), 3., stroke);
     p.circle_stroke(c + vec2(1., -1.), 4., stroke);
     p.circle_stroke(c + vec2(4., 2.), 2.5, stroke);
-    p.line_segment([rect.left_top() + vec2(1., 1.), rect.right_bottom() - vec2(1., 1.)], stroke);
+    p.line_segment(
+        [
+            rect.left_top() + vec2(1., 1.),
+            rect.right_bottom() - vec2(1., 1.),
+        ],
+        stroke,
+    );
 }
 
 /// The Lyrics cell of a Tags row (rows 4, 5, 12): true when its button was clicked to open the chooser.
@@ -89,10 +99,18 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             plain(ui, "Looking up lyrics…", None, Some(grey));
         }
         LyricsKind::Found => plain(ui, "Lyrics found", None, None),
-        LyricsKind::Kept => plain(ui, "Keeps its own lyrics", Some("This file already has lyrics; they stay."), Some(grey)),
-        LyricsKind::Instrumental => {
-            plain(ui, "Instrumental", Some("LRCLIB marks this song as instrumental."), Some(grey))
-        }
+        LyricsKind::Kept => plain(
+            ui,
+            "Keeps its own lyrics",
+            Some("This file already has lyrics; they stay."),
+            Some(grey),
+        ),
+        LyricsKind::Instrumental => plain(
+            ui,
+            "Instrumental",
+            Some("LRCLIB marks this song as instrumental."),
+            Some(grey),
+        ),
         LyricsKind::NotFound => plain(
             ui,
             "No lyrics on LRCLIB",
@@ -101,7 +119,8 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
         ),
         LyricsKind::Unreachable => {
             cloud_off(ui, grey);
-            let r = ui.add(egui::Label::new(RichText::new("LRCLIB not reached").color(grey)).truncate());
+            let r = ui
+                .add(egui::Label::new(RichText::new("LRCLIB not reached").color(grey)).truncate());
             crate::theme::picture_field(ui, "lyrics-unreachable", &r);
             r.on_hover_text(
                 "lrclib.net didn't answer. Remixer tries again by itself; Write Tags writes this track without new lyrics.",
@@ -117,7 +136,12 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
             );
         }
         LyricsKind::Chosen => {
-            return button(ui, "Lyrics chosen ›".into(), "Change the lyrics chosen for this track.", None)
+            return button(
+                ui,
+                "Lyrics chosen ›".into(),
+                "Change the lyrics chosen for this track.",
+                None,
+            )
         }
         LyricsKind::NoLyrics => {
             return button(
@@ -134,7 +158,8 @@ pub(super) fn cell(ui: &mut Ui, view: &LyricsView, selected: bool) -> bool {
 /// The Lyrics row of the changes list (row 6): the change, the new value and whether it is amber or grey.
 pub(super) fn change(view: &LyricsView) -> Option<(&'static str, String, Option<bool>)> {
     let first = |song: Option<&LyricsChoice>| {
-        song.and_then(|s| s.preview.lines().next().map(str::to_owned)).unwrap_or_default()
+        song.and_then(|s| s.preview.lines().next().map(str::to_owned))
+            .unwrap_or_default()
     };
     match view.kind {
         LyricsKind::Found => Some(("Add", first(view.songs.first()), None)),
@@ -147,7 +172,9 @@ pub(super) fn change(view: &LyricsView) -> Option<(&'static str, String, Option<
             format!("Nothing until you choose ({})", songs(view.songs.len())),
             Some(true),
         )),
-        LyricsKind::Unreachable => Some(("Waits", "Not reached yet, tries again".into(), Some(false))),
+        LyricsKind::Unreachable => {
+            Some(("Waits", "Not reached yet, tries again".into(), Some(false)))
+        }
         _ => None,
     }
 }
@@ -155,7 +182,11 @@ pub(super) fn change(view: &LyricsView) -> Option<(&'static str, String, Option<
 /// The count beside the buttons while any track is unsettled (row 7), as on Android's top bar, and its hover text;
 /// `write` names the write button.
 pub(super) fn footer(tracks: &[TagSet], write: &str) -> Option<(String, String)> {
-    let kinds = || tracks.iter().filter_map(|t| t.lyrics.as_ref().map(|l| l.kind));
+    let kinds = || {
+        tracks
+            .iter()
+            .filter_map(|t| t.lyrics.as_ref().map(|l| l.kind))
+    };
     let waits = kinds().filter(|k| *k == LyricsKind::Choose).count();
     let looking = kinds()
         .filter(|k| matches!(k, LyricsKind::Looking | LyricsKind::Unreachable))
@@ -199,7 +230,11 @@ fn card(ui: &mut Ui, selected: bool, body: impl FnOnce(&mut Ui)) -> bool {
     } else {
         v.widgets.noninteractive.bg_stroke
     };
-    let fill = if selected { v.selection.bg_fill } else { Color32::TRANSPARENT };
+    let fill = if selected {
+        v.selection.bg_fill
+    } else {
+        Color32::TRANSPARENT
+    };
     let r = egui::Frame::new()
         .stroke(stroke)
         .fill(fill)
@@ -246,60 +281,79 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
         let ends_id = id.with("card-ends");
         let ends: Vec<f32> = ui.data(|d| d.get_temp(ends_id)).unwrap_or_default();
         let height = match ends.last() {
-            Some(last) if *last > tall => {
-                ends.iter().copied().filter(|e| *e <= tall).fold(0., f32::max).max(tall.min(ends[0]))
-            }
+            Some(last) if *last > tall => ends
+                .iter()
+                .copied()
+                .filter(|e| *e <= tall)
+                .fold(0., f32::max)
+                .max(tall.min(ends[0])),
             _ => tall,
         };
-        egui::ScrollArea::vertical().id_salt(id).max_height(height).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 6.;
-            let top = ui.min_rect().top();
-            let mut ends = Vec::new();
-            for s in &view.songs {
-                let picked = *pick == Some(s.id);
-                if card(ui, picked, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.strong(&s.title);
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(time_s(s.duration_s as u64));
+        egui::ScrollArea::vertical()
+            .id_salt(id)
+            .max_height(height)
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 6.;
+                let top = ui.min_rect().top();
+                let mut ends = Vec::new();
+                for s in &view.songs {
+                    let picked = *pick == Some(s.id);
+                    if card(ui, picked, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.strong(&s.title);
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(time_s(s.duration_s as u64));
+                                },
+                            );
                         });
-                    });
-                    let mut by = vec![s.artist.clone()];
-                    by.extend(s.album.clone());
-                    ui.label(by.join(" · "));
-                    let (note, differs) = length_note(s.duration_s, t.length_ms);
-                    let ink = if differs { ui.visuals().warn_fg_color } else { weak(ui) };
-                    ui.label(RichText::new(note).color(ink));
-                    if !s.preview.is_empty() {
-                        egui::Frame::new()
-                            .inner_margin(egui::Margin { left: 8, ..Default::default() })
-                            .show(ui, |ui| {
-                                let top = ui.cursor().min;
-                                for line in s.preview.lines().take(2) {
-                                    ui.add(egui::Label::new(RichText::new(line).italics()).truncate());
-                                }
-                                let bottom = ui.min_rect().bottom();
-                                let x = top.x - 8.;
-                                ui.painter().line_segment(
-                                    [egui::pos2(x, top.y), egui::pos2(x, bottom)],
-                                    Stroke::new(2., weak(ui)),
-                                );
-                            });
+                        let mut by = vec![s.artist.clone()];
+                        by.extend(s.album.clone());
+                        ui.label(by.join(" · "));
+                        let (note, differs) = length_note(s.duration_s, t.length_ms);
+                        let ink = if differs {
+                            ui.visuals().warn_fg_color
+                        } else {
+                            weak(ui)
+                        };
+                        ui.label(RichText::new(note).color(ink));
+                        if !s.preview.is_empty() {
+                            egui::Frame::new()
+                                .inner_margin(egui::Margin {
+                                    left: 8,
+                                    ..Default::default()
+                                })
+                                .show(ui, |ui| {
+                                    let top = ui.cursor().min;
+                                    for line in s.preview.lines().take(2) {
+                                        ui.add(
+                                            egui::Label::new(RichText::new(line).italics())
+                                                .truncate(),
+                                        );
+                                    }
+                                    let bottom = ui.min_rect().bottom();
+                                    let x = top.x - 8.;
+                                    ui.painter().line_segment(
+                                        [egui::pos2(x, top.y), egui::pos2(x, bottom)],
+                                        Stroke::new(2., weak(ui)),
+                                    );
+                                });
+                        }
+                    }) {
+                        *pick = Some(s.id);
                     }
+                    ends.push(ui.min_rect().bottom() - top);
+                }
+                if card(ui, pick.is_none(), |ui| {
+                    ui.strong("No lyrics");
+                    ui.label("Write this track without lyrics.");
                 }) {
-                    *pick = Some(s.id);
+                    *pick = None;
                 }
                 ends.push(ui.min_rect().bottom() - top);
-            }
-            if card(ui, pick.is_none(), |ui| {
-                ui.strong("No lyrics");
-                ui.label("Write this track without lyrics.");
-            }) {
-                *pick = None;
-            }
-            ends.push(ui.min_rect().bottom() - top);
-            ui.data_mut(|d| d.insert_temp(ends_id, ends));
-        });
+                ui.data_mut(|d| d.insert_temp(ends_id, ends));
+            });
         ui.add_space(6.);
         if let Some(error) = &open.error {
             ui.label(RichText::new(error).color(ui.visuals().error_fg_color));
@@ -312,7 +366,11 @@ pub(super) fn chooser(ctx: &egui::Context, open: &mut Chooser, t: &TagSet) -> An
             {
                 answer = Answer::Use(*pick);
             }
-            if ui.button("Cancel").on_hover_text("Leave this track as it was.").clicked() {
+            if ui
+                .button("Cancel")
+                .on_hover_text("Leave this track as it was.")
+                .clicked()
+            {
                 answer = Answer::Cancel;
             }
         });
@@ -341,9 +399,17 @@ mod tests {
                 length_ms: 185_000,
                 file_name: "f".into(),
                 unmatched: false,
-                changes: vec![TagChange { field: "Artist".into(), old: None, new: Some("A".into()) }],
+                changes: vec![TagChange {
+                    field: "Artist".into(),
+                    old: None,
+                    new: Some("A".into()),
+                }],
                 stale_ids: false,
-                lyrics: Some(LyricsView { kind: *k, songs: vec![], chosen: None }),
+                lyrics: Some(LyricsView {
+                    kind: *k,
+                    songs: vec![],
+                    chosen: None,
+                }),
             })
             .collect()
     }
@@ -354,29 +420,57 @@ mod tests {
         assert_eq!(footer(&set(&[Found, Kept]), "Write Tags"), None);
         assert_eq!(
             footer(&set(&[Choose, Looking, Unreachable]), "Write Tags").unwrap(),
-            ("1 waits for lyrics · 2 still looking up".to_string(), "Write Tags writes them without new lyrics.".into())
+            (
+                "1 waits for lyrics · 2 still looking up".to_string(),
+                "Write Tags writes them without new lyrics.".into()
+            )
         );
         assert_eq!(
             footer(&set(&[Looking, Looking]), "Split and Write Tags").unwrap(),
-            ("2 still looking up".to_string(), "Split and Write Tags writes them without new lyrics.".into())
+            (
+                "2 still looking up".to_string(),
+                "Split and Write Tags writes them without new lyrics.".into()
+            )
         );
         assert_eq!(
             footer(&set(&[Choose, Choose]), "Write Tags").unwrap(),
-            ("2 wait for lyrics".to_string(), "Write Tags writes them without new lyrics.".into())
+            (
+                "2 wait for lyrics".to_string(),
+                "Write Tags writes them without new lyrics.".into()
+            )
         );
-        assert_eq!(footer(&set(&[Choose]), "Write Tags").unwrap().1, "Write Tags writes it without new lyrics.");
+        assert_eq!(
+            footer(&set(&[Choose]), "Write Tags").unwrap().1,
+            "Write Tags writes it without new lyrics."
+        );
     }
 
     #[test]
     fn length_notes_say_same_longer_or_shorter() {
-        assert_eq!(length_note(185, 185_200), ("Same length as your track".into(), false));
-        assert_eq!(length_note(199, 185_000), ("14 s longer than your track".into(), true));
-        assert_eq!(length_note(180, 185_000), ("5 s shorter than your track".into(), true));
+        assert_eq!(
+            length_note(185, 185_200),
+            ("Same length as your track".into(), false)
+        );
+        assert_eq!(
+            length_note(199, 185_000),
+            ("14 s longer than your track".into(), true)
+        );
+        assert_eq!(
+            length_note(180, 185_000),
+            ("5 s shorter than your track".into(), true)
+        );
     }
 
     #[test]
     fn an_outage_waits_and_never_reads_as_no_lyrics() {
-        let view = LyricsView { kind: LyricsKind::Unreachable, songs: vec![], chosen: None };
-        assert_eq!(change(&view), Some(("Waits", "Not reached yet, tries again".into(), Some(false))));
+        let view = LyricsView {
+            kind: LyricsKind::Unreachable,
+            songs: vec![],
+            chosen: None,
+        };
+        assert_eq!(
+            change(&view),
+            Some(("Waits", "Not reached yet, tries again".into(), Some(false)))
+        );
     }
 }

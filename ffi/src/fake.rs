@@ -2666,8 +2666,7 @@ impl Backend for Fake {
             let rows = fj.preview_rows(settings);
             let row = rows.get(track as usize).ok_or_else(|| not_found("Track"))?;
             let view = sample_lyrics(track, row, None);
-            if !choosable(track)
-                || song_id.is_some_and(|id| !view.songs.iter().any(|s| s.id == id))
+            if !choosable(track) || song_id.is_some_and(|id| !view.songs.iter().any(|s| s.id == id))
             {
                 return Err(not_found("Lyrics to choose"));
             }
@@ -3125,7 +3124,11 @@ fn sample_lyrics(row: u32, t: &TagSet, chosen: Option<&Option<u64>>) -> LyricsVi
             4 => (LyricsKind::Unreachable, vec![], None),
             5 => (LyricsKind::Looking, vec![], None),
             6 => (LyricsKind::Instrumental, vec![], None),
-            _ => (LyricsKind::Found, vec![song(base + 1, album.clone(), 0, words(1))], None),
+            _ => (
+                LyricsKind::Found,
+                vec![song(base + 1, album.clone(), 0, words(1))],
+                None,
+            ),
         }
     };
     LyricsView {

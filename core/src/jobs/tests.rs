@@ -232,7 +232,9 @@ impl Outside for Fake {
         if self.lyrics_offline.load(Ordering::SeqCst) > 0 {
             self.lyrics_offline.fetch_sub(1, Ordering::SeqCst);
             if self.lyrics_500.load(Ordering::SeqCst) {
-                return Err(crate::lyrics::LyricsError::Net(NetError::Status { status: 500 }));
+                return Err(crate::lyrics::LyricsError::Net(NetError::Status {
+                    status: 500,
+                }));
             }
             return Err(crate::lyrics::LyricsError::Net(NetError::Offline));
         }
@@ -4108,9 +4110,16 @@ fn a_server_error_waits_like_an_outage_and_write_does_not_wait_on_it() {
     let id = r.add(&[tracks_item(std::slice::from_ref(&a))]).unwrap()[0];
     idle(&r);
     assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1);
-    assert_eq!(lyrics_kind(&r, id), Some(crate::model::LyricsKind::Unreachable));
+    assert_eq!(
+        lyrics_kind(&r, id),
+        Some(crate::model::LyricsKind::Unreachable)
+    );
     r.bind_input(r.job(id).unwrap().files[0].id, &a).unwrap();
     r.write_verified(id, false).unwrap();
-    assert_eq!(env.fake.lyrics_asked.load(Ordering::SeqCst), 1, "Write asks nothing while the retry waits");
+    assert_eq!(
+        env.fake.lyrics_asked.load(Ordering::SeqCst),
+        1,
+        "Write asks nothing while the retry waits"
+    );
     assert_eq!(written_lyrics(&env), None);
 }

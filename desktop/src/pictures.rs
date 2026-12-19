@@ -120,7 +120,11 @@ impl eframe::App for Tour {
             ("tags-lyrics", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-hover", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-found", Page::Job(2), Some(Step::Tags)),
-            ("tags-lyrics-unreached-hover", Page::Job(2), Some(Step::Tags)),
+            (
+                "tags-lyrics-unreached-hover",
+                Page::Job(2),
+                Some(Step::Tags),
+            ),
             ("tags-lyrics-chooser", Page::Job(2), Some(Step::Tags)),
             ("tags-lyrics-later", Page::Job(2), Some(Step::Tags)),
             ("edit-tags", Page::Job(songs), Some(Step::Release)),

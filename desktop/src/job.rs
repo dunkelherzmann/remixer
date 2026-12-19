@@ -1456,20 +1456,20 @@ impl JobView {
                         let cell: Option<(f32, &mut dyn FnMut(&mut Ui))> =
                             t.lyrics.is_some().then_some((tail, &mut draw));
                         let shown = frame.show(ui, |ui| {
-                                row_with(
-                                    ui,
-                                    columns,
-                                    [
-                                        &format!("{}  {}", t.number, t.title),
-                                        &time(t.length_ms),
-                                        &t.file_name,
-                                        state,
-                                    ],
-                                    false,
-                                    true,
-                                    cell,
-                                )
-                            });
+                            row_with(
+                                ui,
+                                columns,
+                                [
+                                    &format!("{}  {}", t.number, t.title),
+                                    &time(t.length_ms),
+                                    &t.file_name,
+                                    state,
+                                ],
+                                false,
+                                true,
+                                cell,
+                            )
+                        });
                         if self.reveal == Some(i) {
                             ui.scroll_to_rect(shown.response.rect, Some(egui::Align::BOTTOM));
                         }
@@ -1631,7 +1631,8 @@ impl JobView {
                 Some(t) => match lyrics::chooser(ui.ctx(), open, t) {
                     lyrics::Answer::Open => {}
                     lyrics::Answer::Cancel => self.lyrics = None,
-                    lyrics::Answer::Use(song) => match b.choose_lyrics(id, open.track as u32, song) {
+                    lyrics::Answer::Use(song) => match b.choose_lyrics(id, open.track as u32, song)
+                    {
                         Ok(()) => self.lyrics = None,
                         Err(e) => open.error = Some(e.to_string()),
                     },
@@ -1640,7 +1641,9 @@ impl JobView {
             }
         }
         ui.separator();
-        let count = (!job.tracklist_only).then(|| lyrics::footer(&preview.tracks, label)).flatten();
+        let count = (!job.tracklist_only)
+            .then(|| lyrics::footer(&preview.tracks, label))
+            .flatten();
         Ok(ui
             .horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1957,13 +1960,30 @@ mod tests {
         };
         let ctx = egui::Context::default();
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(760., 520.))),
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(760., 520.),
+            )),
             ..Default::default()
         };
         let mut rows = Vec::new();
         let mut out = ctx.run_ui(input, |ui| {
-            for kind in [Looking, Found, Kept, Instrumental, NotFound, Unreachable, Choose, Chosen, NoLyrics] {
-                let view = LyricsView { kind, songs: vec![song(1), song(2)], chosen: Some(1) };
+            for kind in [
+                Looking,
+                Found,
+                Kept,
+                Instrumental,
+                NotFound,
+                Unreachable,
+                Choose,
+                Chosen,
+                NoLyrics,
+            ] {
+                let view = LyricsView {
+                    kind,
+                    songs: vec![song(1), song(2)],
+                    chosen: Some(1),
+                };
                 for selected in [false, true] {
                     let top = ui.cursor().top();
                     let mut cell = egui::Rect::NOTHING;
@@ -1974,7 +1994,12 @@ mod tests {
                     row_with(
                         ui,
                         [0.28, 0.09, 0.28, 0.12],
-                        ["7  A long track title that runs on", "3:05", "07 A long file name.flac", "Matched"],
+                        [
+                            "7  A long track title that runs on",
+                            "3:05",
+                            "07 A long file name.flac",
+                            "Matched",
+                        ],
                         false,
                         true,
                         Some((0.23, &mut draw)),
@@ -1987,7 +2012,11 @@ mod tests {
         let (_, height, cell) = rows[0];
         for (kind, h, c) in rows {
             assert_eq!(h, height, "{kind:?}: the row's height");
-            assert_eq!((c.left(), c.width()), (cell.left(), cell.width()), "{kind:?}: the cell's place");
+            assert_eq!(
+                (c.left(), c.width()),
+                (cell.left(), cell.width()),
+                "{kind:?}: the cell's place"
+            );
         }
     }
 
