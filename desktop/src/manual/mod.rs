@@ -471,8 +471,7 @@ impl Editor {
                 // The list keeps its least rows (two, as `songs` draws them) and the footer stays in view first.
                 None => {
                     let spacing = ui.spacing().item_spacing.y;
-                    let least =
-                        ((72. / self.fit.row).floor() * self.fit.row).max(self.fit.row) - gap;
+                    let least = least_rows(self.fit.row, gap);
                     let most = shown + list - least - spacing;
                     Some(
                         (room - spacing)
@@ -1159,7 +1158,7 @@ impl Editor {
         let pitch = self.fit.row.max(1.);
         let gap = ui.spacing().item_spacing.y;
         let room = ui.available_height() - footer;
-        let list = (((room.max(72.) + gap) / pitch).floor() * pitch).max(pitch) - gap;
+        let list = rows_in(room, pitch, gap);
         egui::ScrollArea::vertical()
             .id_salt(("edit-tags-songs", self.job))
             .auto_shrink([false, false])
@@ -1374,4 +1373,15 @@ fn share(flex: f32, title: f32, artist: f32, file: f32) -> (f32, f32, f32) {
     let artist = artist.min(flex - title - file).max(flex * 0.14);
     let k = (flex - artist) / (title + file);
     (title * k, artist, file * k)
+}
+
+/// The song list's height in `room`: whole rows only (at least the 72 points that hold two), ending on the last
+/// row's bottom edge, before the spacing after it.
+fn rows_in(room: f32, pitch: f32, gap: f32) -> f32 {
+    (((room.max(72.) + gap) / pitch).floor() * pitch).max(pitch) - gap
+}
+
+/// The least song list the details opened by hand leave: what `rows_in` gives the smallest room.
+fn least_rows(pitch: f32, gap: f32) -> f32 {
+    rows_in(0., pitch, gap)
 }
