@@ -598,6 +598,9 @@ fn similarity_of_names() {
     // An apostrophe joins its word; a name that is only "The" keeps it.
     assert_eq!(similarity("Don't Stop", "Dont Stop"), 100);
     assert_eq!(similarity("The", "the"), 100);
+    // The apostrophe, straight or curly, splits no word: "Don't" is not the word "Don" (30, not the 80 of a held word).
+    assert_eq!(similarity("Don't Look Back", "Don"), 30);
+    assert_eq!(similarity("Don’t Look Back", "Don"), 30);
     assert!(similarity("Out of It", "Out Of It!") == 100);
     assert!(similarity("Out of It", "Inguz") < 30);
     assert!(similarity("Brad Sucks", "Normandie") < 30);
