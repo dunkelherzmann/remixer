@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $previousPath = $env:Path
 $previousKey = $env:ACOUSTID_CLIENT_KEY
+$previousCFlags = $env:CFLAGS
+$previousCxxFlags = $env:CXXFLAGS
 try {
     # The app's AcoustID application key goes into every build, releases too (AcoustID app keys ship inside apps).
     # A key already in the environment wins (a CI secret); otherwise it comes from the key file outside the repo:
@@ -28,6 +30,12 @@ try {
         $env:Path = "$env:ProgramFiles\Git\bin;$env:Path"
     }
     Get-Command sh.exe | Out-Null
+    # C and C++ that crates compile (aws-lc, ring) keep __FILE__ paths under the cargo registry in the exe, which
+    # --remap-path-prefix doesn't reach. MSVC's /d1trimfile cuts the profile folder off them, in its long and 8.3 forms.
+    $trim = @($env:USERPROFILE, (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:USERPROFILE).ShortPath) |
+        Sort-Object -Unique | ForEach-Object { "/d1trimfile:$($_.TrimEnd('\'))\" }
+    $env:CFLAGS = (@($previousCFlags) + $trim | Where-Object { $_ }) -join ' '
+    $env:CXXFLAGS = (@($previousCxxFlags) + $trim | Where-Object { $_ }) -join ' '
     cargo build --locked --release -p herbs-remixer
     if ($LASTEXITCODE -ne 0) { throw 'Remixer build failed.' }
     $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
@@ -35,5 +43,7 @@ try {
 } finally {
     $env:Path = $previousPath
     $env:ACOUSTID_CLIENT_KEY = $previousKey
+    $env:CFLAGS = $previousCFlags
+    $env:CXXFLAGS = $previousCxxFlags
     Pop-Location
 }
