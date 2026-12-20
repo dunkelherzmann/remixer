@@ -349,14 +349,17 @@ pub fn untimed(lrc: &str) -> String {
     lines.join("\n").trim().to_string()
 }
 
-/// Plain text: "\r\n" as "\n", no control characters but tabs and line breaks, trimmed, and nothing past
-/// [`MAX_LYRICS_BYTES`] (cut at a line break when one is near).
+/// Plain text: "\r\n" as "\n", no control characters but tabs and line breaks, no direction embeddings,
+/// overrides or isolates (U+202A–U+202E, U+2066–U+2069: other players would show a line reversed) and no BOM,
+/// trimmed, and nothing past [`MAX_LYRICS_BYTES`] (cut at a line break when one is near). Joiners and
+/// left-to-right or right-to-left marks stay: real Persian, Hindi, emoji, Hebrew and Arabic text needs them.
 pub fn clean(text: &str) -> String {
     let text: String = text
         .replace("\r\n", "\n")
         .replace('\r', "\n")
         .chars()
         .filter(|c| !c.is_control() || *c == '\n' || *c == '\t')
+        .filter(|c| !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}'))
         .collect();
     let mut text = text.trim().to_string();
     if text.len() > MAX_LYRICS_BYTES {
@@ -412,6 +415,18 @@ mod tests {
         let kept = clean(&long);
         assert!(kept.len() <= MAX_LYRICS_BYTES);
         assert!(kept.ends_with("la la la"));
+    }
+
+    #[test]
+    fn direction_overrides_go_and_joiners_stay() {
+        // An override (U+202E) would show the rest of a line reversed in other players; a BOM is noise mid-text.
+        assert_eq!(clean("\u{feff}la \u{202e}la\u{202c} \u{2067}x\u{2069}"), "la la x");
+        for c in '\u{202a}'..='\u{202e}' {
+            assert_eq!(clean(&format!("a{c}b")), "ab");
+        }
+        // Joiners and marks are part of real text: Persian and Hindi words, emoji, Hebrew and Arabic lines.
+        let kept = "\u{645}\u{6cc}\u{200c}\u{62e}\u{648}\u{627}\u{647}\u{645} \u{1f469}\u{200d}\u{1f467} \u{5e9}\u{200f}!";
+        assert_eq!(clean(kept), kept);
     }
 
     #[test]
