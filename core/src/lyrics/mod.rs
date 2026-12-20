@@ -420,7 +420,10 @@ mod tests {
     #[test]
     fn direction_overrides_go_and_joiners_stay() {
         // An override (U+202E) would show the rest of a line reversed in other players; a BOM is noise mid-text.
-        assert_eq!(clean("\u{feff}la \u{202e}la\u{202c} \u{2067}x\u{2069}"), "la la x");
+        assert_eq!(
+            clean("\u{feff}la \u{202e}la\u{202c} \u{2067}x\u{2069}"),
+            "la la x"
+        );
         for c in '\u{202a}'..='\u{202e}' {
             assert_eq!(clean(&format!("a{c}b")), "ab");
         }
