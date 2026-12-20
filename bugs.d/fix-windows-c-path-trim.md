@@ -1,0 +1,2 @@
+- [x] 2026-12-20 (Windows): **The Windows exe holds the build account's folder.** *Found in the release's leak scan* (0.2.144): C code that crates compile (aws-lc) kept `__FILE__` paths under `C:\Users\<account>\.cargo\registry` in herbs-remixer.exe, which `--remap-path-prefix` doesn't reach. `windows/build.ps1` now passes MSVC's `/d1trimfile:` for the profile folder (long and 8.3 forms) in CFLAGS and CXXFLAGS, and the release scan finds no account paths.
+  - [x] Windows
