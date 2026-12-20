@@ -1,5 +1,0 @@
-- [x] 2026-12-20 (Mac, Linux, Windows, Android): **Lyrics from LRCLIB keep invisible direction controls.** *Found in the release's security review* (since 0.2.2): `clean()` dropped control characters but not direction overrides, embeddings or isolates (U+202A–U+202E, U+2066–U+2069) or a BOM, so an LRCLIB entry carrying a right-to-left override would be written into the tag and shown reversed in other players. They are now dropped. Joiners and left-to-right or right-to-left marks stay, since Persian, Hindi, emoji, Hebrew and Arabic text needs them; a test checks both.
-  - [x] Mac
-  - [x] Linux
-  - [x] Windows
-  - [x] Android
